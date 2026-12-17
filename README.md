@@ -144,7 +144,7 @@ Each release has a number, and [CHANGELOG.md](CHANGELOG.md) says what changed. W
 
 [MAP.md](MAP.md) says where everything is. [ROADMAP.md](ROADMAP.md) says what comes next.
 
-To make a release: update the version in `package.json` and the changelog, rebuild, run the tests, commit, then `git tag v0.1.0`.
+To make a release: change the version in `package.json`, add its part to the changelog, rebuild, run the tests, commit and push to `main`. GitHub then makes the tag and the zip, and publishes the release ([release.yml](.github/workflows/release.yml)).
 
 ## Browsers
 

@@ -12,3 +12,5 @@ First version.
 - Rendered: glass, card depth, a swaying 3D object with optional steam, a WebGL knot and wide backdrops.
 - A render kit for Blender, with a cup of coffee, a latte with a leaf, a drinks can, and two backdrops: folds and hills.
 - Docs with live examples, and a sample coffee shop.
+
+Tested in Chrome. Safari and Firefox have not been checked yet.

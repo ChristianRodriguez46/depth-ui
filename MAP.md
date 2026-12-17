@@ -19,6 +19,7 @@ Where everything is.
 | Help pages with live examples | `docs/` |
 | A whole sample site | `examples/coffee-shop/` |
 | Browser tests | `tests/` |
+| Publishing a release | `.github/workflows/release.yml`, `tools/notes.py` |
 | What changed, what is next | `CHANGELOG.md`, `ROADMAP.md` |
 
 How it fits together:

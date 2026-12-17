@@ -1,0 +1,61 @@
+# Publishes a release when the version in package.json is new.
+#
+# To make one: change the version in package.json, add its part to CHANGELOG.md, run
+# tools/build.py and the tests, commit, and push to main. This does the rest:
+#   1. Stops here if that version already has a release.
+#   2. Checks that dist/ was rebuilt from src/.
+#   3. Makes the zip and the text, and publishes both. The tag is made too, if it isn't there yet.
+#
+# If it fails, the line in red says why. Fix it, push again, and it starts over.
+name: release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Is this version new?
+        id: version
+        run: |
+          version=$(jq -r .version package.json)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::package.json has an odd version: $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' | grep -qxF "v$version"; then
+            echo "v$version is already published. Nothing to do."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Make the zip and publish
+        if: steps.version.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 tools/notes.py "$VERSION" > "$RUNNER_TEMP/notes.md"
+          # A tag that is already there says which files belong to this version
+          if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+            git checkout -q "v$VERSION"
+          fi
+          python3 tools/build.py --zip
+          if [ -n "$(git status --porcelain dist)" ]; then
+            git status --short dist
+            echo "::error::dist/ doesn't match src/. Run tools/build.py and commit the result."
+            exit 1
+          fi
+          gh release create "v$VERSION" "release/depth-ui-$VERSION.zip" \
+            --title "Depth UI $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --target "$(git rev-parse HEAD)"
