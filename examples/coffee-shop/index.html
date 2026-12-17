@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="rendered">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sample Coffee Shop</title>
+    <meta name="description" content="A sample coffee shop page built with Depth UI. The shop, prices and times are made up.">
+    <meta name="robots" content="noindex">
+    <link rel="preload" href="../../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../../dist/depth-ui.css">
+    <!-- Only Rendered needs this one. Leave it out on a Basic site. -->
+    <link rel="stylesheet" href="../../dist/depth-ui-rendered.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav__brand" href="#top">Sample Coffee Shop</a>
+        <button type="button" class="dp-nav__toggle" popovertarget="menu-sheet">Menu</button>
+        <nav class="dp-nav__menu" id="menu-sheet" popover aria-label="Main">
+            <button type="button" class="dp-nav__close" popovertarget="menu-sheet" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav__links">
+                <li><a href="#food">Food and drinks</a></li>
+                <li><a href="#visit">Visit</a></li>
+                <li><a href="#groups">Groups</a></li>
+            </ul>
+            <a class="dp-button dp-button--small" href="#groups">Order for a group</a>
+        </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+        <section class="dp-hero dp-wrap" id="top">
+            <div class="dp-hero__copy">
+                <p class="dp-sample">Sample page. The shop is made up.</p>
+                <h1 class="dp-hero__title">Coffee, toast and a good window seat</h1>
+                <p class="dp-hero__text">We open early, bake through the morning and keep the kettle on until the last table leaves.</p>
+                <div class="dp-actions">
+                    <a class="dp-button" href="#food">See what's on today</a>
+                    <a class="dp-button dp-button--plain" href="#visit">Find us</a>
+                </div>
+            </div>
+            <div class="dp-hero__stage">
+                <div class="dp-object" data-dp-sway="../../assets/objects/cup/{theme}-{look}-sway.webp">
+                    <picture>
+                        <source srcset="../../assets/objects/cup/fig-dark.webp" media="(prefers-color-scheme: dark)">
+                        <img src="../../assets/objects/cup/fig-light.webp" data-dp-themed="../../assets/objects/cup/{theme}-{look}.webp" width="960" height="960" fetchpriority="high" alt="A cup of coffee on a saucer">
+                    </picture>
+                </div>
+                <div class="dp-hero__note">
+                    <p class="dp-hero__note-title">Open today, 7 to 4</p>
+                    <p class="dp-hero__note-text">The kitchen closes at 2. Coffee goes on.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="dp-section dp-wrap" id="food" aria-labelledby="food-title">
+            <div class="dp-section__head">
+                <h2 id="food-title">On the counter today</h2>
+                <p class="dp-section__text">Any coffee can be made with oat milk. Ask us what is in something before you order if you have an allergy.</p>
+            </div>
+            <div data-dp-region id="food-region">
+                <div data-dp-content>
+                    <p><a class="dp-button" href="menu.html">Open the menu</a></p>
+                </div>
+                <div class="dp-state" data-dp-when="empty" hidden>
+                    <p class="dp-state__title">The counter is empty</p>
+                    <p class="dp-state__text">We are between bakes. Come back in a little while.</p>
+                </div>
+                <div class="dp-state" data-dp-when="error" hidden>
+                    <p class="dp-state__title">The menu did not load</p>
+                    <p class="dp-state__text">Check your connection, or <a href="menu.html">open the menu on its own page</a>.</p>
+                    <button type="button" class="dp-button dp-button--small" data-dp-retry>Try again</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="dp-section dp-wrap" id="visit" aria-labelledby="visit-title">
+            <div class="dp-section__head">
+                <h2 id="visit-title">Come by</h2>
+            </div>
+            <div class="dp-tiles">
+                <div class="dp-card dp-card--deep dp-tile--wide">
+                    <h3 class="dp-card__title">Opening hours</h3>
+                    <ul class="dp-list">
+                        <li class="dp-list__item"><span class="dp-list__title">Monday to Friday</span><span class="dp-list__end">7 am to 4 pm</span></li>
+                        <li class="dp-list__item"><span class="dp-list__title">Saturday</span><span class="dp-list__end">8 am to 4 pm</span></li>
+                        <li class="dp-list__item"><span class="dp-list__title">Sunday</span><span class="dp-list__end">Closed</span></li>
+                    </ul>
+                </div>
+                <div class="dp-card dp-card--spark">
+                    <h3 class="dp-card__title">Where</h3>
+                    <p class="dp-card__text">12 Sample Street, next to the library. There is a bike rack out front and step-free access at the side door.</p>
+                    <p class="dp-card__action"><a class="dp-link" href="#visit">Get directions</a></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="dp-section dp-wrap" id="groups" aria-labelledby="groups-title">
+            <div class="dp-section__head">
+                <h2 id="groups-title">Order for a group</h2>
+                <p class="dp-section__text">For six people or more. Tell us the day before and it will be boxed and ready.</p>
+            </div>
+            <div class="dp-tiles">
+                <div class="dp-card dp-tile--wide">
+                    <form class="dp-form" id="group-form" action="#groups" method="get">
+                        <div class="dp-form__row">
+                            <div class="dp-field">
+                                <label class="dp-field__label" for="name">Your name</label>
+                                <input class="dp-input" id="name" name="name" autocomplete="name" required data-dp-missing="Tell us whose order it is.">
+                            </div>
+                            <div class="dp-field">
+                                <label class="dp-field__label" for="phone">Phone</label>
+                                <input class="dp-input" id="phone" name="phone" type="tel" autocomplete="tel" required aria-describedby="phone-hint" data-dp-missing="We need a number in case something is sold out.">
+                                <p class="dp-field__hint" id="phone-hint">Only used for this order.</p>
+                            </div>
+                        </div>
+                        <fieldset class="dp-field">
+                            <legend class="dp-field__label">How many people?</legend>
+                            <div class="dp-choices">
+                                <label class="dp-choice"><input type="radio" name="people" value="6-10" required data-dp-missing="Pick the closest size."><span>6 to 10</span></label>
+                                <label class="dp-choice"><input type="radio" name="people" value="11-20"><span>11 to 20</span></label>
+                                <label class="dp-choice"><input type="radio" name="people" value="20+"><span>More than 20</span></label>
+                            </div>
+                        </fieldset>
+                        <div class="dp-field">
+                            <label class="dp-field__label" for="order">What would you like?</label>
+                            <textarea class="dp-input" id="order" name="order" rows="4"></textarea>
+                        </div>
+                        <div class="dp-actions">
+                            <button class="dp-button" type="submit">Send the order</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="dp-card dp-tile--fit">
+                    <h3 class="dp-card__title">What happens next</h3>
+                    <p class="dp-card__text">We call you back the same day to agree on the time and the total. You pay when you pick it up.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="dp-footer">
+        <div class="dp-wrap">
+            <p>Sample Coffee Shop is a made-up shop that shows <a href="../../docs/index.html">Depth UI</a>. Prices, times and the address are samples.</p>
+        </div>
+    </footer>
+
+    <script type="module" src="coffee-shop.js"></script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+"""Checks the sample page and the docs in a real browser (your installed Chrome).
+
+    uv run --with playwright --with axe-playwright-python python tests/check.py
+
+Looks at: errors, sideways scroll, accessibility (axe), the jump when a
+skeleton is replaced, the loading states, the form, the keyboard, saved
+choices, reduced motion, no JavaScript and high contrast mode.
+"""
+import functools
+import http.server
+import sys
+import threading
+import time
+from pathlib import Path
+
+from axe_playwright_python.sync_playwright import Axe
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+SHOP = "examples/coffee-shop/index.html"
+DOCS = [f"docs/{p.name}" for p in sorted((ROOT / "docs").glob("*.html"))]
+failures = []
+
+
+waits = {}   # part of an address -> seconds the server holds it back
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        for part, seconds in waits.items():
+            if part in self.path:
+                time.sleep(seconds)
+        super().do_GET()
+
+
+class Server(http.server.ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        pass   # the browser closing a connection early is fine
+
+
+server = Server(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT)))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+BASE = f"http://127.0.0.1:{server.server_port}/"
+
+
+def check(name, passed, detail=""):
+    if not passed:
+        failures.append(name)
+    if not passed or "-v" in sys.argv:
+        print(f"{'ok  ' if passed else 'FAIL'}  {name}  {detail}")
+
+
+def open_page(browser, path, width=1280, height=800, saved=None, expect_errors=False, before=None, **context):
+    c = browser.new_context(viewport={"width": width, "height": height}, **context)
+    if saved:
+        c.add_init_script(f"localStorage.getItem('depth-ui') || localStorage.setItem('depth-ui', JSON.stringify({saved}))")
+    page = c.new_page()
+    page.problems = []
+    if not expect_errors:
+        page.on("console", lambda m: m.type == "error" and page.problems.append(f"{m.text} {m.location.get('url', '')}"))
+        page.on("pageerror", lambda e: page.problems.append(str(e)))
+    if before:
+        before(page)
+    page.goto(BASE + path)
+    return page
+
+
+def layout(browser):
+    """Every page in both versions, light and dark, at three widths"""
+    for path in [SHOP, "examples/coffee-shop/menu.html", *DOCS]:
+        for version in ("basic", "rendered"):
+            for look in ("light", "dark"):
+                for width, text in ((1280, ""), (375, ""), (320, "150")):
+                    name = f"{path} {version} {look} {width}px {text}"
+                    page = open_page(browser, path, width, saved={"version": version, "text": text}, color_scheme=look, reduced_motion="reduce")
+                    page.wait_for_timeout(450)
+                    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+                    check(f"no sideways scroll: {name}", over <= 0, f"{over}px")
+                    check(f"no errors: {name}", not page.problems, page.problems[:2])
+                    if width == 1280 or text:
+                        found = Axe().run(page).response["violations"]
+                        check(f"axe: {name}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+                    page.context.close()
+
+
+def themes(browser):
+    for theme in ("fig", "orchard", "harbor"):
+        for version in ("basic", "rendered"):
+            for look in ("light", "dark"):
+                page = open_page(browser, SHOP, saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(450)
+                found = Axe().run(page).response["violations"]
+                check(f"axe: shop {theme} {version} {look}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+                page.context.close()
+
+
+SHIFT = """new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) { window.shift = (window.shift || 0) + entry.value; }
+}).observe({ type: 'layout-shift' })"""
+
+
+def loading(browser):
+    waits["menu.html"] = 1.5
+    for version in ("basic", "rendered"):
+        for width in (375, 1280):
+            for text in ("", "150"):
+                name = f"{version} {width}px {text}"
+                page = open_page(browser, SHOP, width, saved={"version": version, "text": text})
+                region = page.locator("#food-region")
+                page.wait_for_timeout(150)
+                page.evaluate("document.querySelector('#food-region').scrollIntoView({ behavior: 'instant' })")
+                page.wait_for_timeout(500)
+                box = region.bounding_box()
+                check(f"skeleton shows: {name}", region.get_attribute("data-dp-region") == "loading" and region.get_attribute("aria-busy") == "true")
+                check(f"one loading message: {name}", page.locator("#dp-status").inner_text() == "Loading the menu")
+                shape = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#food-region .dp-list__title'), '::after');
+                    return [s.visibility, s.opacity, s.animationName, s.backgroundAttachment] }""")
+                check(f"shimmer runs: {name}", shape[0] == "visible" and shape[1] == "1" and "dp-shimmer" in shape[2], shape)
+                page.evaluate(SHIFT)
+                page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'loaded'")
+                page.wait_for_timeout(200)
+                after = region.bounding_box()
+                # With large text on a phone lines wrap in ways nobody can know
+                # beforehand, so there the size may differ by a line or two
+                near = abs(box["height"] - after["height"])
+                check(f"same size after loading: {name}", near < (1 if not text else box["height"] * 0.06), (box["height"], after["height"]))
+                check(f"says it finished: {name}", page.locator("#dp-status").inner_text() == "Finished loading the menu, 8 items")
+                check(f"no jump: {name}", page.evaluate("window.shift || 0") < (0.01 if not text else 0.05), page.evaluate("window.shift || 0"))
+                page.context.close()
+
+    waits.clear()
+    for width in (375, 1280):
+        page = open_page(browser, SHOP, width, before=lambda p: p.add_init_script(SHIFT))
+        page.wait_for_timeout(1500)
+        check(f"nothing jumps while the page starts: {width}px", page.evaluate("window.shift || 0") < 0.02, page.evaluate("window.shift || 0"))
+        page.context.close()
+    page = open_page(browser, SHOP, before=lambda p: p.add_init_script("""
+        window.seen = 0;
+        new MutationObserver(() => requestAnimationFrame(() => {
+            const slot = document.querySelector('#food-region [data-dp-state=loading] .dp-list__title');
+            if (slot && getComputedStyle(slot, '::after').opacity === '1') { window.seen += 1; }
+        })).observe(document, { childList: true, subtree: true, attributes: true });"""))
+    page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'loaded'")
+    check("a fast load shows no skeleton and says nothing", page.evaluate("window.seen") == 0 and page.locator("#dp-status").inner_text() == "",
+          (page.evaluate("window.seen"), page.locator("#dp-status").inner_text()))
+    page.context.close()
+
+    # Error, then "Try again" from the keyboard
+    page = open_page(browser, SHOP, expect_errors=True, before=lambda p: p.route("**/menu.html", lambda r: r.abort()))
+    page.wait_for_selector("[data-dp-when=error]:not([hidden])")
+    check("error is read out", page.locator("#dp-status").inner_text() == "Loading the menu failed")
+    page.unroute("**/menu.html")
+    page.locator("[data-dp-retry]").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'loaded'")
+    check("retry works and keeps focus in the region", page.evaluate("document.querySelector('#food-region').contains(document.activeElement)"))
+    page.context.close()
+
+    page = open_page(browser, SHOP, before=lambda p: p.route("**/menu.html", lambda r: r.fulfill(body='<ul id="items"></ul>', content_type="text/html")))
+    page.wait_for_selector("[data-dp-when=empty]:not([hidden])")
+    check("empty state shows", page.locator("#food-region [data-dp-content]").is_hidden())
+    page.context.close()
+
+
+def pictures(browser):
+    waits["fig-light.webp"] = 1.2
+    c = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = c.new_page()
+    page.goto(BASE + SHOP, wait_until="commit")
+    page.wait_for_selector(".dp-object[data-dp-state=loading]")
+    page.evaluate(SHIFT)
+    before = page.locator(".dp-object").bounding_box()
+    page.wait_for_selector(".dp-object[data-dp-live]", timeout=8000)
+    check("object: shape, still and live have the same size", before == page.locator(".dp-object").bounding_box())
+    check("object: nothing jumps", page.evaluate("window.shift || 0") < 0.01, page.evaluate("window.shift || 0"))
+    page.context.close()
+    waits.clear()
+
+    asked = []
+    page = open_page(browser, SHOP, saved={"version": "basic"}, before=lambda p: p.on("request", lambda r: asked.append(r.url)))
+    page.wait_for_timeout(2500)
+    check("Basic downloads no frames and no effects", not [u for u in asked if "sway" in u or "/effects/glass" in u or "/effects/tilt" in u], asked)
+    page.context.close()
+
+
+def forms(browser):
+    page = open_page(browser, SHOP, 375)
+    page.click("#group-form [type=submit]")
+    check("form: focus goes to the first problem", page.evaluate("document.activeElement.id") == "name")
+    check("form: problem is linked to the field", page.evaluate("""() => { const n = document.getElementById('name');
+        return n.getAttribute('aria-invalid') === 'true' && document.getElementById(n.getAttribute('aria-describedby')).textContent }""") == "Tell us whose order it is.")
+    check("form: keeps the hint too", "phone-hint" in page.get_attribute("#phone", "aria-describedby"))
+    check("form: one message for the choices", page.locator("fieldset .dp-field__error").count() == 1)
+    found = Axe().run(page).response["violations"]
+    check("axe: form with problems", not found, [(v["id"], [n["target"] for n in v["nodes"]]) for v in found])
+    page.keyboard.type("Sample Person")
+    check("form: message goes when the answer is right", page.locator("#name ~ .dp-field__error").inner_text() == "")
+    page.fill("#phone", "555 0100")
+    page.locator("input[name=people]").first.focus()
+    page.keyboard.press("Space")
+    page.click("#group-form [type=submit]")
+    page.wait_for_selector("#group-form[data-dp-state=sent]")
+    check("form: says what happened", "nothing was sent" in page.locator(".dp-form__status").inner_text())
+    page.context.close()
+
+
+def keyboard(browser):
+    page = open_page(browser, SHOP, 375)
+    page.keyboard.press("Tab")
+    check("keyboard: skip link is first and visible", page.evaluate("document.activeElement.className") == "dp-skip" and page.locator(".dp-skip").bounding_box()["y"] >= 0)
+    page.keyboard.press("Tab")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    check("keyboard: phone menu opens", page.locator(".dp-nav__menu").is_visible())
+    page.keyboard.press("Tab")
+    check("keyboard: next stop is in the menu", page.evaluate("document.querySelector('.dp-nav__menu').contains(document.activeElement)"))
+    page.keyboard.press("Escape")
+    check("keyboard: Escape closes it, focus returns", not page.locator(".dp-nav__menu").is_visible() and "toggle" in page.evaluate("document.activeElement.className"))
+
+    page.locator(".dp-panel-button").focus()
+    page.keyboard.press("Enter")
+    check("panel: opens with focus on its title", page.evaluate("document.activeElement.id") == "dp-panel-title")
+    page.locator("input[name=dp-text][value='150']").check(force=True)
+    page.locator("input[name=dp-look][value=dark]").check(force=True)
+    page.keyboard.press("Escape")
+    check("panel: Escape closes it, focus returns", page.evaluate("document.activeElement.className").startswith("dp-panel-button"))
+    page.reload()
+    check("panel: choices are kept", page.evaluate("[document.documentElement.dataset.dpText, document.documentElement.dataset.dpLook]") == ["150", "dark"])
+    small = page.evaluate("""() => [...document.querySelectorAll('a, button, input, summary')].filter((e) => {
+        const r = e.getBoundingClientRect(); return r.width && !e.closest('p, .dp-panel') && !e.matches('.dp-skip') && (r.height < 43.5 || r.width < 24) }).map((e) => e.outerHTML.slice(0, 80))""")
+    check("touch targets are 44px high", not small, small)
+    page.context.close()
+
+
+def fallbacks(browser):
+    waits["menu.html"] = 1.2
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.wait_for_timeout(600)
+    shape = page.evaluate("(() => { const s = getComputedStyle(document.querySelector('#food-region .dp-list__title'), '::after'); return [s.opacity, s.animationName] })()")
+    check("reduced motion: shapes stay, light stops", shape[0] == "1" and "dp-shimmer" not in shape[1], shape)
+    page.wait_for_timeout(2500)
+    check("reduced motion: the object stays still", page.locator(".dp-object[data-dp-live]").count() == 0)
+    running = page.evaluate("document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).length")
+    check("reduced motion: nothing keeps moving", running == 0, running)
+    page.context.close()
+
+    waits.clear()
+    page = open_page(browser, SHOP, java_script_enabled=False)
+    check("no JavaScript: a real link to the menu", page.locator("#food-region [data-dp-content] a").is_visible())
+    check("no JavaScript: nothing is stuck loading", page.locator("[data-dp-state=loading]").count() == 0)
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.click(".dp-nav__toggle")
+    check("no JavaScript: the phone menu still opens", page.locator(".dp-nav__menu").is_visible())
+    page.context.close()
+
+    page = open_page(browser, SHOP, forced_colors="active")
+    page.wait_for_timeout(500)
+    check("high contrast: Rendered steps back to Basic", page.evaluate("getComputedStyle(document.querySelector('.dp-nav'), '::before').content") in ("none", "normal"))
+    page.context.close()
+
+    for key, value in (("contrast", "more"), ("spacing", "wide")):
+        page = open_page(browser, SHOP, 375, saved={key: value}, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        check(f"{key} {value}: no sideways scroll", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        found = Axe().run(page).response["violations"]
+        check(f"axe: {key} {value}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+        page.context.close()
+
+
+PARTS = dict(loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, layout=layout)
+with sync_playwright() as p:
+    chrome = p.chromium.launch(channel="chrome")
+    for part_name, part in PARTS.items():
+        if not [a for a in sys.argv[1:] if a != "-v"] or part_name in sys.argv:
+            print(f"-- {part_name}")
+            part(chrome)
+    chrome.close()
+
+print(f"\n{len(failures)} failed" if failures else "\nAll checks passed")
+sys.exit(bool(failures))
