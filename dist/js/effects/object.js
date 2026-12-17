@@ -121,6 +121,7 @@ export function sway(holder) {
         if (sheet) {
             draw();
             holder.dataset.dpLive = '';
+            delete holder.dataset.dpState;   // the frames can arrive before the still picture
             last = performance.now();
             run();
         }
