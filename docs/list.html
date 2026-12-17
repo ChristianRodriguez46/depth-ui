@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>List, table, gallery, Depth UI</title>
+    <meta name="description" content="Lists, tables and galleries in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav__brand" href="index.html">Depth UI</a>
+        <button type="button" class="dp-nav__toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav__menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav__close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav__links">
+                <li><a href="index.html">Start</a></li>
+                <li><a href="index.html#components">Components</a></li>
+                <li><a href="themes.html">Themes</a></li>
+            </ul>
+            <div class="doc-menu-pages"><p class="doc-side__group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li></ul><p class="doc-side__group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="card.html">Card</a></li><li><a href="list.html" aria-current="page">List, table, gallery</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="hero.html">Hero</a></li><li><a href="form.html">Form</a></li><li><a href="loading.html">Loading</a></li><li><a href="panel.html">Accessibility panel</a></li><li><a href="object.html">3D object</a></li></ul><p class="doc-side__group">Customize</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side__group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li></ul><p class="doc-side__group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="card.html">Card</a></li><li><a href="list.html" aria-current="page">List, table, gallery</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="hero.html">Hero</a></li><li><a href="form.html">Form</a></li><li><a href="loading.html">Loading</a></li><li><a href="panel.html">Accessibility panel</a></li><li><a href="object.html">3D object</a></li></ul><p class="doc-side__group">Customize</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head__kicker">Components</p>
+                <h1>List, table, gallery</h1>
+                <p class="doc-head__intro">Three ways to show many things of the same kind: rows for a menu or prices, a plain table, and a grid of pictures.</p>
+            </header>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset><fieldset><legend>Version</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-version" value="basic"><span>Basic</span></label><label class="dp-choice"><input type="radio" name="doc-version" value="rendered"><span>Rendered</span></label></div></fieldset><fieldset><legend>Light or dark</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-look" value=""><span>Device</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="light"><span>Light</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="dark"><span>Dark</span></label></div></fieldset></div>
+            <h2 id="examples">Examples</h2><p class="doc-prose">Use the buttons above the preview to see the part with very long text, very short text, one item, many items and more. The code below does not change: it is the normal version.</p><p class="doc-prose">Picture paths in the code are relative to this folder. Change them to match where your own files are.</p><section class="doc-example" data-doc-example="list" data-doc-states="long short one many loading" aria-labelledby="list-title">
+    <h3 id="list-title">List</h3>
+    <p class="doc-prose">Rows with a title, a line of text and something at the end, such as a price. Two columns where there is room.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <ul class="dp-list dp-list--columns" data-doc-items>
+                <li class="dp-list__item">
+                    <h3 class="dp-list__title">Sample flat white</h3>
+                    <p class="dp-list__text">Two shots, steamed milk</p>
+                    <p class="dp-list__end">$4.25</p>
+                </li>
+                <li class="dp-list__item">
+                    <h3 class="dp-list__title">Sample filter coffee</h3>
+                    <p class="dp-list__text">Whatever we opened this morning</p>
+                    <p class="dp-list__end">$3.00</p>
+                </li>
+                <li class="dp-list__item">
+                    <h3 class="dp-list__title">Sample pot of tea</h3>
+                    <p class="dp-list__text">Black, green or mint</p>
+                    <p class="dp-list__end">$3.50</p>
+                </li>
+                <li class="dp-list__item">
+                    <h3 class="dp-list__title">Sample cheese toast</h3>
+                    <p class="dp-list__text">Sharp cheddar on sourdough</p>
+                    <p class="dp-list__end">$6.50</p>
+                </li>
+            </ul>
+    </div>
+    <div class="doc-code"><div class="doc-code__bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="HTML code for List" data-doc-code><code>&lt;ul class="dp-list dp-list--columns"&gt;
+        &lt;li class="dp-list__item"&gt;
+            &lt;h3 class="dp-list__title"&gt;Sample flat white&lt;/h3&gt;
+            &lt;p class="dp-list__text"&gt;Two shots, steamed milk&lt;/p&gt;
+            &lt;p class="dp-list__end"&gt;$4.25&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li class="dp-list__item"&gt;
+            &lt;h3 class="dp-list__title"&gt;Sample filter coffee&lt;/h3&gt;
+            &lt;p class="dp-list__text"&gt;Whatever we opened this morning&lt;/p&gt;
+            &lt;p class="dp-list__end"&gt;$3.00&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li class="dp-list__item"&gt;
+            &lt;h3 class="dp-list__title"&gt;Sample pot of tea&lt;/h3&gt;
+            &lt;p class="dp-list__text"&gt;Black, green or mint&lt;/p&gt;
+            &lt;p class="dp-list__end"&gt;$3.50&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li class="dp-list__item"&gt;
+            &lt;h3 class="dp-list__title"&gt;Sample cheese toast&lt;/h3&gt;
+            &lt;p class="dp-list__text"&gt;Sharp cheddar on sourdough&lt;/p&gt;
+            &lt;p class="dp-list__end"&gt;$6.50&lt;/p&gt;
+        &lt;/li&gt;
+    &lt;/ul&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="table" data-doc-states="long short one many" aria-labelledby="table-title">
+    <h3 id="table-title">Table</h3>
+    <p class="doc-prose">A plain table. A loading state for a table is made with <code>skeletons.table()</code>, shown on the loading page.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample opening hours">
+            <table class="dp-table">
+                <caption class="dp-hidden">Sample opening hours</caption>
+                <thead>
+                    <tr><th scope="col">Day</th><th scope="col">Opens</th><th scope="col">Closes</th></tr>
+                </thead>
+                <tbody data-doc-items>
+                    <tr><th scope="row">Monday</th><td>7 am</td><td>4 pm</td></tr>
+                    <tr><th scope="row">Tuesday</th><td>7 am</td><td>4 pm</td></tr>
+                    <tr><th scope="row">Saturday</th><td>8 am</td><td>4 pm</td></tr>
+                    <tr><th scope="row">Sunday</th><td>Closed</td><td>Closed</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code__bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="HTML code for Table" data-doc-code><code>&lt;div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample opening hours"&gt;
+    &lt;table class="dp-table"&gt;
+        &lt;caption class="dp-hidden"&gt;Sample opening hours&lt;/caption&gt;
+        &lt;thead&gt;
+            &lt;tr&gt;&lt;th scope="col"&gt;Day&lt;/th&gt;&lt;th scope="col"&gt;Opens&lt;/th&gt;&lt;th scope="col"&gt;Closes&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Monday&lt;/th&gt;&lt;td&gt;7 am&lt;/td&gt;&lt;td&gt;4 pm&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Tuesday&lt;/th&gt;&lt;td&gt;7 am&lt;/td&gt;&lt;td&gt;4 pm&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Saturday&lt;/th&gt;&lt;td&gt;8 am&lt;/td&gt;&lt;td&gt;4 pm&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Sunday&lt;/th&gt;&lt;td&gt;Closed&lt;/td&gt;&lt;td&gt;Closed&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+    &lt;/table&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="gallery" data-doc-states="image one many loading" aria-labelledby="gallery-title">
+    <h3 id="gallery-title">Gallery</h3>
+    <p class="doc-prose">Pictures in a square grid.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <ul class="dp-gallery" data-doc-items>
+                <li class="dp-gallery__item"><img src="img/sample-1.svg" width="640" height="480" alt="Sample picture 1"></li>
+                <li class="dp-gallery__item"><img src="img/sample-2.svg" width="640" height="480" alt="Sample picture 2"></li>
+                <li class="dp-gallery__item"><img src="img/sample-3.svg" width="640" height="480" alt="Sample picture 3"></li>
+                <li class="dp-gallery__item"><img src="img/sample-1.svg" width="640" height="480" alt="Sample picture 4"></li>
+                <li class="dp-gallery__item"><img src="img/sample-2.svg" width="640" height="480" alt="Sample picture 5"></li>
+                <li class="dp-gallery__item"><img src="img/sample-3.svg" width="640" height="480" alt="Sample picture 6"></li>
+            </ul>
+    </div>
+    <div class="doc-code"><div class="doc-code__bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="HTML code for Gallery" data-doc-code><code>&lt;ul class="dp-gallery"&gt;
+        &lt;li class="dp-gallery__item"&gt;&lt;img src="img/sample-1.svg" width="640" height="480" alt="Sample picture 1"&gt;&lt;/li&gt;
+        &lt;li class="dp-gallery__item"&gt;&lt;img src="img/sample-2.svg" width="640" height="480" alt="Sample picture 2"&gt;&lt;/li&gt;
+        &lt;li class="dp-gallery__item"&gt;&lt;img src="img/sample-3.svg" width="640" height="480" alt="Sample picture 3"&gt;&lt;/li&gt;
+        &lt;li class="dp-gallery__item"&gt;&lt;img src="img/sample-1.svg" width="640" height="480" alt="Sample picture 4"&gt;&lt;/li&gt;
+        &lt;li class="dp-gallery__item"&gt;&lt;img src="img/sample-2.svg" width="640" height="480" alt="Sample picture 5"&gt;&lt;/li&gt;
+        &lt;li class="dp-gallery__item"&gt;&lt;img src="img/sample-3.svg" width="640" height="480" alt="Sample picture 6"&gt;&lt;/li&gt;
+    &lt;/ul&gt;</code></pre></div>
+</section><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">List, table and gallery classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-list</code></th><td data-label="What goes in it">A <code>ul</code> of <code>dp-list__item</code>. Add <code>dp-list--columns</code> for two columns on wide screens.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-list__title</code></th><td data-label="What goes in it">The name of the row.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-list__text</code></th><td data-label="What goes in it">One or two lines under the title.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-list__end</code></th><td data-label="What goes in it">A price, a time or another short value at the end of the row.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-table</code></th><td data-label="What goes in it">A normal <code>table</code> with <code>caption</code>, <code>th scope</code> and <code>td</code>.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-table-scroll</code></th><td data-label="What goes in it">A wrapper for a wide table. Give it <code>tabindex="0"</code>, <code>role="region"</code> and an <code>aria-label</code>.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-gallery</code></th><td data-label="What goes in it">A <code>ul</code> of <code>dp-gallery__item</code>.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-gallery__item</code></th><td data-label="What goes in it">A picture with width, height and alt text.</td><td data-label="Needed?">Required</td></tr></tbody></table></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul class=""><li>The list and gallery have no focusable parts of their own. Put a link inside a row or a picture if it needs one.</li><li>A scrolling table wrapper must be focusable, or a keyboard cannot reach the cut-off columns.</li></ul></div><div><h3>Screen readers</h3><ul class=""><li>Rows are real list items, so a screen reader says how many there are.</li><li>A table needs a caption and <code>th scope</code> so that each cell is read with its heading. The caption can be hidden with <code>dp-hidden</code>.</li><li>Each gallery picture needs its own <code>alt</code>.</li></ul></div></div>
+            <footer class="doc-footer dp-footer">
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples.</p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>

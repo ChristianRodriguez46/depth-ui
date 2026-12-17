@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Form, Depth UI</title>
+    <meta name="description" content="Forms in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav__brand" href="index.html">Depth UI</a>
+        <button type="button" class="dp-nav__toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav__menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav__close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav__links">
+                <li><a href="index.html">Start</a></li>
+                <li><a href="index.html#components">Components</a></li>
+                <li><a href="themes.html">Themes</a></li>
+            </ul>
+            <div class="doc-menu-pages"><p class="doc-side__group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li></ul><p class="doc-side__group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="hero.html">Hero</a></li><li><a href="form.html" aria-current="page">Form</a></li><li><a href="loading.html">Loading</a></li><li><a href="panel.html">Accessibility panel</a></li><li><a href="object.html">3D object</a></li></ul><p class="doc-side__group">Customize</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side__group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li></ul><p class="doc-side__group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="hero.html">Hero</a></li><li><a href="form.html" aria-current="page">Form</a></li><li><a href="loading.html">Loading</a></li><li><a href="panel.html">Accessibility panel</a></li><li><a href="object.html">3D object</a></li></ul><p class="doc-side__group">Customize</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head__kicker">Components</p>
+                <h1>Form</h1>
+                <p class="doc-head__intro">Fields, choices and buttons. The script checks the answers, shows each problem next to its field and keeps what the visitor typed if sending fails.</p>
+            </header>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset><fieldset><legend>Version</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-version" value="basic"><span>Basic</span></label><label class="dp-choice"><input type="radio" name="doc-version" value="rendered"><span>Rendered</span></label></div></fieldset><fieldset><legend>Light or dark</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-look" value=""><span>Device</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="light"><span>Light</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="dark"><span>Dark</span></label></div></fieldset></div>
+            <h2 id="examples">Example</h2><p class="doc-prose">Nothing here is sent anywhere. The buttons fill in the form for you and press Send, so you can see each step.</p><p class="doc-prose">Use the buttons above the preview to see the part with very long text, very short text, one item, many items and more. The code below does not change: it is the normal version.</p><section class="doc-example" data-doc-example="form" data-doc-states="long short loading error sending sent failed" aria-labelledby="form-title">
+    <h3 id="form-title">A form</h3>
+    
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <form class="dp-form" action="#" method="get">
+            <div class="dp-form__row">
+                <div class="dp-field">
+                    <label class="dp-field__label" for="doc-name">Your name</label>
+                    <input class="dp-input" id="doc-name" name="name" autocomplete="name" required data-dp-missing="Tell us whose order it is.">
+                </div>
+                <div class="dp-field">
+                    <label class="dp-field__label" for="doc-email">Email</label>
+                    <input class="dp-input" id="doc-email" name="email" type="email" autocomplete="email" required aria-describedby="doc-email-hint" data-dp-missing="We need an address to reply to." data-dp-wrong="That does not look like an email address.">
+                    <p class="dp-field__hint" id="doc-email-hint">Only used for this order.</p>
+                </div>
+            </div>
+            <fieldset class="dp-field">
+                <legend class="dp-field__label">How many people?</legend>
+                <div class="dp-choices">
+                    <label class="dp-choice"><input type="radio" name="people" value="6-10" required data-dp-missing="Pick the closest size."><span>6 to 10</span></label>
+                    <label class="dp-choice"><input type="radio" name="people" value="11-20"><span>11 to 20</span></label>
+                    <label class="dp-choice"><input type="radio" name="people" value="20+"><span>More than 20</span></label>
+                </div>
+            </fieldset>
+            <div class="dp-field">
+                <label class="dp-field__label" for="doc-note">Anything we should know?</label>
+                <textarea class="dp-input" id="doc-note" name="note" rows="4"></textarea>
+            </div>
+            <div class="dp-actions">
+                <button class="dp-button" type="submit">Send the order</button>
+            </div>
+        </form>
+    </div>
+    <div class="doc-code"><div class="doc-code__bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="HTML code for A form" data-doc-code><code>&lt;form class="dp-form" action="#" method="get"&gt;
+    &lt;div class="dp-form__row"&gt;
+        &lt;div class="dp-field"&gt;
+            &lt;label class="dp-field__label" for="doc-name"&gt;Your name&lt;/label&gt;
+            &lt;input class="dp-input" id="doc-name" name="name" autocomplete="name" required data-dp-missing="Tell us whose order it is."&gt;
+        &lt;/div&gt;
+        &lt;div class="dp-field"&gt;
+            &lt;label class="dp-field__label" for="doc-email"&gt;Email&lt;/label&gt;
+            &lt;input class="dp-input" id="doc-email" name="email" type="email" autocomplete="email" required aria-describedby="doc-email-hint" data-dp-missing="We need an address to reply to." data-dp-wrong="That does not look like an email address."&gt;
+            &lt;p class="dp-field__hint" id="doc-email-hint"&gt;Only used for this order.&lt;/p&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;fieldset class="dp-field"&gt;
+        &lt;legend class="dp-field__label"&gt;How many people?&lt;/legend&gt;
+        &lt;div class="dp-choices"&gt;
+            &lt;label class="dp-choice"&gt;&lt;input type="radio" name="people" value="6-10" required data-dp-missing="Pick the closest size."&gt;&lt;span&gt;6 to 10&lt;/span&gt;&lt;/label&gt;
+            &lt;label class="dp-choice"&gt;&lt;input type="radio" name="people" value="11-20"&gt;&lt;span&gt;11 to 20&lt;/span&gt;&lt;/label&gt;
+            &lt;label class="dp-choice"&gt;&lt;input type="radio" name="people" value="20+"&gt;&lt;span&gt;More than 20&lt;/span&gt;&lt;/label&gt;
+        &lt;/div&gt;
+    &lt;/fieldset&gt;
+    &lt;div class="dp-field"&gt;
+        &lt;label class="dp-field__label" for="doc-note"&gt;Anything we should know?&lt;/label&gt;
+        &lt;textarea class="dp-input" id="doc-note" name="note" rows="4"&gt;&lt;/textarea&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-actions"&gt;
+        &lt;button class="dp-button" type="submit"&gt;Send the order&lt;/button&gt;
+    &lt;/div&gt;
+&lt;/form&gt;</code></pre></div>
+</section><p class="doc-prose">The <em>Failed</em> state writes an error to the browser console. That is the library reporting the failure, on purpose.</p><h2 id="script">The script</h2><div class="doc-note"><p>Depth UI does not send anything. The <code>send</code> function is yours: it talks to your own server or service (an email service, an order system, a booking tool) and throws an error if that fails. Depth UI shows the sending, sent and failed steps around it.</p></div><p class="doc-prose">Without the script the form still works: it goes to its own <code>action</code>, and the browser checks required fields. With it, the checks are shown in the page and sending can happen without leaving.</p><div class="doc-code"><div class="doc-code__bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="JavaScript code"><code>import { form } from './depth-ui/js/depth-ui.js';
+
+form(document.querySelector('form'), {
+    send: async (data) =&gt; {
+        // YOUR code: send the answers to your own server or service.
+        // Throw an error if it fails. Depth UI only shows the steps.
+        const answer = await fetch('/order', { method: 'POST', body: data });
+        if (!answer.ok) throw new Error('Not sent');
+    },
+    sent: 'Thanks. We will write back today.',          // optional
+    failed: 'That did not go through. Please try again.' // optional
+});</code></pre></div><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Form classes and attributes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-form</code></th><td data-label="What goes in it">The <code>form</code>. States appear as <code>data-dp-state</code> on it: <code>sending</code>, <code>invalid</code>, <code>sent</code> or <code>error</code>.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-form__row</code></th><td data-label="What goes in it">Puts fields side by side where there is room.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-field</code></th><td data-label="What goes in it">One question: a label, a control, an optional hint and the message. Use <code>fieldset</code> for a group of choices.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-field__label</code></th><td data-label="What goes in it">The label, with <code>for</code> pointing to the control. On a group it goes on the <code>legend</code>.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-field__hint</code></th><td data-label="What goes in it">A short help line. Point to it with <code>aria-describedby</code>.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-input</code></th><td data-label="What goes in it">Add to <code>input</code>, <code>textarea</code> or <code>select</code>.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-choices, dp-choice</code></th><td data-label="What goes in it">Radio buttons or checkboxes drawn as chips. The <code>input</code> comes first, then a <code>span</code> with the text.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-field__error</code></th><td data-label="What goes in it">The problem message. The script makes it; you do not write it.</td><td data-label="Needed?">Made for you</td></tr><tr><th scope="row"><code>dp-form__status</code></th><td data-label="What goes in it">The message after sending. The script makes it and fills it with the <code>sent</code> or <code>failed</code> text.</td><td data-label="Needed?">Made for you</td></tr><tr><th scope="row"><code>data-dp-missing, data-dp-wrong</code></th><td data-label="What goes in it">Your own wording for an empty or a wrong answer, on the control.</td><td data-label="Needed?">Optional</td></tr></tbody></table></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul class=""><li>Tab goes field by field. After a failed check, focus moves to the first field with a problem.</li><li>Arrow keys move inside a group of radio buttons. Space ticks a checkbox. Enter sends from a text field.</li><li>While sending, a second press of Send does nothing.</li></ul></div><div><h3>Screen readers</h3><ul class=""><li>Every control has a real <code>label</code>. Do not use a placeholder as the label.</li><li>A problem is linked to its field with <code>aria-describedby</code>, and the field gets <code>aria-invalid</code>. It is read when the field gets focus.</li><li>"Sending" and then the result are spoken through the library's status line, so they are heard without moving focus.</li></ul></div></div>
+            <footer class="doc-footer dp-footer">
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples.</p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>

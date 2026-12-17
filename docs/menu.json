@@ -1,0 +1,8 @@
+[
+    { "name": "Sample flat white", "note": "Two shots, steamed milk", "price": "$4.25" },
+    { "name": "Sample filter coffee", "note": "Whatever we opened this morning", "price": "$3.00" },
+    { "name": "Sample pot of tea", "note": "Black, green or mint", "price": "$3.50" },
+    { "name": "Sample cheese toast", "note": "Sharp cheddar on sourdough", "price": "$6.50" },
+    { "name": "Sample egg roll", "note": "Fried egg, chili butter, soft roll", "price": "$7.00" },
+    { "name": "Sample oat cookie", "note": "Baked this morning", "price": "$2.75" }
+]
