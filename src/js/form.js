@@ -1,0 +1,116 @@
+/* Forms: checks the answers, shows each problem next to its field, and keeps
+   everything the visitor typed when sending fails.
+
+     form(element, { send: async (data) => { ... }, sent: 'Thanks. We will write back.' });
+
+   Without "send" the form goes to its own action the normal way, after the
+   same checks. Own wording: data-dp-missing and data-dp-wrong on a control. */
+import { say } from './status.js';
+
+let ids = 0;
+const fieldOf = (control) => control.closest('.dp-field');
+
+function problem(control) {
+    if (control.validity.valid) {
+        return '';
+    }
+    return control.validity.valueMissing
+        ? control.dataset.dpMissing || 'Please fill this in.'
+        : control.dataset.dpWrong || control.validationMessage;
+}
+
+/* Writes or clears the message for one control, and links the two together */
+function check(control) {
+    const message = problem(control);
+    const field = fieldOf(control);
+    if (!field) {
+        return message;
+    }
+    let line = field.querySelector('.dp-field__error');
+    if (!line) {
+        line = document.createElement('p');
+        line.className = 'dp-field__error';
+        field.append(line);
+    }
+    line.id ||= `dp-error-${ids += 1}`;
+    line.textContent = message;
+
+    // A group of choices has one message, and the group points to it
+    const owner = field.matches('fieldset') ? field : control;
+    if (owner === control) {
+        if (message) {
+            control.setAttribute('aria-invalid', 'true');
+        } else {
+            control.removeAttribute('aria-invalid');
+        }
+    }
+    const described = (owner.getAttribute('aria-describedby') || '').split(' ').filter((id) => id && id !== line.id);
+    if (message) {
+        described.push(line.id);
+    }
+    if (described.length) {
+        owner.setAttribute('aria-describedby', described.join(' '));
+    } else {
+        owner.removeAttribute('aria-describedby');
+    }
+    return message;
+}
+
+export function form(element, {
+    send,
+    sent = 'Sent. Thank you.',
+    failed = 'That did not go through. Your answers are still here, so please try again.'
+} = {}) {
+    const button = element.querySelector('[type="submit"], button:not([type])');
+    let status = element.querySelector('.dp-form__status');
+    if (!status) {
+        status = document.createElement('p');
+        status.className = 'dp-form__status';
+        element.append(status);
+    }
+    element.noValidate = true;   // the messages here replace the browser's bubbles
+
+    // After the first try, a message goes as soon as its answer is right
+    element.addEventListener('input', ({ target }) => {
+        if (fieldOf(target)?.querySelector('.dp-field__error')?.textContent) {
+            check(target);
+        }
+    });
+
+    element.addEventListener('submit', async (event) => {
+        if (element.dataset.dpState === 'sending') {
+            event.preventDefault();
+            return;
+        }
+        status.textContent = '';
+        const controls = [...element.elements].filter((control) => control.willValidate && control !== button);
+        const wrong = controls.filter(check);
+        if (wrong.length) {
+            event.preventDefault();
+            element.dataset.dpState = 'invalid';
+            wrong[0].focus();
+            return;
+        }
+        if (!send) {
+            return;
+        }
+        event.preventDefault();
+        element.dataset.dpState = 'sending';
+        button.setAttribute('data-dp-busy', '');
+        button.setAttribute('aria-disabled', 'true');
+        say('Sending');
+        try {
+            await send(new FormData(element));
+            element.dataset.dpState = 'sent';
+            status.textContent = sent;
+            element.reset();
+        } catch (error) {
+            console.error('[depth-ui] Sending the form failed.', error);
+            element.dataset.dpState = 'error';
+            status.textContent = failed;
+        }
+        button.removeAttribute('data-dp-busy');
+        button.removeAttribute('aria-disabled');
+        say(status.textContent);
+    });
+}

@@ -1,0 +1,77 @@
+/* Accessibility panel: a round button, bottom right, that opens the choices.
+
+     panel({ themes: { fig: 'Fig', orchard: 'Orchard' }, versions: false });
+
+   Any other button can open it too: <button popovertarget="dp-panel">. */
+import { get, set, reset } from './settings.js';
+
+const ICON = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="4.6" r="1.9" fill="currentColor" stroke="none"/><path d="M4.8 8.6 10 9.8v4.1l-2.1 6.3M19.2 8.6 14 9.8v4.1l2.1 6.3M10 9.8h4M10 13.9h4"/></svg>`;
+
+const THEMES = { fig: 'Fig', orchard: 'Orchard', harbor: 'Harbor' };
+const SWITCHES = [
+    ['contrast', 'more', 'Stronger contrast'],
+    ['links', 'underline', 'Underline links'],
+    ['spacing', 'wide', 'Wider text spacing']
+];
+
+const group = ([name, label, options]) => `<fieldset><legend>${label}</legend><div class="dp-choices">${options.map(([value, text]) =>
+    `<label class="dp-choice"><input type="radio" name="dp-${name}" value="${value}"><span>${text}</span></label>`).join('')}</div></fieldset>`;
+const toggle = ([name, value, label]) =>
+    `<label class="dp-switch"><span>${label}</span><input type="checkbox" role="switch" name="dp-${name}" value="${value}"></label>`;
+
+export function panel({ title = 'Accessibility and colors', themes = THEMES, versions = false, button = true } = {}) {
+    if (document.getElementById('dp-panel') || !('popover' in HTMLElement.prototype)) {
+        return null;
+    }
+    const groups = [
+        Object.keys(themes).length > 1 && ['theme', 'Colors', Object.entries(themes)],
+        versions && ['version', 'Version', [['basic', 'Basic'], ['rendered', 'Rendered']]],
+        ['look', 'Light or dark', [['', 'Device'], ['light', 'Light'], ['dark', 'Dark']]],
+        ['text', 'Text size', [['', '100%'], ['115', '115%'], ['130', '130%'], ['150', '150%']]],
+        ['motion', 'Motion', [['', 'Device'], ['off', 'None']]]
+    ].filter(Boolean);
+
+    const box = document.createElement('section');
+    box.className = 'dp-panel';
+    box.id = 'dp-panel';
+    box.popover = 'auto';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-labelledby', 'dp-panel-title');
+    box.innerHTML = `
+        <div class="dp-panel__head">
+            <h2 class="dp-panel__title" id="dp-panel-title" tabindex="-1" autofocus></h2>
+            <button type="button" class="dp-button dp-button--plain dp-button--small" popovertarget="dp-panel" popovertargetaction="hide">Close</button>
+        </div>
+        ${groups.map(group).join('')}
+        <div>${SWITCHES.map(toggle).join('')}</div>
+        <button type="button" class="dp-button dp-button--plain dp-button--small" data-dp-reset>Reset everything</button>`;
+    box.querySelector('h2').textContent = title;
+
+    const usual = { theme: 'fig', version: 'basic' };   // when <html> doesn't say
+    const sync = () => {
+        for (const input of box.querySelectorAll('input')) {
+            const name = input.name.slice(3);
+            input.checked = (get(name) || usual[name] || '') === input.value;
+        }
+    };
+    box.addEventListener('change', ({ target }) => {
+        set({ [target.name.slice(3)]: target.type === 'checkbox' && !target.checked ? '' : target.value });
+    });
+    box.querySelector('[data-dp-reset]').addEventListener('click', reset);
+    document.addEventListener('dp:settings', sync);
+    document.body.append(box);
+    sync();
+
+    if (button) {
+        const opener = document.createElement('button');
+        opener.type = 'button';
+        opener.className = 'dp-panel-button';
+        opener.innerHTML = ICON;
+        opener.title = title;
+        opener.setAttribute('aria-label', title);
+        opener.setAttribute('popovertarget', 'dp-panel');
+        box.before(opener);
+    }
+    return box;
+}
