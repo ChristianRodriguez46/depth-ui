@@ -292,7 +292,7 @@
 }
 
 :where(html) {
-    scroll-padding-top: 6rem;
+    scroll-padding-top: var(--dp-nav-space, 6rem);   /* nav.js measures the bar */
     -webkit-text-size-adjust: 100%;
 }
 
@@ -391,6 +391,8 @@
     color: var(--dp-on-action);
     background: var(--dp-action);
     border-radius: var(--dp-radius-button);
+    outline-color: var(--dp-on-action);
+    outline-offset: -5px;
     translate: 0 -200%;
 }
 
@@ -758,6 +760,9 @@
     border-radius: var(--dp-radius-l);
 
     & :focus-visible { outline-color: var(--dp-nav-ink, var(--dp-on-deep)); }
+
+    /* On a short screen, or zoomed in far, the bar would cover the page */
+    @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
 }
 
 .dp-nav__brand {
@@ -769,7 +774,6 @@
     font: var(--dp-title-weight) 1.25rem / 1.15 var(--dp-font-title);
     color: inherit;
     text-decoration: none;
-    overflow-wrap: anywhere;
 }
 
 .dp-nav__menu {
@@ -899,7 +903,7 @@
 @keyframes dp-sheet { from { opacity: 0.3; translate: 0 -0.75rem; } }
 
 @media (forced-colors: active) {
-    .dp-nav, .dp-nav__menu { border: 1px solid CanvasText; }
+    .dp-nav, .dp-nav__menu:popover-open { border: 1px solid CanvasText; }
     .dp-nav__links a[aria-current] { outline: 2px solid Highlight; }
 }
 
@@ -961,6 +965,10 @@
 
 .dp-hero__note-title { font: 600 var(--dp-step-0) / 1.35 var(--dp-font-text); }
 .dp-hero__note-text { color: var(--dp-muted); }
+
+@media (forced-colors: active) {
+    .dp-hero__note { border: 1px solid CanvasText; }
+}
 
 /* Object: a square that holds its size while the picture loads. First a plain
    shape, then the still picture; Rendered adds the live version on top. */
@@ -1048,6 +1056,7 @@ textarea.dp-input {
 
     &::before {
         content: "!";
+        content: "!" / "";   /* drawn, not read out */
         flex: none;
         display: grid;
         place-items: center;
@@ -1218,7 +1227,14 @@ textarea.dp-input {
     }
 }
 
+/* Stays in view on a short screen, so Close is always in reach */
 .dp-panel__head {
+    position: sticky;
+    inset-block-start: calc(-1 * var(--dp-space-5));
+    z-index: 1;
+    margin-block-start: calc(-1 * var(--dp-space-3));
+    padding-block: var(--dp-space-3);
+    background: var(--dp-raised);
     display: flex;
     align-items: center;
     justify-content: space-between;

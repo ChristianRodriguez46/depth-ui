@@ -5,6 +5,7 @@
 
    Any other button can open it too: <button popovertarget="dp-panel">. */
 import { get, set, reset } from './settings.js';
+import { closeWhenLeft } from './popover.js';
 
 const ICON = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="12" cy="4.6" r="1.9" fill="currentColor" stroke="none"/><path d="M4.8 8.6 10 9.8v4.1l-2.1 6.3M19.2 8.6 14 9.8v4.1l2.1 6.3M10 9.8h4M10 13.9h4"/></svg>`;
@@ -62,6 +63,7 @@ export function panel({ title = 'Accessibility and colors', themes = THEMES, ver
     box.querySelector('[data-dp-reset]').addEventListener('click', reset);
     document.addEventListener('dp:settings', sync);
     document.body.append(box);
+    closeWhenLeft(box);
     sync();
 
     if (button) {

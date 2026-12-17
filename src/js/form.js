@@ -14,8 +14,10 @@ function problem(control) {
     if (control.validity.valid) {
         return '';
     }
+    // In a group of choices any of them may carry the wording
+    const wording = control.dataset.dpMissing || control.closest('fieldset.dp-field')?.querySelector('[data-dp-missing]')?.dataset.dpMissing;
     return control.validity.valueMissing
-        ? control.dataset.dpMissing || 'Please fill this in.'
+        ? wording || 'Please fill this in.'
         : control.dataset.dpWrong || control.validationMessage;
 }
 
@@ -37,11 +39,11 @@ function check(control) {
 
     // A group of choices has one message, and the group points to it
     const owner = field.matches('fieldset') ? field : control;
-    if (owner === control) {
+    for (const one of owner === control ? [control] : field.querySelectorAll('input')) {
         if (message) {
-            control.setAttribute('aria-invalid', 'true');
+            one.setAttribute('aria-invalid', 'true');
         } else {
-            control.removeAttribute('aria-invalid');
+            one.removeAttribute('aria-invalid');
         }
     }
     const described = (owner.getAttribute('aria-describedby') || '').split(' ').filter((id) => id && id !== line.id);

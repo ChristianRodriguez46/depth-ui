@@ -67,6 +67,7 @@ textarea.dp-input {
 
     &::before {
         content: "!";
+        content: "!" / "";   /* drawn, not read out */
         flex: none;
         display: grid;
         place-items: center;

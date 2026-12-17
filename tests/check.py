@@ -193,7 +193,7 @@ def forms(browser):
     check("form: problem is linked to the field", page.evaluate("""() => { const n = document.getElementById('name');
         return n.getAttribute('aria-invalid') === 'true' && document.getElementById(n.getAttribute('aria-describedby')).textContent }""") == "Tell us whose order it is.")
     check("form: keeps the hint too", "phone-hint" in page.get_attribute("#phone", "aria-describedby"))
-    check("form: one message for the choices", page.locator("fieldset .dp-field__error").count() == 1)
+    check("form: one message for the choices, in the shop's words", page.locator("fieldset .dp-field__error").all_inner_texts() == ["Pick the closest size."])
     found = Axe().run(page).response["violations"]
     check("axe: form with problems", not found, [(v["id"], [n["target"] for n in v["nodes"]]) for v in found])
     page.keyboard.type("Sample Person")
@@ -221,6 +221,11 @@ def keyboard(browser):
     check("keyboard: Escape closes it, focus returns", not page.locator(".dp-nav__menu").is_visible() and "toggle" in page.evaluate("document.activeElement.className"))
 
     page.keyboard.press("Enter")
+    for _ in range(8):
+        page.keyboard.press("Tab")
+    check("keyboard: walking out of the menu closes it", not page.locator(".dp-nav__menu").is_visible())
+    page.locator(".dp-nav__toggle").focus()
+    page.keyboard.press("Enter")
     page.locator(".dp-panel-line").focus()
     page.keyboard.press("Enter")
     check("panel: opens from the phone menu, which closes", not page.locator(".dp-nav__menu").is_visible())
@@ -234,6 +239,25 @@ def keyboard(browser):
     small = page.evaluate("""() => [...document.querySelectorAll('a, button, input, summary')].filter((e) => {
         const r = e.getBoundingClientRect(); return r.width && !e.closest('p, .dp-panel') && !e.matches('.dp-skip') && (r.height < 43.5 || r.width < 24) }).map((e) => e.outerHTML.slice(0, 80))""")
     check("touch targets are 44px high", not small, small)
+    page.context.close()
+
+
+    page = open_page(browser, SHOP, saved={"text": "150"})
+    page.wait_for_timeout(400)
+    page.locator("#order").focus()
+    for _ in range(3):
+        page.keyboard.press("Shift+Tab")
+    page.wait_for_timeout(900)
+    check("keyboard: the bar never covers the focused field", page.evaluate(
+        "document.activeElement.getBoundingClientRect().top >= document.querySelector('.dp-nav').getBoundingClientRect().bottom"))
+    page.context.close()
+
+    page = open_page(browser, SHOP, 667, 375)
+    page.click(".dp-nav__toggle")
+    page.click(".dp-panel-line")
+    page.evaluate("document.querySelector('.dp-panel').scrollTop = 9999")
+    page.wait_for_timeout(300)
+    check("panel: Close stays in view on a short screen", 0 <= page.locator(".dp-panel__head button").bounding_box()["y"] < 330)
     page.context.close()
 
 

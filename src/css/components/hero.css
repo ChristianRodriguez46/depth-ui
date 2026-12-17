@@ -57,6 +57,10 @@
 .dp-hero__note-title { font: 600 var(--dp-step-0) / 1.35 var(--dp-font-text); }
 .dp-hero__note-text { color: var(--dp-muted); }
 
+@media (forced-colors: active) {
+    .dp-hero__note { border: 1px solid CanvasText; }
+}
+
 /* Object: a square that holds its size while the picture loads. First a plain
    shape, then the still picture; Rendered adds the live version on top. */
 .dp-object {

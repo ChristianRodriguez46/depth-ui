@@ -83,7 +83,14 @@
     }
 }
 
+/* Stays in view on a short screen, so Close is always in reach */
 .dp-panel__head {
+    position: sticky;
+    inset-block-start: calc(-1 * var(--dp-space-5));
+    z-index: 1;
+    margin-block-start: calc(-1 * var(--dp-space-3));
+    padding-block: var(--dp-space-3);
+    background: var(--dp-raised);
     display: flex;
     align-items: center;
     justify-content: space-between;

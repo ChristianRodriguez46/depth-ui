@@ -4,7 +4,7 @@
 }
 
 :where(html) {
-    scroll-padding-top: 6rem;
+    scroll-padding-top: var(--dp-nav-space, 6rem);   /* nav.js measures the bar */
     -webkit-text-size-adjust: 100%;
 }
 
@@ -103,6 +103,8 @@
     color: var(--dp-on-action);
     background: var(--dp-action);
     border-radius: var(--dp-radius-button);
+    outline-color: var(--dp-on-action);
+    outline-offset: -5px;
     translate: 0 -200%;
 }
 
