@@ -73,6 +73,24 @@ function fill(box, made) {
 const howMany = (data) => (Array.isArray(data) ? data.length : data?.children?.length ?? 1);
 const isNothing = (data) => data == null || howMany(data) === 0;
 
+/* Keeps the region as tall as its skeleton was when the content turns out a
+   little shorter, so the page below stays where it is. It lets go when the
+   window changes size, or at once when the difference is large. */
+function hold(box, height) {
+    const less = height - box.offsetHeight;
+    if (less < 1 || less > height * 0.15) {
+        return;
+    }
+    box.style.minBlockSize = `${height}px`;
+    const stop = new AbortController();
+    const release = () => {
+        box.style.minBlockSize = '';
+        stop.abort();
+    };
+    addEventListener('resize', release, { signal: stop.signal });
+    document.addEventListener('dp:settings', release, { signal: stop.signal });
+}
+
 export async function load(region, options) {
     const { name = 'content', fetch: request, skeleton, render = (data) => data, isEmpty = isNothing, count = howMany } = options;
     runs.get(region)?.abort();
@@ -107,8 +125,11 @@ export async function load(region, options) {
             setState(region, 'empty');
             say(`Nothing to show in ${name}`);
         } else {
-            fill(contentOf(region), render(data));
+            const box = contentOf(region);
+            const height = box.offsetHeight;
+            fill(box, render(data));
             setState(region, 'loaded');
+            hold(box, height);
             const items = count(data);
             if (spoke || hadFocus) {
                 say(`Finished loading ${name}${items > 1 ? `, ${items} items` : ''}`);

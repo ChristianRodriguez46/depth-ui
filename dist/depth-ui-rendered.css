@@ -1,0 +1,152 @@
+/* Depth UI 0.1.0, MIT license. Made by tools/build.py; edit src/ instead. */
+@layer depth.tokens, depth.base, depth.components, depth.rendered;
+@layer depth.rendered {
+/* Rendered: the same components with depth. Load it after depth-ui.css. It
+   works only while <html> has data-dp-version="rendered". A browser that can't
+   do it, or high contrast mode, keeps the Basic look. */
+@media (forced-colors: none) {
+    @supports (color: light-dark(#fff, #000)) and (backdrop-filter: blur(1px)) {
+        :root[data-dp-version="rendered"] {
+            --dp-radius-s: 0.75rem;
+            --dp-radius: 1.25rem;
+            --dp-radius-l: 1.75rem;
+            --dp-radius-button: 999px;
+
+            &,
+            & [data-dp-theme] {
+                --dp-glass: color-mix(in srgb, var(--dp-raised) 78%, transparent);
+                --dp-glass-rim: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.3));
+                --dp-glass-edge: color-mix(in srgb, var(--dp-ink) 10%, transparent);
+                --dp-shadow: 0 1.5rem 3rem -1.75rem light-dark(rgb(0 0 0 / 0.4), rgb(0 0 0 / 0.85));
+            }
+
+            & textarea.dp-input { border-radius: var(--dp-radius); }
+
+            /* One color flows into another behind the page. A fixed layer,
+               because background-attachment repaints the page on every scroll. */
+            &:not([data-dp-contrast="more"]) body::before {
+                content: "";
+                position: fixed;
+                inset: 0;
+                z-index: -1;
+                background: linear-gradient(135deg, var(--dp-wash-from), var(--dp-wash-to));
+                pointer-events: none;
+            }
+
+            /* ---------- Glass ---------- */
+            /* On ::before, so the glass doesn't trap fixed children. glass.js
+               adds .dp-bend in Chromium, where it also bends what's behind. */
+            & :is(.dp-nav, .dp-hero__note, .dp-panel-button) {
+                isolation: isolate;
+                background: none;
+                border-color: transparent;
+
+                &::before {
+                    content: "";
+                    position: absolute;
+                    inset: 0;
+                    z-index: -1;
+                    background: radial-gradient(120% 90% at 15% 0%, light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.09)), transparent 60%), var(--dp-glass);
+                    border-radius: inherit;
+                    box-shadow: inset 0 1px 0 var(--dp-glass-rim), inset 0 0 0 1px var(--dp-glass-edge), var(--dp-shadow);
+                    -webkit-backdrop-filter: blur(16px) saturate(170%);
+                    backdrop-filter: blur(16px) saturate(170%);
+                    pointer-events: none;
+                }
+
+                &.dp-bend::before { backdrop-filter: var(--dp-bend); }
+
+                @media (prefers-reduced-transparency: reduce) {
+                    &::before,
+                    &.dp-bend::before {
+                        background: var(--dp-raised);
+                        -webkit-backdrop-filter: none;
+                        backdrop-filter: none;
+                    }
+                }
+            }
+
+            & .dp-nav {
+                --dp-nav-ink: var(--dp-ink);
+                border-radius: 1.875rem;
+            }
+
+            & .dp-nav__menu .dp-button {
+                color: var(--dp-on-action);
+                background: var(--dp-action);
+
+                &:hover {
+                    color: var(--dp-on-action);
+                    background: var(--dp-action-hover);
+                }
+            }
+
+            /* ---------- Hero: the object floats, the note overlaps it ---------- */
+            & .dp-hero__stage {
+                padding: 0;
+                background: radial-gradient(closest-side, color-mix(in srgb, var(--dp-glow) 70%, transparent), transparent);
+            }
+
+            & .dp-object { inline-size: min(100%, 34rem); }
+
+            & .dp-hero__note {
+                position: relative;
+                justify-self: end;
+                inline-size: fit-content;
+                max-inline-size: min(22rem, 92%);
+                margin-block-start: -3.5rem;
+            }
+
+            /* ---------- Cards with depth ---------- */
+            & .dp-card { box-shadow: inset 0 1px 0 var(--dp-glass-rim), var(--dp-shadow); }
+
+            & .dp-card--deep {
+                background: linear-gradient(150deg, color-mix(in oklab, var(--dp-deep) 88%, #fff), var(--dp-deep) 55%);
+                box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), var(--dp-shadow);
+            }
+
+            /* tilt.js turns the card; its slots sit at different heights */
+            & .dp-card.dp-tilt {
+                transform: perspective(60rem) rotateX(var(--dp-tilt-x, 0deg)) rotateY(var(--dp-tilt-y, 0deg));
+                transform-style: preserve-3d;
+
+                & :is(.dp-card__title, .dp-card__text, .dp-card__meta, .dp-card__action) { transition: transform var(--dp-slow) var(--dp-ease); }
+
+                &:is(:hover, :has(:focus-visible)) {
+                    & .dp-card__text { transform: translateZ(1.1rem); }
+                    & :is(.dp-card__title, .dp-card__meta) { transform: translateZ(2rem); }
+                    & .dp-card__action { transform: translateZ(2.6rem); }
+                }
+            }
+
+            /* ---------- Light across the main button ---------- */
+            & .dp-hero .dp-button:not(.dp-button--plain) { overflow: clip; }
+
+            @media (prefers-reduced-motion: no-preference) {
+                &:not([data-dp-motion="off"]) .dp-hero:not([data-dp-state] *) .dp-button:not(.dp-button--plain)::after {
+                    content: "";
+                    position: absolute;
+                    inset: -2px;
+                    background: linear-gradient(110deg, transparent 35%, light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.6)) 50%, transparent 65%);
+                    translate: -110% 0;
+                    pointer-events: none;
+                    animation: dp-shine 6s 1.5s ease-in-out infinite;
+                }
+            }
+        }
+    }
+}
+
+@keyframes dp-shine {
+    0%, 78% { translate: -110% 0; }
+    100% { translate: 110% 0; }
+}
+
+/* The live version of an object takes over from the still picture */
+.dp-object canvas { visibility: hidden; }
+
+.dp-object[data-dp-live] {
+    & canvas { visibility: visible; }
+    & img { visibility: hidden; }
+}
+}

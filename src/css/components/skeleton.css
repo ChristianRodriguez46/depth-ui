@@ -4,8 +4,10 @@
    each slot turns into a shape. It is the same element at the same size, so
    nothing moves when the content arrives. loading.js does this for you.
 
-   How many lines a text slot keeps free: data-dp-lines="1" to "6". It counts
-   in every state, so set it to the longest text you expect.
+   Nobody knows beforehand what the content will be, so a slot has a fixed
+   size for the width it gets: more lines on a narrow screen, and with large
+   text. To pick the number yourself, use data-dp-lines="1" to "6". That one
+   also keeps the space after loading, in every state.
 
    - The light is one wide gradient that every shape looks through
      (background-attachment: fixed), so it crosses a whole section as one band.
@@ -19,10 +21,22 @@
     :root:not([data-dp-motion="off"]) { --dp-shimmer: dp-shimmer var(--dp-skeleton-speed) linear infinite; }
 }
 
-/* Lines a slot gets while it has no content and no data-dp-lines */
+/* Lines for each slot by the width of the region. The rem here follows the
+   visitor's text size, so 150% text counts as a narrower screen. */
+[data-dp-content] { container: dp-region / inline-size; }
+
 [data-dp-state="loading"] {
-    & :where(.dp-hero__title, .dp-card__text) { --dp-lines: 2; }
-    & :where(.dp-hero__text) { --dp-lines: 3; }
+    & :where(.dp-hero__title, .dp-hero__text, .dp-card__text) { --dp-lines: 2; }
+
+    @container dp-region (inline-size < 30rem) {
+        & :where(.dp-hero__title, .dp-hero__text) { --dp-lines: 3; }
+    }
+
+    @container dp-region (inline-size < 18rem) {
+        & :where(.dp-hero__title, .dp-hero__text) { --dp-lines: 4; }
+        & :where(.dp-card__text) { --dp-lines: 3; }
+        & :where(.dp-list__text) { --dp-lines: 2; }
+    }
 }
 
 [data-dp-state] [data-dp-lines],
@@ -35,10 +49,11 @@
 [data-dp-lines="6"][data-dp-lines] { --dp-lines: 6; }
 
 @media (scripting: enabled) {
-    /* Every slot that can wait, and those that can wait on their own */
+    /* Every slot that can wait, and those that can wait on their own. (:where
+       keeps this rule weaker than the one for text below.) */
     [data-dp-state="loading"] :is([data-dp-lines], [data-dp-shape], .dp-card__title, .dp-card__text, .dp-card__meta, .dp-card__media,
         .dp-list__title, .dp-list__text, .dp-list__end, .dp-gallery__item, .dp-hero__title, .dp-hero__text, .dp-hero__note-title,
-        .dp-hero__note-text, .dp-object, .dp-button, .dp-link, .dp-field__label, .dp-choice, .dp-nav__brand, .dp-nav__links a),
+        .dp-hero__note-text, .dp-object, .dp-button, .dp-link, .dp-field__label, .dp-choice, .dp-nav__brand, :where(.dp-nav__links) a),
     :is([data-dp-lines], [data-dp-shape], .dp-card__media, .dp-gallery__item, .dp-object, .dp-button)[data-dp-state="loading"] {
         position: relative;
         visibility: hidden;
@@ -97,7 +112,7 @@
     /* Widths for slots that have no content to give them one */
     [data-dp-state="loading"] {
         & :is(.dp-hero__title, .dp-hero__text) { inline-size: 100%; }
-        & :is(.dp-list__end, .dp-card__meta) { --dp-last-line: 100%; inline-size: 3.5rem; }
+        & :is(.dp-list__end, .dp-card__meta) { --dp-last-line: 100%; min-inline-size: 2.75rem; }
         & .dp-nav__brand { --dp-last-line: 100%; inline-size: 9rem; min-block-size: 1lh; }
         & .dp-link { --dp-last-line: 100%; inline-size: 7rem; min-block-size: var(--dp-target); }
         & .dp-link::after { inset: calc(50% - 0.5lh) auto auto 0; }
