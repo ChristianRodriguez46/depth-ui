@@ -1,0 +1,52 @@
+/* fig: Blush and aubergine with apricot. Warm; suits cafes, bakeries and restaurants.
+   Each color is light-dark(light, dark). The first block is for browsers
+   from before May 2024, which get the light colors only. */
+:root,
+[data-dp-theme="fig"] {
+    --dp-ground: #f9e4dc;
+    --dp-raised: #fff6f1;
+    --dp-sunken: #f2d0c4;
+    --dp-deep: #3d1433;
+    --dp-on-deep: #ffeee6;
+    --dp-on-deep-muted: #e6bfd0;
+    --dp-ink: #2e0f27;
+    --dp-muted: #6b4058;
+    --dp-line: #93607f;
+    --dp-action: #3d1433;
+    --dp-action-hover: #6a2350;
+    --dp-on-action: #fff6f1;
+    --dp-spark: #ffb45c;
+    --dp-on-spark: #2e0f27;
+    --dp-link: #8c2352;
+    --dp-danger: #a81b2e;
+    --dp-ok: #1d5f3a;
+    --dp-wash-from: #ffd9c9;
+    --dp-wash-to: #ffc98f;
+    --dp-glow: #fff3df;
+}
+
+@supports (color: light-dark(#fff, #000)) {
+    :root,
+    [data-dp-theme="fig"] {
+        --dp-ground: light-dark(#f9e4dc, #1f0a1b);
+        --dp-raised: light-dark(#fff6f1, #2e1229);
+        --dp-sunken: light-dark(#f2d0c4, #3b1934);
+        --dp-deep: light-dark(#3d1433, #4a1a3f);
+        --dp-on-deep: light-dark(#ffeee6, #ffeee6);
+        --dp-on-deep-muted: light-dark(#e6bfd0, #e6bfd0);
+        --dp-ink: light-dark(#2e0f27, #ffeadf);
+        --dp-muted: light-dark(#6b4058, #d8b4c6);
+        --dp-line: light-dark(#93607f, #9c6f8e);
+        --dp-action: light-dark(#3d1433, #ffb45c);
+        --dp-action-hover: light-dark(#6a2350, #ffc98a);
+        --dp-on-action: light-dark(#fff6f1, #2a0c22);
+        --dp-spark: light-dark(#ffb45c, #ffb45c);
+        --dp-on-spark: light-dark(#2e0f27, #2e0f27);
+        --dp-link: light-dark(#8c2352, #ffc27d);
+        --dp-danger: light-dark(#a81b2e, #ffb3ab);
+        --dp-ok: light-dark(#1d5f3a, #a5e0b6);
+        --dp-wash-from: light-dark(#ffd9c9, #1f0a1b);
+        --dp-wash-to: light-dark(#ffc98f, #6b2138);
+        --dp-glow: light-dark(#fff3df, #b8452f);
+    }
+}

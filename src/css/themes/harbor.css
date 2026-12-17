@@ -1,0 +1,50 @@
+/* harbor: Pale and navy blue with coral. Clear; suits brands, events and portfolios.
+   Each color is light-dark(light, dark). The first block is for browsers
+   from before May 2024, which get the light colors only. */
+[data-dp-theme="harbor"] {
+    --dp-ground: #dfe9f5;
+    --dp-raised: #f5f9fe;
+    --dp-sunken: #c8d8ec;
+    --dp-deep: #12275a;
+    --dp-on-deep: #eef4ff;
+    --dp-on-deep-muted: #b9c9ea;
+    --dp-ink: #0d1b3e;
+    --dp-muted: #43567c;
+    --dp-line: #617aa8;
+    --dp-action: #12275a;
+    --dp-action-hover: #24479b;
+    --dp-on-action: #f5f9fe;
+    --dp-spark: #ff8a65;
+    --dp-on-spark: #0d1b3e;
+    --dp-link: #1d46a8;
+    --dp-danger: #a81f2c;
+    --dp-ok: #155e46;
+    --dp-wash-from: #d5e4f7;
+    --dp-wash-to: #ffd0bf;
+    --dp-glow: #fff1ea;
+}
+
+@supports (color: light-dark(#fff, #000)) {
+    [data-dp-theme="harbor"] {
+        --dp-ground: light-dark(#dfe9f5, #0a1226);
+        --dp-raised: light-dark(#f5f9fe, #121e3c);
+        --dp-sunken: light-dark(#c8d8ec, #1b2b54);
+        --dp-deep: light-dark(#12275a, #1c3474);
+        --dp-on-deep: light-dark(#eef4ff, #eef4ff);
+        --dp-on-deep-muted: light-dark(#b9c9ea, #b9c9ea);
+        --dp-ink: light-dark(#0d1b3e, #eaf1ff);
+        --dp-muted: light-dark(#43567c, #a9bbdd);
+        --dp-line: light-dark(#617aa8, #6079ae);
+        --dp-action: light-dark(#12275a, #ff9a78);
+        --dp-action-hover: light-dark(#24479b, #ffb79d);
+        --dp-on-action: light-dark(#f5f9fe, #0a1226);
+        --dp-spark: light-dark(#ff8a65, #ff9a78);
+        --dp-on-spark: light-dark(#0d1b3e, #0d1b3e);
+        --dp-link: light-dark(#1d46a8, #ffb199);
+        --dp-danger: light-dark(#a81f2c, #ffb5ac);
+        --dp-ok: light-dark(#155e46, #9fe0c2);
+        --dp-wash-from: light-dark(#d5e4f7, #0a1226);
+        --dp-wash-to: light-dark(#ffd0bf, #1d3f8a);
+        --dp-glow: light-dark(#fff1ea, #3c6ee0);
+    }
+}

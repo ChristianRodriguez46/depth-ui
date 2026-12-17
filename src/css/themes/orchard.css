@@ -1,0 +1,50 @@
+/* orchard: Sage and deep green with marigold. Calm; suits shops, florists and local services.
+   Each color is light-dark(light, dark). The first block is for browsers
+   from before May 2024, which get the light colors only. */
+[data-dp-theme="orchard"] {
+    --dp-ground: #dcebdd;
+    --dp-raised: #f1f8f0;
+    --dp-sunken: #c6dcc9;
+    --dp-deep: #0f3a2a;
+    --dp-on-deep: #eef8ee;
+    --dp-on-deep-muted: #b5d3be;
+    --dp-ink: #0c2a1f;
+    --dp-muted: #3d5c4b;
+    --dp-line: #5b7f6b;
+    --dp-action: #0f3a2a;
+    --dp-action-hover: #1c5a3e;
+    --dp-on-action: #f1f8f0;
+    --dp-spark: #f5c63c;
+    --dp-on-spark: #0c2a1f;
+    --dp-link: #1c5a3e;
+    --dp-danger: #a3222a;
+    --dp-ok: #14603a;
+    --dp-wash-from: #d3e8dc;
+    --dp-wash-to: #f4eaa6;
+    --dp-glow: #fffbe0;
+}
+
+@supports (color: light-dark(#fff, #000)) {
+    [data-dp-theme="orchard"] {
+        --dp-ground: light-dark(#dcebdd, #0c1a14);
+        --dp-raised: light-dark(#f1f8f0, #14281f);
+        --dp-sunken: light-dark(#c6dcc9, #1d3a2d);
+        --dp-deep: light-dark(#0f3a2a, #1a4a36);
+        --dp-on-deep: light-dark(#eef8ee, #eef8ee);
+        --dp-on-deep-muted: light-dark(#b5d3be, #b5d3be);
+        --dp-ink: light-dark(#0c2a1f, #e9f5ea);
+        --dp-muted: light-dark(#3d5c4b, #a9c6b2);
+        --dp-line: light-dark(#5b7f6b, #5f8a73);
+        --dp-action: light-dark(#0f3a2a, #f5c63c);
+        --dp-action-hover: light-dark(#1c5a3e, #ffdb74);
+        --dp-on-action: light-dark(#f1f8f0, #0c2a1f);
+        --dp-spark: light-dark(#f5c63c, #f5c63c);
+        --dp-on-spark: light-dark(#0c2a1f, #0c2a1f);
+        --dp-link: light-dark(#1c5a3e, #f7d469);
+        --dp-danger: light-dark(#a3222a, #ffb8ae);
+        --dp-ok: light-dark(#14603a, #a3e2b5);
+        --dp-wash-from: light-dark(#d3e8dc, #0c1a14);
+        --dp-wash-to: light-dark(#f4eaa6, #1a5340);
+        --dp-glow: light-dark(#fffbe0, #4f9a5f);
+    }
+}

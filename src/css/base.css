@@ -1,0 +1,160 @@
+/* Base. Written with :where(), so a single class of your own overrides it. */
+:where(*, *::before, *::after) {
+    box-sizing: border-box;
+}
+
+:where(html) {
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+}
+
+:where(body) {
+    margin: 0;
+    font: 400 var(--dp-step-0) / 1.55 var(--dp-font-text);
+    color: var(--dp-ink);
+    background: var(--dp-ground);
+    overflow-wrap: break-word;
+    accent-color: var(--dp-action);
+}
+
+:where(h1, h2, h3, h4) {
+    margin: 0;
+    font-family: var(--dp-font-title);
+    font-weight: var(--dp-title-weight);
+    line-height: 1.12;
+    letter-spacing: var(--dp-title-spacing);
+    text-wrap: balance;
+}
+
+:where(h1) { font-size: var(--dp-step-4); }
+:where(h2) { font-size: var(--dp-step-3); }
+:where(h3) { font-size: var(--dp-step-1); }
+:where(p) { margin: 0; text-wrap: pretty; }
+:where(img, svg, video) { display: block; max-inline-size: 100%; }
+:where(img) { block-size: auto; }
+
+:where(a) {
+    color: var(--dp-link);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+}
+
+:where(a:hover) { text-decoration-thickness: 2px; }
+
+:where(:focus-visible) {
+    outline: 3px solid var(--dp-link);
+    outline-offset: 3px;
+}
+
+:where(main, h1, h2, h3, [data-dp-region]):focus:not(:focus-visible) { outline: none; }
+::selection { color: var(--dp-on-spark); background: var(--dp-spark); }
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) { scroll-behavior: smooth; }
+}
+
+/* ---------- Layout helpers ---------- */
+.dp-wrap {
+    inline-size: min(var(--dp-content), 100% - 2 * var(--dp-gutter));
+    margin-inline: auto;
+}
+
+.dp-section { padding-block: var(--dp-space-8); }
+
+.dp-section__head {
+    display: grid;
+    gap: var(--dp-space-3);
+    max-inline-size: 42rem;
+    margin-block-end: var(--dp-space-6);
+}
+
+.dp-section__text { color: var(--dp-muted); }
+
+/* Buttons and links side by side */
+.dp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dp-space-3) var(--dp-space-5);
+}
+
+.dp-footer {
+    padding-block: var(--dp-space-6);
+    color: var(--dp-muted);
+    border-block-start: 1px solid var(--dp-hair);
+}
+
+/* Read out by screen readers, not shown */
+.dp-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* The first press of Tab shows this link */
+.dp-skip {
+    position: absolute;
+    inset: var(--dp-space-2) auto auto var(--dp-space-2);
+    z-index: 100;
+    padding: var(--dp-space-3) var(--dp-space-4);
+    color: var(--dp-on-action);
+    background: var(--dp-action);
+    border-radius: var(--dp-radius-button);
+    translate: 0 -200%;
+}
+
+.dp-skip:focus { translate: 0 0; }
+
+/* Marks sample content, so nobody mistakes it for the real thing */
+.dp-sample {
+    display: inline-block;
+    padding: 0.2em 0.65em;
+    font: 600 var(--dp-step-s) / 1.4 var(--dp-font-text);
+    letter-spacing: 0;
+    color: var(--dp-ink);
+    border: 1.5px dashed var(--dp-line);
+    border-radius: var(--dp-radius-s);
+}
+
+/* ---------- What the accessibility panel changes ---------- */
+:root[data-dp-text="115"] { font-size: 115%; }
+:root[data-dp-text="130"] { font-size: 130%; }
+:root[data-dp-text="150"] { font-size: 150%; }
+
+[data-dp-links="underline"] :where(main, footer) a:not(.dp-button) { text-decoration: underline; }
+
+/* The spacing WCAG 1.4.12 asks every page to withstand */
+[data-dp-spacing="wide"] body {
+    line-height: 1.8;
+    letter-spacing: 0.12em;
+    word-spacing: 0.16em;
+}
+
+[data-dp-contrast="more"] {
+    --dp-ground: #fff;
+    --dp-raised: #fff;
+    --dp-sunken: #f0f0f0;
+    --dp-ink: #000;
+    --dp-muted: #26262a;
+    --dp-line: #3a3a40;
+    --dp-hair: #6a6a70;
+}
+
+@supports (color: light-dark(#fff, #000)) {
+    [data-dp-contrast="more"] {
+        --dp-ground: light-dark(#fff, #000);
+        --dp-raised: light-dark(#fff, #0d0d10);
+        --dp-sunken: light-dark(#f0f0f0, #1c1c20);
+        --dp-ink: light-dark(#000, #fff);
+        --dp-muted: light-dark(#26262a, #e6e6ea);
+        --dp-line: light-dark(#3a3a40, #c4c4cc);
+        --dp-hair: light-dark(#6a6a70, #9a9aa2);
+    }
+}
+
+@media print {
+    .dp-nav, .dp-panel, .dp-panel-button { display: none; }
+}

@@ -1,0 +1,90 @@
+/* Sizes, type and spacing. Colors are in themes/. Change any of these in your
+   own stylesheet: it always wins, because the library sits in a cascade layer. */
+:root {
+    color-scheme: light dark;
+
+    /* Type */
+    --dp-step-s: 0.9375rem;
+    --dp-step-0: 1.0625rem;
+    --dp-step-1: 1.25rem;
+    --dp-step-2: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
+    --dp-step-3: clamp(1.875rem, 1.5rem + 1.8vw, 2.875rem);
+    --dp-step-4: clamp(2.5rem, 1.6rem + 3.9vw, 4.75rem);
+
+    /* Space */
+    --dp-space-1: 0.25rem;
+    --dp-space-2: 0.5rem;
+    --dp-space-3: 0.75rem;
+    --dp-space-4: 1rem;
+    --dp-space-5: 1.5rem;
+    --dp-space-6: 2.25rem;
+    --dp-space-7: 3.5rem;
+    --dp-space-8: clamp(2.5rem, 1.9rem + 2.6vw, 4.5rem);
+
+    /* Shape. Basic has small, plain corners; Rendered rounds them more. */
+    --dp-radius-s: 0.5rem;
+    --dp-radius: 0.875rem;
+    --dp-radius-l: 1.25rem;
+    --dp-radius-button: 0.625rem;
+
+    --dp-content: 72rem;
+    --dp-gutter: clamp(1rem, 4vw, 2.5rem);
+    --dp-target: 2.75rem;       /* smallest size of anything you tap: 44px */
+
+    /* Motion */
+    --dp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --dp-fast: 0.18s;
+    --dp-slow: 0.45s;
+}
+
+/* Worked out from the theme's colors, again wherever those colors change */
+:root,
+[data-dp-theme],
+.dp-card--deep,
+.dp-card--spark {
+    /* Skeletons: the shapes, and the light that passes over them */
+    --dp-skeleton: color-mix(in srgb, var(--dp-ink) 15%, transparent);
+    --dp-skeleton-light: color-mix(in srgb, var(--dp-ink) 5%, transparent);
+    --dp-skeleton-delay: 0.2s;  /* fast loads finish before this and show no skeleton */
+    --dp-skeleton-speed: 1.8s;
+
+    --dp-hair: color-mix(in srgb, var(--dp-ink) 18%, transparent);
+    --dp-tint: color-mix(in srgb, var(--dp-ink) 8%, transparent);
+}
+
+@supports (color: light-dark(#fff, #000)) {
+    /* In the dark the light is brighter than the shapes, not fainter */
+    :root,
+    [data-dp-theme] {
+        --dp-skeleton-light: light-dark(color-mix(in srgb, var(--dp-ink) 5%, transparent), color-mix(in srgb, var(--dp-ink) 32%, transparent));
+    }
+
+    [data-dp-look="light"] { color-scheme: light; }
+    [data-dp-look="dark"] { color-scheme: dark; }
+}
+
+/* Font pairs. Each theme has its own; data-dp-fonts picks another. */
+:root,
+[data-dp-theme="fig"],
+[data-dp-fonts="flow"] {
+    --dp-font-title: "Playfair Display Italic", Georgia, serif;
+    --dp-font-text: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --dp-title-weight: 600;
+    --dp-title-spacing: -0.005em;
+}
+
+[data-dp-theme="orchard"]:not([data-dp-fonts]),
+[data-dp-fonts="grove"] {
+    --dp-font-title: "Young Serif", Georgia, serif;
+    --dp-font-text: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --dp-title-weight: 400;
+    --dp-title-spacing: -0.012em;
+}
+
+[data-dp-theme="harbor"]:not([data-dp-fonts]),
+[data-dp-fonts="clear"] {
+    --dp-font-title: "Geologica", system-ui, sans-serif;
+    --dp-font-text: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --dp-title-weight: 600;
+    --dp-title-spacing: -0.02em;
+}
