@@ -84,7 +84,7 @@ The library sits in CSS layers, and anything outside a layer beats it. That also
 
 ## The parts
 
-Button, card, tiles, list, table, gallery, navigation, hero, form, skeletons, accessibility panel and 3D object. Each has a page in [docs](docs/index.html) with a live preview, code to copy and every state. To see the docs, run this in the repo and open `http://localhost:8000/docs/`:
+Button, card, tiles, list, table, gallery, navigation, hero, form, skeletons, accessibility panel, 3D object and backdrops. Each has a page in [docs](docs/index.html) with a live preview, code to copy and every state. To see the docs, run this in the repo and open `http://localhost:8000/docs/`:
 
 ```
 python -m http.server
@@ -118,7 +118,14 @@ The skeleton appears only when loading takes longer than 0.2 seconds. Screen rea
 
 ## 3D objects
 
-`assets/objects/` holds finished pictures in every theme color. To make your own, see [render-kit](render-kit/README.md).
+`assets/` holds finished pictures in every theme color. Copy the folders you want into your site, next to `depth-ui`; they are not part of `dist`.
+
+| Folder | What is in it |
+|---|---|
+| `assets/objects/` | `cup`, `can`: a still picture, and a sheet of frames that makes the object turn |
+| `assets/backdrops/` | `folds`, `hills`: one wide picture to put behind a row of cards |
+
+The [3D object page](docs/object.html) has the HTML. To make your own, see [render-kit](render-kit/README.md).
 
 ## Use a release, not a loose copy
 

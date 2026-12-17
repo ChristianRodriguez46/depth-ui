@@ -15,7 +15,7 @@ Where everything is.
 | Accessibility panel, saved choices | `src/js/panel.js`, `src/js/settings.js`, `src/js/head.js` |
 | Fonts and their license | `src/fonts/` |
 | Making 3D pictures in Blender | `render-kit/` (start with its README) |
-| Finished 3D pictures | `assets/objects/<name>/` |
+| Finished 3D pictures | `assets/objects/<name>/`, `assets/backdrops/<name>/` |
 | Help pages with live examples | `docs/` |
 | A whole sample site | `examples/coffee-shop/` |
 | Browser tests | `tests/` |
@@ -25,5 +25,5 @@ How it fits together:
 
 ```
 src/  --tools/build.py-->  dist/  -->  your website, docs/, examples/
-render-kit/  --Blender-->  assets/objects/  -->  your website, docs/, examples/
+render-kit/  --Blender-->  assets/  -->  your website, docs/, examples/
 ```
