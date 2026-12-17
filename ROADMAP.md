@@ -15,7 +15,9 @@ In rough order. Each group would be one release.
 
 | Object | For |
 |---|---|
-| Cup, drinks can | Done |
+| Cup of black coffee, latte with a leaf, cold drinks can | Done |
+| More latte art: a heart, a tulip | Next, for coffee shops |
+| Paper cup to go | Next, for coffee shops |
 | Paper bag and gift box | Stores |
 | Plate with a cover | Restaurants |
 | Loaf or bun | Bakeries |
@@ -23,6 +25,10 @@ In rough order. Each group would be one release.
 | Plant in a pot | Florists |
 | Ticket | Events |
 | Spray bottle and cloth | Cleaning and car care |
+
+## Backdrops
+
+Wide pictures that sit behind a row of cards in Rendered. Folds and hills come first. Later: water, a night sky with a moon, a garden path, and a layered scene whose ridges move apart while you scroll.
 
 ## Page templates
 

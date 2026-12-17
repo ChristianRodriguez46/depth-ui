@@ -9,6 +9,6 @@ First version.
 - Three themes, each in light and dark: Fig, Orchard and Harbor.
 - Button, card, tiles, list, table, gallery, navigation, hero, form and accessibility panel, in Basic and Rendered.
 - Skeletons for every part and for whole sections, with a helper for loading, loaded, empty and error.
-- Rendered: glass, card depth, a swaying 3D object and a WebGL knot.
-- A render kit for Blender, with a coffee cup and a drinks can.
+- Rendered: glass, card depth, a swaying 3D object with optional steam, a WebGL knot and wide backdrops.
+- A render kit for Blender, with a cup of coffee, a latte with a leaf, a drinks can, and two backdrops: folds and hills.
 - Docs with live examples, and a sample coffee shop.

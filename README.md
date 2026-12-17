@@ -122,7 +122,7 @@ The skeleton appears only when loading takes longer than 0.2 seconds. Screen rea
 
 | Folder | What is in it |
 |---|---|
-| `assets/objects/` | `cup`, `can`: a still picture, and a sheet of frames that makes the object turn |
+| `assets/objects/` | `cup`, `latte`, `can`: a still picture, and a sheet of frames that makes the object turn |
 | `assets/backdrops/` | `folds`, `hills`: one wide picture to put behind a row of cards |
 
 The [3D object page](docs/object.html) has the HTML. To make your own, see [render-kit](render-kit/README.md).

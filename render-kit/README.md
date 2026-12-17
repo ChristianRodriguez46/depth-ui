@@ -14,6 +14,7 @@ There are six looks: three themes, each in light and dark.
 | Name | What it is | Good for |
 |---|---|---|
 | `cup` | Black coffee on a saucer, with a few beans | Coffee shops, bakeries |
+| `latte` | The same cup with a leaf poured in milk | Coffee shops, cafes |
 | `can` | A cold drinks can with a plain flowing band | Drinks, stores, snack bars |
 | `folds` | Large soft folds, lit from the side | Behind cards on any page |
 | `hills` | Layered hills in mist with a low sun and a lake | Travel, outdoors, events |

@@ -14,6 +14,7 @@ BASE = 0.064      # the cup stands this high, in the well of the saucer
 HEIGHT = 0.60
 THICK = 0.05
 COFFEE = 0.475    # height of the coffee inside the cup
+BEANS = ((-118, 0.70), (-98, 0.80), (-82, 0.66), (-140, 0.82), (168, 0.74), (-58, 0.80))   # angle, distance
 
 
 def wall(u):
@@ -96,13 +97,14 @@ def bean(name, mat, location, turn, size, face_up):
 # ---------------------------------------------------------------------------
 # REPLACE FROM HERE for your own object. Copy this file, keep the name build.
 # ---------------------------------------------------------------------------
-def build(colors, dark):
+def build(colors, dark, surface=black_coffee, with_beans=True):
     """Build the object and return a list of everything you made.
 
     colors: dict of linear (r, g, b) tuples: ground, raised, deep, ink, spark, link.
     dark:   True for the dark looks.
     Build around the middle (0, 0), sitting on z = 0, about 2 units wide.
     Point the front (or handle, or face) toward +X. The kit turns it for you.
+    surface and with_beans are for other drinks in the same cup: see latte.py.
     """
     if dark:
         body, inside, plate = colors["spark"], mix(colors["spark"], colors["raised"], 0.2), colors["deep"]
@@ -133,18 +135,18 @@ def build(colors, dark):
 
     r_in = wall((COFFEE - 0.05) / (HEIGHT - 0.05)) - THICK
     coffee = lathe("coffee", [(0, 0), (r_in - 0.05, 0), (r_in - 0.008, 0.008), (r_in + 0.02, 0.02)],
-                   black_coffee(r_in), rounds=0, location=(0, 0, BASE + COFFEE))
+                   surface(r_in), rounds=0, location=(0, 0, BASE + COFFEE))
 
-    # Round handle. Both ends go through the wall, so there is no open joint.
-    path = [(0.50, 0, BASE + 0.47), (0.70, 0, BASE + 0.545), (0.87, 0, BASE + 0.44),
+    # Round handle. Both ends stop inside the wall: no gap outside, nothing pokes through inside.
+    path = [(0.548, 0, BASE + 0.475), (0.70, 0, BASE + 0.545), (0.87, 0, BASE + 0.44),
             (0.86, 0, BASE + 0.27), (0.66, 0, BASE + 0.165), (0.33, 0, BASE + 0.16)]
-    handle = tube("handle", path, 0.040, body_mat, radii=[1.6, 1.05, 0.95, 0.95, 1.1, 1.5])
+    handle = tube("handle", path, 0.040, body_mat, radii=[1.35, 1.05, 0.95, 0.95, 1.1, 1.5])
 
     # Beans: on the slope of the saucer, in front and beside the cup
     roast = glaze("bean", (0.052, 0.019, 0.009), 0.5, 0.08)
     rng = random.Random(4)
     beans = []
-    for i, (angle, radius) in enumerate(((-118, 0.70), (-98, 0.80), (-82, 0.66), (-140, 0.82), (168, 0.74), (-58, 0.80))):
+    for i, (angle, radius) in enumerate(BEANS if with_beans else ()):
         a = math.radians(angle)
         size = rng.uniform(0.072, 0.088)
         lift = 0.10 + max(0, radius - 0.7) * 0.30 + size * 0.42
