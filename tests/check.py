@@ -220,13 +220,15 @@ def keyboard(browser):
     page.keyboard.press("Escape")
     check("keyboard: Escape closes it, focus returns", not page.locator(".dp-nav__menu").is_visible() and "toggle" in page.evaluate("document.activeElement.className"))
 
-    page.locator(".dp-panel-button").focus()
     page.keyboard.press("Enter")
+    page.locator(".dp-panel-line").focus()
+    page.keyboard.press("Enter")
+    check("panel: opens from the phone menu, which closes", not page.locator(".dp-nav__menu").is_visible())
     check("panel: opens with focus on its title", page.evaluate("document.activeElement.id") == "dp-panel-title")
     page.locator("input[name=dp-text][value='150']").check(force=True)
     page.locator("input[name=dp-look][value=dark]").check(force=True)
     page.keyboard.press("Escape")
-    check("panel: Escape closes it, focus returns", page.evaluate("document.activeElement.className").startswith("dp-panel-button"))
+    check("panel: Escape closes it, focus returns", "toggle" in page.evaluate("document.activeElement.className"))
     page.reload()
     check("panel: choices are kept", page.evaluate("[document.documentElement.dataset.dpText, document.documentElement.dataset.dpLook]") == ["150", "dark"])
     small = page.evaluate("""() => [...document.querySelectorAll('a, button, input, summary')].filter((e) => {

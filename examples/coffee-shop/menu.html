@@ -10,9 +10,17 @@
 </head>
 <body>
     <!-- The one place the menu is kept. The home page loads the list from here. -->
+    <header class="dp-nav">
+        <a class="dp-nav__brand" href="index.html">Sample Coffee Shop</a>
+        <nav class="dp-nav__menu" aria-label="Main">
+            <ul class="dp-nav__links">
+                <li><a href="index.html#visit">Hours</a></li>
+            </ul>
+            <a class="dp-button dp-button--small" href="tel:555-0100">Call</a>
+        </nav>
+    </header>
     <main class="dp-wrap dp-section">
         <div class="dp-section__head">
-            <p><a href="index.html">Back to the shop</a></p>
             <h1>Menu</h1>
             <p class="dp-section__text">Sample items and prices.</p>
         </div>
