@@ -26,6 +26,12 @@ In rough order. Each group would be one release.
 | Ticket | Events |
 | Spray bottle and cloth | Cleaning and car care |
 
+## Your own colors in the 3D pictures
+
+1. Give the render script colors directly, such as `--spark "#e86a4a" --deep "#1d3b2a"`, without editing `themes.json`.
+2. One color is enough: the script works out the rest, light and dark, and checks that text on it stays readable.
+3. The same values also write the theme file for the website, so pictures and page always match.
+
 ## Backdrops
 
 Wide pictures that sit behind a row of cards in Rendered. Folds and hills come first. Later: water, a night sky with a moon, a garden path, and a layered scene whose ridges move apart while you scroll.

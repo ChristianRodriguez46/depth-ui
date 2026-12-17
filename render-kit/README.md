@@ -39,6 +39,12 @@ You need Blender 4.2 or later, and [uv](https://docs.astral.sh/uv/). Run these f
 
 The files land in `assets/objects/cup/` or `assets/backdrops/<name>/`.
 
+3. Look at all six next to each other:
+
+   ```
+   uv run --with pillow python render-kit/sheet.py cup ../renders/cup.png
+   ```
+
 ## Make your own object
 
 1. Copy `objects/can.py` and give it a new name.
@@ -52,7 +58,20 @@ A backdrop works the same way, but its file places its own camera and lights.
 
 ## Theme colors
 
-They are in `themes.json`, the same values as in `src/css/themes/`. To add a theme, add two lines: `name-light` and `name-dark`.
+No model has a theme color of its own. They all read `themes.json`, which has the same values as `src/css/themes/`.
+
+| Name | Where it goes |
+|---|---|
+| `ground` | The page behind the object, and the light around it |
+| `raised` | Light parts, such as the inside of a cup |
+| `deep` | The body of an object in light looks, its second color in dark ones |
+| `spark` | The bright color: the body in dark looks, a band or an edge in light ones |
+| `link`, `ink` | Small extra tones |
+
+- **Change a color:** edit its line, then render only that look: add `fig-light` after the output folder.
+- **Add a theme:** add two lines, `name-light` and `name-dark`, and a matching file in `src/css/themes/`.
+
+Colors of real things, such as coffee, beans and milk, are at the top of the object's own file or next to the part they color.
 
 ## Size limits
 
