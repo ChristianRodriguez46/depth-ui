@@ -100,6 +100,41 @@
 
             & .dp-object + .dp-hero__note { margin-block-start: -3.5rem; }
 
+            /* ---------- Backdrop and steam ---------- */
+            & .dp-has-backdrop {
+                position: relative;
+                isolation: isolate;
+                padding-block: var(--dp-space-7);
+            }
+
+            &:not([data-dp-contrast="more"]) .dp-backdrop {
+                position: absolute;
+                inset: 0;
+                z-index: -1;
+                display: block;
+                inline-size: 100%;
+                max-inline-size: none;
+                block-size: 100%;
+                object-fit: cover;
+                mask: linear-gradient(transparent, #000 22% 78%, transparent);
+            }
+
+            /* Two thin wisps over something hot: class="dp-object dp-steam" */
+            @media (prefers-reduced-motion: no-preference) {
+                &:not([data-dp-motion="off"]) .dp-steam:not([data-dp-state="loading"])::after {
+                    content: "";
+                    position: absolute;
+                    inset: -4% 34% 66% 30%;
+                    background:
+                        radial-gradient(closest-side, rgb(255 255 255 / 0.5), transparent) 20% 100% / 34% 90% no-repeat,
+                        radial-gradient(closest-side, rgb(255 255 255 / 0.4), transparent) 70% 60% / 28% 80% no-repeat;
+                    filter: blur(9px);
+                    transform-origin: 50% 100%;
+                    pointer-events: none;
+                    animation: dp-steam 7s ease-in-out infinite;
+                }
+            }
+
             /* ---------- Cards with depth ---------- */
             & .dp-card { box-shadow: inset 0 1px 0 var(--dp-glass-rim), var(--dp-shadow); }
 
@@ -138,6 +173,12 @@
             }
         }
     }
+}
+
+@keyframes dp-steam {
+    0% { opacity: 0; transform: translateY(22%) scaleX(0.7); }
+    35% { opacity: 0.75; }
+    100% { opacity: 0; transform: translate(6%, -26%) scaleX(1.25) skewX(-7deg); }
 }
 
 @keyframes dp-shine {

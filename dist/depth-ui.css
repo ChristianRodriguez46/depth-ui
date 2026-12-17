@@ -740,10 +740,11 @@
     }
 }
 
-/* Navigation. Slots: __brand, __links, __action. On phones the links open in a
-   sheet, or stay in the bar if the menu has no popover attribute (for one or
-   two short links). The sheet is a popover, so the menu button works without JavaScript,
-   closes with Escape and gives focus back on its own. */
+/* Navigation. Slots: __brand, and in __menu the __links and one .dp-button.
+   On phones the links open in a sheet. The sheet is a popover, so the menu
+   button works without JavaScript, closes with Escape and gives focus back on
+   its own. For one or two short links leave the popover attribute out, and
+   they stay in the bar. */
 .dp-nav {
     position: sticky;
     inset-block-start: var(--dp-space-3);
@@ -986,6 +987,15 @@
         object-fit: contain;
     }
 }
+
+/* Backdrop: a wide picture behind a row of cards, in Rendered only. It fades
+   out at the top and bottom, so it blends into the page.
+       <div class="dp-has-backdrop">
+           <img class="dp-backdrop" alt="" loading="lazy" ...>
+           <div class="dp-wrap"> cards </div>
+       </div>
+   Keep headings and text outside it or on cards, never on the picture. */
+.dp-backdrop { display: none; }
 
 /* Form. Each .dp-field holds a label, a control, an optional hint and the
    error line. form.js checks the answers and sets the states:

@@ -77,3 +77,12 @@
         object-fit: contain;
     }
 }
+
+/* Backdrop: a wide picture behind a row of cards, in Rendered only. It fades
+   out at the top and bottom, so it blends into the page.
+       <div class="dp-has-backdrop">
+           <img class="dp-backdrop" alt="" loading="lazy" ...>
+           <div class="dp-wrap"> cards </div>
+       </div>
+   Keep headings and text outside it or on cards, never on the picture. */
+.dp-backdrop { display: none; }

@@ -9,6 +9,7 @@
     <link rel="preload" href="../../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
     <script src="../../dist/js/head.js"></script>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" href="../../dist/depth-ui.css">
     <!-- Only Rendered needs this one. Leave it out on a Basic site. -->
     <link rel="stylesheet" href="../../dist/depth-ui-rendered.css">
@@ -42,7 +43,7 @@
                 </div>
             </div>
             <div class="dp-hero__stage">
-                <div class="dp-object" data-dp-sway="../../assets/objects/cup/{theme}-{look}-sway.webp">
+                <div class="dp-object dp-steam" data-dp-sway="../../assets/objects/cup/{theme}-{look}-sway.webp">
                     <picture>
                         <source srcset="../../assets/objects/cup/fig-dark.webp" media="(prefers-color-scheme: dark)">
                         <img src="../../assets/objects/cup/fig-light.webp" data-dp-themed="../../assets/objects/cup/{theme}-{look}.webp" width="960" height="960" fetchpriority="high" alt="A cup of coffee on a saucer">
@@ -76,23 +77,30 @@
             </div>
         </section>
 
-        <section class="dp-section dp-wrap" id="visit" aria-labelledby="visit-title">
-            <div class="dp-section__head">
-                <h2 id="visit-title">Come by</h2>
-            </div>
-            <div class="dp-tiles">
-                <div class="dp-card dp-card--deep dp-tile--wide">
-                    <h3 class="dp-card__title">Opening hours</h3>
-                    <ul class="dp-list">
-                        <li class="dp-list__item"><span class="dp-list__title">Monday to Friday</span><span class="dp-list__end">7 am to 4 pm</span></li>
-                        <li class="dp-list__item"><span class="dp-list__title">Saturday</span><span class="dp-list__end">8 am to 4 pm</span></li>
-                        <li class="dp-list__item"><span class="dp-list__title">Sunday</span><span class="dp-list__end">Closed</span></li>
-                    </ul>
+        <section class="dp-section" id="visit" aria-labelledby="visit-title">
+            <div class="dp-wrap">
+                <div class="dp-section__head">
+                    <h2 id="visit-title">Come by</h2>
                 </div>
-                <div class="dp-card dp-card--spark">
-                    <h3 class="dp-card__title">Where</h3>
-                    <p class="dp-card__text">12 Sample Street, next to the library. There is a bike rack out front and step-free access at the side door.</p>
-                    <p class="dp-card__action"><a class="dp-link" href="tel:555-0100">Call the shop</a></p>
+            </div>
+            <div class="dp-has-backdrop">
+                <img class="dp-backdrop" src="../../assets/backdrops/folds/fig-light.webp" data-dp-themed="../../assets/backdrops/folds/{theme}-{look}.webp" width="1600" height="1000" loading="lazy" alt="">
+                <div class="dp-wrap">
+                    <div class="dp-tiles">
+                        <div class="dp-card dp-card--deep dp-tile--wide">
+                            <h3 class="dp-card__title">Opening hours</h3>
+                            <ul class="dp-list">
+                                <li class="dp-list__item"><span class="dp-list__title">Monday to Friday</span><span class="dp-list__end">7 am to 4 pm</span></li>
+                                <li class="dp-list__item"><span class="dp-list__title">Saturday</span><span class="dp-list__end">8 am to 4 pm</span></li>
+                                <li class="dp-list__item"><span class="dp-list__title">Sunday</span><span class="dp-list__end">Closed</span></li>
+                            </ul>
+                        </div>
+                        <div class="dp-card dp-card--spark">
+                            <h3 class="dp-card__title">Where</h3>
+                            <p class="dp-card__text">12 Sample Street, next to the library. There is a bike rack out front and step-free access at the side door.</p>
+                            <p class="dp-card__action"><a class="dp-link" href="tel:555-0100">Call the shop</a></p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
