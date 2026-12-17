@@ -1,0 +1,72 @@
+/* Hero. Slots: __title, __text, actions, __stage (a picture or an object) and
+   __note (a small card on the stage). Without a stage the text takes over. */
+.dp-hero {
+    display: grid;
+    gap: var(--dp-space-6);
+    align-items: center;
+    padding-block: var(--dp-space-7);
+
+    @media (min-width: 56rem) {
+        &:has(.dp-hero__stage) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+    }
+}
+
+.dp-hero__copy {
+    display: grid;
+    gap: var(--dp-space-5);
+    justify-items: start;
+    min-inline-size: 0;
+}
+
+.dp-hero__title {
+    max-inline-size: 16ch;
+    font-size: var(--dp-step-4);
+    line-height: 1.02;
+    overflow-wrap: anywhere;
+}
+
+.dp-hero__text {
+    max-inline-size: 36rem;
+    font-size: var(--dp-step-1);
+    line-height: 1.5;
+    color: var(--dp-muted);
+}
+
+.dp-hero__stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-inline-size: 0;
+    padding: var(--dp-space-5);
+    background: var(--dp-sunken);
+    border-radius: var(--dp-radius-l);
+}
+
+.dp-hero__note {
+    display: grid;
+    gap: var(--dp-space-1);
+    inline-size: 100%;
+    padding: var(--dp-space-4) var(--dp-space-5);
+    background: var(--dp-raised);
+    border-radius: var(--dp-radius);
+}
+
+.dp-hero__note-title { font: 600 var(--dp-step-0) / 1.35 var(--dp-font-text); }
+.dp-hero__note-text { color: var(--dp-muted); }
+
+/* Object: a square that holds its size while the picture loads. First a plain
+   shape, then the still picture; Rendered adds the live version on top. */
+.dp-object {
+    position: relative;
+    inline-size: min(100%, 30rem);
+    aspect-ratio: 1;
+
+    & img,
+    & canvas {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: contain;
+    }
+}

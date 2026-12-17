@@ -1,0 +1,87 @@
+/* List: clear rows for a menu, a price list, opening hours or links.
+   Slots in each row: __title, __text, __end (a price, a time). */
+.dp-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-block-start: 1px solid var(--dp-hair);
+}
+
+.dp-list__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--dp-space-1) var(--dp-space-5);
+    align-items: baseline;
+    padding-block: var(--dp-space-4);
+    border-block-end: 1px solid var(--dp-hair);
+}
+
+.dp-list__title {
+    font-size: var(--dp-step-1);
+    font-weight: 600;
+    line-height: 1.3;
+    font-family: var(--dp-font-text);
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+}
+
+.dp-list__text {
+    grid-column: 1;
+    color: var(--dp-muted);
+}
+
+.dp-list__end {
+    grid-area: 1 / 2;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+/* Two columns where there is room */
+.dp-list--columns {
+    @media (min-width: 56rem) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: var(--dp-space-7);
+    }
+}
+
+/* A plain table. Wrap it in .dp-table-scroll with tabindex="0" if it is wide. */
+.dp-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+
+    & :is(th, td) {
+        padding: var(--dp-space-3) var(--dp-space-4) var(--dp-space-3) 0;
+        text-align: start;
+        vertical-align: baseline;
+        border-block-end: 1px solid var(--dp-hair);
+    }
+}
+
+.dp-table-scroll { overflow-x: auto; }
+
+/* Pictures in a grid */
+.dp-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: var(--dp-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dp-gallery__item {
+    position: relative;
+    aspect-ratio: 1;
+    margin: 0;
+    overflow: hidden;
+    background: var(--dp-sunken);
+    border-radius: var(--dp-radius);
+
+    & img {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+    }
+}

@@ -1,0 +1,102 @@
+/* Button. <a class="dp-button"> or <button class="dp-button"> */
+.dp-button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--dp-space-2);
+    min-block-size: 3rem;
+    max-inline-size: 100%;
+    padding: 0.5rem 1.35rem;
+    font: 600 var(--dp-step-0) / 1.2 var(--dp-font-text);
+    color: var(--dp-on-action);
+    text-align: center;
+    text-decoration: none;
+    background: var(--dp-action);
+    border: 1.5px solid transparent;
+    border-radius: var(--dp-radius-button);
+    cursor: pointer;
+    transition: background-color var(--dp-fast) var(--dp-ease), border-color var(--dp-fast) var(--dp-ease);
+
+    &:hover { background: var(--dp-action-hover); }
+    &:active { translate: 0 1px; }
+
+    &:is(:disabled, [aria-disabled="true"]) {
+        color: var(--dp-muted);
+        background: var(--dp-sunken);
+        cursor: not-allowed;
+    }
+
+    /* Working: keeps its size, shows a turning ring. Set by form.js. */
+    &[data-dp-busy] {
+        color: transparent;
+        cursor: progress;
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            inline-size: 1.25em;
+            block-size: 1.25em;
+            margin: auto;
+            border: 2.5px solid var(--dp-on-action);
+            border-inline-end-color: transparent;
+            border-radius: 50%;
+        }
+    }
+}
+
+/* Second choice next to a solid button */
+.dp-button--plain {
+    color: var(--dp-ink);
+    background: transparent;
+    border-color: var(--dp-line);
+
+    &:hover {
+        background: var(--dp-tint);
+        border-color: var(--dp-ink);
+    }
+
+    &[data-dp-busy]::before {
+        border-color: var(--dp-ink);
+        border-inline-end-color: transparent;
+    }
+}
+
+.dp-button--small {
+    min-block-size: var(--dp-target);
+    padding-inline: 1rem;
+    font-size: var(--dp-step-s);
+}
+
+/* A text link with an arrow, for the action on a card */
+.dp-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-block-size: var(--dp-target);
+    font-weight: 600;
+
+    &::after {
+        content: "";
+        flex: none;
+        inline-size: 0.45em;
+        block-size: 0.45em;
+        border: solid currentColor;
+        border-width: 0.13em 0.13em 0 0;
+        rotate: 45deg;
+        transition: translate var(--dp-fast) var(--dp-ease);
+    }
+
+    &:hover::after { translate: 0.2em 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-button[data-dp-busy]::before { animation: dp-turn 0.8s linear infinite; }
+}
+
+@keyframes dp-turn { to { rotate: 360deg; } }
+
+@media (forced-colors: active) {
+    .dp-button { border-color: ButtonText; }
+}

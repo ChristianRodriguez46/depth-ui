@@ -1,0 +1,153 @@
+/* Form. Each .dp-field holds a label, a control, an optional hint and the
+   error line. form.js checks the answers and sets the states:
+   data-dp-state="sending", "error" or "sent" on the form. */
+.dp-form {
+    display: grid;
+    gap: var(--dp-space-5);
+}
+
+.dp-form__row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--dp-space-5);
+}
+
+.dp-field {
+    display: grid;
+    gap: var(--dp-space-2);
+    align-content: start;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.dp-field__label {
+    padding: 0;
+    font-weight: 600;
+}
+
+.dp-field__hint { font-size: var(--dp-step-s); color: var(--dp-muted); }
+
+.dp-input {
+    inline-size: 100%;
+    min-block-size: 3rem;
+    padding: 0.6rem 0.9rem;
+    font: 400 max(1rem, var(--dp-step-0)) / 1.4 var(--dp-font-text);
+    color: var(--dp-ink);
+    background: var(--dp-raised);
+    border: 1.5px solid var(--dp-line);
+    border-radius: var(--dp-radius-button);
+
+    &::placeholder { color: var(--dp-muted); opacity: 1; }
+    &:hover { border-color: var(--dp-ink); }
+    &:disabled { background: var(--dp-sunken); cursor: not-allowed; }
+
+    &[aria-invalid="true"] {
+        border-color: var(--dp-danger);
+        box-shadow: inset 0 0 0 1px var(--dp-danger);
+    }
+}
+
+textarea.dp-input {
+    min-block-size: 7.5rem;
+    resize: vertical;
+}
+
+/* The space for an error is not kept free, so the form is not full of gaps;
+   the message appears under its own field only. */
+.dp-field__error {
+    display: flex;
+    gap: 0.5em;
+    font-size: var(--dp-step-s);
+    font-weight: 600;
+    color: var(--dp-danger);
+
+    &:empty { display: none; }
+
+    &::before {
+        content: "!";
+        flex: none;
+        display: grid;
+        place-items: center;
+        inline-size: 1.35em;
+        block-size: 1.35em;
+        line-height: 1;
+        border: 2px solid currentColor;
+        border-radius: 50%;
+    }
+}
+
+/* Choices: radio buttons or checkboxes drawn as chips. The real control lies
+   on top, unseen, for keyboards and screen readers. */
+.dp-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dp-space-2);
+}
+
+.dp-choice {
+    position: relative;
+    display: flex;
+
+    & input {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        inline-size: 100%;
+        block-size: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    & span {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        gap: var(--dp-space-2);
+        min-block-size: var(--dp-target);
+        padding: 0.35rem 1rem;
+        font-weight: 500;
+        background: var(--dp-raised);
+        border: 1.5px solid var(--dp-line);
+        border-radius: var(--dp-radius-button);
+    }
+
+    & input:hover + span { border-color: var(--dp-ink); }
+
+    & input:checked + span {
+        color: var(--dp-on-action);
+        background: var(--dp-action);
+        border-color: var(--dp-action);
+    }
+
+    & input:focus-visible + span {
+        outline: 3px solid var(--dp-link);
+        outline-offset: 3px;
+    }
+
+    & input:disabled + span {
+        color: var(--dp-muted);
+        background: var(--dp-sunken);
+        border-style: dashed;
+    }
+}
+
+/* What happened after sending */
+.dp-form__status {
+    padding: var(--dp-space-4);
+    font-weight: 600;
+    background: var(--dp-sunken);
+    border-radius: var(--dp-radius);
+
+    &:empty { display: none; }
+
+    [data-dp-state="error"] > & { color: var(--dp-danger); }
+    [data-dp-state="sent"] > & { color: var(--dp-ok); }
+}
+
+@media (forced-colors: active) {
+    .dp-choice input:checked + span { outline: 3px solid Highlight; }
+}

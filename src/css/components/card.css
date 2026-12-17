@@ -1,0 +1,97 @@
+/* Card. Slots: __media, __title, __text, __meta, __action. Every slot is
+   optional; leave out what you don't have. */
+.dp-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--dp-space-2);
+    min-inline-size: 0;
+    padding: var(--dp-space-5);
+    color: var(--dp-ink);
+    background: var(--dp-raised);
+    border-radius: var(--dp-radius-l);
+}
+
+.dp-card__media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    margin: calc(-1 * var(--dp-space-5)) calc(-1 * var(--dp-space-5)) var(--dp-space-3);
+    overflow: hidden;
+    background: var(--dp-sunken);
+    border-radius: var(--dp-radius-l) var(--dp-radius-l) 0 0;
+
+    & img {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+    }
+}
+
+.dp-card__media--contain img {
+    padding: var(--dp-space-4);
+    object-fit: contain;
+}
+
+.dp-card__title { overflow-wrap: anywhere; }
+.dp-card__text { color: var(--dp-muted); }
+
+.dp-card__meta {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Stays at the bottom, so actions line up across a row of cards */
+.dp-card__action {
+    margin-block-start: auto;
+    padding-block-start: var(--dp-space-2);
+}
+
+/* Flat color blocks */
+.dp-card--deep {
+    --dp-ink: var(--dp-on-deep);
+    --dp-muted: var(--dp-on-deep-muted);
+    --dp-link: var(--dp-on-deep);
+    --dp-line: var(--dp-on-deep-muted);
+    background: var(--dp-deep);
+}
+
+.dp-card--spark {
+    --dp-ink: var(--dp-on-spark);
+    --dp-muted: var(--dp-on-spark);
+    --dp-link: var(--dp-on-spark);
+    --dp-line: var(--dp-on-spark);
+    background: var(--dp-spark);
+}
+
+/* One card or many: as many columns as fit */
+.dp-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--dp-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & > :only-child { max-inline-size: 28rem; }
+    & > li { display: grid; min-inline-size: 0; }
+}
+
+/* Tiles of different sizes: the size says what matters most */
+.dp-tiles {
+    display: grid;
+    gap: var(--dp-space-4);
+
+    @media (min-width: 48rem) {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+
+        & > * { grid-column: span 2; }
+        & > .dp-tile--half { grid-column: span 3; }
+        & > .dp-tile--wide { grid-column: span 4; }
+        & > .dp-tile--full { grid-column: 1 / -1; }
+        & > .dp-tile--fit { align-self: start; }
+    }
+}
+
+@media (forced-colors: active) {
+    .dp-card { border: 1px solid CanvasText; }
+}

@@ -1,0 +1,152 @@
+/* Skeletons: the shape of what is coming, with a band of light passing over.
+
+   Put data-dp-state="loading" on a component, or on anything around it, and
+   each slot turns into a shape. It is the same element at the same size, so
+   nothing moves when the content arrives. loading.js does this for you.
+
+   How many lines a text slot keeps free: data-dp-lines="1" to "6". It counts
+   in every state, so set it to the longest text you expect.
+
+   - The light is one wide gradient that every shape looks through
+     (background-attachment: fixed), so it crosses a whole section as one band.
+     Where a browser ignores that, each shape gets its own band, in step.
+   - With JavaScript off none of this applies: the real content shows.
+   - With reduced motion the shapes stay and the light stops. */
+
+:root { --dp-shimmer: dp-still 1ms; }
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) { --dp-shimmer: dp-shimmer var(--dp-skeleton-speed) linear infinite; }
+}
+
+/* Lines a slot gets while it has no content and no data-dp-lines */
+[data-dp-state="loading"] {
+    & :where(.dp-hero__title, .dp-card__text) { --dp-lines: 2; }
+    & :where(.dp-hero__text) { --dp-lines: 3; }
+}
+
+[data-dp-state] [data-dp-lines],
+[data-dp-lines] { min-block-size: calc(var(--dp-lines, 1) * 1lh); }
+[data-dp-lines="1"][data-dp-lines] { --dp-lines: 1; }
+[data-dp-lines="2"][data-dp-lines] { --dp-lines: 2; }
+[data-dp-lines="3"][data-dp-lines] { --dp-lines: 3; }
+[data-dp-lines="4"][data-dp-lines] { --dp-lines: 4; }
+[data-dp-lines="5"][data-dp-lines] { --dp-lines: 5; }
+[data-dp-lines="6"][data-dp-lines] { --dp-lines: 6; }
+
+@media (scripting: enabled) {
+    /* Every slot that can wait, and those that can wait on their own */
+    [data-dp-state="loading"] :is([data-dp-lines], [data-dp-shape], .dp-card__title, .dp-card__text, .dp-card__meta, .dp-card__media,
+        .dp-list__title, .dp-list__text, .dp-list__end, .dp-gallery__item, .dp-hero__title, .dp-hero__text, .dp-hero__note-title,
+        .dp-hero__note-text, .dp-object, .dp-button, .dp-link, .dp-field__label, .dp-choice, .dp-nav__brand, .dp-nav__links a),
+    :is([data-dp-lines], [data-dp-shape], .dp-card__media, .dp-gallery__item, .dp-object, .dp-button)[data-dp-state="loading"] {
+        position: relative;
+        visibility: hidden;
+
+        &::before,
+        &::after {
+            content: "";
+            position: absolute;
+            visibility: visible;
+            rotate: none;
+            translate: none;
+            border: 0;
+            background: linear-gradient(100deg, var(--dp-skeleton) 42%, var(--dp-skeleton-light) 50%, var(--dp-skeleton) 58%) fixed 0 0 / 200vw 100vh;
+            animation: dp-appear 1ms var(--dp-skeleton-delay) both, var(--dp-shimmer);
+        }
+
+        /* Pictures, buttons and other blocks: one shape */
+        &::before {
+            inset: 0;
+            inline-size: auto;
+            block-size: auto;
+            margin: 0;
+            border-radius: inherit;
+        }
+
+        &::after { display: none; }
+    }
+
+    /* Text: one rounded bar for each line, the last one shorter. ::before
+       draws all lines but the last, ::after the last. */
+    [data-dp-state="loading"] :is([data-dp-lines], .dp-card__title, .dp-card__text, .dp-card__meta, .dp-list__title, .dp-list__text,
+        .dp-list__end, .dp-hero__title, .dp-hero__text, .dp-hero__note-title, .dp-hero__note-text, .dp-link, .dp-field__label, .dp-nav__brand),
+    [data-dp-lines][data-dp-state="loading"] {
+        --bar: 0.31em;   /* half the height of a bar */
+        min-block-size: calc(var(--dp-lines, 1) * 1lh);
+
+        &::before,
+        &::after {
+            border-radius: 0;
+            mask:
+                radial-gradient(circle, #000 var(--bar), transparent calc(var(--bar) + 0.5px)) 0 0 / calc(2 * var(--bar)) 1lh repeat-y,
+                radial-gradient(circle, #000 var(--bar), transparent calc(var(--bar) + 0.5px)) 100% 0 / calc(2 * var(--bar)) 1lh repeat-y,
+                linear-gradient(transparent calc(50% - var(--bar)), #000 0 calc(50% + var(--bar)), transparent 0) 50% 0 / calc(100% - 2 * var(--bar)) 1lh repeat-y;
+        }
+
+        &::before { inset: 0 0 1lh; }
+
+        &::after {
+            display: block;
+            inset: auto auto 0 0;
+            inline-size: var(--dp-last-line, 68%);
+            block-size: 1lh;
+        }
+    }
+
+    /* Widths for slots that have no content to give them one */
+    [data-dp-state="loading"] {
+        & :is(.dp-hero__title, .dp-hero__text) { inline-size: 100%; }
+        & :is(.dp-list__end, .dp-card__meta) { --dp-last-line: 100%; inline-size: 3.5rem; }
+        & .dp-nav__brand { --dp-last-line: 100%; inline-size: 9rem; min-block-size: 1lh; }
+        & .dp-link { --dp-last-line: 100%; inline-size: 7rem; min-block-size: var(--dp-target); }
+        & .dp-link::after { inset: calc(50% - 0.5lh) auto auto 0; }
+        & .dp-field__label { inline-size: 8rem; }
+        & .dp-button { min-inline-size: 8.5rem; background: none; border-color: transparent; }
+        & .dp-nav__links a { min-inline-size: 5.5rem; margin-inline: var(--dp-space-1); }
+        & .dp-choice { min-inline-size: 6rem; min-block-size: var(--dp-target); border-radius: var(--dp-radius-button); }
+        & .dp-card__media { background: none; }
+    }
+
+    /* Inputs can't hold a ::before, so they are painted directly */
+    [data-dp-state="loading"] .dp-input {
+        color: transparent;
+        appearance: none;
+        background: linear-gradient(100deg, var(--dp-skeleton) 42%, var(--dp-skeleton-light) 50%, var(--dp-skeleton) 58%) fixed 0 0 / 200vw 100vh;
+        border-color: transparent;
+        animation: dp-appear 1ms var(--dp-skeleton-delay) both, var(--dp-shimmer);
+
+        &::placeholder { color: transparent; }
+    }
+
+    /* A round shape stands in for an object */
+    .dp-object[data-dp-state="loading"]::before,
+    [data-dp-state="loading"] .dp-object::before { inset: 12%; border-radius: 50%; }
+}
+
+@keyframes dp-still { to { opacity: 1; } }
+@keyframes dp-appear { from { opacity: 0; } }
+@keyframes dp-shimmer { from { background-position: -110vw 0; } to { background-position: 90vw 0; } }
+
+/* Parts that show in one state of a region only (loading.js) */
+[data-dp-when][hidden],
+[data-dp-content][hidden] { display: none; }
+
+.dp-state {
+    display: grid;
+    gap: var(--dp-space-3);
+    justify-items: start;
+    padding: var(--dp-space-5);
+    background: var(--dp-sunken);
+    border-radius: var(--dp-radius-l);
+}
+
+.dp-state[hidden] { display: none; }
+.dp-state__title { font: 600 var(--dp-step-1) / 1.3 var(--dp-font-text); letter-spacing: 0; }
+.dp-state__text { color: var(--dp-muted); }
+
+/* High contrast mode drops backgrounds, so the shapes get an outline */
+@media (forced-colors: active) {
+    [data-dp-state="loading"] :is(.dp-card__media, .dp-gallery__item, .dp-object, .dp-button, .dp-input)::before,
+    [data-dp-state="loading"] .dp-input { outline: 1px solid GrayText; outline-offset: -1px; }
+}
