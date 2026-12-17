@@ -1,3 +1,9 @@
 * text=auto eol=lf
 *.webp binary
 *.woff2 binary
+
+# What GitHub counts as the language of this repo: the library itself,
+# not the Blender scripts, the tests or the build script
+render-kit/** linguist-vendored
+tests/** linguist-vendored
+tools/** linguist-vendored
