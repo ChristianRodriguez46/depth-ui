@@ -1,0 +1,8 @@
+{
+  "fig-light":     { "ground": "#f9e4dc", "raised": "#fff6f1", "deep": "#3d1433", "ink": "#2e0f27", "spark": "#ffb45c", "link": "#8c2352" },
+  "fig-dark":      { "ground": "#1f0a1b", "raised": "#2e1229", "deep": "#4a1a3f", "ink": "#ffeadf", "spark": "#ffb45c", "link": "#ffc27d" },
+  "orchard-light": { "ground": "#dcebdd", "raised": "#f1f8f0", "deep": "#0f3a2a", "ink": "#0c2a1f", "spark": "#f5c63c", "link": "#1c5a3e" },
+  "orchard-dark":  { "ground": "#0c1a14", "raised": "#14281f", "deep": "#1a4a36", "ink": "#e9f5ea", "spark": "#f5c63c", "link": "#f7d469" },
+  "harbor-light":  { "ground": "#dfe9f5", "raised": "#f5f9fe", "deep": "#12275a", "ink": "#0d1b3e", "spark": "#ff8a65", "link": "#1d46a8" },
+  "harbor-dark":   { "ground": "#0a1226", "raised": "#121e3c", "deep": "#1c3474", "ink": "#eaf1ff", "spark": "#ff9a78", "link": "#ffb199" }
+}
