@@ -18,6 +18,27 @@
     &:hover { border-color: var(--dp-ink); }
 }
 
+/* On phones the same button is a line in the menu, so it covers nothing */
+.dp-panel-line { display: none; }
+
+@media (max-width: 47.99rem) {
+    .dp-panel-button[data-dp-in-menu] { display: none; }
+
+    .dp-panel-line {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--dp-space-2);
+        min-block-size: var(--dp-target);
+        font: 600 var(--dp-step-0) / 1.2 var(--dp-font-text);
+        color: inherit;
+        background: none;
+        border: 1.5px solid var(--dp-line);
+        border-radius: var(--dp-radius-button);
+        cursor: pointer;
+    }
+}
+
 .dp-panel {
     position: fixed;
     inset: auto var(--dp-space-4) var(--dp-space-4) auto;

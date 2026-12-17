@@ -1,4 +1,5 @@
 /* Accessibility panel: a round button, bottom right, that opens the choices.
+   On phones the button is a line in the menu instead.
 
      panel({ themes: { fig: 'Fig', orchard: 'Orchard' }, versions: false });
 
@@ -72,6 +73,21 @@ export function panel({ title = 'Accessibility and colors', themes = THEMES, ver
         opener.setAttribute('aria-label', title);
         opener.setAttribute('popovertarget', 'dp-panel');
         box.before(opener);
+
+        const menu = document.querySelector('.dp-nav__menu[popover]');
+        if (menu) {
+            opener.dataset.dpInMenu = '';
+            const line = document.createElement('button');
+            line.type = 'button';
+            line.className = 'dp-panel-line';
+            line.innerHTML = `${ICON}<span></span>`;
+            line.lastElementChild.textContent = title;
+            line.addEventListener('click', () => {
+                menu.hidePopover();   // focus goes back to the menu button, and returns there later
+                box.showPopover();
+            });
+            menu.append(line);
+        }
     }
     return box;
 }

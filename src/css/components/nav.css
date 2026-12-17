@@ -1,5 +1,6 @@
 /* Navigation. Slots: __brand, __links, __action. On phones the links open in a
-   sheet. The sheet is a popover, so the menu button works without JavaScript,
+   sheet, or stay in the bar if the menu has no popover attribute (for one or
+   two short links). The sheet is a popover, so the menu button works without JavaScript,
    closes with Escape and gives focus back on its own. */
 .dp-nav {
     position: sticky;
@@ -107,7 +108,7 @@
 
         .dp-nav__close { justify-self: end; }
 
-        .dp-nav__menu {
+        .dp-nav__menu[popover] {
             position: fixed;
             inset: var(--dp-space-3) var(--dp-space-3) auto;
             max-block-size: calc(100dvh - 1.5rem);
@@ -140,7 +141,7 @@
             }
         }
 
-        .dp-nav__links {
+        .dp-nav__menu[popover] .dp-nav__links {
             flex-direction: column;
 
             & a {

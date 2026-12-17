@@ -59,7 +59,7 @@
     --dp-space-5: 1.5rem;
     --dp-space-6: 2.25rem;
     --dp-space-7: 3.5rem;
-    --dp-space-8: clamp(2.5rem, 1.9rem + 2.6vw, 4.5rem);
+    --dp-space-8: clamp(2rem, 1.4rem + 2.6vw, 4.25rem);
 
     /* Shape. Basic has small, plain corners; Rendered rounds them more. */
     --dp-radius-s: 0.5rem;
@@ -739,7 +739,8 @@
 }
 
 /* Navigation. Slots: __brand, __links, __action. On phones the links open in a
-   sheet. The sheet is a popover, so the menu button works without JavaScript,
+   sheet, or stay in the bar if the menu has no popover attribute (for one or
+   two short links). The sheet is a popover, so the menu button works without JavaScript,
    closes with Escape and gives focus back on its own. */
 .dp-nav {
     position: sticky;
@@ -847,7 +848,7 @@
 
         .dp-nav__close { justify-self: end; }
 
-        .dp-nav__menu {
+        .dp-nav__menu[popover] {
             position: fixed;
             inset: var(--dp-space-3) var(--dp-space-3) auto;
             max-block-size: calc(100dvh - 1.5rem);
@@ -880,7 +881,7 @@
             }
         }
 
-        .dp-nav__links {
+        .dp-nav__menu[popover] .dp-nav__links {
             flex-direction: column;
 
             & a {
@@ -941,9 +942,12 @@
     display: grid;
     place-items: center;
     min-inline-size: 0;
-    padding: var(--dp-space-5);
-    background: var(--dp-sunken);
-    border-radius: var(--dp-radius-l);
+    gap: var(--dp-space-4);
+
+    /* A flat disc behind an object, like a low sun */
+    &:has(.dp-object) { background: radial-gradient(circle closest-side at 50% 44%, var(--dp-sunken) calc(100% - 1px), transparent); }
+
+    & > img { border-radius: var(--dp-radius-l); }
 }
 
 .dp-hero__note {
@@ -1147,6 +1151,27 @@ textarea.dp-input {
     cursor: pointer;
 
     &:hover { border-color: var(--dp-ink); }
+}
+
+/* On phones the same button is a line in the menu, so it covers nothing */
+.dp-panel-line { display: none; }
+
+@media (max-width: 47.99rem) {
+    .dp-panel-button[data-dp-in-menu] { display: none; }
+
+    .dp-panel-line {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--dp-space-2);
+        min-block-size: var(--dp-target);
+        font: 600 var(--dp-step-0) / 1.2 var(--dp-font-text);
+        color: inherit;
+        background: none;
+        border: 1.5px solid var(--dp-line);
+        border-radius: var(--dp-radius-button);
+        cursor: pointer;
+    }
 }
 
 .dp-panel {

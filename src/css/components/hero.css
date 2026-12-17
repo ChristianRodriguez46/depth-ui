@@ -37,9 +37,12 @@
     display: grid;
     place-items: center;
     min-inline-size: 0;
-    padding: var(--dp-space-5);
-    background: var(--dp-sunken);
-    border-radius: var(--dp-radius-l);
+    gap: var(--dp-space-4);
+
+    /* A flat disc behind an object, like a low sun */
+    &:has(.dp-object) { background: radial-gradient(circle closest-side at 50% 44%, var(--dp-sunken) calc(100% - 1px), transparent); }
+
+    & > img { border-radius: var(--dp-radius-l); }
 }
 
 .dp-hero__note {
