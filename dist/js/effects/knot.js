@@ -174,6 +174,9 @@ export function knot(holder) {
         run();
     });
     const changed = () => {
+        if (!holder.isConnected) {
+            return;   // taken off the page
+        }
         color();
         draw();
         run();

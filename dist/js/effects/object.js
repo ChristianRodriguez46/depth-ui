@@ -17,7 +17,7 @@ import { isStill, themed } from '../settings.js';
 const ACROSS = 7;
 const FRAMES = 35;
 const CELL = 480;
-const MIDDLE = (FRAMES - 1) / 2;   // the frame that matches the still picture
+const MIDDLE = (FRAMES - 1) / 2;   // the 18th frame, which matches the still picture
 
 const IDLE = 0.5;       // how far the slow sway goes, as a part of the range
 const PERIOD = 9;       // seconds for one sway there and back
