@@ -1,0 +1,58 @@
+# Roadmap
+
+In rough order. Each group would be one release.
+
+## Next parts
+
+- Bottom tab bar for phones, as a choice for the navigation
+- Steps for booking and ordering, with the step in the address
+- Opening times that know whether the place is open now
+- Product card with choices (size, color) and a small cart
+- Event schedule by day and ticket tiers
+- Before and after picture with a slider
+
+## More 3D objects
+
+| Object | For |
+|---|---|
+| Cup, drinks can | Done |
+| Paper bag and gift box | Stores |
+| Plate with a cover | Restaurants |
+| Loaf or bun | Bakeries |
+| Bottle with a plain label | Brands |
+| Plant in a pot | Florists |
+| Ticket | Events |
+| Spray bottle and cloth | Cleaning and car care |
+
+## Page templates
+
+Restaurant, store, brand, event, local service and portfolio.
+
+## Files and sizes
+
+Separate files, the way Bootstrap does it, so a page downloads only what it uses:
+
+| File | For |
+|---|---|
+| `depth-ui.css` | Every page. Basic is complete with this alone |
+| `depth-ui-rendered.css` | Pages that use Rendered |
+| `depth-ui.js` | The panel, loading states and form messages, joined into one file |
+
+1. A `.min` version of each next to the readable one, and the size of both in the changelog.
+2. CDN links with the version number in them and a hash the browser can check.
+3. A size limit in the tests, so a release can't grow without anyone noticing.
+
+## For Node projects
+
+The scripts are already standard modules that do nothing until called, so a server can load them.
+
+1. Publish to npm: take `"private"` out of `package.json`.
+2. A guide and a small test project each for Astro, React, Next.js and Svelte.
+3. Thin wrappers only where a framework needs them.
+
+## Later
+
+- Color vision choices in the accessibility panel
+- Timeline, and a scroll story that moves a picture
+- A page where you pick colors and get a checked theme file
+- Reviews and figures only with real content; nothing that counts up for show
