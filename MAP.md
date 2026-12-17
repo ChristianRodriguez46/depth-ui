@@ -16,6 +16,7 @@ Where everything is.
 | Fonts and their license | `src/fonts/` |
 | Making 3D pictures in Blender | `render-kit/` (start with its README) |
 | Finished 3D pictures | `assets/objects/<name>/`, `assets/backdrops/<name>/` |
+| The front page of the website | `index.html` |
 | Help pages with live examples | `docs/` |
 | A whole sample site | `examples/coffee-shop/` |
 | Browser tests | `tests/` |
