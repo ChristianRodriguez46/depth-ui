@@ -1,0 +1,29 @@
+# Map
+
+Where everything is.
+
+| Looking for | Go to |
+|---|---|
+| The files a website uses | `dist/` (made by `tools/build.py`, never edited by hand) |
+| Sizes, spacing, font pairs | `src/css/tokens.css` |
+| Theme colors | `src/css/themes/` (one file for each theme) |
+| Text, links, page layout | `src/css/base.css` |
+| A component's styles | `src/css/components/<name>.css` |
+| Everything Rendered adds | `src/css/rendered.css`, `src/js/rendered.js`, `src/js/effects/` |
+| Skeletons and loading states | `src/css/components/skeleton.css`, `src/js/loading.js`, `src/js/skeletons.js` |
+| Form checks and states | `src/js/form.js` |
+| Accessibility panel, saved choices | `src/js/panel.js`, `src/js/settings.js`, `src/js/head.js` |
+| Fonts and their license | `src/fonts/` |
+| Making 3D pictures in Blender | `render-kit/` (start with its README) |
+| Finished 3D pictures | `assets/objects/<name>/` |
+| Help pages with live examples | `docs/` |
+| A whole sample site | `examples/coffee-shop/` |
+| Browser tests | `tests/` |
+| What changed, what is next | `CHANGELOG.md`, `ROADMAP.md` |
+
+How it fits together:
+
+```
+src/  --tools/build.py-->  dist/  -->  your website, docs/, examples/
+render-kit/  --Blender-->  assets/objects/  -->  your website, docs/, examples/
+```
