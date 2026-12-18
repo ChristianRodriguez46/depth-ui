@@ -4,10 +4,10 @@ Thank you for helping. This page says how to suggest a change and the rules ever
 
 ## Suggesting a change
 
-1. Fork the repo and make a branch for one change.
+1. Fork the repo. In your fork, make a branch from `development` for one change.
 2. Make the change in `src/`, `docs/` or `examples/`. Never edit `dist/` by hand: it is made from `src/`.
-3. Run the checks below.
-4. Open a pull request that says what changed and why. The same checks run there on GitHub, and a maintainer reviews it.
+3. Run the checks below, and add a line about your change to `CHANGELOG.md` under "Unreleased".
+4. Open a pull request into **`development`**, not `main`, that says what changed and why. The same checks run there on GitHub, and a maintainer reviews it.
 
 For anything larger than a fix, open an issue first, so we can agree on it before you build it.
 
@@ -77,6 +77,42 @@ Fixed the menu staying open after a choice
 ```
 
 Start with Added, Revised or Fixed. Lines after the first say what changed and why.
+
+## Every commit works
+
+Anyone can check out any commit, and it builds, runs and passes the checks. A commit may hold a bug nobody has found yet, but never half-finished work: no "work in progress" commits. Split a big change into steps that each work on their own. If a commit turns out to be broken, a new commit fixes or reverts it; history is never rewritten.
+
+## Branches
+
+| Branch | Holds | Changes come from |
+|---|---|---|
+| `main` | What is released and live | `testing`, and urgent fixes |
+| `testing` | The next release, being checked | `development`, and `fix/<name>` branches |
+| `development` | Finished work for the next release | `feature/<name>` branches and pull requests from forks |
+
+- **Features, refactors, docs and experiments** start from `development` on a `feature/<name>` branch. Fixing what you find while building is part of the feature.
+- **`testing` is the last line of defense.** Nothing broken is expected there. If something slips through, it is fixed on a `fix/<name>` branch from `testing`.
+- **An urgent fix to the live release** starts from `main` on a `fix/<name>` branch, with a patch version and a changelog line.
+- Changes only move up, through pull requests: development → testing → main. Nobody pushes to these three branches directly.
+- What lands higher up flows back down: the flow-down workflow opens a pull request from `main` into `testing`, and from `testing` into `development`.
+- Merge your own branches with a **merge commit**, so every commit is kept. Pull requests from forks are **squashed** into one commit. Rebase is turned off. Merged branches are deleted automatically.
+
+## Releases
+
+1. When `development` has enough for a release, a pull request brings it into `testing`.
+2. `testing` is checked: the tests, and the pages in Chrome, Firefox and Safari. Anything found is fixed on a `fix/<name>` branch from `testing` until everything passes.
+3. When everything passes, one commit on `testing` sets the version: the number in `package.json`, and "Unreleased" in `CHANGELOG.md` becomes the number and the date. Then run `python tools/build.py`, so the docs show it.
+4. A pull request brings `testing` into `main`. GitHub then publishes the release, its zip and the website on its own.
+
+Choosing the number, from the "Unreleased" list:
+
+| The list has | 0.1.1 becomes | After 1.0, 1.1.1 becomes |
+|---|---|---|
+| A change that can break a site using Depth UI, such as a renamed class or function | 0.2.0 | 2.0.0 |
+| Something new that breaks nothing | 0.2.0 | 1.2.0 |
+| Only fixes | 0.1.2 | 1.1.2 |
+
+Mark a breaking change in the changelog and say how to update, so people know before they move to the new version.
 
 ## Fonts, pictures and code from others
 
