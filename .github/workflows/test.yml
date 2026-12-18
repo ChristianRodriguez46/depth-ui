@@ -1,0 +1,56 @@
+# Runs the checks on every pull request and every push to main. A pull request
+# can only be merged when this passes, once "Require status checks to pass" is
+# on in the repo's ruleset for main.
+#
+#   1. Nothing private in the files (tests/clean.py).
+#   2. The JavaScript matches its JSDoc (npm run check:types).
+#   3. dist/ was rebuilt from src/.
+#   4. Every page in Chrome: layout, themes, keyboard, loading, forms,
+#      pictures, fallbacks and an accessibility scan (tests/check.py).
+name: test
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Nothing private
+        run: python tests/clean.py
+
+      - name: Types
+        run: |
+          npm ci
+          npm run check:types
+
+      - name: dist matches src
+        run: |
+          python tools/build.py
+          if [ -n "$(git status --porcelain -- dist docs)" ]; then
+            git status --short -- dist docs
+            echo "::error::Run tools/build.py and commit what it changes."
+            exit 1
+          fi
+
+      - name: Browser tests
+        run: |
+          python -m pip install --quiet playwright axe-playwright-python
+          python -m playwright install --with-deps chrome
+          python tests/check.py
