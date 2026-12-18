@@ -1,8 +1,31 @@
 # Roadmap
 
-In rough order. Each group would be one release.
+First the general CSS and JavaScript, then the examples with Blender renders. Each step ends in a small release (0.2, 0.3 and so on), so the site and the CDN links keep working. Each step is designed and agreed before it is built.
 
-## Next parts
+## Phase 1: general use
+
+| Step | What | Why here |
+|---|---|---|
+| 1. Groundwork | JSDoc on every function, a type check in the tests, one naming pattern for new files | Everything after follows it |
+| 2. Themes: colors and fonts | A function that builds a theme from one color, more ready themes, new font pairs for different styles, a Fonts page that credits each font by its source | Components and effects take their colors and fonts from the theme |
+| 3. More components | Tabs, accordion, dialog, toast, tooltip, badge, alert, breadcrumbs, pagination, progress, and more versions of the parts there are | The breadth of Bootstrap, with a better look |
+| 4. Effects | Visuals drawn in the browser, in the theme's colors: folds and hills in WebGL, grain, glow, particles, reveal, tilt | Results like the renders, with no Python or Blender |
+| 5. Builder | A page to mix and match colors and fonts, see them on real parts and copy the code | Needs steps 2 to 4 |
+| 6. npm | Imports split by part, and a `.d.ts` type file made from the JSDoc for TypeScript users | Packages what is built |
+
+## Phase 2: examples
+
+Whole pages for one idea each, such as a soda brand or a game style, built only from Phase 1 parts, with new Blender renders. A user copies the code to get the same result.
+
+## Rules for everything added
+
+- Fonts: only licenses that allow commercial use, such as the SIL Open Font License. Never "free for personal use". Each font is credited with its source.
+- Code, pictures and textures from others: MIT, Apache 2.0, BSD or CC0 only. No GPL or non-commercial licenses.
+- Every effect follows the theme's colors, stays still for less motion, and shows a picture when it can't draw.
+
+The lists below are ideas for the steps above.
+
+## Next parts (step 3)
 
 - Bottom tab bar for phones, as a choice for the navigation
 - Steps for booking and ordering, with the step in the address
@@ -11,7 +34,7 @@ In rough order. Each group would be one release.
 - Event schedule by day and ticket tiers
 - Before and after picture with a slider
 
-## More 3D objects
+## More 3D objects (phase 2)
 
 | Object | For |
 |---|---|
@@ -26,21 +49,21 @@ In rough order. Each group would be one release.
 | Ticket | Events |
 | Spray bottle and cloth | Cleaning and car care |
 
-## Your own colors in the 3D pictures
+## Your own colors in the 3D pictures (step 2 and phase 2)
 
 1. Give the render script colors directly, such as `--spark "#e86a4a" --deep "#1d3b2a"`, without editing `themes.json`.
 2. One color is enough: the script works out the rest, light and dark, and checks that text on it stays readable.
 3. The same values also write the theme file for the website, so pictures and page always match.
 
-## Backdrops
+## Backdrops (step 4)
 
 Wide pictures that sit behind a row of cards in Rendered. Folds and hills come first. Later: water, a night sky with a moon, a garden path, and a layered scene whose ridges move apart while you scroll.
 
-## Page templates
+## Page templates (phase 2)
 
 Restaurant, store, brand, event, local service and portfolio.
 
-## Files and sizes
+## Files and sizes (step 6)
 
 Separate files, the way Bootstrap does it, so a page downloads only what it uses:
 
@@ -54,7 +77,7 @@ Separate files, the way Bootstrap does it, so a page downloads only what it uses
 2. A hash next to each CDN link, so the browser can check the file. (CDN links already work: see the README.)
 3. A size limit in the tests, so a release can't grow without anyone noticing.
 
-## For Node projects
+## For Node projects (step 6)
 
 The scripts are already standard modules that do nothing until called, so a server can load them.
 
@@ -66,5 +89,4 @@ The scripts are already standard modules that do nothing until called, so a serv
 
 - Color vision choices in the accessibility panel
 - Timeline, and a scroll story that moves a picture
-- A page where you pick colors and get a checked theme file
 - Reviews and figures only with real content; nothing that counts up for show
