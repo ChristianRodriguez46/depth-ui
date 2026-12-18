@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- A front page for the project, with the examples listed from one file.
+- Code samples link the library from a CDN, so a copied sample works at once.
+- Docs: Installation and Browser support pages, a "Restyle it" table on each component page, and previous and next links, the version, the changelog and an edit link on every page.
+
 ## 0.1.0 (2026-12-17)
 
 First version.

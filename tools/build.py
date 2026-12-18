@@ -35,6 +35,13 @@ def write(name, text):
 
 shutil.rmtree(DIST, ignore_errors=True)
 DIST.mkdir()
+# The docs show the version in their footer
+for page in (ROOT / "docs").glob("*.html"):
+    text = page.read_text(encoding="utf-8")
+    new = re.sub(r"(<span data-doc-version>)[^<]*", rf"\g<1>{VERSION}", text)
+    if new != text:
+        page.write_text(new, encoding="utf-8", newline="\n")
+
 head = f"/* Depth UI {VERSION}, MIT license. Made by tools/build.py; edit src/ instead. */\n"
 order = "@layer depth.tokens, depth.base, depth.components, depth.rendered;\n"
 write("depth-ui.css", "\n\n".join([
