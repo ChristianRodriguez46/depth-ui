@@ -115,12 +115,12 @@ const LABELS = {
 };
 
 const TEXT = [
-    '.dp-card__title', '.dp-card__text', '.dp-card__meta', '.dp-list__title', '.dp-list__text', '.dp-list__end',
-    '.dp-hero__title', '.dp-hero__text', '.dp-hero__note-title', '.dp-hero__note-text', '.dp-button', '.dp-link',
-    '.dp-nav__brand', '.dp-nav__links a', '.dp-field__label', '.dp-field__hint', '.dp-choice span', '.dp-state__title',
-    '.dp-state__text', '.dp-table td', '.dp-table th'
+    '.dp-card-title', '.dp-card-text', '.dp-card-meta', '.dp-list-title', '.dp-list-text', '.dp-list-end',
+    '.dp-hero-title', '.dp-hero-text', '.dp-hero-note-title', '.dp-hero-note-text', '.dp-button', '.dp-link',
+    '.dp-nav-brand', '.dp-nav-links a', '.dp-field-label', '.dp-field-hint', '.dp-choice span', '.dp-state-title',
+    '.dp-state-text', '.dp-table td', '.dp-table th'
 ].join(',');
-const TITLES = '.dp-card__title, .dp-list__title, .dp-hero__title, .dp-nav__brand';
+const TITLES = '.dp-card-title, .dp-list-title, .dp-hero-title, .dp-nav-brand';
 const LONG = 'and a lot more sample words that run on, so the text has to wrap over many lines.';
 const WORD = 'Averyveryveryverylongunbrokensampleword';
 
@@ -343,8 +343,8 @@ const region = document.getElementById('demo-region');
 if (region) {
     const row = (item) => {
         const li = document.createElement('li');
-        li.className = 'dp-list__item';
-        for (const [tag, className, text] of [['h3', 'dp-list__title', item.name], ['p', 'dp-list__text', item.note], ['p', 'dp-list__end', item.price]]) {
+        li.className = 'dp-list-item';
+        for (const [tag, className, text] of [['h3', 'dp-list-title', item.name], ['p', 'dp-list-text', item.note], ['p', 'dp-list-end', item.price]]) {
             const part = document.createElement(tag);
             part.className = className;
             part.textContent = text;
@@ -400,7 +400,7 @@ if (stage) {
         const [call, make] = KINDS[kind];
         const node = make();
         stage.replaceChildren(node);
-        document.getElementById('doc-skeleton-call').textContent = `import { load, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/depth-ui.js';\n\nload(region, {\n    fetch: (signal) => getJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
+        document.getElementById('doc-skeleton-call').textContent = `import { load, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';\n\nload(region, {\n    fetch: (signal) => getJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
         document.getElementById('doc-skeleton-html').textContent = pretty(node);
     };
     const chooser = document.querySelector('[data-doc-skeleton-choice]');

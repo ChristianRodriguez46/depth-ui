@@ -118,7 +118,7 @@ def loading(browser):
                 box = region.bounding_box()
                 check(f"skeleton shows: {name}", region.get_attribute("data-dp-region") == "loading" and region.get_attribute("aria-busy") == "true")
                 check(f"one loading message: {name}", page.locator("#dp-status").inner_text() == "Loading the menu")
-                shape = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#food-region .dp-list__title'), '::after');
+                shape = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#food-region .dp-list-title'), '::after');
                     return [s.visibility, s.opacity, s.animationName, s.backgroundAttachment] }""")
                 check(f"shimmer runs: {name}", shape[0] == "visible" and shape[1] == "1" and "dp-shimmer" in shape[2], shape)
                 page.evaluate(SHIFT)
@@ -142,7 +142,7 @@ def loading(browser):
     page = open_page(browser, SHOP, before=lambda p: p.add_init_script("""
         window.seen = 0;
         new MutationObserver(() => requestAnimationFrame(() => {
-            const slot = document.querySelector('#food-region [data-dp-state=loading] .dp-list__title');
+            const slot = document.querySelector('#food-region [data-dp-state=loading] .dp-list-title');
             if (slot && getComputedStyle(slot, '::after').opacity === '1') { window.seen += 1; }
         })).observe(document, { childList: true, subtree: true, attributes: true });"""))
     page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'loaded'")
@@ -196,17 +196,17 @@ def forms(browser):
     check("form: problem is linked to the field", page.evaluate("""() => { const n = document.getElementById('name');
         return n.getAttribute('aria-invalid') === 'true' && document.getElementById(n.getAttribute('aria-describedby')).textContent }""") == "Tell us whose order it is.")
     check("form: keeps the hint too", "phone-hint" in page.get_attribute("#phone", "aria-describedby"))
-    check("form: one message for the choices, in the shop's words", page.locator("fieldset .dp-field__error").all_inner_texts() == ["Pick the closest size."])
+    check("form: one message for the choices, in the shop's words", page.locator("fieldset .dp-field-error").all_inner_texts() == ["Pick the closest size."])
     found = Axe().run(page).response["violations"]
     check("axe: form with problems", not found, [(v["id"], [n["target"] for n in v["nodes"]]) for v in found])
     page.keyboard.type("Sample Person")
-    check("form: message goes when the answer is right", page.locator("#name ~ .dp-field__error").inner_text() == "")
+    check("form: message goes when the answer is right", page.locator("#name ~ .dp-field-error").inner_text() == "")
     page.fill("#phone", "555 0100")
     page.locator("input[name=people]").first.focus()
     page.keyboard.press("Space")
     page.click("#group-form [type=submit]")
     page.wait_for_selector("#group-form[data-dp-state=sent]")
-    check("form: says what happened", "nothing was sent" in page.locator(".dp-form__status").inner_text())
+    check("form: says what happened", "nothing was sent" in page.locator(".dp-form-status").inner_text())
     page.context.close()
 
 
@@ -217,21 +217,21 @@ def keyboard(browser):
     page.keyboard.press("Tab")
     page.keyboard.press("Tab")
     page.keyboard.press("Enter")
-    check("keyboard: phone menu opens", page.locator(".dp-nav__menu").is_visible())
+    check("keyboard: phone menu opens", page.locator(".dp-nav-menu").is_visible())
     page.keyboard.press("Tab")
-    check("keyboard: next stop is in the menu", page.evaluate("document.querySelector('.dp-nav__menu').contains(document.activeElement)"))
+    check("keyboard: next stop is in the menu", page.evaluate("document.querySelector('.dp-nav-menu').contains(document.activeElement)"))
     page.keyboard.press("Escape")
-    check("keyboard: Escape closes it, focus returns", not page.locator(".dp-nav__menu").is_visible() and "toggle" in page.evaluate("document.activeElement.className"))
+    check("keyboard: Escape closes it, focus returns", not page.locator(".dp-nav-menu").is_visible() and "toggle" in page.evaluate("document.activeElement.className"))
 
     page.keyboard.press("Enter")
     for _ in range(8):
         page.keyboard.press("Tab")
-    check("keyboard: walking out of the menu closes it", not page.locator(".dp-nav__menu").is_visible())
-    page.locator(".dp-nav__toggle").focus()
+    check("keyboard: walking out of the menu closes it", not page.locator(".dp-nav-menu").is_visible())
+    page.locator(".dp-nav-toggle").focus()
     page.keyboard.press("Enter")
     page.locator(".dp-panel-line").focus()
     page.keyboard.press("Enter")
-    check("panel: opens from the phone menu, which closes", not page.locator(".dp-nav__menu").is_visible())
+    check("panel: opens from the phone menu, which closes", not page.locator(".dp-nav-menu").is_visible())
     check("panel: opens with focus on its title", page.evaluate("document.activeElement.id") == "dp-panel-title")
     page.locator("input[name=dp-text][value='150']").check(force=True)
     page.locator("input[name=dp-look][value=dark]").check(force=True)
@@ -256,11 +256,11 @@ def keyboard(browser):
     page.context.close()
 
     page = open_page(browser, SHOP, 667, 375)
-    page.click(".dp-nav__toggle")
+    page.click(".dp-nav-toggle")
     page.click(".dp-panel-line")
     page.evaluate("document.querySelector('.dp-panel').scrollTop = 9999")
     page.wait_for_timeout(300)
-    check("panel: Close stays in view on a short screen", 0 <= page.locator(".dp-panel__head button").bounding_box()["y"] < 330)
+    check("panel: Close stays in view on a short screen", 0 <= page.locator(".dp-panel-head button").bounding_box()["y"] < 330)
     page.context.close()
 
 
@@ -268,7 +268,7 @@ def fallbacks(browser):
     waits["menu.html"] = 1.2
     page = open_page(browser, SHOP, reduced_motion="reduce")
     page.wait_for_timeout(600)
-    shape = page.evaluate("(() => { const s = getComputedStyle(document.querySelector('#food-region .dp-list__title'), '::after'); return [s.opacity, s.animationName] })()")
+    shape = page.evaluate("(() => { const s = getComputedStyle(document.querySelector('#food-region .dp-list-title'), '::after'); return [s.opacity, s.animationName] })()")
     check("reduced motion: shapes stay, light stops", shape[0] == "1" and "dp-shimmer" not in shape[1], shape)
     page.wait_for_timeout(2500)
     check("reduced motion: the object stays still", page.locator(".dp-object[data-dp-live]").count() == 0)
@@ -281,8 +281,8 @@ def fallbacks(browser):
     check("no JavaScript: a real link to the menu", page.locator("#food-region [data-dp-content] a").is_visible())
     check("no JavaScript: nothing is stuck loading", page.locator("[data-dp-state=loading]").count() == 0)
     page.set_viewport_size({"width": 375, "height": 812})
-    page.click(".dp-nav__toggle")
-    check("no JavaScript: the phone menu still opens", page.locator(".dp-nav__menu").is_visible())
+    page.click(".dp-nav-toggle")
+    check("no JavaScript: the phone menu still opens", page.locator(".dp-nav-menu").is_visible())
     page.context.close()
 
     page = open_page(browser, SHOP, forced_colors="active")

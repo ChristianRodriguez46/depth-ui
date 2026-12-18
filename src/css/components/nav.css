@@ -1,4 +1,4 @@
-/* Navigation. Slots: __brand, and in __menu the __links and one .dp-button.
+/* Navigation. Slots: -brand, and in -menu the -links and one .dp-button.
    On phones the links open in a sheet. The sheet is a popover, so the menu
    button works without JavaScript, closes with Escape and gives focus back on
    its own. For one or two short links leave the popover attribute out, and
@@ -24,7 +24,7 @@
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
 }
 
-.dp-nav__brand {
+.dp-nav-brand {
     display: flex;
     align-items: center;
     min-block-size: var(--dp-target);
@@ -35,7 +35,7 @@
     text-decoration: none;
 }
 
-.dp-nav__menu {
+.dp-nav-menu {
     display: flex;
     align-items: center;
     gap: var(--dp-space-2);
@@ -51,7 +51,7 @@
     border: 0;
 }
 
-.dp-nav__links {
+.dp-nav-links {
     display: flex;
     flex-wrap: wrap;
     margin: 0;
@@ -78,7 +78,7 @@
     }
 }
 
-.dp-nav__menu .dp-button {
+.dp-nav-menu .dp-button {
     color: var(--dp-deep);
     background: var(--dp-on-deep);
 
@@ -88,13 +88,13 @@
     }
 }
 
-.dp-nav__toggle,
-.dp-nav__close { display: none; }
+.dp-nav-toggle,
+.dp-nav-close { display: none; }
 
 @supports selector(:popover-open) {
     @media (max-width: 47.99rem) {
-        .dp-nav__toggle,
-        .dp-nav__close {
+        .dp-nav-toggle,
+        .dp-nav-close {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -109,9 +109,9 @@
             cursor: pointer;
         }
 
-        .dp-nav__close { justify-self: end; }
+        .dp-nav-close { justify-self: end; }
 
-        .dp-nav__menu[popover] {
+        .dp-nav-menu[popover] {
             position: fixed;
             inset: var(--dp-space-3) var(--dp-space-3) auto;
             max-block-size: calc(100dvh - 1.5rem);
@@ -144,7 +144,7 @@
             }
         }
 
-        .dp-nav__menu[popover] .dp-nav__links {
+        .dp-nav-menu[popover] .dp-nav-links {
             flex-direction: column;
 
             & a {
@@ -156,12 +156,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-dp-motion="off"]) .dp-nav__menu:popover-open { animation: dp-sheet 0.25s var(--dp-ease); }
+    :root:not([data-dp-motion="off"]) .dp-nav-menu:popover-open { animation: dp-sheet 0.25s var(--dp-ease); }
 }
 
 @keyframes dp-sheet { from { opacity: 0.3; translate: 0 -0.75rem; } }
 
 @media (forced-colors: active) {
-    .dp-nav, .dp-nav__menu:popover-open { border: 1px solid CanvasText; }
-    .dp-nav__links a[aria-current] { outline: 2px solid Highlight; }
+    .dp-nav, .dp-nav-menu:popover-open { border: 1px solid CanvasText; }
+    .dp-nav-links a[aria-current] { outline: 2px solid Highlight; }
 }

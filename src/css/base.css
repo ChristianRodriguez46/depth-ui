@@ -61,14 +61,14 @@
 
 .dp-section { padding-block: var(--dp-space-8); }
 
-.dp-section__head {
+.dp-section-head {
     display: grid;
     gap: var(--dp-space-3);
     max-inline-size: 42rem;
     margin-block-end: var(--dp-space-6);
 }
 
-.dp-section__text { color: var(--dp-muted); }
+.dp-section-text { color: var(--dp-muted); }
 
 /* Buttons and links side by side */
 .dp-actions {

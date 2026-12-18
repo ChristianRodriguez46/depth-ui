@@ -2,6 +2,19 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+Simpler class names. The parts of a component now use one hyphen instead of two underscores; versions keep two hyphens.
+
+| Before | Now |
+|---|---|
+| `dp-card__title` | `dp-card-title` |
+| `dp-nav__links` | `dp-nav-links` |
+| `dp-card__media--contain` | `dp-card-media--contain` |
+| `dp-button--small` | `dp-button--small` (the same) |
+
+To update a site: replace `__` with `-` in every Depth UI class, and change `@0.1` to `@0.2` in the CDN links. Sites that keep `@0.1` keep working with the old names.
+
 ## 0.1.1 (2026-12-18)
 
 - A front page for the project, with the examples listed from one file.

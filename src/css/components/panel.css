@@ -84,7 +84,7 @@
 }
 
 /* Stays in view on a short screen, so Close is always in reach */
-.dp-panel__head {
+.dp-panel-head {
     position: sticky;
     inset-block-start: calc(-1 * var(--dp-space-5));
     z-index: 1;
@@ -97,7 +97,7 @@
     gap: var(--dp-space-4);
 }
 
-.dp-panel__title { font-size: var(--dp-step-1); }
+.dp-panel-title { font-size: var(--dp-step-1); }
 
 .dp-switch {
     display: flex;

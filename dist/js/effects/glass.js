@@ -2,7 +2,7 @@
    lens. Chromium browsers only (Chrome, Edge, Opera): Safari and Firefox don't
    draw SVG filters in backdrop-filter (checked December 2026), so they keep
    the frosted glass from rendered.css. */
-const PARTS = '.dp-nav, .dp-hero__note, .dp-panel-button';
+const PARTS = '.dp-nav, .dp-hero-note, .dp-panel-button';
 const BEZEL = 24;   // how far in from the rim the bend reaches, in px
 const SVG = 'http://www.w3.org/2000/svg';
 

@@ -15,7 +15,7 @@ export function startNav(nav = document.querySelector('.dp-nav')) {
     }
     nav.dataset.dpReady = '';
 
-    const menu = /** @type {HTMLElement | null} */ (nav.querySelector('.dp-nav__menu'));
+    const menu = /** @type {HTMLElement | null} */ (nav.querySelector('.dp-nav-menu'));
     menu?.addEventListener('click', (event) => {
         if (/** @type {Element} */ (event.target).closest('a') && menu.matches(':popover-open')) {
             menu.hidePopover();
@@ -33,7 +33,7 @@ export function startNav(nav = document.querySelector('.dp-nav')) {
 
     /** @type {Map<Element, HTMLAnchorElement>} */
     const sections = new Map();
-    for (const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (nav.querySelectorAll('.dp-nav__links a[href^="#"]'))) {
+    for (const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (nav.querySelectorAll('.dp-nav-links a[href^="#"]'))) {
         const section = document.getElementById(link.hash.slice(1));
         if (section) {
             sections.set(section, link);
