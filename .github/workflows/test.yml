@@ -1,4 +1,5 @@
-# Runs the checks on every pull request and every push to main. A pull request
+# Runs the checks on every pull request, and on every push to main, testing
+# and development. A pull request
 # can only be merged when this passes, once "Require status checks to pass" is
 # on in the repo's ruleset for main.
 #
@@ -11,7 +12,7 @@ name: test
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, testing, development]
 permissions:
   contents: read
 concurrency:
