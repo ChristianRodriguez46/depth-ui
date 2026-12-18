@@ -400,7 +400,7 @@ if (stage) {
         const [call, make] = KINDS[kind];
         const node = make();
         stage.replaceChildren(node);
-        document.getElementById('doc-skeleton-call').textContent = `import { load, skeletons } from './depth-ui/js/depth-ui.js';\n\nload(region, {\n    fetch: (signal) => getJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
+        document.getElementById('doc-skeleton-call').textContent = `import { load, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/depth-ui.js';\n\nload(region, {\n    fetch: (signal) => getJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
         document.getElementById('doc-skeleton-html').textContent = pretty(node);
     };
     const chooser = document.querySelector('[data-doc-skeleton-choice]');

@@ -21,31 +21,7 @@ It is a styling library. A form looks right and checks that fields are filled in
 
 ## Add it to a website
 
-There are two ways. Both give you the same files.
-
-| Way | Good for |
-|---|---|
-| **Link to it** from a CDN | Trying it out, and small sites. Nothing to copy |
-| **Download** the zip into your site | Sites that must work without other servers, or that you want to keep exactly as they are |
-
-### Link to it
-
-[jsDelivr](https://www.jsdelivr.com) serves the files straight from this repo. Put the version after `@`:
-
-```html
-<script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/head.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/depth-ui.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/depth-ui-rendered.css">
-<script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/auto.js"></script>
-```
-
-`@0.1` takes the newest 0.1 release, so you get fixes but nothing that could break your page. `@0.1.0` stays on exactly that release.
-
-### Download it
-
-
-1. Copy the `dist` folder into your site and call it `depth-ui`. From a release, unzip it there instead.
-2. Put this in your page:
+Put this in your page. It links the library from [jsDelivr](https://www.jsdelivr.com), a free CDN that serves the files straight from this repo, so there is nothing to copy:
 
 ```html
 <!DOCTYPE html>
@@ -54,9 +30,9 @@ There are two ways. Both give you the same files.
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My site</title>
-    <script src="depth-ui/js/head.js"></script>
-    <link rel="stylesheet" href="depth-ui/depth-ui.css">
-    <link rel="stylesheet" href="depth-ui/depth-ui-rendered.css">
+    <script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/head.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/depth-ui.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/depth-ui-rendered.css">
     <link rel="stylesheet" href="my-site.css">
 </head>
 <body>
@@ -69,12 +45,14 @@ There are two ways. Both give you the same files.
             </div>
         </section>
     </main>
-    <script type="module" src="depth-ui/js/auto.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/auto.js"></script>
 </body>
 </html>
 ```
 
-3. Open it through a web server, not by double-clicking the file: browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
+The version is after `@`. `@0.1` takes the newest 0.1 release, so you get fixes but nothing that could break your page. `@0.1.0` stays on exactly that release.
+
+**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest) and unzip it into your site as a folder called `depth-ui`. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
 
 ## Choose the version
 
@@ -127,7 +105,7 @@ python -m http.server
 </div>
 
 <script type="module">
-    import { start, load, getPart, skeletons } from './depth-ui/js/depth-ui.js';
+    import { start, load, getPart, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/depth-ui.js';
     start();
     load(document.getElementById('menu'), {
         name: 'the menu',

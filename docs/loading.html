@@ -91,14 +91,14 @@
         &lt;button type="button" class="dp-button dp-button--small" data-dp-retry&gt;Try again&lt;/button&gt;
     &lt;/div&gt;
 &lt;/section&gt;</code></pre></div>
-</section><div class="doc-code"><div class="doc-code__bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="JavaScript code"><code>import { load, getJson, skeletons } from './depth-ui/js/depth-ui.js';
+</section><div class="doc-code"><div class="doc-code__bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="JavaScript code"><code>import { load, getJson, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/depth-ui.js';
 
 load(document.getElementById('demo-region'), {
     name: 'the sample menu',                       // spoken to screen readers
     fetch: (signal) =&gt; getJson('menu.json', signal),   // YOUR request: any address, or any function that returns data
     skeleton: () =&gt; skeletons.list(4),
     render: (items) =&gt; makeTheList(items)          // return an element or a list of elements
-});</code></pre></div><p class="doc-prose">To take a part out of another page of your own site, use <code>getPart()</code>. That page is also what visitors without JavaScript open. The sample coffee shop does this.</p><div class="doc-code"><div class="doc-code__bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="JavaScript code"><code>import { load, getPart, skeletons } from './depth-ui/js/depth-ui.js';
+});</code></pre></div><p class="doc-prose">To take a part out of another page of your own site, use <code>getPart()</code>. That page is also what visitors without JavaScript open. The sample coffee shop does this.</p><div class="doc-code"><div class="doc-code__bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="JavaScript code"><code>import { load, getPart, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/depth-ui.js';
 
 // Takes the list out of menu.html, the page people without JavaScript open
 load(document.getElementById('food-region'), {

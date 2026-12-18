@@ -48,21 +48,21 @@
     &lt;meta charset="utf-8"&gt;
     &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
     &lt;title&gt;My site&lt;/title&gt;
-    &lt;script src="depth-ui/js/head.js"&gt;&lt;/script&gt;
-    &lt;link rel="stylesheet" href="depth-ui/depth-ui.css"&gt;
-    &lt;link rel="stylesheet" href="depth-ui/depth-ui-rendered.css"&gt;
+    &lt;script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/head.js"&gt;&lt;/script&gt;
+    &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/depth-ui.css"&gt;
+    &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/depth-ui-rendered.css"&gt;
 &lt;/head&gt;
 &lt;body&gt;
     &lt;main class="dp-wrap"&gt;
         &lt;h1&gt;Hello&lt;/h1&gt;
         &lt;a class="dp-button" href="/menu"&gt;See the menu&lt;/a&gt;
     &lt;/main&gt;
-    &lt;script type="module" src="depth-ui/js/auto.js"&gt;&lt;/script&gt;
+    &lt;script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/auto.js"&gt;&lt;/script&gt;
 &lt;/body&gt;
-&lt;/html&gt;</code></pre></div><p class="doc-prose">Leave out the <code>depth-ui-rendered.css</code> line if your site will only ever be Basic. Without JavaScript the CSS still works, the phone menu still opens, and forms use the browser's own checks.</p><p class="doc-prose"><code>auto.js</code> starts everything with the usual settings. To start it yourself, for example to add the Basic and Rendered choice to the accessibility panel, import it instead:</p><div class="doc-code"><div class="doc-code__bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="JavaScript code"><code>import { start } from './depth-ui/js/depth-ui.js';
+&lt;/html&gt;</code></pre></div><p class="doc-prose">These lines link the library from a CDN, so there is nothing to copy. To keep the files on your own site, unzip the <a href="https://github.com/ChristianRodriguez46/depth-ui/releases/latest">latest release</a> into it as a folder called <code>depth-ui</code>, and replace the start of each address, up to <code>/dist/</code>, with <code>depth-ui/</code>.</p><p class="doc-prose">Leave out the <code>depth-ui-rendered.css</code> line if your site will only ever be Basic. Without JavaScript the CSS still works, the phone menu still opens, and forms use the browser's own checks.</p><p class="doc-prose"><code>auto.js</code> starts everything with the usual settings. To start it yourself, for example to add the Basic and Rendered choice to the accessibility panel, import it instead:</p><div class="doc-code"><div class="doc-code__bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="JavaScript code"><code>import { start } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/depth-ui.js';
 
 start({ panel: { versions: true } });   // the panel also offers Basic and Rendered</code></pre></div><h2 id="switch">Switch version and theme</h2><p class="doc-prose">Put the choice on the <code>html</code> tag. Themes are <code>fig</code>, <code>orchard</code> and <code>harbor</code>. Versions are <code>basic</code> and <code>rendered</code>.</p><div class="doc-code"><div class="doc-code__bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="HTML code"><code>&lt;!-- Page defaults. A visitor's own choice is kept in their browser and wins. --&gt;
-&lt;html lang="en" data-dp-theme="harbor" data-dp-version="rendered" data-dp-look="dark"&gt;</code></pre></div><p class="doc-prose">To change them from a script, for example from your own buttons, use <code>set()</code>. The choice is saved in that visitor's browser. The bar at the top of every page here uses it.</p><div class="doc-code"><div class="doc-code__bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="JavaScript code"><code>import { set } from './depth-ui/js/depth-ui.js';
+&lt;html lang="en" data-dp-theme="harbor" data-dp-version="rendered" data-dp-look="dark"&gt;</code></pre></div><p class="doc-prose">To change them from a script, for example from your own buttons, use <code>set()</code>. The choice is saved in that visitor's browser. The bar at the top of every page here uses it.</p><div class="doc-code"><div class="doc-code__bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" aria-label="JavaScript code"><code>import { set } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/depth-ui.js';
 
 set({ theme: 'orchard' });      // fig, orchard, harbor or your own
 set({ version: 'rendered' });   // basic or rendered
