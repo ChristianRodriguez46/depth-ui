@@ -23,6 +23,9 @@ Where everything is.
 | Browser tests | `tests/` |
 | Publishing a release | `.github/workflows/release.yml`, `tools/notes.py` |
 | What changed, what is next | `CHANGELOG.md`, `ROADMAP.md` |
+| How to suggest a change, names, rules | `CONTRIBUTING.md` |
+| Checks on every pull request | `.github/workflows/test.yml` |
+| The type check of the JSDoc | `tsconfig.json`, `types/` |
 
 How it fits together:
 
