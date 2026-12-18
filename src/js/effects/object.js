@@ -23,7 +23,11 @@ const IDLE = 0.5;       // how far the slow sway goes, as a part of the range
 const PERIOD = 9;       // seconds for one sway there and back
 const EASE = 3;         // how quickly it follows the pointer
 
-/** The loading shape, for both versions */
+/**
+ * Shows the loading shape on a 3D object until its picture is there. Both versions use it.
+ * @param {HTMLElement} holder - A .dp-object.
+ * @returns {void}
+ */
 export function watchPicture(holder) {
     const image = holder.querySelector('img');
     if (!image) {
@@ -44,7 +48,12 @@ export function watchPicture(holder) {
 
 const savesData = () => Boolean(navigator.connection?.saveData) || /2g/.test(navigator.connection?.effectiveType || '');
 
-/** The live version. Returns a function that goes back to the still picture. */
+/**
+ * Makes a 3D object sway and follow the pointer, from a sheet of rendered frames.
+ * Skipped when the visitor saves data.
+ * @param {HTMLElement} holder - A .dp-object with data-dp-sway.
+ * @returns {() => void} A function that goes back to the still picture.
+ */
 export function sway(holder) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = CELL;

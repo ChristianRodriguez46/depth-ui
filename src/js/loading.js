@@ -19,9 +19,19 @@ import { say } from './status.js';
 
 const runs = new WeakMap();   // region -> its newest request, so an old answer can't win
 
-const contentOf = (region) => region.querySelector('[data-dp-content]') || region;
+/** @param {HTMLElement} region @returns {HTMLElement} */
+const contentOf = (region) => /** @type {HTMLElement | null} */ (region.querySelector('[data-dp-content]')) || region;
 
-/** Sets a state by hand: 'loading', 'loaded', 'empty' or 'error'. */
+/**
+ * @typedef {'loading' | 'loaded' | 'empty' | 'error'} RegionState
+ */
+
+/**
+ * Sets the state of a region by hand. load() does this for you.
+ * @param {HTMLElement} region - An element with data-dp-region.
+ * @param {RegionState} state
+ * @returns {void}
+ */
 export function setState(region, state) {
     const box = contentOf(region);
     region.dataset.dpRegion = state;
@@ -35,11 +45,18 @@ export function setState(region, state) {
     } else {
         delete box.dataset.dpState;
     }
-    for (const part of region.querySelectorAll('[data-dp-when]')) {
+    for (const part of /** @type {NodeListOf<HTMLElement>} */ (region.querySelectorAll('[data-dp-when]'))) {
         part.hidden = part.dataset.dpWhen !== state;
     }
 }
 
+/**
+ * Fetches a JSON file and fails clearly when the server answers with an error.
+ * @example getJson('menu.json', signal)
+ * @param {string} address
+ * @param {AbortSignal} [signal] - Stops the request, such as the one load() passes in.
+ * @returns {Promise<any>} The data in the file.
+ */
 export async function getJson(address, signal) {
     const response = await fetch(address, { signal });
     if (!response.ok) {
@@ -48,8 +65,15 @@ export async function getJson(address, signal) {
     return response.json();
 }
 
-/** Takes one part out of another page of the site, such as the list in menu.html.
-    The same page is what visitors without JavaScript open through a link. */
+/**
+ * Takes one part out of another page of the site, such as the list in menu.html.
+ * The same page is what visitors without JavaScript open through a link.
+ * @example getPart('menu.html', '#items', signal)
+ * @param {string} address - The page.
+ * @param {string} selector - The part, as a CSS selector.
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<Element | null>} A copy of the part, or null when the page has none.
+ */
 export async function getPart(address, selector, signal) {
     const response = await fetch(address, { signal });
     if (!response.ok) {
@@ -91,6 +115,24 @@ function hold(box, height) {
     document.addEventListener('dp:settings', release, { signal: stop.signal });
 }
 
+/**
+ * @typedef {object} LoadOptions
+ * @property {(signal: AbortSignal) => Promise<any>} fetch - Gets the data, such as getJson('menu.json', signal).
+ * @property {string} [name] - What is loading, for screen readers: 'the menu'. 'content' if left out.
+ * @property {() => (Element | Element[] | string)} [skeleton] - Shapes to show while waiting, such as skeletons.list(8).
+ * @property {(data: any) => (Element | Element[] | string)} [render] - Turns the data into elements. Strings are HTML: use elements for anything a visitor wrote.
+ * @property {(data: any) => boolean} [isEmpty] - Whether there is nothing to show. Empty lists and null count as nothing.
+ * @property {(data: any) => number} [count] - How many items arrived, for screen readers.
+ */
+
+/**
+ * Loads content into a region: shows a skeleton only if the wait is long,
+ * then the content, the empty state or the error state with Try again.
+ * A newer call on the same region cancels the older one.
+ * @param {HTMLElement} region - An element with data-dp-region.
+ * @param {LoadOptions} options
+ * @returns {Promise<void>}
+ */
 export async function load(region, options) {
     const { name = 'content', fetch: request, skeleton, render = (data) => data, isEmpty = isNothing, count = howMany } = options;
     runs.get(region)?.abort();
@@ -103,7 +145,7 @@ export async function load(region, options) {
     }
     setState(region, 'loading');
 
-    const retry = region.querySelector('[data-dp-retry]');
+    const retry = /** @type {HTMLElement | null} */ (region.querySelector('[data-dp-retry]'));
     if (retry) {
         retry.onclick = () => load(region, options);
     }

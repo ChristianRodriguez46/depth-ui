@@ -14,9 +14,11 @@
    the file is safe to load on a server. */
 
 const KEY = 'depth-ui';
+/** The names of all settings, in the order they are applied. */
 export const NAMES = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing'];
 
 const attribute = (name) => `data-dp-${name}`;
+/** @type {Record<string, string> | null} */
 let defaults = null;   // what the page's own HTML says
 
 function read() {
@@ -47,30 +49,58 @@ function apply(saved) {
     announce();
 }
 
+/**
+ * Reads one setting from <html>.
+ * @example get('theme') // 'orchard'
+ * @param {string} name - A setting, such as 'theme' or 'look'.
+ * @returns {string} Its value, or '' when nothing is set.
+ */
 export function get(name) {
     return document.documentElement.getAttribute(attribute(name)) || '';
 }
 
-/** set({ theme: 'orchard' }). An empty string means "nothing chosen". */
+/**
+ * Changes settings, saves them in this browser and tells the page.
+ * @example set({ theme: 'orchard', look: 'dark' })
+ * @param {Record<string, string>} choices - Settings to change. An empty string means "nothing chosen".
+ * @returns {void}
+ */
 export function set(choices) {
     const saved = { ...read(), ...choices };
     write(saved);
     apply(saved);
 }
 
+/**
+ * Forgets the visitor's choices and goes back to what the page's HTML says.
+ * @returns {void}
+ */
 export function reset() {
     write({});
     apply({});
 }
 
+/**
+ * Whether the page is dark now, by choice or by the device.
+ * @returns {boolean}
+ */
 export function isDark() {
     const look = get('look');
     return look ? look === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
+/**
+ * Whether things should stay still, by choice or by the device's reduced motion setting.
+ * @returns {boolean}
+ */
 export const isStill = () => get('motion') === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Fills {theme} and {look} in an address, such as "cup/{theme}-{look}.webp". */
+/**
+ * Fills {theme} and {look} in an address for the current settings.
+ * @example themed('cup/{theme}-{look}.webp') // 'cup/fig-dark.webp'
+ * @param {string} address
+ * @returns {string}
+ */
 export const themed = (address) => address
     .replace('{theme}', get('theme') || 'fig')
     .replace('{look}', isDark() ? 'dark' : 'light');
@@ -78,7 +108,7 @@ export const themed = (address) => address
 /* Pictures with one version for each theme:
    <img data-dp-themed="cup/{theme}-{look}.webp" src="..."> */
 function swapPictures() {
-    for (const image of document.querySelectorAll('img[data-dp-themed]')) {
+    for (const image of /** @type {NodeListOf<HTMLImageElement>} */ (document.querySelectorAll('img[data-dp-themed]'))) {
         const address = new URL(themed(image.dataset.dpThemed), document.baseURI).href;
         if ((image.currentSrc || image.src) !== address) {
             image.parentElement.querySelectorAll(':scope > source').forEach((source) => source.remove());
@@ -87,6 +117,10 @@ function swapPictures() {
     }
 }
 
+/**
+ * Puts saved settings on <html> and keeps themed pictures in step. Runs once.
+ * @returns {void}
+ */
 export function startSettings() {
     if (defaults) {
         return;

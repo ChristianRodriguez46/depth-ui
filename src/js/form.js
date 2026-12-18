@@ -7,21 +7,26 @@
    same checks. Own wording: data-dp-missing and data-dp-wrong on a control. */
 import { say } from './status.js';
 
+/** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} Control */
+
 let ids = 0;
+/** @param {Control} control @returns {HTMLElement | null} */
 const fieldOf = (control) => control.closest('.dp-field');
 
+/** @param {Control} control @returns {string} The message, or '' when the answer is fine. */
 function problem(control) {
     if (control.validity.valid) {
         return '';
     }
     // In a group of choices any of them may carry the wording
-    const wording = control.dataset.dpMissing || control.closest('fieldset.dp-field')?.querySelector('[data-dp-missing]')?.dataset.dpMissing;
+    const wording = control.dataset.dpMissing || /** @type {HTMLElement | null | undefined} */ (control.closest('fieldset.dp-field')?.querySelector('[data-dp-missing]'))?.dataset.dpMissing;
     return control.validity.valueMissing
         ? wording || 'Please fill this in.'
         : control.dataset.dpWrong || control.validationMessage;
 }
 
 /* Writes or clears the message for one control, and links the two together */
+/** @param {Control} control @returns {string} */
 function check(control) {
     const message = problem(control);
     const field = fieldOf(control);
@@ -58,6 +63,21 @@ function check(control) {
     return message;
 }
 
+/**
+ * @typedef {object} FormOptions
+ * @property {(data: FormData) => Promise<unknown>} [send] - Sends the answers. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
+ * @property {string} [sent] - The message after sending. 'Sent. Thank you.' if left out.
+ * @property {string} [failed] - The message when sending fails. The answers always stay.
+ */
+
+/**
+ * Makes a form check its answers, show each problem next to its field, and
+ * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
+ * @example form(document.querySelector('form'), { send: (data) => fetch('/order', { method: 'POST', body: data }) })
+ * @param {HTMLFormElement} element
+ * @param {FormOptions} [options]
+ * @returns {void}
+ */
 export function form(element, {
     send,
     sent = 'Sent. Thank you.',
@@ -73,7 +93,8 @@ export function form(element, {
     element.noValidate = true;   // the messages here replace the browser's bubbles
 
     // After the first try, a message goes as soon as its answer is right
-    element.addEventListener('input', ({ target }) => {
+    element.addEventListener('input', (event) => {
+        const target = /** @type {Control} */ (event.target);
         if (fieldOf(target)?.querySelector('.dp-field__error')?.textContent) {
             check(target);
         }
@@ -85,7 +106,7 @@ export function form(element, {
             return;
         }
         status.textContent = '';
-        const controls = [...element.elements].filter((control) => control.willValidate && control !== button);
+        const controls = /** @type {Control[]} */ ([...element.elements]).filter((control) => control.willValidate && control !== button);
         const wrong = controls.filter(check);
         if (wrong.length) {
             event.preventDefault();

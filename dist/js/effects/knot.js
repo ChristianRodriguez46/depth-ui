@@ -79,17 +79,27 @@ void main() {
 }`;
 
 /* A theme color as three numbers; the browser works out light-dark() for us */
+/**
+ * @param {HTMLElement} holder
+ * @param {string} name - A color token, such as '--dp-spark'.
+ * @returns {number[]} Red, green and blue, from 0 to 1.
+ */
 function themeColor(holder, name) {
     const probe = document.createElement('i');
     probe.style.color = `var(${name})`;
     probe.hidden = true;
     holder.append(probe);
-    const numbers = getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map((n) => n / 255);
+    const numbers = getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map((n) => Number(n) / 255);
     probe.remove();
     return numbers;
 }
 
-/** Returns a function that takes the drawing off again. */
+/**
+ * Draws a slowly turning knot with WebGL in the theme's colors, over the
+ * picture inside the holder. The picture stays when WebGL is missing.
+ * @param {HTMLElement} holder - A .dp-object with data-dp-knot.
+ * @returns {() => void} A function that takes the drawing off again.
+ */
 export function knot(holder) {
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
@@ -98,7 +108,7 @@ export function knot(holder) {
         return () => {};
     }
     const program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
+    for (const [type, source] of /** @type {[number, string][]} */ ([[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]])) {
         const shader = gl.createShader(type);
         gl.shaderSource(shader, source);
         gl.compileShader(shader);

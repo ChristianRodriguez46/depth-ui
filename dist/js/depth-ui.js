@@ -21,8 +21,15 @@ export { get, set, reset, isDark, isStill } from './settings.js';
 
 let started = false;
 
-/** start({ panel: false }) leaves the accessibility panel out;
-    start({ panel: { versions: true } }) passes settings to it. */
+/**
+ * Starts everything on the page once: saved settings, the status line for
+ * screen readers, the navigation, 3D objects, the accessibility panel and Rendered.
+ * @example start({ panel: false })            // no accessibility panel
+ * @example start({ panel: { versions: true } }) // the panel also offers Basic and Rendered
+ * @param {object} [options]
+ * @param {false | import('./panel.js').PanelOptions} [options.panel] - Settings for the panel, or false to leave it out.
+ * @returns {void}
+ */
 export function start(options = {}) {
     if (started) {
         return;

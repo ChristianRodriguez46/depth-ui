@@ -17,8 +17,8 @@ async function turnOn() {
     use(all('[data-dp-knot]'), './effects/knot.js', ({ knot }, found) => found.map(knot));
 
     const results = await Promise.allSettled(jobs);
-    results.filter(({ reason }) => reason).forEach(({ reason }) => console.error('[depth-ui] An effect did not start.', reason));
-    const started = results.flatMap(({ value }) => value || []);
+    results.forEach((result) => result.status === 'rejected' && console.error('[depth-ui] An effect did not start.', result.reason));
+    const started = results.flatMap((result) => (result.status === 'fulfilled' && result.value) || []);
     if (on) {
         stops.push(...started);
     } else {
@@ -40,6 +40,11 @@ function sync() {
     }
 }
 
+/**
+ * Turns the Rendered effects on while <html> has data-dp-version="rendered",
+ * and off when it changes. Each effect downloads only if the page uses it.
+ * @returns {void}
+ */
 export function startRendered() {
     document.addEventListener('dp:settings', sync);
     sync();

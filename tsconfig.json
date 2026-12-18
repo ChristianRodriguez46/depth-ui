@@ -1,0 +1,18 @@
+{
+    "//": "Checks the JavaScript in src/js against its JSDoc. It writes nothing: run npm run check:types",
+    "compilerOptions": {
+        "allowJs": true,
+        "checkJs": true,
+        "noEmit": true,
+        "target": "es2022",
+        "module": "es2022",
+        "moduleResolution": "bundler",
+        "lib": ["es2022", "dom", "dom.iterable"],
+        "strict": false,
+        "noImplicitReturns": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "skipLibCheck": true
+    },
+    "include": ["src/js/**/*.js", "types/*.d.ts"]
+}

@@ -22,6 +22,20 @@ const group = ([name, label, options]) => `<fieldset><legend>${label}</legend><d
 const toggle = ([name, value, label]) =>
     `<label class="dp-switch"><span>${label}</span><input type="checkbox" role="switch" name="dp-${name}" value="${value}"></label>`;
 
+/**
+ * @typedef {object} PanelOptions
+ * @property {string} [title] - The panel's heading and the button's name. 'Accessibility and colors' if left out.
+ * @property {Record<string, string>} [themes] - Themes to offer, as value and name, such as { fig: 'Fig' }. One or none hides the choice.
+ * @property {boolean} [versions] - Also offer Basic and Rendered.
+ * @property {boolean} [button] - Add the round button, and a line in the phone menu. Without it, open the panel with popovertarget="dp-panel".
+ */
+
+/**
+ * Adds the accessibility panel: colors, light or dark, text size, motion,
+ * contrast, underlined links and text spacing. Choices are saved.
+ * @param {PanelOptions} [options]
+ * @returns {HTMLElement | null} The panel, or null when it is already there or the browser has no popovers.
+ */
 export function panel({ title = 'Accessibility and colors', themes = THEMES, versions = false, button = true } = {}) {
     if (document.getElementById('dp-panel') || !('popover' in HTMLElement.prototype)) {
         return null;
@@ -57,7 +71,8 @@ export function panel({ title = 'Accessibility and colors', themes = THEMES, ver
             input.checked = (get(name) || usual[name] || '') === input.value;
         }
     };
-    box.addEventListener('change', ({ target }) => {
+    box.addEventListener('change', (event) => {
+        const target = /** @type {HTMLInputElement} */ (event.target);
         set({ [target.name.slice(3)]: target.type === 'checkbox' && !target.checked ? '' : target.value });
     });
     box.querySelector('[data-dp-reset]').addEventListener('click', reset);
@@ -76,7 +91,7 @@ export function panel({ title = 'Accessibility and colors', themes = THEMES, ver
         opener.setAttribute('popovertarget', 'dp-panel');
         box.before(opener);
 
-        const menu = document.querySelector('.dp-nav__menu[popover]');
+        const menu = /** @type {HTMLElement | null} */ (document.querySelector('.dp-nav__menu[popover]'));
         if (menu) {
             opener.dataset.dpInMenu = '';
             const line = document.createElement('button');

@@ -1,11 +1,15 @@
 {
   "name": "depth-ui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Website parts in two versions from the same HTML: Basic is flat and light, Rendered adds glass, depth and 3D objects.",
   "license": "MIT",
   "type": "module",
-  "sideEffects": ["*.css", "./dist/js/auto.js", "./dist/js/head.js"],
+  "sideEffects": [
+    "*.css",
+    "./dist/js/auto.js",
+    "./dist/js/head.js"
+  ],
   "exports": {
     ".": "./dist/js/depth-ui.js",
     "./auto": "./dist/js/auto.js",
@@ -13,5 +17,15 @@
     "./rendered.css": "./dist/depth-ui-rendered.css",
     "./dist/*": "./dist/*"
   },
-  "files": ["dist"]
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "python tools/build.py",
+    "check:types": "tsc -p tsconfig.json",
+    "check": "npm run check:types && python tests/clean.py"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
 }

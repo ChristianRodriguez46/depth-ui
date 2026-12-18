@@ -45,7 +45,10 @@ function add(card, signal) {
     card.classList.add('dp-tilt');
 }
 
-/** Returns a function that takes the effect off again. */
+/**
+ * Tilts cards slightly toward the pointer, on devices with a mouse.
+ * @returns {() => void} A function that takes the effect off again.
+ */
 export function tilt() {
     if (!matchMedia('(hover: hover) and (pointer: fine)').matches) {
         return () => {};
