@@ -86,15 +86,15 @@ Anyone can check out any commit, and it builds, runs and passes the checks. A co
 
 | Branch | Holds | Changes come from |
 |---|---|---|
-| `main` | What is released and live | `testing`, and urgent fixes |
+| `main` | What is released and live | `testing`, and `fix/<name>` branches for urgent fixes |
 | `testing` | The next release, being checked | `development`, and `fix/<name>` branches |
 | `development` | Finished work for the next release | `feature/<name>` branches and pull requests from forks |
 
 - **Features, refactors, docs and experiments** start from `development` on a `feature/<name>` branch. Fixing what you find while building is part of the feature.
 - **`testing` is the last line of defense.** Nothing broken is expected there. If something slips through, it is fixed on a `fix/<name>` branch from `testing`.
-- **An urgent fix to the live release** starts from `main` on a `fix/<name>` branch, with a patch version and a changelog line.
-- Changes only move up, through pull requests: development → testing → main. Nobody pushes to these three branches directly.
-- What lands higher up flows back down: when `main` changes, the flow-down workflow opens pull requests from `main` into `testing` and into `development`; when `testing` changes, one into `development`. Merge them soon, so every branch stays up to date.
+- **An urgent fix to the live release** starts from `main` on a `fix/<name>` branch, with a patch version and a changelog line, and goes back into `main`. It is the only change that skips `testing`.
+- Everything else moves up through pull requests: development → testing → main. Nobody pushes to these three branches directly.
+- What lands higher up flows back down: when `main` changes, the flow-down workflow opens pull requests from `main` into `testing` and into `development`; when `testing` changes, one into `development`. Merge them soon, so every branch stays up to date. When two are open with the same changes, merge the one from `main` first; the other then has nothing new and can be closed.
 - Merge your own branches with a **merge commit**, so every commit is kept. Pull requests from forks are **squashed** into one commit. Rebase is turned off. Merged branches are deleted automatically.
 
 ## Releases
@@ -103,6 +103,11 @@ Anyone can check out any commit, and it builds, runs and passes the checks. A co
 2. `testing` is checked: the tests, and the pages in Chrome, Firefox and Safari. Anything found is fixed on a `fix/<name>` branch from `testing` until everything passes.
 3. When everything passes, one commit on `testing` sets the version: the number in `package.json`, and "Unreleased" in `CHANGELOG.md` becomes the number and the date. Then run `python tools/build.py`, so the docs show it.
 4. A pull request brings `testing` into `main`. GitHub then publishes the release, its zip and the website on its own.
+5. The next change on `development` starts a new "Unreleased" heading at the top of the changelog.
+
+If an urgent fix reaches `main` while `testing` already has a version commit waiting, the pull request from `main` into `testing` shows a conflict in `package.json` and `CHANGELOG.md`. Keep both changes: the fix's changelog line, and the higher version.
+
+Merged branches are deleted automatically, but `main`, `testing` and `development` are protected and stay. If one is ever deleted by mistake, the pull request page has a Restore branch button.
 
 Choosing the number, from the "Unreleased" list:
 
