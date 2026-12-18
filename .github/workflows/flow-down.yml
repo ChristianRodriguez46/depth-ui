@@ -9,6 +9,9 @@
 # already has the same files (after a normal release, for example), or when
 # such a pull request is already open.
 #
+# It needs "Allow GitHub Actions to create and approve pull requests" on, in
+# Settings > Actions > General > Workflow permissions.
+#
 # GitHub does not run other workflows on pull requests that a workflow opens,
 # so the tests don't start on their own here. The changes were already tested
 # on the branch above. To run them on the pull request too, close it and open
@@ -49,6 +52,11 @@ jobs:
             fi
             git fetch --quiet origin "$INTO"
 
+            # Usually the case: the branch below already has every commit from above
+            if git merge-base --is-ancestor "origin/$FROM" "origin/$INTO"; then
+              echo "$INTO already has everything from $FROM. Skipped."
+              continue
+            fi
             if git diff --quiet "origin/$INTO" "origin/$FROM"; then
               echo "$INTO already has the same files as $FROM. Skipped."
               continue
