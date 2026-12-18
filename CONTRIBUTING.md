@@ -94,7 +94,7 @@ Anyone can check out any commit, and it builds, runs and passes the checks. A co
 - **`testing` is the last line of defense.** Nothing broken is expected there. If something slips through, it is fixed on a `fix/<name>` branch from `testing`.
 - **An urgent fix to the live release** starts from `main` on a `fix/<name>` branch, with a patch version and a changelog line.
 - Changes only move up, through pull requests: development → testing → main. Nobody pushes to these three branches directly.
-- What lands higher up flows back down: the flow-down workflow opens a pull request from `main` into `testing`, and from `testing` into `development`.
+- What lands higher up flows back down: when `main` changes, the flow-down workflow opens pull requests from `main` into `testing` and into `development`; when `testing` changes, one into `development`. Merge them soon, so every branch stays up to date.
 - Merge your own branches with a **merge commit**, so every commit is kept. Pull requests from forks are **squashed** into one commit. Rebase is turned off. Merged branches are deleted automatically.
 
 ## Releases

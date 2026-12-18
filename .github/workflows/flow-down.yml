@@ -1,6 +1,7 @@
-# Brings changes down one branch, so a fix made higher up is never lost.
+# Brings changes down to the branches below, so a fix made higher up is never
+# lost and every branch stays up to date with main.
 #
-#   main     changes  ->  a pull request from main into testing
+#   main     changes  ->  pull requests from main into testing and into development
 #   testing  changes  ->  a pull request from testing into development
 #
 # It only opens the pull request; a person merges it, so a conflict shows up
@@ -33,31 +34,33 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Open a pull request one branch down
+      - name: Open pull requests into the branches below
         run: |
           case "$FROM" in
-            main) INTO=testing ;;
-            testing) INTO=development ;;
+            main) BELOW="testing development" ;;
+            testing) BELOW="development" ;;
             *) echo "Nothing below $FROM."; exit 0 ;;
           esac
 
-          if ! git ls-remote --exit-code --heads origin "$INTO" > /dev/null; then
-            echo "There is no $INTO branch. Nothing to do."
-            exit 0
-          fi
-          git fetch --quiet origin "$INTO"
+          for INTO in $BELOW; do
+            if ! git ls-remote --exit-code --heads origin "$INTO" > /dev/null; then
+              echo "There is no $INTO branch. Skipped."
+              continue
+            fi
+            git fetch --quiet origin "$INTO"
 
-          if git diff --quiet "origin/$INTO" "origin/$FROM"; then
-            echo "$INTO already has the same files as $FROM. Nothing to do."
-            exit 0
-          fi
+            if git diff --quiet "origin/$INTO" "origin/$FROM"; then
+              echo "$INTO already has the same files as $FROM. Skipped."
+              continue
+            fi
 
-          open=$(gh pr list --base "$INTO" --head "$FROM" --state open --json number --jq 'length')
-          if [ "$open" != "0" ]; then
-            echo "A pull request from $FROM into $INTO is already open. It shows the new commits too."
-            exit 0
-          fi
+            open=$(gh pr list --base "$INTO" --head "$FROM" --state open --json number --jq 'length')
+            if [ "$open" != "0" ]; then
+              echo "A pull request from $FROM into $INTO is already open. It shows the new commits too."
+              continue
+            fi
 
-          gh pr create --base "$INTO" --head "$FROM" \
-            --title "Bring $FROM into $INTO" \
-            --body "$FROM has changes that $INTO doesn't have yet, such as a fix made on $FROM. Merge this with a merge commit so its history is kept. If GitHub shows a conflict, settle it here before merging."
+            gh pr create --base "$INTO" --head "$FROM" \
+              --title "Bring $FROM into $INTO" \
+              --body "$FROM has changes that $INTO doesn't have yet, such as a release or a fix made on $FROM. Merge this with a merge commit so its history is kept. If GitHub shows a conflict, settle it here before merging."
+          done
