@@ -17,6 +17,10 @@ First the general CSS and JavaScript, then the examples with Blender renders. Ea
 
 Whole pages for one idea each, such as a soda brand or a game style, built only from Phase 1 parts, with new Blender renders. A user copies the code to get the same result.
 
+## A separate project: our own fonts
+
+Fonts made for professional websites: some for looks, but the text fonts must stay easy to read. They will live in their own repo so any CSS project can use them, under the SIL Open Font License, and Depth UI will use them like any other font. Drawn in a font editor such as FontForge, or built in code with fontmake; Blender only for 3D pictures of the letters. Not started.
+
 ## Rules for everything added
 
 - Fonts: only licenses that allow commercial use, such as the SIL Open Font License. Never "free for personal use". Each font is credited with its source.
