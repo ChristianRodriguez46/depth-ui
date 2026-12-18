@@ -8,16 +8,18 @@
     <link rel="icon" href="data:,">
     <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
     <script src="../dist/js/head.js"></script>
     <link rel="stylesheet" href="../dist/depth-ui.css">
     <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
     <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
 </head>
 <body>
     <a class="dp-skip" href="#main">Skip to the page</a>
 
     <header class="dp-nav">
-        <a class="dp-nav__brand" href="index.html">Depth UI</a>
+        <a class="dp-nav__brand" href="../index.html">Depth UI</a>
         <button type="button" class="dp-nav__toggle" popovertarget="doc-menu">Menu</button>
         <nav class="dp-nav__menu" id="doc-menu" popover aria-label="Main">
             <button type="button" class="dp-nav__close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
@@ -25,6 +27,7 @@
                 <li><a href="index.html">Start</a></li>
                 <li><a href="index.html#components">Components</a></li>
                 <li><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
             </ul>
             <div class="doc-menu-pages"><p class="doc-side__group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li></ul><p class="doc-side__group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="hero.html" aria-current="page">Hero</a></li><li><a href="form.html">Form</a></li><li><a href="loading.html">Loading</a></li><li><a href="panel.html">Accessibility panel</a></li><li><a href="object.html">3D object</a></li></ul><p class="doc-side__group">Customize</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
         </nav>
@@ -115,7 +118,7 @@
 &lt;/section&gt;</code></pre></div>
 </section><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Hero classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-hero</code></th><td data-label="What goes in it">The whole hero. Use <code>section</code>. Put it inside <code>dp-wrap</code> to set the width.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-hero__copy</code></th><td data-label="What goes in it">Holds the title, the text and the buttons.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-hero__title</code></th><td data-label="What goes in it">The page title. Use <code>h1</code> once on a page. It keeps to about 16 characters a line.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-hero__text</code></th><td data-label="What goes in it">One or two sentences.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-actions</code></th><td data-label="What goes in it">The buttons.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-hero__stage</code></th><td data-label="What goes in it">The area for a picture or a <a href="object.html">3D object</a>. Without it the text takes the width.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-hero__note</code></th><td data-label="What goes in it">A small card on the stage, with <code>dp-hero__note-title</code> and <code>dp-hero__note-text</code>. In Rendered it is glass over the object.</td><td data-label="Needed?">Optional</td></tr></tbody></table></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul class=""><li>Everything focusable is a button or link in the copy. The picture is not a tab stop.</li><li>Use <code>h1</code> for the title of a main hero; the examples here use <code>h2</code> because this page already has its own.</li></ul></div><div><h3>Screen readers</h3><ul class=""><li>The picture needs an <code>alt</code> that says what is shown.</li><li>The live version of the object is a <code>canvas</code> hidden from screen readers; the picture's <code>alt</code> is what they read.</li></ul></div></div>
             <footer class="doc-footer dp-footer">
-                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples.</p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
             </footer>
         </main>
     </div>

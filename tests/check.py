@@ -72,7 +72,7 @@ def open_page(browser, path, width=1280, height=800, saved=None, expect_errors=F
 
 def layout(browser):
     """Every page in both versions, light and dark, at three widths"""
-    for path in ["index.html", SHOP, "examples/coffee-shop/menu.html", *DOCS]:
+    for path in ["index.html", SHOP, "examples/coffee-shop/about.html", "examples/coffee-shop/menu.html", *DOCS]:
         for version in ("basic", "rendered"):
             for look in ("light", "dark"):
                 for width, text in ((1280, ""), (375, ""), (320, "150")):

@@ -51,7 +51,7 @@ Separate files, the way Bootstrap does it, so a page downloads only what it uses
 | `depth-ui.js` | The panel, loading states and form messages, joined into one file |
 
 1. A `.min` version of each next to the readable one, and the size of both in the changelog.
-2. CDN links with the version number in them and a hash the browser can check.
+2. A hash next to each CDN link, so the browser can check the file. (CDN links already work: see the README.)
 3. A size limit in the tests, so a release can't grow without anyone noticing.
 
 ## For Node projects

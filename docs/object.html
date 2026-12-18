@@ -8,16 +8,18 @@
     <link rel="icon" href="data:,">
     <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
     <script src="../dist/js/head.js"></script>
     <link rel="stylesheet" href="../dist/depth-ui.css">
     <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
     <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
 </head>
 <body>
     <a class="dp-skip" href="#main">Skip to the page</a>
 
     <header class="dp-nav">
-        <a class="dp-nav__brand" href="index.html">Depth UI</a>
+        <a class="dp-nav__brand" href="../index.html">Depth UI</a>
         <button type="button" class="dp-nav__toggle" popovertarget="doc-menu">Menu</button>
         <nav class="dp-nav__menu" id="doc-menu" popover aria-label="Main">
             <button type="button" class="dp-nav__close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
@@ -25,6 +27,7 @@
                 <li><a href="index.html">Start</a></li>
                 <li><a href="index.html#components">Components</a></li>
                 <li><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
             </ul>
             <div class="doc-menu-pages"><p class="doc-side__group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li></ul><p class="doc-side__group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="hero.html">Hero</a></li><li><a href="form.html">Form</a></li><li><a href="loading.html">Loading</a></li><li><a href="panel.html">Accessibility panel</a></li><li><a href="object.html" aria-current="page">3D object</a></li></ul><p class="doc-side__group">Customize</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
         </nav>
@@ -132,7 +135,7 @@
 &lt;/div&gt;</code></pre></div>
 </section><h2 id="slots">Parts and attributes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Object attributes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-object</code></th><td data-label="What goes in it">A square that keeps its size while the picture loads.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>img</code></th><td data-label="What goes in it">The still picture, with width, height and <code>alt</code>.</td><td data-label="Needed?">Required for a render</td></tr><tr><th scope="row"><code>data-dp-themed</code></th><td data-label="What goes in it">An address with <code>{theme}</code> and <code>{look}</code>. The picture swaps when the theme or light or dark changes.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>picture, source</code></th><td data-label="What goes in it">A <code>source</code> with <code>media="(prefers-color-scheme: dark)"</code> shows the dark picture before any script runs.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>data-dp-sway</code></th><td data-label="What goes in it">The address of the sheet of frames, with <code>{theme}</code> and <code>{look}</code>. Turns on the live step in Rendered.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-steam</code></th><td data-label="What goes in it">Two thin wisps of steam above a hot drink. Rendered only, and off with reduced motion.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>data-dp-knot</code></th><td data-label="What goes in it">Draws the knot instead. Use on an empty <code>dp-object</code>, or one with a fallback picture.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-has-backdrop</code></th><td data-label="What goes in it">Goes around a row of cards, with a <code>dp-backdrop</code> picture as its first child. Keep headings outside it.</td><td data-label="Needed?">Optional</td></tr></tbody></table></div><p class="doc-prose">The 3D pictures are made for fig, orchard and harbor. For another theme, render new ones with the render kit (see <code>render-kit/README.md</code>), or use a plain picture.</p><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul class=""><li>The object is not focusable. Nothing in it needs a keyboard.</li><li>With motion off, or with reduced motion on the device, the still picture stays.</li></ul></div><div><h3>Screen readers</h3><ul class=""><li>The picture's <code>alt</code> is read. The live <code>canvas</code> is hidden from screen readers, so the same thing is not read twice.</li><li>The knot has no text of its own: give it a picture with an <code>alt</code>, or put it where it only decorates.</li></ul></div></div>
             <footer class="doc-footer dp-footer">
-                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples.</p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
             </footer>
         </main>
     </div>

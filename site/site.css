@@ -1,0 +1,89 @@
+/* The colors of the portfolio this site sits in, so the front page and the docs
+   match it. site.js picks the visitor's scheme from the portfolio and sets
+   data-site on <html>. Choosing a Depth UI theme removes data-site, and the
+   theme's own colors come back. Only these pages use this file; it is not part
+   of the library. Values come from the portfolio's style/main.css. */
+
+:root[data-site="gold"] {
+    --dp-ground: light-dark(#fff5e1, #0b1020);
+    --dp-raised: light-dark(#fffcf4, #161d33);
+    --dp-sunken: light-dark(#f0e0bd, #2a3556);
+    --dp-deep: light-dark(#0b1020, #1e2742);
+    --dp-on-deep: light-dark(#fffcf4, #f5f1e6);
+    --dp-on-deep-muted: light-dark(#f0e0bd, #a9afc2);
+    --dp-ink: light-dark(#0b1020, #f5f1e6);
+    --dp-muted: light-dark(#4f5468, #a9afc2);
+    --dp-line: color-mix(in oklab, var(--dp-muted) 75%, var(--dp-ground));
+    --dp-action: light-dark(#0b1020, #d4af37);
+    --dp-action-hover: light-dark(#8a5520, #e9cb6b);
+    --dp-on-action: light-dark(#ffffff, #0b1020);
+    --dp-spark: light-dark(#d1a450, #d4af37);
+    --dp-on-spark: light-dark(#0b1020, #0b1020);
+    --dp-link: light-dark(#8a4f18, #e0be52);
+    --dp-wash-from: light-dark(#fff5e1, #0b1020);
+    --dp-wash-to: light-dark(#f8eacd, #0f1529);
+    --dp-glow: light-dark(#fffcf4, #2a3556);
+}
+
+:root[data-site="ember"] {
+    --dp-ground: light-dark(#ffd08c, #3a0a1e);
+    --dp-raised: light-dark(#fff3df, #2b0716);
+    --dp-sunken: light-dark(#ffd9a8, #54192a);
+    --dp-deep: light-dark(#3a0a1e, #3d0f20);
+    --dp-on-deep: light-dark(#fff3df, #ffe9c7);
+    --dp-on-deep-muted: light-dark(#ffd9a8, #ffddb0);
+    --dp-ink: light-dark(#3a0a1e, #ffe9c7);
+    --dp-muted: light-dark(#5e1a26, #ffddb0);
+    --dp-line: color-mix(in oklab, var(--dp-muted) 75%, var(--dp-ground));
+    --dp-action: light-dark(#3a0a1e, #ffb03b);
+    --dp-action-hover: light-dark(#8f2108, #ffc873);
+    --dp-on-action: light-dark(#ffffff, #2b0716);
+    --dp-spark: light-dark(#e2541c, #ffbe5c);
+    --dp-on-spark: light-dark(#3a0a1e, #3a0a1e);
+    --dp-link: light-dark(#7a1a0a, #ffd68f);
+    --dp-wash-from: light-dark(#ffd08c, #3a0a1e);
+    --dp-wash-to: light-dark(#ffc27c, #4a0f20);
+    --dp-glow: light-dark(#fff3df, #54192a);
+}
+
+:root[data-site="aurora"] {
+    --dp-ground: light-dark(#c8dcee, #1b1464);
+    --dp-raised: light-dark(#f8f6ff, #120d48);
+    --dp-sunken: light-dark(#d5d8f4, #2a2480);
+    --dp-deep: light-dark(#1b1464, #1c1660);
+    --dp-on-deep: light-dark(#f8f6ff, #f3e8ff);
+    --dp-on-deep-muted: light-dark(#d5d8f4, #dcdcf8);
+    --dp-ink: light-dark(#1b1464, #f3e8ff);
+    --dp-muted: light-dark(#3b3880, #dcdcf8);
+    --dp-line: color-mix(in oklab, var(--dp-muted) 75%, var(--dp-ground));
+    --dp-action: light-dark(#1b1464, #7cf0d4);
+    --dp-action-hover: light-dark(#0a5a66, #b4f8e6);
+    --dp-on-action: light-dark(#ffffff, #120d48);
+    --dp-spark: light-dark(#2fb5a8, #7cf0d4);
+    --dp-on-spark: light-dark(#1b1464, #1b1464);
+    --dp-link: light-dark(#085763, #93f4dc);
+    --dp-wash-from: light-dark(#c8dcee, #1b1464);
+    --dp-wash-to: light-dark(#bdd2ea, #19266a);
+    --dp-glow: light-dark(#f8f6ff, #2a2480);
+}
+
+:root[data-site="electric"] {
+    --dp-ground: light-dark(#e8edf8, #03040c);
+    --dp-raised: light-dark(#f7f9fe, #0b1026);
+    --dp-sunken: light-dark(#d1dbf0, #1c2552);
+    --dp-deep: light-dark(#070c26, #131a3a);
+    --dp-on-deep: light-dark(#f7f9fe, #eef4ff);
+    --dp-on-deep-muted: light-dark(#d1dbf0, #a3b1da);
+    --dp-ink: light-dark(#070c26, #eef4ff);
+    --dp-muted: light-dark(#48507a, #a3b1da);
+    --dp-line: color-mix(in oklab, var(--dp-muted) 75%, var(--dp-ground));
+    --dp-action: light-dark(#070c26, #2a4cff);
+    --dp-action-hover: light-dark(#1a35e0, #4564ff);
+    --dp-on-action: light-dark(#ffffff, #ffffff);
+    --dp-spark: light-dark(#6f8dff, #62a5ff);
+    --dp-on-spark: light-dark(#070c26, #03040c);
+    --dp-link: light-dark(#1730cc, #7ab4ff);
+    --dp-wash-from: light-dark(#e8edf8, #03040c);
+    --dp-wash-to: light-dark(#dbe3f4, #070a1a);
+    --dp-glow: light-dark(#f7f9fe, #1c2552);
+}

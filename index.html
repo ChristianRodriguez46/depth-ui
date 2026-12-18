@@ -7,16 +7,12 @@
     <meta name="description" content="A CSS and JavaScript library for websites. The same HTML comes in a flat version and one with glass, depth and 3D objects.">
     <link rel="preload" href="dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="site/site.js"></script>
     <script src="dist/js/head.js"></script>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="dist/depth-ui.css">
     <link rel="stylesheet" href="dist/depth-ui-rendered.css">
-    <style>
-        .front-choices { display: flex; flex-wrap: wrap; gap: var(--dp-space-4) var(--dp-space-6); }
-        .front-choices[hidden] { display: none; }
-        .front-choices fieldset { margin: 0; padding: 0; border: 0; }
-        .front-choices legend { margin-block-end: var(--dp-space-2); font-weight: 600; }
-    </style>
+    <link rel="stylesheet" href="site/site.css">
 </head>
 <body>
     <a class="dp-skip" href="#main">Skip to the page</a>
@@ -27,9 +23,10 @@
         <nav class="dp-nav__menu" id="menu-sheet" popover aria-label="Main">
             <button type="button" class="dp-nav__close" popovertarget="menu-sheet" popovertargetaction="hide">Close</button>
             <ul class="dp-nav__links">
+                <li><a href="#examples">Examples</a></li>
                 <li><a href="docs/index.html">Docs</a></li>
-                <li><a href="examples/coffee-shop/index.html">Sample site</a></li>
                 <li><a href="https://github.com/ChristianRodriguez46/depth-ui">Code</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
             </ul>
             <a class="dp-button dp-button--small" href="https://github.com/ChristianRodriguez46/depth-ui/releases/latest">Download</a>
         </nav>
@@ -38,91 +35,100 @@
     <main id="main" tabindex="-1">
         <section class="dp-hero dp-wrap" id="top">
             <div class="dp-hero__copy">
-                <h1 class="dp-hero__title">One page, flat or full of depth</h1>
-                <p class="dp-hero__text">Depth UI is a CSS and JavaScript library for websites. You write the HTML once. Basic is flat and light, Rendered adds glass and 3D objects.</p>
-                <!-- Shown by the script below; without JavaScript there is nothing to switch -->
-                <div class="front-choices" hidden>
-                    <fieldset>
-                        <legend>Version</legend>
-                        <div class="dp-choices">
-                            <label class="dp-choice"><input type="radio" name="version" value="rendered"><span>Rendered</span></label>
-                            <label class="dp-choice"><input type="radio" name="version" value="basic"><span>Basic</span></label>
-                        </div>
-                    </fieldset>
-                    <fieldset>
-                        <legend>Colors</legend>
-                        <div class="dp-choices">
-                            <label class="dp-choice"><input type="radio" name="theme" value="fig"><span>Fig</span></label>
-                            <label class="dp-choice"><input type="radio" name="theme" value="orchard"><span>Orchard</span></label>
-                            <label class="dp-choice"><input type="radio" name="theme" value="harbor"><span>Harbor</span></label>
-                        </div>
-                    </fieldset>
-                </div>
+                <h1 class="dp-hero__title">Write the page once, then choose how deep it goes</h1>
+                <p class="dp-hero__text">Depth UI is a CSS and JavaScript library for websites. Basic is flat and light. Rendered adds glass, depth and 3D objects, from the same HTML.</p>
                 <div class="dp-actions">
-                    <a class="dp-button" href="docs/index.html">Read the docs</a>
-                    <a class="dp-button dp-button--plain" href="examples/coffee-shop/index.html">See a sample site</a>
+                    <a class="dp-button" href="#examples">See the examples</a>
+                    <a class="dp-button dp-button--plain" href="docs/index.html">Read the docs</a>
                 </div>
             </div>
             <div class="dp-hero__stage">
-                <div class="dp-object dp-steam" data-dp-sway="assets/objects/latte/{theme}-{look}-sway.webp">
-                    <picture>
-                        <source srcset="assets/objects/latte/fig-dark.webp" media="(prefers-color-scheme: dark)">
-                        <img src="assets/objects/latte/fig-light.webp" data-dp-themed="assets/objects/latte/{theme}-{look}.webp" width="960" height="960" fetchpriority="high" alt="A latte with a leaf drawn in milk">
-                    </picture>
+                <!-- Drawn live in the page's colors; the picture shows until then and without WebGL -->
+                <div class="dp-object" data-dp-knot>
+                    <img src="docs/img/sample-knot.svg" width="480" height="480" alt="">
                 </div>
             </div>
         </section>
 
-        <section class="dp-section" aria-labelledby="start-title">
-            <div class="dp-wrap">
-                <div class="dp-section__head">
-                    <h2 id="start-title">Use it in a project</h2>
-                    <p class="dp-section__text">Two style files and one script. There is nothing to install and nothing to build.</p>
+        <section class="dp-section dp-wrap" id="examples" aria-labelledby="examples-title">
+            <div class="dp-section__head">
+                <h2 id="examples-title">Examples</h2>
+                <p class="dp-section__text">Whole pages made with the library. Open one and switch between Basic and Rendered.</p>
+            </div>
+            <!-- The cards come from examples/examples.json. A new example is one more entry there. -->
+            <div data-dp-region id="example-list">
+                <div data-dp-content>
+                    <p><a href="https://github.com/ChristianRodriguez46/depth-ui/tree/main/examples">See the examples on GitHub</a></p>
+                </div>
+                <div class="dp-state" data-dp-when="error" hidden>
+                    <p class="dp-state__title">The examples did not load</p>
+                    <p class="dp-state__text"><a href="https://github.com/ChristianRodriguez46/depth-ui/tree/main/examples">See them on GitHub</a> instead.</p>
+                    <button type="button" class="dp-button dp-button--small" data-dp-retry>Try again</button>
                 </div>
             </div>
-            <div class="dp-has-backdrop">
-                <img class="dp-backdrop" src="assets/backdrops/folds/fig-light.webp" data-dp-themed="assets/backdrops/folds/{theme}-{look}.webp" width="1600" height="1000" loading="lazy" alt="">
-                <div class="dp-wrap">
-                    <ol class="dp-cards">
-                        <li class="dp-card">
-                            <h3 class="dp-card__title">1. Download it</h3>
-                            <p class="dp-card__text">Unzip the latest release into your site as a folder called depth-ui.</p>
-                            <p class="dp-card__action"><a class="dp-link" href="https://github.com/ChristianRodriguez46/depth-ui/releases/latest">Latest release</a></p>
-                        </li>
-                        <li class="dp-card">
-                            <h3 class="dp-card__title">2. Add the files</h3>
-                            <p class="dp-card__text">Copy the starter page. It already links the styles, the script and a theme.</p>
-                            <p class="dp-card__action"><a class="dp-link" href="https://github.com/ChristianRodriguez46/depth-ui#add-it-to-a-website">Starter page</a></p>
-                        </li>
-                        <li class="dp-card">
-                            <h3 class="dp-card__title">3. Copy the parts</h3>
-                            <p class="dp-card__text">Menus, cards, forms, loading states and more, each shown live with its code.</p>
-                            <p class="dp-card__action"><a class="dp-link" href="docs/index.html">All the parts</a></p>
-                        </li>
-                    </ol>
-                </div>
+        </section>
+
+        <section class="dp-section dp-wrap" aria-labelledby="start-title">
+            <div class="dp-section__head">
+                <h2 id="start-title">Use it in a project</h2>
+                <p class="dp-section__text">Two style files and one script. There is nothing to install and nothing to build.</p>
             </div>
+            <ol class="dp-cards">
+                <li class="dp-card">
+                    <h3 class="dp-card__title">1. Link it or download it</h3>
+                    <p class="dp-card__text">Link to the files on a CDN, or unzip the latest release into your site as a folder called depth-ui.</p>
+                    <p class="dp-card__action"><a class="dp-link" href="https://github.com/ChristianRodriguez46/depth-ui/releases/latest">Latest release</a></p>
+                </li>
+                <li class="dp-card">
+                    <h3 class="dp-card__title">2. Add the files</h3>
+                    <p class="dp-card__text">Copy the starter page. It already links the styles, the script and a theme.</p>
+                    <p class="dp-card__action"><a class="dp-link" href="https://github.com/ChristianRodriguez46/depth-ui#add-it-to-a-website">Starter page</a></p>
+                </li>
+                <li class="dp-card">
+                    <h3 class="dp-card__title">3. Copy the parts</h3>
+                    <p class="dp-card__text">Menus, cards, forms, loading states and more, each shown live with its code.</p>
+                    <p class="dp-card__action"><a class="dp-link" href="docs/index.html">All the parts</a></p>
+                </li>
+            </ol>
         </section>
     </main>
 
     <footer class="dp-footer">
         <div class="dp-wrap">
-            <p>Free to use under the <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/LICENSE">MIT license</a>. This page is made with Depth UI.</p>
+            <p>Free to use under the <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/LICENSE">MIT license</a>. This page is made with Depth UI. <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
         </div>
     </footer>
 
     <script type="module">
-        import { start, get, set } from './dist/js/depth-ui.js';
+        import { start, load, getJson, skeletons, get, isDark } from './dist/js/depth-ui.js';
         start({ panel: { versions: true } });
 
-        // The switches next to the title and the ones in the panel follow each other
-        const box = document.querySelector('.front-choices');
-        const inputs = box.querySelectorAll('input');
-        const show = () => inputs.forEach((input) => { input.checked = get(input.name) === input.value; });
-        box.addEventListener('change', ({ target }) => set({ [target.name]: target.value }));
-        document.addEventListener('dp:settings', show);
-        show();
-        box.hidden = false;
+        // One card for each entry in examples/examples.json
+        const card = ({ name, text, href, picture, alt }) => {
+            const item = document.createElement('li');
+            item.className = 'dp-card';
+            item.innerHTML = `<div class="dp-card__media dp-card__media--contain"><img width="960" height="960" loading="lazy"></div>
+                <h3 class="dp-card__title"><a></a></h3><p class="dp-card__text"></p>`;
+            const image = item.querySelector('img');
+            image.dataset.dpThemed = picture;
+            image.src = picture.replace('{theme}', get('theme') || 'fig').replace('{look}', isDark() ? 'dark' : 'light');
+            image.alt = alt || '';
+            item.querySelector('a').href = href;
+            item.querySelector('a').textContent = name;
+            item.querySelector('p').textContent = text;
+            return item;
+        };
+        load(document.getElementById('example-list'), {
+            name: 'the examples',
+            fetch: (signal) => getJson('examples/examples.json', signal),
+            render: (examples) => {
+                const list = document.createElement('ul');
+                list.className = 'dp-cards';
+                list.append(...examples.map(card));
+                return list;
+            },
+            skeleton: () => skeletons.cards(3)
+        });
     </script>
 </body>
 </html>

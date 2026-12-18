@@ -1,0 +1,9 @@
+[
+    {
+        "name": "Coffee shop",
+        "text": "A made-up café with a menu that loads, opening hours and a group order form.",
+        "href": "examples/coffee-shop/about.html",
+        "picture": "assets/objects/latte/{theme}-{look}.webp",
+        "alt": "A latte with a leaf drawn in milk"
+    }
+]

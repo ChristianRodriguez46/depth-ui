@@ -8,16 +8,18 @@
     <link rel="icon" href="data:,">
     <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
     <script src="../dist/js/head.js"></script>
     <link rel="stylesheet" href="../dist/depth-ui.css">
     <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
     <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
 </head>
 <body>
     <a class="dp-skip" href="#main">Skip to the page</a>
 
     <header class="dp-nav">
-        <a class="dp-nav__brand" href="index.html">Depth UI</a>
+        <a class="dp-nav__brand" href="../index.html">Depth UI</a>
         <button type="button" class="dp-nav__toggle" popovertarget="doc-menu">Menu</button>
         <nav class="dp-nav__menu" id="doc-menu" popover aria-label="Main">
             <button type="button" class="dp-nav__close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
@@ -25,6 +27,7 @@
                 <li><a href="index.html">Start</a></li>
                 <li><a href="index.html#components">Components</a></li>
                 <li><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
             </ul>
             <div class="doc-menu-pages"><p class="doc-side__group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li></ul><p class="doc-side__group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="navigation.html" aria-current="page">Navigation</a></li><li><a href="hero.html">Hero</a></li><li><a href="form.html">Form</a></li><li><a href="loading.html">Loading</a></li><li><a href="panel.html">Accessibility panel</a></li><li><a href="object.html">3D object</a></li></ul><p class="doc-side__group">Customize</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
         </nav>
@@ -73,7 +76,7 @@
 &lt;/header&gt;</code></pre></div>
 </section><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Navigation classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-nav</code></th><td data-label="What goes in it">The bar. Use <code>header</code>. It stays at the top while the page scrolls.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-nav__brand</code></th><td data-label="What goes in it">The name or logo, as a link to the home page.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-nav__toggle</code></th><td data-label="What goes in it">The Menu button for phones. Its <code>popovertarget</code> is the id of the menu.</td><td data-label="Needed?">Required for phones</td></tr><tr><th scope="row"><code>dp-nav__menu</code></th><td data-label="What goes in it">A <code>nav</code> with the <code>popover</code> attribute and an <code>aria-label</code>. It holds everything that goes in the sheet.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-nav__close</code></th><td data-label="What goes in it">A Close button inside the menu, with <code>popovertargetaction="hide"</code>.</td><td data-label="Needed?">Required for phones</td></tr><tr><th scope="row"><code>dp-nav__links</code></th><td data-label="What goes in it">A <code>ul</code> of <code>li</code> with a link in each. Put <code>aria-current="page"</code> on the link of the page you are on.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-button</code></th><td data-label="What goes in it">An action after the links, such as ordering. Use <code>dp-button--small</code>.</td><td data-label="Needed?">Optional</td></tr></tbody></table></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul class=""><li>On a phone, Menu opens the sheet and moves focus into it. Escape closes it and gives focus back to Menu. The menu button works without JavaScript.</li><li>Links that point to parts of the same page close the sheet. The link of the part in view gets <code>aria-current</code>.</li></ul></div><div><h3>Screen readers</h3><ul class=""><li>Give the <code>nav</code> an <code>aria-label</code>. If a page has more than one navigation, give each a different one.</li><li>Mark the current page with <code>aria-current="page"</code> so it is announced as well as colored.</li><li>Add a skip link before the bar: <code>&lt;a class="dp-skip" href="#main"&gt;Skip to the page&lt;/a&gt;</code>.</li></ul></div></div>
             <footer class="doc-footer dp-footer">
-                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples.</p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
             </footer>
         </main>
     </div>

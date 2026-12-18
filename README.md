@@ -21,6 +21,29 @@ It is a styling library. A form looks right and checks that fields are filled in
 
 ## Add it to a website
 
+There are two ways. Both give you the same files.
+
+| Way | Good for |
+|---|---|
+| **Link to it** from a CDN | Trying it out, and small sites. Nothing to copy |
+| **Download** the zip into your site | Sites that must work without other servers, or that you want to keep exactly as they are |
+
+### Link to it
+
+[jsDelivr](https://www.jsdelivr.com) serves the files straight from this repo. Put the version after `@`:
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/head.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/depth-ui.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/depth-ui-rendered.css">
+<script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/auto.js"></script>
+```
+
+`@0.1` takes the newest 0.1 release, so you get fixes but nothing that could break your page. `@0.1.0` stays on exactly that release.
+
+### Download it
+
+
 1. Copy the `dist` folder into your site and call it `depth-ui`. From a release, unzip it there instead.
 2. Put this in your page:
 
@@ -90,7 +113,7 @@ Button, card, tiles, list, table, gallery, navigation, hero, form, skeletons, ac
 python -m http.server
 ```
 
-[examples/coffee-shop](examples/coffee-shop/index.html) is a whole page made from them. Open its panel (bottom right) and switch between Basic and Rendered.
+[examples/coffee-shop](examples/coffee-shop/index.html) is a whole page made from them, and the first of the examples listed in `examples/examples.json`. Open its panel (bottom right) and switch between Basic and Rendered.
 
 ## Show a skeleton while content loads
 

@@ -8,16 +8,18 @@
     <link rel="icon" href="data:,">
     <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
     <script src="../dist/js/head.js"></script>
     <link rel="stylesheet" href="../dist/depth-ui.css">
     <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
     <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
 </head>
 <body>
     <a class="dp-skip" href="#main">Skip to the page</a>
 
     <header class="dp-nav">
-        <a class="dp-nav__brand" href="index.html">Depth UI</a>
+        <a class="dp-nav__brand" href="../index.html">Depth UI</a>
         <button type="button" class="dp-nav__toggle" popovertarget="doc-menu">Menu</button>
         <nav class="dp-nav__menu" id="doc-menu" popover aria-label="Main">
             <button type="button" class="dp-nav__close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
@@ -25,6 +27,7 @@
                 <li><a href="index.html" aria-current="page">Start</a></li>
                 <li><a href="index.html#components">Components</a></li>
                 <li><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
             </ul>
             <div class="doc-menu-pages"><p class="doc-side__group">Start</p><ul class="doc-pages"><li><a href="index.html" aria-current="page">Overview</a></li></ul><p class="doc-side__group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="hero.html">Hero</a></li><li><a href="form.html">Form</a></li><li><a href="loading.html">Loading</a></li><li><a href="panel.html">Accessibility panel</a></li><li><a href="object.html">3D object</a></li></ul><p class="doc-side__group">Customize</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
         </nav>
@@ -65,7 +68,7 @@ set({ theme: 'orchard' });      // fig, orchard, harbor or your own
 set({ version: 'rendered' });   // basic or rendered
 set({ look: 'dark' });          // light, dark, or '' to follow the device</code></pre></div><p class="doc-prose">More on colors, font pairs and making your own theme is on the <a href="themes.html">themes page</a>.</p><h2 id="components">Components</h2><ul class="dp-list dp-list--columns"><li class="dp-list__item"><h3 class="dp-list__title"><a href="button.html">Button</a></h3><p class="dp-list__text">Buttons and arrow links, in two sizes, with a working state.</p></li><li class="dp-list__item"><h3 class="dp-list__title"><a href="card.html">Card</a></h3><p class="dp-list__text">A picture, a title, some text and a link. Cards sit in a grid or in tiles.</p></li><li class="dp-list__item"><h3 class="dp-list__title"><a href="list.html">List, table, gallery</a></h3><p class="dp-list__text">Rows for menus and prices, plain tables and grids of pictures.</p></li><li class="dp-list__item"><h3 class="dp-list__title"><a href="navigation.html">Navigation</a></h3><p class="dp-list__text">A top bar that turns into a sheet on phones.</p></li><li class="dp-list__item"><h3 class="dp-list__title"><a href="hero.html">Hero</a></h3><p class="dp-list__text">The opening part of a page, with an optional picture or 3D object.</p></li><li class="dp-list__item"><h3 class="dp-list__title"><a href="form.html">Form</a></h3><p class="dp-list__text">Fields, choices, checks and a message for each step of sending.</p></li><li class="dp-list__item"><h3 class="dp-list__title"><a href="loading.html">Loading</a></h3><p class="dp-list__text">Shapes that hold the place of content, plus empty and error messages.</p></li><li class="dp-list__item"><h3 class="dp-list__title"><a href="panel.html">Accessibility panel</a></h3><p class="dp-list__text">A panel where visitors choose colors, text size and motion.</p></li><li class="dp-list__item"><h3 class="dp-list__title"><a href="object.html">3D object</a></h3><p class="dp-list__text">A picture that is a shape first, then a still, then moves.</p></li><li class="dp-list__item"><h3 class="dp-list__title"><a href="themes.html">Themes</a></h3><p class="dp-list__text">Colors, font pairs, your own theme and how to override tokens.</p></li></ul><h2 id="support">What it needs</h2><p class="doc-prose">Current Chrome, Edge, Firefox and Safari. A browser from before May 2024 gets the light colors only. A browser that cannot draw the glass of Rendered, and high contrast mode, keep the Basic look. The loading demo needs the pages to be served from a web server, not opened as files, because it fetches a file.</p>
             <footer class="doc-footer dp-footer">
-                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples.</p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
             </footer>
         </main>
     </div>
