@@ -31,7 +31,7 @@ python tests/check.py      # every page in Chrome
 
 | What | Pattern | Example |
 |---|---|---|
-| Class | `dp-` and the part, `__` for a piece of it, `--` for a version | `dp-card`, `dp-card__title`, `dp-button--small` |
+| Class | `dp-`, the component, then `-` and a part, or `--` and a version. One version per class: stack them | `dp-card`, `dp-card-title`, `dp-button--small`, `dp-button dp-button--small dp-button--plain` |
 | Attribute | `data-dp-` | `data-dp-theme`, `data-dp-region` |
 | Token | `--dp-` | `--dp-action`, `--dp-space-4` |
 | CSS file | One for each part | `src/css/components/card.css` |
@@ -39,6 +39,8 @@ python tests/check.py      # every page in Chrome
 | Function | A verb or a plain name, no prefix | `load()`, `say()`, `knot()` |
 
 Components use only tokens, never fixed colors, so a theme restyles everything.
+
+Hyphens name the part, two hyphens name its version. Never a version of a version, like `dp-button--small--plain`.
 
 ## JavaScript
 

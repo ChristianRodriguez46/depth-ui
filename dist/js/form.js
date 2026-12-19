@@ -33,10 +33,10 @@ function check(control) {
     if (!field) {
         return message;
     }
-    let line = field.querySelector('.dp-field__error');
+    let line = field.querySelector('.dp-field-error');
     if (!line) {
         line = document.createElement('p');
-        line.className = 'dp-field__error';
+        line.className = 'dp-field-error';
         field.append(line);
     }
     line.id ||= `dp-error-${ids += 1}`;
@@ -84,10 +84,10 @@ export function form(element, {
     failed = 'That did not go through. Your answers are still here, so please try again.'
 } = {}) {
     const button = element.querySelector('[type="submit"], button:not([type])');
-    let status = element.querySelector('.dp-form__status');
+    let status = element.querySelector('.dp-form-status');
     if (!status) {
         status = document.createElement('p');
-        status.className = 'dp-form__status';
+        status.className = 'dp-form-status';
         element.append(status);
     }
     element.noValidate = true;   // the messages here replace the browser's bubbles
@@ -95,7 +95,7 @@ export function form(element, {
     // After the first try, a message goes as soon as its answer is right
     element.addEventListener('input', (event) => {
         const target = /** @type {Control} */ (event.target);
-        if (fieldOf(target)?.querySelector('.dp-field__error')?.textContent) {
+        if (fieldOf(target)?.querySelector('.dp-field-error')?.textContent) {
             check(target);
         }
     });

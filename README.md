@@ -30,29 +30,29 @@ Put this in your page. It links the library from [jsDelivr](https://www.jsdelivr
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My site</title>
-    <script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/head.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/depth-ui.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/depth-ui-rendered.css">
+    <script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/head.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/depth-ui.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/depth-ui-rendered.css">
     <link rel="stylesheet" href="my-site.css">
 </head>
 <body>
     <main class="dp-wrap">
         <section class="dp-hero">
-            <div class="dp-hero__copy">
-                <h1 class="dp-hero__title">Sample title</h1>
-                <p class="dp-hero__text">A sentence about the place.</p>
+            <div class="dp-hero-copy">
+                <h1 class="dp-hero-title">Sample title</h1>
+                <p class="dp-hero-text">A sentence about the place.</p>
                 <div class="dp-actions"><a class="dp-button" href="#">Main action</a></div>
             </div>
         </section>
     </main>
-    <script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/auto.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/auto.js"></script>
 </body>
 </html>
 ```
 
-The version is after `@`. `@0.1` takes the newest 0.1 release, so you get fixes but nothing that could break your page. `@0.1.0` stays on exactly that release.
+The version is after `@`. `@0.2` takes the newest 0.2 release, so you get fixes but nothing that could break your page. `@0.2.0` stays on exactly that release.
 
-**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest) and unzip it into your site as a folder called `depth-ui`. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
+**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest) and unzip it into your site as a folder called `depth-ui`. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
 
 ## Choose the version
 
@@ -105,7 +105,7 @@ python -m http.server
 </div>
 
 <script type="module">
-    import { start, load, getPart, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/depth-ui.js';
+    import { start, load, getPart, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
     start();
     load(document.getElementById('menu'), {
         name: 'the menu',

@@ -55,8 +55,8 @@ export function panel({ title = 'Accessibility and colors', themes = THEMES, ver
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-labelledby', 'dp-panel-title');
     box.innerHTML = `
-        <div class="dp-panel__head">
-            <h2 class="dp-panel__title" id="dp-panel-title" tabindex="-1" autofocus></h2>
+        <div class="dp-panel-head">
+            <h2 class="dp-panel-title" id="dp-panel-title" tabindex="-1" autofocus></h2>
             <button type="button" class="dp-button dp-button--plain dp-button--small" popovertarget="dp-panel" popovertargetaction="hide">Close</button>
         </div>
         ${groups.map(group).join('')}
@@ -91,7 +91,7 @@ export function panel({ title = 'Accessibility and colors', themes = THEMES, ver
         opener.setAttribute('popovertarget', 'dp-panel');
         box.before(opener);
 
-        const menu = /** @type {HTMLElement | null} */ (document.querySelector('.dp-nav__menu[popover]'));
+        const menu = /** @type {HTMLElement | null} */ (document.querySelector('.dp-nav-menu[popover]'));
         if (menu) {
             opener.dataset.dpInMenu = '';
             const line = document.createElement('button');

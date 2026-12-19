@@ -6,7 +6,7 @@
     gap: var(--dp-space-5);
 }
 
-.dp-form__row {
+.dp-form-row {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
     gap: var(--dp-space-5);
@@ -22,12 +22,12 @@
     border: 0;
 }
 
-.dp-field__label {
+.dp-field-label {
     padding: 0;
     font-weight: 600;
 }
 
-.dp-field__hint { font-size: var(--dp-step-s); color: var(--dp-muted); }
+.dp-field-hint { font-size: var(--dp-step-s); color: var(--dp-muted); }
 
 .dp-input {
     inline-size: 100%;
@@ -56,7 +56,7 @@ textarea.dp-input {
 
 /* The space for an error is not kept free, so the form is not full of gaps;
    the message appears under its own field only. */
-.dp-field__error {
+.dp-field-error {
     display: flex;
     gap: 0.5em;
     font-size: var(--dp-step-s);
@@ -137,7 +137,7 @@ textarea.dp-input {
 }
 
 /* What happened after sending */
-.dp-form__status {
+.dp-form-status {
     padding: var(--dp-space-4);
     font-weight: 600;
     background: var(--dp-sunken);

@@ -11,7 +11,7 @@ async function turnOn() {
     const use = (found, file, start) => found.length && jobs.push(import(file).then((module) => start(module, found)));
     const all = (selector) => [...document.querySelectorAll(selector)];
 
-    use(all('.dp-nav, .dp-hero__note, .dp-panel-button'), './effects/glass.js', ({ glass }) => [glass()]);
+    use(all('.dp-nav, .dp-hero-note, .dp-panel-button'), './effects/glass.js', ({ glass }) => [glass()]);
     use([document.body], './effects/tilt.js', ({ tilt }) => [tilt()]);
     use(all('[data-dp-sway]'), './effects/object.js', ({ sway }, found) => found.map(sway));
     use(all('[data-dp-knot]'), './effects/knot.js', ({ knot }, found) => found.map(knot));

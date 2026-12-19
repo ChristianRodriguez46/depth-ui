@@ -18,11 +18,11 @@
     <a class="dp-skip" href="#main">Skip to the page</a>
 
     <header class="dp-nav">
-        <a class="dp-nav__brand" href="#top">Sample Coffee Shop</a>
-        <button type="button" class="dp-nav__toggle" popovertarget="menu-sheet">Menu</button>
-        <nav class="dp-nav__menu" id="menu-sheet" popover aria-label="Main">
-            <button type="button" class="dp-nav__close" popovertarget="menu-sheet" popovertargetaction="hide">Close</button>
-            <ul class="dp-nav__links">
+        <a class="dp-nav-brand" href="#top">Sample Coffee Shop</a>
+        <button type="button" class="dp-nav-toggle" popovertarget="menu-sheet">Menu</button>
+        <nav class="dp-nav-menu" id="menu-sheet" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="menu-sheet" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
                 <li><a href="#food">Food and drinks</a></li>
                 <li><a href="#visit">Hours and address</a></li>
                 <li><a href="#groups">Groups</a></li>
@@ -33,45 +33,45 @@
 
     <main id="main" tabindex="-1">
         <section class="dp-hero dp-wrap" id="top">
-            <div class="dp-hero__copy">
+            <div class="dp-hero-copy">
                 <p class="dp-sample">Sample page. The shop is made up. <a href="about.html">About this example</a></p>
-                <h1 class="dp-hero__title">Coffee, toast and a good window seat</h1>
-                <p class="dp-hero__text">Open today from 7 to 4 at 12 Sample Street. We bake through the morning and keep the kettle on until the last table leaves.</p>
+                <h1 class="dp-hero-title">Coffee, toast and a good window seat</h1>
+                <p class="dp-hero-text">Open today from 7 to 4 at 12 Sample Street. We bake through the morning and keep the kettle on until the last table leaves.</p>
                 <div class="dp-actions">
                     <a class="dp-button" href="#food">See what's on today</a>
                     <a class="dp-button dp-button--plain" href="tel:555-0100">Call 555 0100</a>
                 </div>
             </div>
-            <div class="dp-hero__stage">
+            <div class="dp-hero-stage">
                 <div class="dp-object dp-steam" data-dp-sway="../../assets/objects/cup/{theme}-{look}-sway.webp">
                     <picture>
                         <source srcset="../../assets/objects/cup/fig-dark.webp" media="(prefers-color-scheme: dark)">
                         <img src="../../assets/objects/cup/fig-light.webp" data-dp-themed="../../assets/objects/cup/{theme}-{look}.webp" width="960" height="960" fetchpriority="high" alt="A cup of coffee on a saucer">
                     </picture>
                 </div>
-                <div class="dp-hero__note">
-                    <p class="dp-hero__note-title">The kitchen closes at 2</p>
-                    <p class="dp-hero__note-text">Coffee and cake go on until 4.</p>
+                <div class="dp-hero-note">
+                    <p class="dp-hero-note-title">The kitchen closes at 2</p>
+                    <p class="dp-hero-note-text">Coffee and cake go on until 4.</p>
                 </div>
             </div>
         </section>
 
         <section class="dp-section dp-wrap" id="food" aria-labelledby="food-title">
-            <div class="dp-section__head">
+            <div class="dp-section-head">
                 <h2 id="food-title">On the counter today</h2>
-                <p class="dp-section__text">Any coffee can be made with oat milk. Ask us what is in something before you order if you have an allergy.</p>
+                <p class="dp-section-text">Any coffee can be made with oat milk. Ask us what is in something before you order if you have an allergy.</p>
             </div>
             <div data-dp-region id="food-region">
                 <div data-dp-content>
                     <p><a class="dp-button" href="menu.html">Open the menu</a></p>
                 </div>
                 <div class="dp-state" data-dp-when="empty" hidden>
-                    <p class="dp-state__title">The counter is empty</p>
-                    <p class="dp-state__text">We are between bakes. Come back in a little while.</p>
+                    <p class="dp-state-title">The counter is empty</p>
+                    <p class="dp-state-text">We are between bakes. Come back in a little while.</p>
                 </div>
                 <div class="dp-state" data-dp-when="error" hidden>
-                    <p class="dp-state__title">The menu did not load</p>
-                    <p class="dp-state__text">Check your connection, or <a href="menu.html">open the menu on its own page</a>.</p>
+                    <p class="dp-state-title">The menu did not load</p>
+                    <p class="dp-state-text">Check your connection, or <a href="menu.html">open the menu on its own page</a>.</p>
                     <button type="button" class="dp-button dp-button--small" data-dp-retry>Try again</button>
                 </div>
             </div>
@@ -79,7 +79,7 @@
 
         <section class="dp-section" id="visit" aria-labelledby="visit-title">
             <div class="dp-wrap">
-                <div class="dp-section__head">
+                <div class="dp-section-head">
                     <h2 id="visit-title">Come by</h2>
                 </div>
             </div>
@@ -88,17 +88,17 @@
                 <div class="dp-wrap">
                     <div class="dp-tiles">
                         <div class="dp-card dp-card--deep dp-tile--wide">
-                            <h3 class="dp-card__title">Opening hours</h3>
+                            <h3 class="dp-card-title">Opening hours</h3>
                             <ul class="dp-list">
-                                <li class="dp-list__item"><span class="dp-list__title">Monday to Friday</span><span class="dp-list__end">7 am to 4 pm</span></li>
-                                <li class="dp-list__item"><span class="dp-list__title">Saturday</span><span class="dp-list__end">8 am to 4 pm</span></li>
-                                <li class="dp-list__item"><span class="dp-list__title">Sunday</span><span class="dp-list__end">Closed</span></li>
+                                <li class="dp-list-item"><span class="dp-list-title">Monday to Friday</span><span class="dp-list-end">7 am to 4 pm</span></li>
+                                <li class="dp-list-item"><span class="dp-list-title">Saturday</span><span class="dp-list-end">8 am to 4 pm</span></li>
+                                <li class="dp-list-item"><span class="dp-list-title">Sunday</span><span class="dp-list-end">Closed</span></li>
                             </ul>
                         </div>
                         <div class="dp-card dp-card--spark">
-                            <h3 class="dp-card__title">Where</h3>
-                            <p class="dp-card__text">12 Sample Street, next to the library. There is a bike rack out front and step-free access at the side door.</p>
-                            <p class="dp-card__action"><a class="dp-link" href="tel:555-0100">Call the shop</a></p>
+                            <h3 class="dp-card-title">Where</h3>
+                            <p class="dp-card-text">12 Sample Street, next to the library. There is a bike rack out front and step-free access at the side door.</p>
+                            <p class="dp-card-action"><a class="dp-link" href="tel:555-0100">Call the shop</a></p>
                         </div>
                     </div>
                 </div>
@@ -106,26 +106,26 @@
         </section>
 
         <section class="dp-section dp-wrap" id="groups" aria-labelledby="groups-title">
-            <div class="dp-section__head">
+            <div class="dp-section-head">
                 <h2 id="groups-title">Order for a group</h2>
-                <p class="dp-section__text">For six people or more. Tell us the day before and it will be boxed and ready.</p>
+                <p class="dp-section-text">For six people or more. Tell us the day before and it will be boxed and ready.</p>
             </div>
             <div class="dp-tiles">
                 <div class="dp-card dp-tile--wide">
                     <form class="dp-form" id="group-form" action="#groups" method="get">
-                        <div class="dp-form__row">
+                        <div class="dp-form-row">
                             <div class="dp-field">
-                                <label class="dp-field__label" for="name">Your name</label>
+                                <label class="dp-field-label" for="name">Your name</label>
                                 <input class="dp-input" id="name" name="name" autocomplete="name" required data-dp-missing="Tell us whose order it is.">
                             </div>
                             <div class="dp-field">
-                                <label class="dp-field__label" for="phone">Phone</label>
+                                <label class="dp-field-label" for="phone">Phone</label>
                                 <input class="dp-input" id="phone" name="phone" type="tel" autocomplete="tel" required aria-describedby="phone-hint" data-dp-missing="We need a number in case something is sold out.">
-                                <p class="dp-field__hint" id="phone-hint">Only used for this order.</p>
+                                <p class="dp-field-hint" id="phone-hint">Only used for this order.</p>
                             </div>
                         </div>
                         <fieldset class="dp-field">
-                            <legend class="dp-field__label">How many people?</legend>
+                            <legend class="dp-field-label">How many people?</legend>
                             <div class="dp-choices">
                                 <label class="dp-choice"><input type="radio" name="people" value="6-10" required data-dp-missing="Pick the closest size."><span>6 to 10</span></label>
                                 <label class="dp-choice"><input type="radio" name="people" value="11-20"><span>11 to 20</span></label>
@@ -133,7 +133,7 @@
                             </div>
                         </fieldset>
                         <div class="dp-field">
-                            <label class="dp-field__label" for="order">What would you like?</label>
+                            <label class="dp-field-label" for="order">What would you like?</label>
                             <textarea class="dp-input" id="order" name="order" rows="4"></textarea>
                         </div>
                         <div class="dp-actions">
@@ -142,8 +142,8 @@
                     </form>
                 </div>
                 <div class="dp-card dp-tile--fit">
-                    <h3 class="dp-card__title">What happens next</h3>
-                    <p class="dp-card__text">We call you back the same day to agree on the time and the total. You pay when you pick it up.</p>
+                    <h3 class="dp-card-title">What happens next</h3>
+                    <p class="dp-card-text">We call you back the same day to agree on the time and the total. You pay when you pick it up.</p>
                 </div>
             </div>
         </section>
