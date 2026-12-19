@@ -1,0 +1,74 @@
+# Brings changes down to the branches below, so a fix made higher up is never
+# lost and every branch stays up to date with main.
+#
+#   main     changes  ->  pull requests from main into testing and into development
+#   testing  changes  ->  a pull request from testing into development
+#
+# It only opens the pull request; a person merges it, so a conflict shows up
+# there instead of breaking a branch. It does nothing when the lower branch
+# already has the same files (after a normal release, for example), or when
+# such a pull request is already open.
+#
+# It needs "Allow GitHub Actions to create and approve pull requests" on, in
+# Settings > Actions > General > Workflow permissions.
+#
+# GitHub does not run other workflows on pull requests that a workflow opens,
+# so the tests don't start on their own here. The changes were already tested
+# on the branch above. To run them on the pull request too, close it and open
+# it again: that counts as a person's action, so the tests start.
+name: flow-down
+on:
+  push:
+    branches: [main, testing]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: flow-down-${{ github.ref }}
+jobs:
+  flow-down:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FROM: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Open pull requests into the branches below
+        run: |
+          case "$FROM" in
+            main) BELOW="testing development" ;;
+            testing) BELOW="development" ;;
+            *) echo "Nothing below $FROM."; exit 0 ;;
+          esac
+
+          for INTO in $BELOW; do
+            if ! git ls-remote --exit-code --heads origin "$INTO" > /dev/null; then
+              echo "There is no $INTO branch. Skipped."
+              continue
+            fi
+            git fetch --quiet origin "$INTO"
+
+            # Usually the case: the branch below already has every commit from above
+            if git merge-base --is-ancestor "origin/$FROM" "origin/$INTO"; then
+              echo "$INTO already has everything from $FROM. Skipped."
+              continue
+            fi
+            if git diff --quiet "origin/$INTO" "origin/$FROM"; then
+              echo "$INTO already has the same files as $FROM. Skipped."
+              continue
+            fi
+
+            open=$(gh pr list --base "$INTO" --head "$FROM" --state open --json number --jq 'length')
+            if [ "$open" != "0" ]; then
+              echo "A pull request from $FROM into $INTO is already open. It shows the new commits too."
+              continue
+            fi
+
+            gh pr create --base "$INTO" --head "$FROM" \
+              --title "Bring $FROM into $INTO" \
+              --body "$FROM has changes that $INTO doesn't have yet, such as a release or a fix made on $FROM. Merge this with a merge commit so its history is kept. If GitHub shows a conflict, settle it here before merging."
+          done

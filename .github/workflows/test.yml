@@ -1,6 +1,6 @@
-# Runs the checks on every pull request and every push to main. A pull request
-# can only be merged when this passes, once "Require status checks to pass" is
-# on in the repo's ruleset for main.
+# Runs the checks on every pull request, and on every push to main, testing
+# and development. Once "Require status checks to pass" is on in the repo's
+# ruleset, a pull request can only be merged when this passes.
 #
 #   1. Nothing private in the files (tests/clean.py).
 #   2. The JavaScript matches its JSDoc (npm run check:types).
@@ -11,7 +11,7 @@ name: test
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, testing, development]
 permissions:
   contents: read
 concurrency:
