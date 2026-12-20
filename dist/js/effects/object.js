@@ -11,7 +11,7 @@
    The frames load only when the object is on screen, the page is done with
    everything else, and the visitor is not saving data. Without motion the
    still picture stays. */
-import { isStill, themed } from '../settings.js';
+import { prefersReducedMotion, themed } from '../settings.js';
 
 // The sheet from render-kit/pack.py: 7 across, 5 down, 480 px each
 const ACROSS = 7;
@@ -98,14 +98,14 @@ export function sway(holder) {
     }
 
     function run() {
-        if (!request && sheet && onScreen && !isStill() && !document.hidden) {
+        if (!request && sheet && onScreen && !prefersReducedMotion() && !document.hidden) {
             request = requestAnimationFrame(step);
         }
     }
 
     async function refresh() {
         const address = themed(holder.dataset.dpSway);
-        if (isStill()) {
+        if (prefersReducedMotion()) {
             delete holder.dataset.dpLive;
             return;
         }

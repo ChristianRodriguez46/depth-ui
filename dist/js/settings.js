@@ -35,7 +35,7 @@ function write(saved) {
     } catch { /* the choice lasts until the page closes */ }
 }
 
-const announce = () => document.dispatchEvent(new CustomEvent('dp:settings'));
+const notify = () => document.dispatchEvent(new CustomEvent('dp:settings'));
 
 function apply(saved) {
     for (const name of NAMES) {
@@ -46,7 +46,7 @@ function apply(saved) {
             document.documentElement.removeAttribute(attribute(name));
         }
     }
-    announce();
+    notify();
 }
 
 /**
@@ -93,7 +93,7 @@ export function isDark() {
  * Whether things should stay still, by choice or by the device's reduced motion setting.
  * @returns {boolean}
  */
-export const isStill = () => get('motion') === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const prefersReducedMotion = () => get('motion') === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Fills {theme} and {look} in an address for the current settings.
@@ -128,7 +128,7 @@ export function startSettings() {
     // head.js runs earlier and may have changed <html>; it keeps the originals
     defaults = window.depthDefaults || Object.fromEntries(NAMES.map((name) => [name, get(name)]));
     document.addEventListener('dp:settings', swapPictures);
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', announce);
-    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', announce);
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', notify);
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', notify);
     apply(read());
 }

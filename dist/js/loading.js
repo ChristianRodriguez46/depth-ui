@@ -15,7 +15,7 @@
 
    The skeleton shows only when the wait is longer than --dp-skeleton-delay,
    and goes the moment the content is there. Nothing is held back on purpose. */
-import { say } from './status.js';
+import { announce } from './status.js';
 
 const runs = new WeakMap();   // region -> its newest request, so an old answer can't win
 
@@ -155,7 +155,7 @@ export async function load(region, options) {
     let spoke = false;
     const timer = setTimeout(() => {
         spoke = true;
-        say(`Loading ${name}`);
+        announce(`Loading ${name}`);
     }, Number.isNaN(delay) ? 200 : delay);
 
     try {
@@ -165,7 +165,7 @@ export async function load(region, options) {
         }
         if (isEmpty(data)) {
             setState(region, 'empty');
-            say(`Nothing to show in ${name}`);
+            announce(`Nothing to show in ${name}`);
         } else {
             const box = contentOf(region);
             const height = box.offsetHeight;
@@ -174,7 +174,7 @@ export async function load(region, options) {
             hold(box, height);
             const items = count(data);
             if (spoke || hadFocus) {
-                say(`Finished loading ${name}${items > 1 ? `, ${items} items` : ''}`);
+                announce(`Finished loading ${name}${items > 1 ? `, ${items} items` : ''}`);
             }
         }
     } catch (error) {
@@ -183,7 +183,7 @@ export async function load(region, options) {
         }
         console.error(`[depth-ui] Loading ${name} failed.`, error);
         setState(region, 'error');
-        say(`Loading ${name} failed`);
+        announce(`Loading ${name} failed`);
     } finally {
         clearTimeout(timer);
     }

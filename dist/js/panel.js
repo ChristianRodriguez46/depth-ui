@@ -1,7 +1,7 @@
 /* Accessibility panel: a round button, bottom right, that opens the choices.
    On phones the button is a line in the menu instead.
 
-     panel({ themes: { fig: 'Fig', orchard: 'Orchard' }, versions: false });
+     addSettingsPanel({ themes: { fig: 'Fig', orchard: 'Orchard' }, versions: false });
 
    Any other button can open it too: <button popovertarget="dp-panel">. */
 import { get, set, reset } from './settings.js';
@@ -33,10 +33,11 @@ const toggle = ([name, value, label]) =>
 /**
  * Adds the accessibility panel: colors, light or dark, text size, motion,
  * contrast, underlined links and text spacing. Choices are saved.
+ * @example dp.addSettingsPanel({ themes: { fig: 'Fig', orchard: 'Orchard' } })
  * @param {PanelOptions} [options]
  * @returns {HTMLElement | null} The panel, or null when it is already there or the browser has no popovers.
  */
-export function panel({ title = 'Accessibility and colors', themes = THEMES, versions = false, button = true } = {}) {
+export function addSettingsPanel({ title = 'Accessibility and colors', themes = THEMES, versions = false, button = true } = {}) {
     if (document.getElementById('dp-panel') || !('popover' in HTMLElement.prototype)) {
         return null;
     }

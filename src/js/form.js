@@ -1,11 +1,11 @@
 /* Forms: checks the answers, shows each problem next to its field, and keeps
    everything the visitor typed when sending fails.
 
-     form(element, { send: async (data) => { ... }, sent: 'Thanks. We will write back.' });
+     enhanceForm(element, { send: async (data) => { ... }, sent: 'Thanks. We will write back.' });
 
    Without "send" the form goes to its own action the normal way, after the
    same checks. Own wording: data-dp-missing and data-dp-wrong on a control. */
-import { say } from './status.js';
+import { announce } from './status.js';
 
 /** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} Control */
 
@@ -73,12 +73,12 @@ function check(control) {
 /**
  * Makes a form check its answers, show each problem next to its field, and
  * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
- * @example form(document.querySelector('form'), { send: (data) => fetch('/order', { method: 'POST', body: data }) })
+ * @example dp.enhanceForm(document.querySelector('form'), { send: (data) => fetch('/order', { method: 'POST', body: data }) })
  * @param {HTMLFormElement} element
  * @param {FormOptions} [options]
  * @returns {void}
  */
-export function form(element, {
+export function enhanceForm(element, {
     send,
     sent = 'Sent. Thank you.',
     failed = 'That did not go through. Your answers are still here, so please try again.'
@@ -121,7 +121,7 @@ export function form(element, {
         element.dataset.dpState = 'sending';
         button.setAttribute('data-dp-busy', '');
         button.setAttribute('aria-disabled', 'true');
-        say('Sending');
+        announce('Sending');
         try {
             await send(new FormData(element));
             element.dataset.dpState = 'sent';
@@ -134,6 +134,6 @@ export function form(element, {
         }
         button.removeAttribute('data-dp-busy');
         button.removeAttribute('aria-disabled');
-        say(status.textContent);
+        announce(status.textContent);
     });
 }

@@ -1,6 +1,6 @@
 /* Depth UI: everything in one import.
 
-     import { start, load, skeletons, form } from './depth-ui/js/depth-ui.js';
+     import { start, load, skeletons, enhanceForm } from './depth-ui/js/depth-ui.js';
      start();
 
    Nothing runs until you call it, so importing is safe on a server too. A page
@@ -10,14 +10,14 @@ import { startStatus } from './status.js';
 import { startNav } from './nav.js';
 import { startRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
-import { panel } from './panel.js';
+import { addSettingsPanel } from './panel.js';
 
 export * as skeletons from './skeletons.js';
 export { load, setState, getJson, getPart } from './loading.js';
-export { form } from './form.js';
-export { panel } from './panel.js';
-export { say } from './status.js';
-export { get, set, reset, isDark, isStill } from './settings.js';
+export { enhanceForm } from './form.js';
+export { addSettingsPanel } from './panel.js';
+export { announce } from './status.js';
+export { get, set, reset, isDark, prefersReducedMotion } from './settings.js';
 
 let started = false;
 
@@ -40,7 +40,7 @@ export function start(options = {}) {
     startNav();
     document.querySelectorAll('.dp-object').forEach(watchPicture);
     if (options.panel !== false) {
-        panel(options.panel || {});
+        addSettingsPanel(options.panel || {});
     }
     startRendered();
 }

@@ -4,7 +4,7 @@
    3. wires the Copy buttons;
    4. wires the bar for theme, version and light or dark;
    5. runs the demos on the loading page. */
-import { start, set, get, load, getJson, skeletons, form, say } from '../dist/js/depth-ui.js';
+import { start, set, get, load, getJson, skeletons, enhanceForm, announce } from '../dist/js/depth-ui.js';
 import { startNav } from '../dist/js/nav.js';
 import { watchPicture } from '../dist/js/effects/object.js';
 
@@ -64,9 +64,9 @@ for (const { element, preview, source } of examples) {
 start({ panel: { versions: true } });
 
 /* ---------- Copy ---------- */
-const say2 = (text) => {
-    say('');
-    setTimeout(() => say(text), 60);
+const announceAgain = (text) => {
+    announce('');
+    setTimeout(() => announce(text), 60);
 };
 
 async function copy(text) {
@@ -96,11 +96,11 @@ document.querySelectorAll('[data-doc-copy]').forEach((button) => {
         const label = button.dataset.label || (button.dataset.label = button.textContent);
         if (await copy(pre.textContent)) {
             button.textContent = 'Copied';
-            say2('Copied');
+            announceAgain('Copied');
         } else {
             getSelection().selectAllChildren(pre);
             button.textContent = 'Selected';
-            say2('Could not copy. The code is selected, press Control and C.');
+            announceAgain('Could not copy. The code is selected, press Control and C.');
         }
         clearTimeout(button.timer);
         button.timer = setTimeout(() => { button.textContent = label; }, 2000);
@@ -233,7 +233,7 @@ function setUpForm(root, mode) {
         sent: async () => {},
         failed: async () => { throw new Error('Sample failure, made by the docs on purpose'); }
     }[mode];
-    form(element, { send, sent: 'This is a sample form, so nothing was sent.' });
+    enhanceForm(element, { send, sent: 'This is a sample form, so nothing was sent.' });
     if (FORM_STATES.includes(mode)) {
         const had = document.activeElement;
         if (mode !== 'error') {
@@ -299,7 +299,7 @@ for (const example of examples) {
     holder.hidden = false;
     holder.addEventListener('change', ({ target }) => {
         render(example, target.value);
-        say(`Showing: ${LABELS[target.value]}`);
+        announce(`Showing: ${LABELS[target.value]}`);
     });
 }
 

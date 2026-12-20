@@ -5,7 +5,7 @@
 
    In Basic, without motion or without WebGL it is a still drawing or nothing;
    give the holder an <img> if something should always show. */
-import { isDark, isStill } from '../settings.js';
+import { isDark, prefersReducedMotion } from '../settings.js';
 
 const SEGMENTS = 260;   // along the knot
 const SIDES = 32;       // around the tube
@@ -169,7 +169,7 @@ export function knot(holder) {
     }
 
     function run() {
-        if (!request && onScreen && !isStill() && !document.hidden) {
+        if (!request && onScreen && !prefersReducedMotion() && !document.hidden) {
             request = requestAnimationFrame(step);
         }
     }
