@@ -20,10 +20,13 @@ Where everything is.
 | The list of examples on the front page | `examples/examples.json` |
 | Help pages with live examples | `docs/` |
 | A whole sample site | `examples/coffee-shop/` |
-| Browser tests | `tests/` |
+| Browser tests | `tests/check.py`, with its tools pinned in `tests/requirements.txt` |
+| Unit tests, in Node | `tests/unit/` |
 | Publishing a release | `.github/workflows/release.yml`, `tools/notes.py` |
 | What changed, what is next | `CHANGELOG.md`, `ROADMAP.md` |
-| How to suggest a change, names, rules | `CONTRIBUTING.md` |
+| How to suggest a change, names, rules | `CONTRIBUTING.md`, `.editorconfig` |
+| How to report a security problem | `SECURITY.md` |
+| Updates of packages and actions | `.github/dependabot.yml` |
 | Checks on every pull request | `.github/workflows/test.yml` |
 | The type check of the JSDoc | `tsconfig.json`, `types/` |
 

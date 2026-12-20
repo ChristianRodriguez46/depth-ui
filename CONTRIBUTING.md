@@ -71,6 +71,14 @@ export function get(name) { ... }
 
 `npm run check:types` reads these blocks and fails when the code and the JSDoc disagree.
 
+## Security
+
+- **No visitor data in HTML strings.** Anything a visitor or a server sent goes in as text (`textContent`) or as elements, never through `innerHTML`.
+- **Fetch only from your own site.** Library code reads pages and data only from the page's own site, as `getPart()` does. Check the address before fetching it.
+- **No secrets.** Keys, passwords and tokens never go in the repo: everything here is public, and so is everything a browser downloads.
+
+To report a problem privately, see [SECURITY.md](SECURITY.md).
+
 ## What every part needs
 
 - Light and dark, in every theme.
