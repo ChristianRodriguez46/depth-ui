@@ -10,9 +10,11 @@ Where everything is.
 | Text, links, page layout | `src/css/base.css` |
 | A component's styles | `src/css/components/<name>.css` |
 | Everything Rendered adds | `src/css/rendered.css`, `src/js/rendered.js`, `src/js/effects/` |
+| The names a page imports (`import * as dp`) | `src/js/depth-ui.js` |
 | Skeletons and loading states | `src/css/components/skeleton.css`, `src/js/loading.js`, `src/js/skeletons.js` |
 | Form checks and states | `src/js/form.js` |
-| Accessibility panel, saved choices | `src/js/panel.js`, `src/js/settings.js`, `src/js/head.js` |
+| Accessibility panel, saved choices | `src/js/panel.js`, `src/js/settings.js` (`dp.settings` is `src/js/settings-api.js`), `src/js/head.js` |
+| The version number in the scripts | `src/js/version.js` (written by `tools/build.py`) |
 | Fonts and their license | `src/fonts/` |
 | Making 3D pictures in Blender | `render-kit/` (start with its README) |
 | Finished 3D pictures | `assets/objects/<name>/`, `assets/backdrops/<name>/` |
@@ -20,7 +22,8 @@ Where everything is.
 | The list of examples on the front page | `examples/examples.json` |
 | Help pages with live examples | `docs/` |
 | A whole sample site | `examples/coffee-shop/` |
-| Browser tests | `tests/` |
+| Browser tests | `tests/check.py` |
+| Unit tests, in Node | `tests/unit/` (`npm run test:unit`) |
 | Publishing a release | `.github/workflows/release.yml`, `tools/notes.py` |
 | What changed, what is next | `CHANGELOG.md`, `ROADMAP.md` |
 | How to suggest a change, names, rules | `CONTRIBUTING.md` |
