@@ -5,6 +5,7 @@
 #   1. Stops here if that version already has a release.
 #   2. Checks that dist/ was rebuilt from src/.
 #   3. Makes the zip and the text, and publishes both. The tag is made too, if it isn't there yet.
+#      The text ends with a SHA-384 hash of every file in dist/, for CDN links with integrity.
 #
 # If it fails, the line in red says why. Fix it, push again, and it starts over.
 name: release
@@ -47,6 +48,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           python3 tools/notes.py "$VERSION" > "$RUNNER_TEMP/notes.md"
+          cp tools/hashes.py "$RUNNER_TEMP/hashes.py"   # an older tag may not have it
           # A tag that is already there says which files belong to this version
           if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
             git checkout -q "v$VERSION"
@@ -57,5 +59,7 @@ jobs:
             echo "::error::dist/ doesn't match src/. Run tools/build.py and commit the result."
             exit 1
           fi
+          # The hashes of the files as released, which are the files the CDN serves
+          { echo; python3 "$RUNNER_TEMP/hashes.py" "$VERSION"; } >> "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" "release/depth-ui-$VERSION.zip" \
             --title "Depth UI $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --target "$(git rev-parse HEAD)"

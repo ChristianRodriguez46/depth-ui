@@ -22,7 +22,7 @@ Where everything is.
 | A whole sample site | `examples/coffee-shop/` |
 | Browser tests | `tests/check.py`, with its tools pinned in `tests/requirements.txt` |
 | Unit tests, in Node | `tests/unit/` |
-| Publishing a release | `.github/workflows/release.yml`, `tools/notes.py` |
+| Publishing a release | `.github/workflows/release.yml`, `tools/notes.py`, `tools/hashes.py` |
 | What changed, what is next | `CHANGELOG.md`, `ROADMAP.md` |
 | How to suggest a change, names, rules | `CONTRIBUTING.md`, `.editorconfig` |
 | How to report a security problem | `SECURITY.md` |
