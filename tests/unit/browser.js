@@ -88,7 +88,7 @@ function copy(element) {
  * a real parser: the browser tests check the real one.
  * @param {string} html
  */
-export function parseHtml(html) {
+function parseHtml(html) {
     const page = new FakeElement('#document');
     const open = [page];
     const VOID = new Set(['img', 'input', 'br', 'hr', 'meta', 'link', 'source']);

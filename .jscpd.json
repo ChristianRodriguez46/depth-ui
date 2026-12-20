@@ -1,0 +1,7 @@
+{
+    "path": ["src", "tests", "tools", "site", "docs", "examples"],
+    "format": ["javascript", "css", "python"],
+    "ignore": ["**/node_modules/**", "**/dist/**"],
+    "reporters": ["console"],
+    "exitCode": 1
+}

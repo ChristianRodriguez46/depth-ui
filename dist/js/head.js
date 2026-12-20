@@ -4,7 +4,9 @@
 (function () {
     var root = document.documentElement;
     var names = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing'];
-    // The same lists as in settings.js: anything else that was saved is ignored
+    // The same lists as in settings.js: anything else that was saved is ignored.
+    // This file can't import them, and a unit test keeps the two in step.
+    // jscpd:ignore-start
     var values = {
         look: ['light', 'dark'],
         version: ['basic', 'rendered'],
@@ -14,6 +16,7 @@
         links: ['underline'],
         spacing: ['wide']
     };
+    // jscpd:ignore-end
     var defaults = (window.depthDefaults = {});
     var saved = {};
     try {

@@ -20,6 +20,8 @@ npm ci                     # once: installs the type checker
 python tools/build.py      # makes dist/ from src/
 npm run check:types        # the JavaScript matches its JSDoc
 npm run format:check       # the code is formatted (npm run format fixes it)
+npm run check:unused       # no unused files, exports or packages (knip)
+npm run check:duplicates   # no code written twice (jscpd)
 npm run test:unit          # the unit tests, in Node
 python tests/clean.py      # nothing private in the files
 python -m pip install --require-hashes -r tests/requirements.txt
@@ -28,6 +30,8 @@ python tests/check.py      # every page in Chrome
 ```
 
 `python tests/check.py layout keyboard` runs only some parts: loading, pictures, forms, keyboard, fallbacks, themes and layout.
+
+`knip.json` lists the files a site or a page loads first. A file the library loads with `import()` goes there too, since knip can't follow it. When two copies are needed on purpose, put `jscpd:ignore-start` and `jscpd:ignore-end` comments around one of them and say why.
 
 The test tools are pinned to exact versions, with hashes, in `tests/requirements.txt`. To update them, run the command at the top of `tests/requirements.in`. The GitHub actions in `.github/workflows/` are pinned to a commit, with the version in a comment beside it. Dependabot opens a pull request into `development` each week when an action or an npm package has a new version.
 

@@ -5,9 +5,11 @@
 #   1. Nothing private in the files (tests/clean.py).
 #   2. The JavaScript matches its JSDoc (npm run check:types).
 #   3. The code is formatted with Prettier (npm run format:check).
-#   4. The unit tests, in Node (npm run test:unit).
-#   5. dist/ was rebuilt from src/.
-#   6. Every page in Chrome: layout, themes, keyboard, loading, forms,
+#   4. No unused files, exports or packages (npm run check:unused, knip),
+#      and no code written twice (npm run check:duplicates, jscpd).
+#   5. The unit tests, in Node (npm run test:unit).
+#   6. dist/ was rebuilt from src/.
+#   7. Every page in Chrome: layout, themes, keyboard, loading, forms,
 #      pictures, fallbacks and an accessibility scan (tests/check.py).
 name: test
 on:
@@ -44,6 +46,12 @@ jobs:
 
       - name: Formatting
         run: npm run format:check
+
+      - name: Unused files, exports and packages
+        run: npm run check:unused
+
+      - name: Duplicate code
+        run: npm run check:duplicates
 
       - name: Unit tests
         run: npm run test:unit
