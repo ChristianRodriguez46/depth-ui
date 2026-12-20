@@ -2,10 +2,11 @@
    server or a build tool imports the library. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const NAMES = [
     'addSettingsPanel', 'announce', 'enhanceForm', 'fetchHtml', 'fetchJson', 'fill',
-    'isDark', 'prefersReducedMotion', 'refresh', 'settings', 'showState', 'skeletons', 'start'
+    'isDark', 'prefersReducedMotion', 'refresh', 'settings', 'showState', 'skeletons', 'start', 'version'
 ];
 const OLD = ['load', 'setState', 'getJson', 'getPart', 'form', 'panel', 'say', 'get', 'set', 'reset', 'isStill'];
 
@@ -46,4 +47,10 @@ test('isDark, prefersReducedMotion and settings.get are safe without a page', ()
     assert.equal(dp.isDark(), false);
     assert.equal(dp.prefersReducedMotion(), false);
     assert.equal(dp.settings.get('theme'), '');
+});
+
+test('version is the number in package.json', () => {
+    const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+    assert.equal(dp.version, version);
+    assert.match(dp.version, /^\d+\.\d+\.\d+/);
 });

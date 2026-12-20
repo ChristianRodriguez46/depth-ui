@@ -4,6 +4,7 @@
     python tools/build.py --zip      also makes release/depth-ui-<version>.zip
 
 Joins the style files into two and copies the scripts and fonts as they are.
+It also writes the version from package.json into the docs and src/js/version.js.
 """
 import json
 import re
@@ -41,6 +42,13 @@ for page in (ROOT / "docs").glob("*.html"):
     new = re.sub(r"(<span data-doc-version>)[^<]*", rf"\g<1>{VERSION}", text)
     if new != text:
         page.write_text(new, encoding="utf-8", newline="\n")
+
+# The scripts tell their version too, as dp.version
+script = SRC / "js" / "version.js"
+text = script.read_text(encoding="utf-8")
+new = re.sub(r"(export const version = ')[^']*", rf"\g<1>{VERSION}", text)
+if new != text:
+    script.write_text(new, encoding="utf-8", newline="\n")
 
 head = f"/* Depth UI {VERSION}, MIT license. Made by tools/build.py; edit src/ instead. */\n"
 order = "@layer depth.tokens, depth.base, depth.components, depth.rendered;\n"

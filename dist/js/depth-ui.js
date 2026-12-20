@@ -22,6 +22,7 @@ export { addSettingsPanel } from './panel.js';
 export { announce } from './status.js';
 export * as settings from './settings-api.js';
 export { isDark, prefersReducedMotion } from './settings.js';
+export { version } from './version.js';
 
 let started = false;
 
