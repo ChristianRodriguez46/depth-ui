@@ -23,7 +23,8 @@
   "scripts": {
     "build": "python tools/build.py",
     "check:types": "tsc -p tsconfig.json",
-    "check": "npm run check:types && python tests/clean.py"
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "check": "npm run check:types && npm run test:unit && python tests/clean.py"
   },
   "devDependencies": {
     "typescript": "7.1.2"

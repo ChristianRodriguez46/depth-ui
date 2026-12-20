@@ -19,6 +19,7 @@ You need [Node.js](https://nodejs.org) (the LTS version) and [Python](https://ww
 npm ci                     # once: installs the type checker
 python tools/build.py      # makes dist/ from src/
 npm run check:types        # the JavaScript matches its JSDoc
+npm run test:unit          # the unit tests, in Node
 python tests/clean.py      # nothing private in the files
 python -m pip install playwright axe-playwright-python
 python -m playwright install chrome
@@ -122,7 +123,7 @@ Every change comes with tests, and the tests try bad input too, not only the inp
 - Network failures: 404, 500, a timeout, an answer that isn't JSON, and an empty answer.
 - Broken saved settings in `localStorage`.
 
-Unit tests use `node:test`, which comes with Node, and live in `tests/unit/`.
+Unit tests use `node:test`, which comes with Node, and live in `tests/unit/`. Run them with `npm run test:unit`. `tests/unit/browser.js` stands in for the browser there: `<html>`, `localStorage`, `fetch` and the rest.
 
 ## Every commit works
 
