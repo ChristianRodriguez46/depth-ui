@@ -25,14 +25,16 @@ const EASE = 3;         // how quickly it follows the pointer
 
 /**
  * Shows the loading shape on a 3D object until its picture is there. Both versions use it.
+ * Runs once for each object.
  * @param {HTMLElement} holder - A .dp-object.
  * @returns {void}
  */
 export function watchPicture(holder) {
     const image = holder.querySelector('img');
-    if (!image) {
+    if (!image || 'dpReady' in holder.dataset) {
         return;
     }
+    holder.dataset.dpReady = '';
     const done = () => delete holder.dataset.dpState;
     const wait = () => {
         if (image.complete) {

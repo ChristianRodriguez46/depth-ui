@@ -4,9 +4,7 @@
    3. wires the Copy buttons;
    4. wires the bar for theme, version and light or dark;
    5. runs the demos on the loading page. */
-import { start, settings, fill, fetchJson, skeletons, enhanceForm, announce } from '../dist/js/depth-ui.js';
-import { startNav } from '../dist/js/nav.js';
-import { watchPicture } from '../dist/js/effects/object.js';
+import { start, refresh, settings, fill, fetchJson, skeletons, enhanceForm, announce } from '../dist/js/depth-ui.js';
 
 /* ---------- Code from markup ---------- */
 const EMPTY = /\s(required|hidden|disabled|checked|popover|novalidate|selected|open|autofocus|readonly|multiple|data-[a-z-]+)=""/g;
@@ -247,14 +245,6 @@ function setUpForm(root, mode) {
 }
 
 
-function prepare(example, fresh) {
-    const { preview } = example;
-    if (fresh) {
-        preview.querySelectorAll('.dp-object').forEach(watchPicture);
-    }
-    preview.querySelectorAll('.dp-nav').forEach((nav) => startNav(nav));
-}
-
 function render(example, name) {
     const { preview } = example;
     // In Rendered, live objects are stopped before their element goes, and start again after
@@ -266,7 +256,7 @@ function render(example, name) {
     preview.removeAttribute('aria-busy');
     preview.inert = false;
     preview.innerHTML = example.source;
-    prepare(example, true);
+    refresh(preview);   // the new navigation and 3D objects
     setUpForm(preview, name);
     STATES[name]?.(preview, example);
     document.dispatchEvent(new CustomEvent('dp:settings'));   // themed pictures
@@ -280,7 +270,6 @@ for (const example of examples) {
     if (!preview) {
         continue;
     }
-    prepare(example, false);
     setUpForm(preview, 'normal');
     // Links in a preview are only for show
     preview.addEventListener('click', (event) => {

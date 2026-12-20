@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 const NAMES = [
     'addSettingsPanel', 'announce', 'enhanceForm', 'fetchHtml', 'fetchJson', 'fill',
-    'isDark', 'prefersReducedMotion', 'settings', 'showState', 'skeletons', 'start'
+    'isDark', 'prefersReducedMotion', 'refresh', 'settings', 'showState', 'skeletons', 'start'
 ];
 const OLD = ['load', 'setState', 'getJson', 'getPart', 'form', 'panel', 'say', 'get', 'set', 'reset', 'isStill'];
 

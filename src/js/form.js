@@ -1,15 +1,19 @@
 /* Forms: checks the answers, shows each problem next to its field, and keeps
    everything the visitor typed when sending fails.
 
-     enhanceForm(element, { send: async (data) => { ... }, sent: 'Thanks. We will write back.' });
+     dp.enhanceForm(element, { send: async (data) => { ... }, sent: 'Thanks. We will write back.' });
 
    Without "send" the form goes to its own action the normal way, after the
-   same checks. Own wording: data-dp-missing and data-dp-wrong on a control. */
+   same checks. <form data-dp-form> gets that from start() and refresh()
+   without any script of yours. Own wording: data-dp-missing and data-dp-wrong
+   on a control. */
 import { announce } from './status.js';
 
 /** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} Control */
 
 let ids = 0;
+/** @type {WeakMap<HTMLFormElement, FormOptions>} */
+const forms = new WeakMap();   // form -> its newest options; the listeners go on once
 /** @param {Control} control @returns {HTMLElement | null} */
 const fieldOf = (control) => control.closest('.dp-field');
 
@@ -73,16 +77,27 @@ function check(control) {
 /**
  * Makes a form check its answers, show each problem next to its field, and
  * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
+ * Calling it again on the same form changes its options and adds nothing twice.
  * @example dp.enhanceForm(document.querySelector('form'), { send: (data) => fetch('/order', { method: 'POST', body: data }) })
  * @param {HTMLFormElement} element
  * @param {FormOptions} [options]
  * @returns {void}
+ * @throws {TypeError} When element is not a form.
  */
 export function enhanceForm(element, {
     send,
     sent = 'Sent. Thank you.',
     failed = 'That did not go through. Your answers are still here, so please try again.'
 } = {}) {
+    if (!(element instanceof Element) || element.localName !== 'form') {
+        const kind = element === null ? 'null' : element instanceof Element ? `<${element.localName}>` : typeof element;
+        throw new TypeError(`[depth-ui] enhanceForm() needs a <form>, and got ${kind}.`);
+    }
+    const already = forms.has(element);
+    forms.set(element, { send, sent, failed });
+    if (already) {
+        return;
+    }
     const button = element.querySelector('[type="submit"], button:not([type])');
     let status = element.querySelector('.dp-form-status');
     if (!status) {
@@ -114,6 +129,7 @@ export function enhanceForm(element, {
             wrong[0].focus();
             return;
         }
+        const { send, sent, failed } = forms.get(element);
         if (!send) {
             return;
         }
@@ -136,4 +152,16 @@ export function enhanceForm(element, {
         button.removeAttribute('aria-disabled');
         announce(status.textContent);
     });
+}
+
+/**
+ * Sets up a <form data-dp-form> with the usual options, unless it already is.
+ * start() and refresh() use it.
+ * @param {HTMLFormElement} element
+ * @returns {void}
+ */
+export function startForm(element) {
+    if (!forms.has(element)) {
+        enhanceForm(element);
+    }
 }

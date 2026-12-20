@@ -25,8 +25,12 @@ export function startNav(nav = document.querySelector('.dp-nav')) {
         closeWhenLeft(menu);
     }
 
-    // How much of the window the bar covers, so nothing you jump to hides under it
+    // How much of the window the bar covers, so nothing you jump to hides under it.
+    // Only the page's first bar counts, as a bar inside the content doesn't cover anything.
     new ResizeObserver(() => {
+        if (nav !== document.querySelector('.dp-nav')) {
+            return;
+        }
         const sticky = getComputedStyle(nav).position === 'sticky';
         document.documentElement.style.setProperty('--dp-nav-space', `${sticky ? nav.offsetHeight + 32 : 16}px`);
     }).observe(nav);
