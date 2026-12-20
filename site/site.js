@@ -9,13 +9,17 @@
 (function () {
     var root = document.documentElement;
     var read = function (key) {
-        try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (error) { return {}; }
+        try {
+            return JSON.parse(localStorage.getItem(key)) || {};
+        } catch (error) {
+            return {};
+        }
     };
     var display = read('display');
     var scheme = { redgreen: 'electric', blueyellow: 'ember' }[display.vision] || display.scheme || 'gold';
     var look = { day: 'light', night: 'dark' }[display.look];
     if (look) {
-        root.setAttribute('data-dp-look', look);   // a default: a look chosen in Depth UI still wins
+        root.setAttribute('data-dp-look', look); // a default: a look chosen in Depth UI still wins
     }
 
     var mark = function () {
@@ -27,12 +31,14 @@
         // No Depth UI theme is chosen, so no theme button should look chosen
         setTimeout(function () {
             if (root.hasAttribute('data-site')) {
-                document.querySelectorAll('input[type="radio"][name$="theme"]').forEach(function (input) { input.checked = false; });
+                document.querySelectorAll('input[type="radio"][name$="theme"]').forEach(function (input) {
+                    input.checked = false;
+                });
             }
         });
     };
     mark();
     document.addEventListener('dp:settings', mark);
-    document.addEventListener('toggle', mark, true);   // the panel opening
+    document.addEventListener('toggle', mark, true); // the panel opening
     addEventListener('load', mark);
-}());
+})();

@@ -11,10 +11,13 @@ console.error = (...parts) => errors.push(parts);
 
 /** A region like the one in docs/loading.html */
 function makeRegion() {
-    const region = build(document, ['section', { 'data-dp-region': '' },
+    const region = build(document, [
+        'section',
+        { 'data-dp-region': '' },
         ['div', { 'data-dp-content': '' }],
         ['div', { class: 'dp-state', 'data-dp-when': 'empty', hidden: '' }, 'Nothing here'],
-        ['div', { class: 'dp-state', 'data-dp-when': 'error', hidden: '' }, ['button', { 'data-dp-retry': '' }, 'Try again']]]);
+        ['div', { class: 'dp-state', 'data-dp-when': 'error', hidden: '' }, ['button', { 'data-dp-retry': '' }, 'Try again']]
+    ]);
     document.body.append(region);
     return { region, box: region.querySelector('[data-dp-content]') };
 }
@@ -29,7 +32,13 @@ beforeEach(() => {
 
 /* ---------- Bad arguments ---------- */
 
-for (const [label, value] of [['null', null], ['undefined', undefined], ['a selector', '#menu'], ['a plain object', {}], ['a number', 7]]) {
+for (const [label, value] of [
+    ['null', null],
+    ['undefined', undefined],
+    ['a selector', '#menu'],
+    ['a plain object', {}],
+    ['a number', 7]
+]) {
     test(`fill rejects ${label} instead of an element`, async () => {
         await assert.rejects(fill(/** @type {any} */ (value), { source: give([]) }), { name: 'TypeError', message: /fill\(\) needs an element/ });
     });
@@ -54,7 +63,12 @@ for (const key of ['skeleton', 'render', 'isEmpty', 'count']) {
 test('fill uses "content" when the name is not usable text', async () => {
     const { region } = makeRegion();
     for (const name of [42, {}, '   ', '']) {
-        await fill(region, { name: /** @type {any} */ (name), source: async () => { throw new Error('down'); } });
+        await fill(region, {
+            name: /** @type {any} */ (name),
+            source: async () => {
+                throw new Error('down');
+            }
+        });
         assert.equal(status(), 'Loading content failed');
     }
 });
@@ -67,7 +81,7 @@ const ATTACKS = [
     '"><svg onload=alert(1)>',
     'javascript:alert(1)',
     '../../etc/passwd',
-    '&lt;b&gt; already escaped &amp;',
+    '&lt;b&gt; already escaped &amp;'
 ];
 
 for (const text of ATTACKS) {
@@ -130,7 +144,7 @@ for (const [label, value] of [
     ['a function', () => '<b>x</b>'],
     ['a promise', Promise.resolve('late')],
     ['a list with an object', ['ok', { text: 'no' }]],
-    ['a nested list', [['a'], ['b']]],
+    ['a nested list', [['a'], ['b']]]
 ]) {
     test(`render giving back ${label} shows the error state`, async () => {
         const { region, box } = makeRegion();
@@ -144,7 +158,12 @@ for (const [label, value] of [
 
 test('render that throws shows the error state', async () => {
     const { region } = makeRegion();
-    await fill(region, { source: give([1]), render: () => { throw new Error('broken'); } });
+    await fill(region, {
+        source: give([1]),
+        render: () => {
+            throw new Error('broken');
+        }
+    });
     assert.equal(region.dataset.dpRegion, 'error');
 });
 
@@ -171,7 +190,12 @@ for (const data of [[], null, undefined]) {
 test('a failing source shows the error state with Try again, which runs it again', async () => {
     const { region } = makeRegion();
     let calls = 0;
-    await fill(region, { source: async () => { calls += 1; throw new TypeError('Failed to fetch'); } });
+    await fill(region, {
+        source: async () => {
+            calls += 1;
+            throw new TypeError('Failed to fetch');
+        }
+    });
     assert.equal(region.dataset.dpRegion, 'error');
     assert.equal(region.querySelector('[data-dp-when="error"]').hidden, false);
     await region.querySelector('[data-dp-retry]').onclick();
@@ -181,7 +205,13 @@ test('a failing source shows the error state with Try again, which runs it again
 test('a newer fill wins over an older one that answers later', async () => {
     const { region, box } = makeRegion();
     let answer;
-    const first = fill(region, { source: () => new Promise((resolve) => { answer = resolve; }), render: () => 'old' });
+    const first = fill(region, {
+        source: () =>
+            new Promise((resolve) => {
+                answer = resolve;
+            }),
+        render: () => 'old'
+    });
     await fill(region, { source: give([1]), render: () => 'new' });
     answer([1]);
     await first;

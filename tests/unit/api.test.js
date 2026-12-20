@@ -5,8 +5,20 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const NAMES = [
-    'addSettingsPanel', 'announce', 'enhanceForm', 'fetchHtml', 'fetchJson', 'fill',
-    'isDark', 'prefersReducedMotion', 'refresh', 'settings', 'showState', 'skeletons', 'start', 'version'
+    'addSettingsPanel',
+    'announce',
+    'enhanceForm',
+    'fetchHtml',
+    'fetchJson',
+    'fill',
+    'isDark',
+    'prefersReducedMotion',
+    'refresh',
+    'settings',
+    'showState',
+    'skeletons',
+    'start',
+    'version'
 ];
 const OLD = ['load', 'setState', 'getJson', 'getPart', 'form', 'panel', 'say', 'get', 'set', 'reset', 'isStill'];
 

@@ -17,11 +17,11 @@ import { prefersReducedMotion, themed } from '../settings.js';
 const ACROSS = 7;
 const FRAMES = 35;
 const CELL = 480;
-const MIDDLE = (FRAMES - 1) / 2;   // the 18th frame, which matches the still picture
+const MIDDLE = (FRAMES - 1) / 2; // the 18th frame, which matches the still picture
 
-const IDLE = 0.5;       // how far the slow sway goes, as a part of the range
-const PERIOD = 9;       // seconds for one sway there and back
-const EASE = 3;         // how quickly it follows the pointer
+const IDLE = 0.5; // how far the slow sway goes, as a part of the range
+const PERIOD = 9; // seconds for one sway there and back
+const EASE = 3; // how quickly it follows the pointer
 
 /**
  * Shows the loading shape on a 3D object until its picture is there. Both versions use it.
@@ -72,7 +72,7 @@ export function sway(holder) {
     let request = 0;
     let last = 0;
     let time = 0;
-    let now = 0;            // -1 to 1, where 0 is the still picture
+    let now = 0; // -1 to 1, where 0 is the still picture
     let pointer = null;
 
     function draw() {
@@ -81,9 +81,12 @@ export function sway(holder) {
         const part = at - first;
         // Two neighboring frames mixed, so the turn looks smooth
         context.globalCompositeOperation = 'copy';
-        for (const [frame, share] of [[first, 1 - part], [first + 1, part]]) {
+        for (const [frame, share] of [
+            [first, 1 - part],
+            [first + 1, part]
+        ]) {
             context.globalAlpha = share;
-            context.drawImage(sheet, frame % ACROSS * CELL, Math.floor(frame / ACROSS) * CELL, CELL, CELL, 0, 0, CELL, CELL);
+            context.drawImage(sheet, (frame % ACROSS) * CELL, Math.floor(frame / ACROSS) * CELL, CELL, CELL, 0, 0, CELL, CELL);
             context.globalCompositeOperation = 'lighter';
         }
     }
@@ -93,7 +96,7 @@ export function sway(holder) {
         const passed = Math.min(0.05, (stamp - last) / 1000);
         last = stamp;
         time += passed;
-        const goal = pointer ?? Math.sin(time / PERIOD * Math.PI * 2) * IDLE;
+        const goal = pointer ?? Math.sin((time / PERIOD) * Math.PI * 2) * IDLE;
         now += (goal - now) * Math.min(1, passed * EASE);
         draw();
         run();
@@ -114,13 +117,13 @@ export function sway(holder) {
         if (address !== wanted) {
             wanted = address;
             sheet = null;
-            delete holder.dataset.dpLive;   // the still picture shows meanwhile
+            delete holder.dataset.dpLive; // the still picture shows meanwhile
             const image = new Image();
             image.src = address;
             try {
                 await image.decode();
             } catch {
-                return;   // no frames for this theme: the still picture stays
+                return; // no frames for this theme: the still picture stays
             }
             if (address !== wanted) {
                 return;
@@ -132,7 +135,7 @@ export function sway(holder) {
         if (sheet) {
             draw();
             holder.dataset.dpLive = '';
-            delete holder.dataset.dpState;   // the frames can arrive before the still picture
+            delete holder.dataset.dpState; // the frames can arrive before the still picture
             last = performance.now();
             run();
         }
@@ -156,12 +159,12 @@ export function sway(holder) {
     const lean = (event) => {
         if (event.pointerType !== 'touch') {
             const { left, width } = stage.getBoundingClientRect();
-            pointer = Math.max(-1, Math.min(1, (event.clientX - left) / width * 2 - 1));
+            pointer = Math.max(-1, Math.min(1, ((event.clientX - left) / width) * 2 - 1));
         }
     };
     const leave = () => {
         pointer = null;
-        time = Math.asin(Math.max(-1, Math.min(1, now / IDLE))) / (Math.PI * 2) * PERIOD;   // carry on from here
+        time = (Math.asin(Math.max(-1, Math.min(1, now / IDLE))) / (Math.PI * 2)) * PERIOD; // carry on from here
     };
     const changed = () => wanted && refresh();
     stage.addEventListener('pointermove', lean, { passive: true });

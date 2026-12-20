@@ -1,0 +1,14 @@
+# Prettier formats the JavaScript, JSON and YAML. Left out:
+# made by tools/build.py or npm
+dist/
+release/
+node_modules/
+package.json
+package-lock.json
+# Blender scripts and their colors, lined up by hand
+render-kit/
+# CSS keeps short rules on one line, which Prettier would break up
+*.css
+# The docs pages and Markdown are written by hand, with long lines and tables
+*.html
+*.md

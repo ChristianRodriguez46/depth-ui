@@ -1,0 +1,19 @@
+# Opens pull requests into development when a package or a GitHub action has
+# a new version, once a week. Its commits start with "deps: ", like ours.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: development
+    commit-message:
+      prefix: deps
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: development
+    commit-message:
+      prefix: deps

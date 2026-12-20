@@ -19,13 +19,30 @@ You need [Node.js](https://nodejs.org) (the LTS version) and [Python](https://ww
 npm ci                     # once: installs the type checker
 python tools/build.py      # makes dist/ from src/
 npm run check:types        # the JavaScript matches its JSDoc
+npm run format:check       # the code is formatted (npm run format fixes it)
+npm run check:unused       # no unused files, exports or packages (knip)
+npm run check:duplicates   # no code written twice (jscpd)
+npm run test:unit          # the unit tests, in Node
 python tests/clean.py      # nothing private in the files
-python -m pip install playwright axe-playwright-python
+python -m pip install --require-hashes -r tests/requirements.txt
 python -m playwright install chrome
 python tests/check.py      # every page in Chrome
 ```
 
 `python tests/check.py layout keyboard` runs only some parts: loading, pictures, forms, keyboard, fallbacks, themes and layout.
+
+`knip.json` lists the files a site or a page loads first. A file the library loads with `import()` goes there too, since knip can't follow it. When two copies are needed on purpose, put `jscpd:ignore-start` and `jscpd:ignore-end` comments around one of them and say why.
+
+The test tools are pinned to exact versions, with hashes, in `tests/requirements.txt`. To update them, run the command at the top of `tests/requirements.in`. The GitHub actions in `.github/workflows/` are pinned to a commit, with the version in a comment beside it. Dependabot opens a pull request into `development` each week when an action or an npm package has a new version.
+
+## Code style
+
+Match the code around you. `.editorconfig` sets the basics, and most editors read it on their own. Prettier formats the JavaScript, JSON and YAML: run `npm run format` before you commit. CSS, HTML and Markdown are formatted by hand, the same way as the files around them.
+
+- **Formatting:** 4 spaces, never tabs (2 in YAML and in the files npm writes). LF line endings, UTF-8, and a newline at the end of every file. In JavaScript: single quotes, a semicolon after every statement, and `const` unless the value changes.
+- **Naming:** classes are `dp-component-part--version`: one hyphen before a part, two before a version, such as `dp-card-title` and `dp-button--small`. The table below has the rest.
+- **JSDoc:** every export has a block with one line on what it does, `@param` for each input, `@returns`, and at least one `@example`.
+- **Comments:** short and plain. Say why the code does something, not what it does: the code already says that.
 
 ## Names
 
@@ -45,7 +62,7 @@ Hyphens name the part, two hyphens name its version. Never a version of a versio
 ## JavaScript
 
 - Plain JavaScript modules, with no build step. Nothing runs on import, so a server can load the files.
-- Every exported function has a JSDoc block above it: one line on what it does, then `@param` for each input and `@returns`. Add `@example` when a call isn't obvious.
+- Every exported function has a JSDoc block above it: one line on what it does, an `@example`, then `@param` for each input and `@returns`.
 
 ```js
 /**
@@ -59,6 +76,21 @@ export function get(name) { ... }
 
 `npm run check:types` reads these blocks and fails when the code and the JSDoc disagree.
 
+## Security
+
+- **No visitor data in HTML strings.** Anything a visitor or a server sent goes in as text (`textContent`) or as elements, never through `innerHTML`.
+- **Fetch only from your own site.** Library code reads pages and data only from the page's own site, as `fetchHtml()` does. Check the address before fetching it.
+- **No secrets.** Keys, passwords and tokens never go in the repo: everything here is public, and so is everything a browser downloads.
+
+To report a problem privately, see [SECURITY.md](SECURITY.md).
+
+## Adding a theme
+
+1. Add `src/css/themes/<name>.css`, with its colors under `[data-dp-theme="<name>"]`. Copy an existing theme to start.
+2. Run `python tools/build.py`. It finds the theme in the CSS and writes its name into `src/js/themes.js` and `src/js/head.js`, so the panel offers it and a visitor's choice of it is kept. Commit those two files with the CSS.
+
+A theme name is lower-case letters, digits and hyphens, starting with a letter. The build stops on any other name, because the name goes into scripts and picture addresses.
+
 ## What every part needs
 
 - Light and dark, in every theme.
@@ -70,15 +102,52 @@ export function get(name) { ... }
 
 ## Commits
 
-One change for each commit, in this form:
+One change for each commit. The first line follows [Conventional Commits](https://www.conventionalcommits.org): `type(scope): what changed`, in lower case and under 72 characters.
 
-```
-Added tabs
-Revised the card's spacing on phones
-Fixed the menu staying open after a choice
+| Type | Use it for | Example |
+|---|---|---|
+| `feat` | Something new for people who use Depth UI | `feat(tabs): add tabs` |
+| `fix` | A bug fix | `fix(nav): close the menu after a choice` |
+| `refactor` | Code that changes shape but works the same | `refactor(loading): split fill() into steps` |
+| `perf` | The same result, faster or smaller | `perf(knot): draw fewer frames when hidden` |
+| `docs` | Only the docs, README or comments | `docs(install): explain the CDN links` |
+| `style` | Formatting and code style, no change in behavior | `style: use single quotes in form.js` |
+| `test` | Adding or fixing tests | `test(settings): cover broken saved settings` |
+| `build` | The build script, dist/ or the package | `build: copy the fonts into dist` |
+| `ci` | The GitHub workflows | `ci: run the unit tests on pull requests` |
+| `chore` | Upkeep that fits nowhere else | `chore: ignore the test screenshots` |
+| `revert` | Undoing an earlier commit | `revert: add tabs` |
+| `remove` | Taking out a feature or a file | `remove(panel): drop the old icon` |
+| `security` | Closing a way the library could be misused | `security(loading): fetch parts only from the same site` |
+| `a11y` | Accessibility: keyboard, screen readers, contrast, motion | `a11y(card): give the link a visible focus ring` |
+| `deps` | Updating a package or a GitHub action | `deps: update typescript to 7.1.3` |
+| `release` | Setting the version for a release | `release: 0.2.0` |
+
+- **Scope** is optional: the part that changed, in brackets, such as `(loading)`, `(settings)` or `(card)`.
+- **Breaking changes** get a `!` before the colon, such as `feat(nav)!: rename the menu classes`. Say how to update in the body and in `CHANGELOG.md`.
+- **The body** is one paragraph of 2 to 5 short bullets, each on its own line, saying what changed and why. With git, pass it as one `-m`:
+
+```sh
+git commit -m "fix(loading): reject fetchHtml addresses from other sites" -m "- Allows only the page's own site
+- Removes inline event handlers from the part
+- Adds tests for bad addresses and attack markup"
 ```
 
-Start with Added, Revised or Fixed. Lines after the first say what changed and why.
+On every pull request, a check reads each of its commits and fails when a first line doesn't follow this form ([commitlint](https://commitlint.js.org), set up in `commitlint.config.js`). Merge commits are skipped. `npm run check:commits` runs the same check on your branch before you push.
+
+## Tests
+
+Every change comes with tests, and the tests try bad input too, not only the input that works:
+
+- Nothing: an empty string, `null` and `undefined`.
+- The wrong type: a number, an object or a list where text is expected.
+- Extremes: very long text, zero, negative and huge numbers.
+- Unusual text: emoji, other scripts, and only spaces.
+- Attack strings: `<script>`, `<img onerror>`, `javascript:` and `../`.
+- Network failures: 404, 500, a timeout, an answer that isn't JSON, and an empty answer.
+- Broken saved settings in `localStorage`.
+
+Unit tests use `node:test`, which comes with Node, and live in `tests/unit/`. Run them with `npm run test:unit`. `tests/unit/browser.js` stands in for the browser there: `<html>`, `localStorage`, `fetch` and the rest.
 
 ## Every commit works
 
@@ -93,6 +162,8 @@ Anyone can check out any commit, and it builds, runs and passes the checks. A co
 | `development` | Finished work for the next release | `feature/<name>` branches and pull requests from forks |
 
 - **Features, refactors, docs and experiments** start from `development` on a `feature/<name>` branch. Fixing what you find while building is part of the feature.
+- **Before its pull request,** a branch merges the latest `development` into itself, so the checks run on the code as it will be.
+- **Two features that change the same code** don't open two pull requests. At a safe point, where both work, one branch is merged into the other. The later one then checks the combined code: all the tests, code nothing uses any more, and the same thing written twice. Then one pull request brings both in.
 - **`testing` is the last line of defense.** Nothing broken is expected there. If something slips through, it is fixed on a `fix/<name>` branch from `testing`.
 - **An urgent fix to the live release** starts from `main` on a `fix/<name>` branch, with a patch version and a changelog line, and goes back into `main`. It is the only change that skips `testing`.
 - Everything else moves up through pull requests: development → testing → main. Nobody pushes to these three branches directly.
@@ -104,7 +175,7 @@ Anyone can check out any commit, and it builds, runs and passes the checks. A co
 1. When `development` has enough for a release, a pull request brings it into `testing`.
 2. `testing` is checked: the tests, and the pages in Chrome, Firefox and Safari. Anything found is fixed on a `fix/<name>` branch from `testing` until everything passes.
 3. When everything passes, one commit on `testing` sets the version: the number in `package.json`, and "Unreleased" in `CHANGELOG.md` becomes the number and the date. Then run `python tools/build.py`, so the docs show it.
-4. A pull request brings `testing` into `main`. GitHub then publishes the release, its zip and the website on its own.
+4. A pull request brings `testing` into `main`. GitHub then publishes the release, its zip and the website on its own. The release page lists an integrity hash for every file in `dist/` (`tools/hashes.py`).
 5. The next change on `development` starts a new "Unreleased" heading at the top of the changelog.
 
 If an urgent fix reaches `main` while `testing` already has a version commit waiting, the pull request from `main` into `testing` shows a conflict in `package.json` and `CHANGELOG.md`. Keep both changes: the fix's changelog line, and the higher version.

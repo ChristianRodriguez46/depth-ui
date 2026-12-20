@@ -45,6 +45,12 @@ dp.start();
 
 To update a site's scripts: rename the calls with the table above, rename `fetch:` to `source:` inside `fill()`, and look for `render` functions that give back HTML as a string: wrap it as `{ html: ... }`. CSS or tests that look for `data-dp-region="loaded"` now look for `ready`.
 
+Safer by default:
+
+- `dp.fetchHtml()` (was `getPart()`) reads only pages of the same site, and takes scripts, inline event handlers and `javascript:` links out of the part. An address on another site, or one that isn't text, is refused.
+- Saved settings are checked when a page opens: values Depth UI doesn't know, such as a text size of 200 or a theme with a `/` in it, are ignored. `dp.settings.set()` ignores them too. A theme can still be one of your own, with a plain name such as `ocean`.
+- Each release page lists a SHA-384 hash for every file, so a CDN link to an exact version can use `integrity`. The Installation page says how.
+
 ## 0.1.1 (2026-12-18)
 
 - A front page for the project, with the examples listed from one file.

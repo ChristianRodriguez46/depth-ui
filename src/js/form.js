@@ -13,7 +13,7 @@ import { announce } from './status.js';
 
 let ids = 0;
 /** @type {WeakMap<HTMLFormElement, FormOptions>} */
-const forms = new WeakMap();   // form -> its newest options; the listeners go on once
+const forms = new WeakMap(); // form -> its newest options; the listeners go on once
 /** @param {Control} control @returns {HTMLElement | null} */
 const fieldOf = (control) => control.closest('.dp-field');
 
@@ -23,10 +23,10 @@ function problem(control) {
         return '';
     }
     // In a group of choices any of them may carry the wording
-    const wording = control.dataset.dpMissing || /** @type {HTMLElement | null | undefined} */ (control.closest('fieldset.dp-field')?.querySelector('[data-dp-missing]'))?.dataset.dpMissing;
-    return control.validity.valueMissing
-        ? wording || 'Please fill this in.'
-        : control.dataset.dpWrong || control.validationMessage;
+    const wording =
+        control.dataset.dpMissing ||
+        /** @type {HTMLElement | null | undefined} */ (control.closest('fieldset.dp-field')?.querySelector('[data-dp-missing]'))?.dataset.dpMissing;
+    return control.validity.valueMissing ? wording || 'Please fill this in.' : control.dataset.dpWrong || control.validationMessage;
 }
 
 /* Writes or clears the message for one control, and links the two together */
@@ -43,7 +43,7 @@ function check(control) {
         line.className = 'dp-field-error';
         field.append(line);
     }
-    line.id ||= `dp-error-${ids += 1}`;
+    line.id ||= `dp-error-${(ids += 1)}`;
     line.textContent = message;
 
     // A group of choices has one message, and the group points to it
@@ -84,11 +84,10 @@ function check(control) {
  * @returns {void}
  * @throws {TypeError} When element is not a form.
  */
-export function enhanceForm(element, {
-    send,
-    sent = 'Sent. Thank you.',
-    failed = 'That did not go through. Your answers are still here, so please try again.'
-} = {}) {
+export function enhanceForm(
+    element,
+    { send, sent = 'Sent. Thank you.', failed = 'That did not go through. Your answers are still here, so please try again.' } = {}
+) {
     if (!(element instanceof Element) || element.localName !== 'form') {
         const kind = element === null ? 'null' : element instanceof Element ? `<${element.localName}>` : typeof element;
         throw new TypeError(`[depth-ui] enhanceForm() needs a <form>, and got ${kind}.`);
@@ -105,7 +104,7 @@ export function enhanceForm(element, {
         status.className = 'dp-form-status';
         element.append(status);
     }
-    element.noValidate = true;   // the messages here replace the browser's bubbles
+    element.noValidate = true; // the messages here replace the browser's bubbles
 
     // After the first try, a message goes as soon as its answer is right
     element.addEventListener('input', (event) => {

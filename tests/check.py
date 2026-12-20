@@ -1,6 +1,6 @@
 """Checks the sample page and the docs in a real browser (your installed Chrome).
 
-    uv run --with playwright --with axe-playwright-python python tests/check.py
+    uv run --with-requirements tests/requirements.txt python tests/check.py
 
 Looks at: errors, sideways scroll, accessibility (axe), the jump when a
 skeleton is replaced, the loading states, the form, the keyboard, saved
@@ -98,6 +98,14 @@ def themes(browser):
                 check(f"axe: shop {theme} {version} {look}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
                 page.context.close()
 
+    # Broken or edited saved settings: the page keeps its own, with no errors
+    for text in ['{', '"dark"', '{"theme":"../../x","look":"javascript:alert(1)","text":"200","version":{"a":1}}']:
+        page = open_page(browser, SHOP, before=lambda p: p.add_init_script(f"localStorage.setItem('depth-ui', {text!r})"))
+        page.wait_for_timeout(300)
+        found = page.evaluate("['theme', 'look', 'text', 'version'].map((n) => document.documentElement.getAttribute('data-dp-' + n))")
+        check(f"broken saved settings are ignored: {text}", found == ["fig", None, None, "rendered"] and not page.problems, (found, page.problems[:2]))
+        page.context.close()
+
 
 SHIFT = """new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) { window.shift = (window.shift || 0) + entry.value; }
@@ -164,6 +172,34 @@ def loading(browser):
     page = open_page(browser, SHOP, before=lambda p: p.route("**/menu.html", lambda r: r.fulfill(body='<ul id="items"></ul>', content_type="text/html")))
     page.wait_for_selector("[data-dp-when=empty]:not([hidden])")
     check("empty state shows", page.locator("#food-region [data-dp-content]").is_hidden())
+    page.context.close()
+
+    # A part with things that would run: none of them may
+    attack = """<ul id="items" onclick="window.ran = 'onclick'">
+        <li class="dp-list-item" onmouseover="window.ran = 'onmouseover'">
+            <img src="missing.webp" alt="" onerror="window.ran = 'onerror'">
+            <a href=" JaVa&#9;Script:window.ran = 'link'" id="bad-link">Bad</a>
+            <a href="about.html" id="good-link">Good</a>
+            <script>window.ran = 'script'</script>
+            <svg><a xlink:href="javascript:window.ran = 'svg'"><text>x</text></a></svg>
+            <iframe srcdoc="<script>parent.ran = 'srcdoc'</script>"></iframe>
+        </li></ul>"""
+    page = open_page(browser, SHOP, expect_errors=True, before=lambda p: p.route("**/menu.html", lambda r: r.fulfill(body=attack, content_type="text/html")))
+    page.on("dialog", lambda d: d.dismiss())
+    page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'ready'")
+    page.hover("#food-region .dp-list-item")
+    page.wait_for_timeout(300)
+    left = page.evaluate("""() => [...document.querySelectorAll('#food-region *')].flatMap((e) =>
+        [...e.attributes].filter((a) => a.name.startsWith('on') || a.name === 'srcdoc' || /^\\s*j\\s*a\\s*v\\s*a\\s*s\\s*c\\s*r\\s*i\\s*p\\s*t\\s*:/i.test(a.value))
+            .map((a) => `${e.tagName} ${a.name}`).concat(e.tagName === 'SCRIPT' ? ['SCRIPT'] : []))""")
+    check("a loaded part runs nothing", page.evaluate("window.ran || ''") == "" and not left, (page.evaluate("window.ran || ''"), left))
+    check("a loaded part keeps safe links", page.get_attribute("#good-link", "href") == "about.html")
+    refused = page.evaluate("""async () => {
+        const { fetchHtml } = await import('/dist/js/depth-ui.js');
+        const tries = ['https://example.com/menu.html', '//example.com/menu.html', 'javascript:alert(1)', 'data:text/html,<p id=items>'];
+        return Promise.all(tries.map((a) => fetchHtml(a, '#items').then(() => 'read ' + a, () => 'refused')));
+    }""")
+    check("fetchHtml refuses other sites", set(refused) == {"refused"}, refused)
     page.context.close()
 
 

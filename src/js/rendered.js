@@ -7,19 +7,19 @@ import { get } from './settings.js';
 const GLASS = '.dp-nav, .dp-hero-note, .dp-panel-button';
 
 let on = false;
-let round = 0;   // goes up each time the effects go off, so a late start knows it is late
+let round = 0; // goes up each time the effects go off, so a late start knows it is late
 /** @type {Map<Element | string, () => void>} What runs now: an element, or 'glass' and 'tilt' for the whole page */
 let running = new Map();
 /** @type {WeakSet<Element>} */
-let glassed = new WeakSet();   // the parts the glass effect already covers
+let glassed = new WeakSet(); // the parts the glass effect already covers
 
 /** @param {Document | Element | DocumentFragment} part */
 async function turnOn(part) {
     const now = round;
     const jobs = [];
     /** @param {string} selector @returns {Element[]} */
-    const all = (selector) => [...(part instanceof Element && part.matches(selector) ? [part] : []), ...part.querySelectorAll(selector)]
-        .filter((element) => element.isConnected);   // effects need the page around them
+    const all = (selector) =>
+        [...(part instanceof Element && part.matches(selector) ? [part] : []), ...part.querySelectorAll(selector)].filter((element) => element.isConnected); // effects need the page around them
     /* Starts an effect for each key that has none yet. The key is taken at
        once, so a second call while the file downloads can't start it again. */
     const use = (keys, file, begin) => {
@@ -29,13 +29,15 @@ async function turnOn(part) {
         }
         const ticket = () => {};
         fresh.forEach((key) => running.set(key, ticket));
-        jobs.push(import(file)
-            .then((module) => fresh.map((key) => [key, ticket, begin(module, key)]))
-            .catch((error) => {
-                console.error('[depth-ui] An effect did not start.', error);
-                fresh.forEach((key) => running.get(key) === ticket && running.delete(key));
-                return [];
-            }));
+        jobs.push(
+            import(file)
+                .then((module) => fresh.map((key) => [key, ticket, begin(module, key)]))
+                .catch((error) => {
+                    console.error('[depth-ui] An effect did not start.', error);
+                    fresh.forEach((key) => running.get(key) === ticket && running.delete(key));
+                    return [];
+                })
+        );
     };
 
     // Glass covers its parts when it starts, so new parts start it again
@@ -46,7 +48,7 @@ async function turnOn(part) {
         running.delete('glass');
         use(['glass'], './effects/glass.js', ({ glass }) => glass());
     }
-    use(['tilt'], './effects/tilt.js', ({ tilt }) => tilt());   // it watches for new cards itself
+    use(['tilt'], './effects/tilt.js', ({ tilt }) => tilt()); // it watches for new cards itself
     use(all('[data-dp-sway]'), './effects/object.js', ({ sway }, holder) => sway(holder));
     use(all('[data-dp-knot]'), './effects/knot.js', ({ knot }, holder) => knot(holder));
 
@@ -55,7 +57,7 @@ async function turnOn(part) {
             if (now === round && running.get(key) === ticket) {
                 running.set(key, stop);
             } else {
-                stop();   // switched back, or started again, while loading
+                stop(); // switched back, or started again, while loading
             }
         }
     }

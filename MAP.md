@@ -7,6 +7,7 @@ Where everything is.
 | The files a website uses | `dist/` (made by `tools/build.py`, never edited by hand) |
 | Sizes, spacing, font pairs | `src/css/tokens.css` |
 | Theme colors | `src/css/themes/` (one file for each theme) |
+| The list of theme names for the scripts | `src/js/themes.js` (made by `tools/build.py` from `src/css/themes/`) |
 | Text, links, page layout | `src/css/base.css` |
 | A component's styles | `src/css/components/<name>.css` |
 | Everything Rendered adds | `src/css/rendered.css`, `src/js/rendered.js`, `src/js/effects/` |
@@ -22,11 +23,13 @@ Where everything is.
 | The list of examples on the front page | `examples/examples.json` |
 | Help pages with live examples | `docs/` |
 | A whole sample site | `examples/coffee-shop/` |
-| Browser tests | `tests/check.py` |
+| Browser tests | `tests/check.py`, with its tools pinned in `tests/requirements.txt` |
 | Unit tests, in Node | `tests/unit/` (`npm run test:unit`) |
-| Publishing a release | `.github/workflows/release.yml`, `tools/notes.py` |
+| Publishing a release | `.github/workflows/release.yml`, `tools/notes.py`, `tools/hashes.py` |
 | What changed, what is next | `CHANGELOG.md`, `ROADMAP.md` |
-| How to suggest a change, names, rules | `CONTRIBUTING.md` |
+| How to suggest a change, names, rules | `CONTRIBUTING.md`, `.editorconfig` |
+| How to report a security problem | `SECURITY.md` |
+| Updates of packages and actions | `.github/dependabot.yml` |
 | Checks on every pull request | `.github/workflows/test.yml` |
 | The type check of the JSDoc | `tsconfig.json`, `types/` |
 

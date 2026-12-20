@@ -3,8 +3,8 @@
    the depth of each part of the card is in rendered.css. */
 import { prefersReducedMotion } from '../settings.js';
 
-const MOST = 6;      // degrees, at the edge of the card
-const EASE = 0.14;   // how quickly the card follows
+const MOST = 6; // degrees, at the edge of the card
+const EASE = 0.14; // how quickly the card follows
 
 function add(card, signal) {
     let box = null;
@@ -54,11 +54,12 @@ export function tilt() {
         return () => {};
     }
     const stop = new AbortController();
-    const scan = () => document.querySelectorAll('.dp-cards .dp-card:not(.dp-tilt)').forEach((card) => {
-        if (!card.closest('[data-dp-state="loading"]')) {
-            add(card, stop.signal);
-        }
-    });
+    const scan = () =>
+        document.querySelectorAll('.dp-cards .dp-card:not(.dp-tilt)').forEach((card) => {
+            if (!card.closest('[data-dp-state="loading"]')) {
+                add(card, stop.signal);
+            }
+        });
     scan();
     // Cards that arrive later, after loading
     const watcher = new MutationObserver(scan);

@@ -2,8 +2,9 @@
    selectors and the observers, so fill(), showState() and refresh() run in
    Node. Not a real browser: HTML given to innerHTML is kept as it is, not
    read. The browser tests (tests/check.py) check the real thing. */
+import { FakeElement as Tagged } from './browser.js';
 
-export class FakeNode extends EventTarget {
+class FakeNode extends EventTarget {
     constructor() {
         super();
         /** @type {FakeNode | null} */
@@ -24,7 +25,7 @@ export class FakeNode extends EventTarget {
         while (node.parentNode) {
             node = node.parentNode;
         }
-        return node === globalThis.document;   // only the page in use counts
+        return node === globalThis.document; // only the page in use counts
     }
 
     get textContent() {
@@ -86,7 +87,7 @@ export class FakeNode extends EventTarget {
     }
 }
 
-export class FakeText extends FakeNode {
+class FakeText extends FakeNode {
     constructor(text) {
         super();
         this.data = text;
@@ -142,7 +143,7 @@ function matchesCompound(element, compound) {
     });
 }
 
-export class FakeElement extends FakeNode {
+class FakeElement extends FakeNode {
     constructor(tag, document) {
         super();
         this.localName = tag.toLowerCase();
@@ -151,42 +152,42 @@ export class FakeElement extends FakeNode {
         this.ownerDocument = document;
         /** @type {Map<string, string>} */
         this.attributeMap = new Map();
-        this.style = { setProperty(name, value) { this[name] = value; } };
+        this.style = {
+            setProperty(name, value) {
+                this[name] = value;
+            }
+        };
         this.offsetHeight = 0;
         this.inert = false;
         this.innerHTMLWrites = [];
         const element = this;
-        this.dataset = new Proxy({}, {
-            get: (_, key) => element.getAttribute(`data-${dashed(String(key))}`) ?? undefined,
-            set: (_, key, value) => (element.setAttribute(`data-${dashed(String(key))}`, value), true),
-            deleteProperty: (_, key) => (element.removeAttribute(`data-${dashed(String(key))}`), true),
-            has: (_, key) => element.hasAttribute(`data-${dashed(String(key))}`),
-            ownKeys: () => [...element.attributeMap.keys()].filter((name) => name.startsWith('data-')).map((name) => camel(name.slice(5))),
-            getOwnPropertyDescriptor: (_, key) => (element.hasAttribute(`data-${dashed(String(key))}`)
-                ? { enumerable: true, configurable: true, value: element.getAttribute(`data-${dashed(String(key))}`) }
-                : undefined)
-        });
+        this.dataset = new Proxy(
+            {},
+            {
+                get: (_, key) => element.getAttribute(`data-${dashed(String(key))}`) ?? undefined,
+                set: (_, key, value) => (element.setAttribute(`data-${dashed(String(key))}`, value), true),
+                deleteProperty: (_, key) => (element.removeAttribute(`data-${dashed(String(key))}`), true),
+                has: (_, key) => element.hasAttribute(`data-${dashed(String(key))}`),
+                ownKeys: () => [...element.attributeMap.keys()].filter((name) => name.startsWith('data-')).map((name) => camel(name.slice(5))),
+                getOwnPropertyDescriptor: (_, key) =>
+                    element.hasAttribute(`data-${dashed(String(key))}`)
+                        ? { enumerable: true, configurable: true, value: element.getAttribute(`data-${dashed(String(key))}`) }
+                        : undefined
+            }
+        );
         this.classList = {
             contains: (name) => (element.getAttribute('class') ?? '').split(/\s+/).includes(name),
-            add: (...names) => element.setAttribute('class', [...new Set([...(element.getAttribute('class') ?? '').split(/\s+/), ...names])].filter(Boolean).join(' ')),
-            remove: (...names) => element.setAttribute('class', (element.getAttribute('class') ?? '').split(/\s+/).filter((name) => !names.includes(name)).join(' '))
+            add: (...names) =>
+                element.setAttribute('class', [...new Set([...(element.getAttribute('class') ?? '').split(/\s+/), ...names])].filter(Boolean).join(' ')),
+            remove: (...names) =>
+                element.setAttribute(
+                    'class',
+                    (element.getAttribute('class') ?? '')
+                        .split(/\s+/)
+                        .filter((name) => !names.includes(name))
+                        .join(' ')
+                )
         };
-    }
-
-    getAttribute(name) {
-        return this.attributeMap.has(name) ? this.attributeMap.get(name) : null;
-    }
-
-    setAttribute(name, value) {
-        this.attributeMap.set(name, String(value));
-    }
-
-    removeAttribute(name) {
-        this.attributeMap.delete(name);
-    }
-
-    hasAttribute(name) {
-        return this.attributeMap.has(name);
     }
 
     get id() {
@@ -218,17 +219,19 @@ export class FakeElement extends FakeNode {
     }
 
     get innerHTML() {
-        return this.childNodes.map((child) => {
-            if (child instanceof FakeText) {
-                return escape(child.data);
-            }
-            if (child instanceof RawHtml) {
-                return child.html;
-            }
-            const element = /** @type {FakeElement} */ (child);
-            const attributes = [...element.attributeMap].map(([name, value]) => (value === '' ? ` ${name}` : ` ${name}="${value}"`)).join('');
-            return `<${element.localName}${attributes}>${element.innerHTML}</${element.localName}>`;
-        }).join('');
+        return this.childNodes
+            .map((child) => {
+                if (child instanceof FakeText) {
+                    return escape(child.data);
+                }
+                if (child instanceof RawHtml) {
+                    return child.html;
+                }
+                const element = /** @type {FakeElement} */ (child);
+                const attributes = [...element.attributeMap].map(([name, value]) => (value === '' ? ` ${name}` : ` ${name}="${value}"`)).join('');
+                return `<${element.localName}${attributes}>${element.innerHTML}</${element.localName}>`;
+            })
+            .join('');
     }
 
     set innerHTML(html) {
@@ -267,11 +270,16 @@ export class FakeElement extends FakeNode {
     }
 
     getContext() {
-        return null;   // no canvas drawing in Node
+        return null; // no canvas drawing in Node
     }
 }
 
-export class FakeDocument extends FakeNode {
+// Attributes work the same as in browser.js's stand-in: one Map for each element
+for (const name of ['getAttribute', 'setAttribute', 'removeAttribute', 'hasAttribute']) {
+    FakeElement.prototype[name] = Tagged.prototype[name];
+}
+
+class FakeDocument extends FakeNode {
     constructor() {
         super();
         this.made = {};

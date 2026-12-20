@@ -13,26 +13,54 @@
    HTML; a visitor's choice wins over that. Nothing here runs on import, so
    the file is safe to load on a server. */
 
+import { THEMES } from './themes.js';
+
 const KEY = 'depth-ui';
 /** The names of all settings, in the order they are applied. */
 export const NAMES = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing'];
 
+/* What each setting can be; '' means "nothing chosen". Anything else is
+   ignored, so a broken or edited save can't put odd values on the page. A
+   theme is one of Depth UI's (tools/build.py finds them in the CSS) or one of
+   your own with a plain name, which can't change a path or break out of an
+   attribute. head.js has the same lists: change both together. */
+const PLAIN = /^[a-z][a-z0-9-]{0,31}$/;
+const isTheme = (value) => THEMES.includes(value) || PLAIN.test(value);
+const VALUES = {
+    look: ['light', 'dark'],
+    version: ['basic', 'rendered'],
+    text: ['115', '130', '150'],
+    motion: ['off'],
+    contrast: ['more'],
+    links: ['underline'],
+    spacing: ['wide']
+};
+const allowed = (name, value) => value === '' || (typeof value === 'string' && (name === 'theme' ? isTheme(value) : VALUES[name].includes(value)));
+
+/** @param {any} choices @returns {Record<string, string>} Only the known settings with allowed values. */
+const known = (choices) =>
+    choices && typeof choices === 'object'
+        ? Object.fromEntries(NAMES.filter((name) => Object.hasOwn(choices, name) && allowed(name, choices[name])).map((name) => [name, choices[name]]))
+        : {};
+
 const attribute = (name) => `data-dp-${name}`;
 /** @type {Record<string, string> | null} */
-let defaults = null;   // what the page's own HTML says
+let defaults = null; // what the page's own HTML says
 
 function read() {
     try {
-        return JSON.parse(localStorage.getItem(KEY)) || {};
+        return known(JSON.parse(localStorage.getItem(KEY)));
     } catch {
-        return {};   // storage is blocked or broken
+        return {}; // storage is blocked or broken
     }
 }
 
 function write(saved) {
     try {
         localStorage.setItem(KEY, JSON.stringify(saved));
-    } catch { /* the choice lasts until the page closes */ }
+    } catch {
+        /* the choice lasts until the page closes */
+    }
 }
 
 const notify = () => document.dispatchEvent(new CustomEvent('dp:settings'));
@@ -64,12 +92,13 @@ export function get(name) {
 
 /**
  * Changes settings, saves them in this browser and tells the page.
+ * Unknown settings and values, such as text: '200', are ignored.
  * @example dp.settings.set({ theme: 'orchard', look: 'dark' })
  * @param {Record<string, string>} choices - Settings to change. An empty string means "nothing chosen".
  * @returns {void}
  */
 export function set(choices) {
-    const saved = { ...read(), ...choices };
+    const saved = { ...read(), ...known(choices) };
     write(saved);
     apply(saved);
 }
@@ -105,14 +134,14 @@ export function isDark() {
 export const prefersReducedMotion = () => !noPage() && (get('motion') === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /**
- * Fills {theme} and {look} in an address for the current settings.
+ * Fills {theme} and {look} in an address for the current settings. A theme
+ * that isn't a plain name, such as '../x', becomes 'fig', so the address
+ * can't point somewhere else.
  * @example themed('cup/{theme}-{look}.webp') // 'cup/fig-dark.webp'
  * @param {string} address
  * @returns {string}
  */
-export const themed = (address) => address
-    .replace('{theme}', get('theme') || 'fig')
-    .replace('{look}', isDark() ? 'dark' : 'light');
+export const themed = (address) => address.replace('{theme}', isTheme(get('theme')) ? get('theme') : 'fig').replace('{look}', isDark() ? 'dark' : 'light');
 
 /* Pictures with one version for each theme:
    <img data-dp-themed="cup/{theme}-{look}.webp" src="..."> */

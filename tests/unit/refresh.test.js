@@ -16,12 +16,18 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
 
 /** Content like the coffee shop's: a bar, a form and a 3D object */
 function content() {
-    return build(document, ['div', {},
+    return build(document, [
+        'div',
+        {},
         ['nav', { class: 'dp-nav' }, ['div', { class: 'dp-nav-menu' }]],
-        ['form', { 'data-dp-form': '', action: '/order' },
+        [
+            'form',
+            { 'data-dp-form': '', action: '/order' },
             ['div', { class: 'dp-field' }, ['input', { name: 'email', required: '' }]],
-            ['button', { type: 'submit' }, 'Send']],
-        ['div', { class: 'dp-object' }, ['img', { src: 'cup.webp', alt: 'A cup' }]]]);
+            ['button', { type: 'submit' }, 'Send']
+        ],
+        ['div', { class: 'dp-object' }, ['img', { src: 'cup.webp', alt: 'A cup' }]]
+    ]);
 }
 const parts = (root) => ({
     nav: root.querySelector('.dp-nav'),
@@ -29,7 +35,13 @@ const parts = (root) => ({
     image: root.querySelector('.dp-object img')
 });
 
-for (const [label, value] of [['null', null], ['a selector', '.dp-nav'], ['a plain object', {}], ['a number', 1], ['a function', () => {}]]) {
+for (const [label, value] of [
+    ['null', null],
+    ['a selector', '.dp-nav'],
+    ['a plain object', {}],
+    ['a number', 1],
+    ['a function', () => {}]
+]) {
     test(`refresh refuses ${label}`, () => {
         assert.throws(() => dp.refresh(/** @type {any} */ (value)), { name: 'TypeError', message: /refresh\(\) needs an element or the document/ });
     });
@@ -120,11 +132,15 @@ test('enhanceForm after data-dp-form changes the options, not the listeners', ()
     const { form } = parts(root);
     dp.enhanceForm(form, { send: async () => {}, sent: 'Thanks' });
     dp.enhanceForm(form, { send: async () => {}, sent: 'Thanks again' });
-    dp.refresh(root);   // keeps those options
+    dp.refresh(root); // keeps those options
     assert.equal(form.listening.submit, 1);
 });
 
-for (const [label, value] of [['null', null], ['a <div>', 'div'], ['a selector', 'form']]) {
+for (const [label, value] of [
+    ['null', null],
+    ['a <div>', 'div'],
+    ['a selector', 'form']
+]) {
     test(`enhanceForm refuses ${label}`, () => {
         document = fakePage();
         const element = label === 'a <div>' ? document.createElement('div') : value;
@@ -152,7 +168,7 @@ test('in Rendered, start and refresh start each effect once, and only on the pag
     document.body.append(later);
     dp.refresh(later);
     dp.refresh(later);
-    dp.refresh(away);   // not on the page: no effect
+    dp.refresh(away); // not on the page: no effect
     await until(() => document.made.canvas === 2, 'the later knot started');
     await settle();
     assert.equal(document.made.canvas, 2);

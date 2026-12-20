@@ -43,15 +43,18 @@ export function startNav(nav = document.querySelector('.dp-nav')) {
             sections.set(section, link);
         }
     }
-    const watcher = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-            const link = sections.get(entry.target);
-            if (entry.isIntersecting) {
-                link.setAttribute('aria-current', 'true');
-            } else {
-                link.removeAttribute('aria-current');
+    const watcher = new IntersectionObserver(
+        (entries) => {
+            for (const entry of entries) {
+                const link = sections.get(entry.target);
+                if (entry.isIntersecting) {
+                    link.setAttribute('aria-current', 'true');
+                } else {
+                    link.removeAttribute('aria-current');
+                }
             }
-        }
-    }, { rootMargin: '-45% 0px -54% 0px' });   // a thin line across the middle of the window
+        },
+        { rootMargin: '-45% 0px -54% 0px' }
+    ); // a thin line across the middle of the window
     sections.forEach((_link, section) => watcher.observe(section));
 }
