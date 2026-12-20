@@ -79,15 +79,50 @@ export function get(name) { ... }
 
 ## Commits
 
-One change for each commit, in this form:
+One change for each commit. The first line follows [Conventional Commits](https://www.conventionalcommits.org): `type(scope): what changed`, in lower case and under 72 characters.
 
-```
-Added tabs
-Revised the card's spacing on phones
-Fixed the menu staying open after a choice
+| Type | Use it for | Example |
+|---|---|---|
+| `feat` | Something new for people who use Depth UI | `feat(tabs): add tabs` |
+| `fix` | A bug fix | `fix(nav): close the menu after a choice` |
+| `refactor` | Code that changes shape but works the same | `refactor(loading): split load() into steps` |
+| `perf` | The same result, faster or smaller | `perf(knot): draw fewer frames when hidden` |
+| `docs` | Only the docs, README or comments | `docs(install): explain the CDN links` |
+| `style` | Formatting and code style, no change in behavior | `style: use single quotes in form.js` |
+| `test` | Adding or fixing tests | `test(settings): cover broken saved settings` |
+| `build` | The build script, dist/ or the package | `build: copy the fonts into dist` |
+| `ci` | The GitHub workflows | `ci: run the unit tests on pull requests` |
+| `chore` | Upkeep that fits nowhere else | `chore: ignore the test screenshots` |
+| `revert` | Undoing an earlier commit | `revert: add tabs` |
+| `remove` | Taking out a feature or a file | `remove(panel): drop the old icon` |
+| `security` | Closing a way the library could be misused | `security(loading): fetch parts only from the same site` |
+| `a11y` | Accessibility: keyboard, screen readers, contrast, motion | `a11y(card): give the link a visible focus ring` |
+| `deps` | Updating a package or a GitHub action | `deps: update typescript to 7.1.3` |
+| `release` | Setting the version for a release | `release: 0.2.0` |
+
+- **Scope** is optional: the part that changed, in brackets, such as `(loading)`, `(settings)` or `(card)`.
+- **Breaking changes** get a `!` before the colon, such as `feat(nav)!: rename the menu classes`. Say how to update in the body and in `CHANGELOG.md`.
+- **The body** is one paragraph of 2 to 5 short bullets, each on its own line, saying what changed and why. With git, pass it as one `-m`:
+
+```sh
+git commit -m "fix(loading): reject getPart addresses from other sites" -m "- Allows only the page's own site
+- Removes inline event handlers from the part
+- Adds tests for bad addresses and attack markup"
 ```
 
-Start with Added, Revised or Fixed. Lines after the first say what changed and why.
+## Tests
+
+Every change comes with tests, and the tests try bad input too, not only the input that works:
+
+- Nothing: an empty string, `null` and `undefined`.
+- The wrong type: a number, an object or a list where text is expected.
+- Extremes: very long text, zero, negative and huge numbers.
+- Unusual text: emoji, other scripts, and only spaces.
+- Attack strings: `<script>`, `<img onerror>`, `javascript:` and `../`.
+- Network failures: 404, 500, a timeout, an answer that isn't JSON, and an empty answer.
+- Broken saved settings in `localStorage`.
+
+Unit tests use `node:test`, which comes with Node, and live in `tests/unit/`.
 
 ## Every commit works
 
@@ -102,6 +137,8 @@ Anyone can check out any commit, and it builds, runs and passes the checks. A co
 | `development` | Finished work for the next release | `feature/<name>` branches and pull requests from forks |
 
 - **Features, refactors, docs and experiments** start from `development` on a `feature/<name>` branch. Fixing what you find while building is part of the feature.
+- **Before its pull request,** a branch merges the latest `development` into itself, so the checks run on the code as it will be.
+- **Two features that change the same code** don't open two pull requests. At a safe point, where both work, one branch is merged into the other. The later one then checks the combined code: all the tests, code nothing uses any more, and the same thing written twice. Then one pull request brings both in.
 - **`testing` is the last line of defense.** Nothing broken is expected there. If something slips through, it is fixed on a `fix/<name>` branch from `testing`.
 - **An urgent fix to the live release** starts from `main` on a `fix/<name>` branch, with a patch version and a changelog line, and goes back into `main`. It is the only change that skips `testing`.
 - Everything else moves up through pull requests: development → testing → main. Nobody pushes to these three branches directly.
