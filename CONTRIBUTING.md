@@ -27,6 +27,15 @@ python tests/check.py      # every page in Chrome
 
 `python tests/check.py layout keyboard` runs only some parts: loading, pictures, forms, keyboard, fallbacks, themes and layout.
 
+## Code style
+
+Match the code around you. `.editorconfig` sets the basics, and most editors read it on their own.
+
+- **Formatting:** 4 spaces, never tabs (2 in YAML and in the files npm writes). LF line endings, UTF-8, and a newline at the end of every file. In JavaScript: single quotes, a semicolon after every statement, and `const` unless the value changes.
+- **Naming:** classes are `dp-component-part--version`: one hyphen before a part, two before a version, such as `dp-card-title` and `dp-button--small`. The table below has the rest.
+- **JSDoc:** every export has a block with one line on what it does, `@param` for each input, `@returns`, and at least one `@example`.
+- **Comments:** short and plain. Say why the code does something, not what it does: the code already says that.
+
 ## Names
 
 | What | Pattern | Example |
@@ -45,7 +54,7 @@ Hyphens name the part, two hyphens name its version. Never a version of a versio
 ## JavaScript
 
 - Plain JavaScript modules, with no build step. Nothing runs on import, so a server can load the files.
-- Every exported function has a JSDoc block above it: one line on what it does, then `@param` for each input and `@returns`. Add `@example` when a call isn't obvious.
+- Every exported function has a JSDoc block above it: one line on what it does, an `@example`, then `@param` for each input and `@returns`.
 
 ```js
 /**
