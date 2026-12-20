@@ -4,7 +4,7 @@
    3. wires the Copy buttons;
    4. wires the bar for theme, version and light or dark;
    5. runs the demos on the loading page. */
-import { start, set, get, fill, fetchJson, skeletons, enhanceForm, announce } from '../dist/js/depth-ui.js';
+import { start, settings, fill, fetchJson, skeletons, enhanceForm, announce } from '../dist/js/depth-ui.js';
 import { startNav } from '../dist/js/nav.js';
 import { watchPicture } from '../dist/js/effects/object.js';
 
@@ -258,9 +258,9 @@ function prepare(example, fresh) {
 function render(example, name) {
     const { preview } = example;
     // In Rendered, live objects are stopped before their element goes, and start again after
-    const flip = get('version') === 'rendered' && /data-dp-(sway|knot)/.test(example.source);
+    const flip = settings.get('version') === 'rendered' && /data-dp-(sway|knot)/.test(example.source);
     if (flip) {
-        set({ version: 'basic' });
+        settings.set({ version: 'basic' });
     }
     preview.removeAttribute('data-dp-state');
     preview.removeAttribute('aria-busy');
@@ -271,7 +271,7 @@ function render(example, name) {
     STATES[name]?.(preview, example);
     document.dispatchEvent(new CustomEvent('dp:settings'));   // themed pictures
     if (flip) {
-        set({ version: 'rendered' });
+        settings.set({ version: 'rendered' });
     }
 }
 
@@ -311,10 +311,10 @@ if (bar) {
     const sync = () => {
         for (const input of bar.querySelectorAll('input')) {
             const name = input.name.slice(4);
-            input.checked = (get(name) || usual[name]) === input.value;
+            input.checked = (settings.get(name) || usual[name]) === input.value;
         }
     };
-    bar.addEventListener('change', ({ target }) => set({ [target.name.slice(4)]: target.value }));
+    bar.addEventListener('change', ({ target }) => settings.set({ [target.name.slice(4)]: target.value }));
     document.addEventListener('dp:settings', sync);
     sync();
 }
@@ -324,9 +324,9 @@ const frames = document.querySelectorAll('iframe[data-doc-frame]');
 if (frames.length) {
     const update = () => {
         for (const frame of frames) {
-            const query = new URLSearchParams({ version: frame.dataset.docFrame, theme: get('theme') || 'fig' });
-            if (get('look')) {
-                query.set('look', get('look'));
+            const query = new URLSearchParams({ version: frame.dataset.docFrame, theme: settings.get('theme') || 'fig' });
+            if (settings.get('look')) {
+                query.set('look', settings.get('look'));
             }
             const address = `sample.html?${query}`;
             if (frame.getAttribute('src') !== address) {

@@ -100,7 +100,7 @@
     </footer>
 
     <script type="module">
-        import { start, fill, fetchJson, skeletons, get, isDark } from './dist/js/depth-ui.js';
+        import { start, fill, fetchJson, skeletons, settings, isDark } from './dist/js/depth-ui.js';
         start({ panel: { versions: true } });
 
         // One card for each entry in examples/examples.json
@@ -111,7 +111,7 @@
                 <h3 class="dp-card-title"><a></a></h3><p class="dp-card-text"></p>`;
             const image = item.querySelector('img');
             image.dataset.dpThemed = picture;
-            image.src = picture.replace('{theme}', get('theme') || 'fig').replace('{look}', isDark() ? 'dark' : 'light');
+            image.src = picture.replace('{theme}', settings.get('theme') || 'fig').replace('{look}', isDark() ? 'dark' : 'light');
             image.alt = alt || '';
             item.querySelector('a').href = href;
             item.querySelector('a').textContent = name;

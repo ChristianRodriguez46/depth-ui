@@ -49,19 +49,22 @@ function apply(saved) {
     notify();
 }
 
+/* On a server there is no page: nothing is set, nothing is dark or moving */
+const noPage = () => typeof window === 'undefined' || typeof document === 'undefined';
+
 /**
  * Reads one setting from <html>.
- * @example get('theme') // 'orchard'
+ * @example dp.settings.get('theme') // 'orchard'
  * @param {string} name - A setting, such as 'theme' or 'look'.
- * @returns {string} Its value, or '' when nothing is set.
+ * @returns {string} Its value, or '' when nothing is set or there is no page.
  */
 export function get(name) {
-    return document.documentElement.getAttribute(attribute(name)) || '';
+    return noPage() ? '' : document.documentElement.getAttribute(attribute(name)) || '';
 }
 
 /**
  * Changes settings, saves them in this browser and tells the page.
- * @example set({ theme: 'orchard', look: 'dark' })
+ * @example dp.settings.set({ theme: 'orchard', look: 'dark' })
  * @param {Record<string, string>} choices - Settings to change. An empty string means "nothing chosen".
  * @returns {void}
  */
@@ -73,6 +76,7 @@ export function set(choices) {
 
 /**
  * Forgets the visitor's choices and goes back to what the page's HTML says.
+ * @example dp.settings.reset()
  * @returns {void}
  */
 export function reset() {
@@ -81,19 +85,24 @@ export function reset() {
 }
 
 /**
- * Whether the page is dark now, by choice or by the device.
+ * Whether the page is dark now, by choice or by the device. false on a server.
+ * @example dp.isDark() // true
  * @returns {boolean}
  */
 export function isDark() {
+    if (noPage()) {
+        return false;
+    }
     const look = get('look');
     return look ? look === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
 /**
- * Whether things should stay still, by choice or by the device's reduced motion setting.
+ * Whether things should stay still, by choice or by the device's reduced motion setting. false on a server.
+ * @example if (!dp.prefersReducedMotion()) { startMyAnimation(); }
  * @returns {boolean}
  */
-export const prefersReducedMotion = () => get('motion') === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const prefersReducedMotion = () => !noPage() && (get('motion') === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /**
  * Fills {theme} and {look} in an address for the current settings.

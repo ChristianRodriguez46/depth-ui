@@ -17,7 +17,8 @@ export { fill, showState, fetchJson, getPart as fetchHtml } from './loading.js';
 export { enhanceForm } from './form.js';
 export { addSettingsPanel } from './panel.js';
 export { announce } from './status.js';
-export { get, set, reset, isDark, prefersReducedMotion } from './settings.js';
+export * as settings from './settings-api.js';
+export { isDark, prefersReducedMotion } from './settings.js';
 
 let started = false;
 
