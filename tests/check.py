@@ -122,7 +122,7 @@ def loading(browser):
                     return [s.visibility, s.opacity, s.animationName, s.backgroundAttachment] }""")
                 check(f"shimmer runs: {name}", shape[0] == "visible" and shape[1] == "1" and "dp-shimmer" in shape[2], shape)
                 page.evaluate(SHIFT)
-                page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'loaded'")
+                page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'ready'")
                 page.wait_for_timeout(200)
                 after = region.bounding_box()
                 # With large text on a phone lines wrap in ways nobody can know
@@ -145,7 +145,7 @@ def loading(browser):
             const slot = document.querySelector('#food-region [data-dp-state=loading] .dp-list-title');
             if (slot && getComputedStyle(slot, '::after').opacity === '1') { window.seen += 1; }
         })).observe(document, { childList: true, subtree: true, attributes: true });"""))
-    page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'loaded'")
+    page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'ready'")
     check("a fast load shows no skeleton and says nothing", page.evaluate("window.seen") == 0 and page.locator("#dp-status").inner_text() == "",
           (page.evaluate("window.seen"), page.locator("#dp-status").inner_text()))
     page.context.close()
@@ -157,7 +157,7 @@ def loading(browser):
     page.unroute("**/menu.html")
     page.locator("[data-dp-retry]").focus()
     page.keyboard.press("Enter")
-    page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'loaded'")
+    page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'ready'")
     check("retry works and keeps focus in the region", page.evaluate("document.querySelector('#food-region').contains(document.activeElement)"))
     page.context.close()
 

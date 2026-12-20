@@ -1,12 +1,12 @@
 // The sample coffee shop. Everything here is all a page like this needs.
-import { start, load, getPart, skeletons, enhanceForm } from '../../dist/js/depth-ui.js';
+import { start, fill, fetchHtml, skeletons, enhanceForm } from '../../dist/js/depth-ui.js';
 
 // "versions" adds the Basic / Rendered choice to the panel; a real shop leaves it out
 start({ panel: { versions: true } });
 
-load(document.getElementById('food-region'), {
+fill(document.getElementById('food-region'), {
     name: 'the menu',
-    fetch: (signal) => getPart('menu.html', '#items', signal),
+    source: (signal) => fetchHtml('menu.html', '#items', signal),
     skeleton: () => skeletons.list(8, { columns: true })
 });
 

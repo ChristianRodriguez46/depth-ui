@@ -4,7 +4,7 @@
    3. wires the Copy buttons;
    4. wires the bar for theme, version and light or dark;
    5. runs the demos on the loading page. */
-import { start, set, get, load, getJson, skeletons, enhanceForm, announce } from '../dist/js/depth-ui.js';
+import { start, set, get, fill, fetchJson, skeletons, enhanceForm, announce } from '../dist/js/depth-ui.js';
 import { startNav } from '../dist/js/nav.js';
 import { watchPicture } from '../dist/js/effects/object.js';
 
@@ -353,23 +353,23 @@ if (region) {
         return li;
     };
     const modes = {
-        normal: (signal) => getJson('menu.json', signal),
+        normal: (signal) => fetchJson('menu.json', signal),
         slow: async (signal) => {
             await wait(2500, signal);   // added by this demo, not by Depth UI
-            return getJson('menu.json', signal);
+            return fetchJson('menu.json', signal);
         },
         empty: async (signal) => {
-            await getJson('menu.json', signal);
+            await fetchJson('menu.json', signal);
             return [];   // the demo pretends the answer was an empty list
         },
         error: async (signal) => {
-            await getJson('menu.json', signal);
+            await fetchJson('menu.json', signal);
             throw new Error('The demo makes this request fail on purpose');
         }
     };
-    const run = (mode) => load(region, {
+    const run = (mode) => fill(region, {
         name: 'the sample menu',
-        fetch: modes[mode],
+        source: modes[mode],
         skeleton: () => skeletons.list(4),
         render: (data) => {
             const list = document.createElement('ul');
@@ -400,7 +400,7 @@ if (stage) {
         const [call, make] = KINDS[kind];
         const node = make();
         stage.replaceChildren(node);
-        document.getElementById('doc-skeleton-call').textContent = `import { load, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';\n\nload(region, {\n    fetch: (signal) => getJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
+        document.getElementById('doc-skeleton-call').textContent = `import { fill, fetchJson, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';\n\nfill(region, {\n    source: (signal) => fetchJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
         document.getElementById('doc-skeleton-html').textContent = pretty(node);
     };
     const chooser = document.querySelector('[data-doc-skeleton-choice]');

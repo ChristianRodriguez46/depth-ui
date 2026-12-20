@@ -1,6 +1,6 @@
 /* Depth UI: everything in one import.
 
-     import { start, load, skeletons, enhanceForm } from './depth-ui/js/depth-ui.js';
+     import { start, fill, skeletons, enhanceForm } from './depth-ui/js/depth-ui.js';
      start();
 
    Nothing runs until you call it, so importing is safe on a server too. A page
@@ -13,7 +13,7 @@ import { watchPicture } from './effects/object.js';
 import { addSettingsPanel } from './panel.js';
 
 export * as skeletons from './skeletons.js';
-export { load, setState, getJson, getPart } from './loading.js';
+export { fill, showState, fetchJson, getPart as fetchHtml } from './loading.js';
 export { enhanceForm } from './form.js';
 export { addSettingsPanel } from './panel.js';
 export { announce } from './status.js';

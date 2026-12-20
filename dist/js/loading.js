@@ -1,4 +1,4 @@
-/* Loading: switches a region between loading, loaded, empty and error.
+/* Loading: switches a region between loading, ready, empty and error.
 
      <section data-dp-region>
          <div data-dp-content></div>
@@ -6,10 +6,10 @@
          <div class="dp-state" data-dp-when="error" hidden>... <button data-dp-retry>Try again</button></div>
      </section>
 
-     load(region, {
+     dp.fill(region, {
          name: 'menu',
-         fetch: (signal) => getJson('menu.json', signal),
-         skeleton: () => skeletons.list(8),
+         source: (signal) => dp.fetchJson('menu.json', signal),
+         skeleton: () => dp.skeletons.list(8),
          render: (items) => items.map(row)
      });
 
@@ -23,16 +23,17 @@ const runs = new WeakMap();   // region -> its newest request, so an old answer 
 const contentOf = (region) => /** @type {HTMLElement | null} */ (region.querySelector('[data-dp-content]')) || region;
 
 /**
- * @typedef {'loading' | 'loaded' | 'empty' | 'error'} RegionState
+ * @typedef {'loading' | 'ready' | 'empty' | 'error'} RegionState
  */
 
 /**
- * Sets the state of a region by hand. load() does this for you.
+ * Sets the state of a region by hand. fill() does this for you.
+ * @example dp.showState(region, 'empty')
  * @param {HTMLElement} region - An element with data-dp-region.
  * @param {RegionState} state
  * @returns {void}
  */
-export function setState(region, state) {
+export function showState(region, state) {
     const box = contentOf(region);
     region.dataset.dpRegion = state;
     region.setAttribute('aria-busy', String(state === 'loading'));
@@ -52,12 +53,12 @@ export function setState(region, state) {
 
 /**
  * Fetches a JSON file and fails clearly when the server answers with an error.
- * @example getJson('menu.json', signal)
+ * @example dp.fetchJson('menu.json', signal)
  * @param {string} address
- * @param {AbortSignal} [signal] - Stops the request, such as the one load() passes in.
+ * @param {AbortSignal} [signal] - Stops the request, such as the one fill() passes in.
  * @returns {Promise<any>} The data in the file.
  */
-export async function getJson(address, signal) {
+export async function fetchJson(address, signal) {
     const response = await fetch(address, { signal });
     if (!response.ok) {
         throw new Error(`${address} answered ${response.status}`);
@@ -86,7 +87,7 @@ export async function getPart(address, selector, signal) {
 
 /* "made" is an element, a list of elements, or HTML you wrote yourself. Use
    elements, not HTML, for anything that came from a visitor. */
-function fill(box, made) {
+function put(box, made) {
     if (typeof made === 'string') {
         box.innerHTML = made;
     } else if (made) {
@@ -116,10 +117,10 @@ function hold(box, height) {
 }
 
 /**
- * @typedef {object} LoadOptions
- * @property {(signal: AbortSignal) => Promise<any>} fetch - Gets the data, such as getJson('menu.json', signal).
+ * @typedef {object} FillOptions
+ * @property {(signal: AbortSignal) => Promise<any>} source - Gets the data, such as dp.fetchJson('menu.json', signal).
  * @property {string} [name] - What is loading, for screen readers: 'the menu'. 'content' if left out.
- * @property {() => (Element | Element[] | string)} [skeleton] - Shapes to show while waiting, such as skeletons.list(8).
+ * @property {() => (Element | Element[] | string)} [skeleton] - Shapes to show while waiting, such as dp.skeletons.list(8).
  * @property {(data: any) => (Element | Element[] | string)} [render] - Turns the data into elements. Strings are HTML: use elements for anything a visitor wrote.
  * @property {(data: any) => boolean} [isEmpty] - Whether there is nothing to show. Empty lists and null count as nothing.
  * @property {(data: any) => number} [count] - How many items arrived, for screen readers.
@@ -130,24 +131,25 @@ function hold(box, height) {
  * then the content, the empty state or the error state with Try again.
  * A newer call on the same region cancels the older one.
  * @param {HTMLElement} region - An element with data-dp-region.
- * @param {LoadOptions} options
+ * @example dp.fill(region, { name: 'the menu', source: (signal) => dp.fetchJson('menu.json', signal) })
+ * @param {FillOptions} options
  * @returns {Promise<void>}
  */
-export async function load(region, options) {
-    const { name = 'content', fetch: request, skeleton, render = (data) => data, isEmpty = isNothing, count = howMany } = options;
+export async function fill(region, options) {
+    const { name = 'content', source, skeleton, render = (data) => data, isEmpty = isNothing, count = howMany } = options;
     runs.get(region)?.abort();
     const run = new AbortController();
     runs.set(region, run);
 
     const hadFocus = region.contains(document.activeElement);
     if (skeleton) {
-        fill(contentOf(region), skeleton());
+        put(contentOf(region), skeleton());
     }
-    setState(region, 'loading');
+    showState(region, 'loading');
 
     const retry = /** @type {HTMLElement | null} */ (region.querySelector('[data-dp-retry]'));
     if (retry) {
-        retry.onclick = () => load(region, options);
+        retry.onclick = () => fill(region, options);
     }
 
     // A short wait is silent, the same way it is invisible
@@ -159,18 +161,18 @@ export async function load(region, options) {
     }, Number.isNaN(delay) ? 200 : delay);
 
     try {
-        const data = await request(run.signal);
+        const data = await source(run.signal);
         if (run.signal.aborted) {
             return;
         }
         if (isEmpty(data)) {
-            setState(region, 'empty');
+            showState(region, 'empty');
             announce(`Nothing to show in ${name}`);
         } else {
             const box = contentOf(region);
             const height = box.offsetHeight;
-            fill(box, render(data));
-            setState(region, 'loaded');
+            put(box, render(data));
+            showState(region, 'ready');
             hold(box, height);
             const items = count(data);
             if (spoke || hadFocus) {
@@ -182,7 +184,7 @@ export async function load(region, options) {
             return;
         }
         console.error(`[depth-ui] Loading ${name} failed.`, error);
-        setState(region, 'error');
+        showState(region, 'error');
         announce(`Loading ${name} failed`);
     } finally {
         clearTimeout(timer);

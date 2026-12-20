@@ -100,7 +100,7 @@
     </footer>
 
     <script type="module">
-        import { start, load, getJson, skeletons, get, isDark } from './dist/js/depth-ui.js';
+        import { start, fill, fetchJson, skeletons, get, isDark } from './dist/js/depth-ui.js';
         start({ panel: { versions: true } });
 
         // One card for each entry in examples/examples.json
@@ -118,9 +118,9 @@
             item.querySelector('p').textContent = text;
             return item;
         };
-        load(document.getElementById('example-list'), {
+        fill(document.getElementById('example-list'), {
             name: 'the examples',
-            fetch: (signal) => getJson('examples/examples.json', signal),
+            source: (signal) => fetchJson('examples/examples.json', signal),
             render: (examples) => {
                 const list = document.createElement('ul');
                 list.className = 'dp-cards';

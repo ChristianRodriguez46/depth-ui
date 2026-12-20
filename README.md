@@ -105,11 +105,11 @@ python -m http.server
 </div>
 
 <script type="module">
-    import { start, load, getPart, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
+    import { start, fill, fetchHtml, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
     start();
-    load(document.getElementById('menu'), {
+    fill(document.getElementById('menu'), {
         name: 'the menu',
-        fetch: (signal) => getPart('menu.html', '#items', signal),
+        source: (signal) => fetchHtml('menu.html', '#items', signal),
         skeleton: () => skeletons.list(8)
     });
 </script>
