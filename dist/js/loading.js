@@ -65,23 +65,64 @@ export async function getJson(address, signal) {
     return response.json();
 }
 
+/* Attributes that hold an address, so a javascript: link could run from them.
+   to, from and values are where SVG animations can put one. */
+const LINKS = ['href', 'src', 'action', 'formaction', 'xlink:href', 'data', 'to', 'from', 'values'];
+// Browsers ignore spaces and control characters in an address: "java\tscript:" still runs
+const isScript = (value) => /^javascript:/i.test(value.replace(/[\u0000-\u0020]/g, ''));
+
+/* Only the page's own site. A page from anywhere else could hold anything. */
+function ownSite(address) {
+    if (typeof address !== 'string' || !address.trim()) {
+        throw new TypeError('getPart needs the address of a page');
+    }
+    const url = new URL(address, location.href);
+    // data:, javascript: and file pages have no site of their own ("null")
+    if (url.origin === 'null' || url.origin !== location.origin) {
+        throw new Error(`getPart only reads pages of this site, not ${url.origin}`);
+    }
+    return url;
+}
+
+/* Takes out what would run as soon as the part is on the page: scripts,
+   inline handlers such as onerror, javascript: links and srcdoc frames. This
+   happens in the parsed page, which runs and loads nothing, before the part
+   is copied into this one. */
+function defuse(part) {
+    for (const script of part.querySelectorAll('script')) {
+        script.remove();
+    }
+    for (const element of [part, ...part.querySelectorAll('*')]) {
+        for (const { name, value } of [...element.attributes]) {
+            const lower = name.toLowerCase();
+            if (lower.startsWith('on') || lower === 'srcdoc' || (LINKS.includes(lower) && isScript(value))) {
+                element.removeAttribute(name);
+            }
+        }
+    }
+    return part;
+}
+
 /**
  * Takes one part out of another page of the site, such as the list in menu.html.
  * The same page is what visitors without JavaScript open through a link.
+ * Only pages of the same site are read, and the part comes without scripts,
+ * inline event handlers or javascript: links.
  * @example getPart('menu.html', '#items', signal)
- * @param {string} address - The page.
+ * @param {string} address - The page, on the same site.
  * @param {string} selector - The part, as a CSS selector.
  * @param {AbortSignal} [signal]
  * @returns {Promise<Element | null>} A copy of the part, or null when the page has none.
  */
 export async function getPart(address, selector, signal) {
-    const response = await fetch(address, { signal });
+    const url = ownSite(address);
+    const response = await fetch(url, { signal });
     if (!response.ok) {
         throw new Error(`${address} answered ${response.status}`);
     }
     const page = new DOMParser().parseFromString(await response.text(), 'text/html');
     const part = page.querySelector(selector);
-    return part && document.importNode(part, true);
+    return part && document.importNode(defuse(part), true);
 }
 
 /* "made" is an element, a list of elements, or HTML you wrote yourself. Use

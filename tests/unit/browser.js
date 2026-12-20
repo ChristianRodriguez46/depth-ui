@@ -1,6 +1,6 @@
 /* A small stand-in for the browser, so the library's scripts run in Node.
-   It has only what the tests need: <html> and its attributes, events,
-   localStorage, matchMedia and location. */
+   It has only what the tests need: elements and their attributes, events,
+   localStorage, matchMedia, location and DOMParser. */
 
 /** An element that keeps attributes, like <html>. */
 export class FakeElement extends EventTarget {
@@ -26,6 +26,91 @@ export class FakeElement extends EventTarget {
     hasAttribute(name) {
         return this.attributeMap.has(name);
     }
+
+    get attributes() {
+        return [...this.attributeMap].map(([name, value]) => ({ name, value }));
+    }
+
+    get children() {
+        return (this.childList ??= []);
+    }
+
+    remove() {
+        if (this.parent) {
+            this.parent.childList.splice(this.parent.childList.indexOf(this), 1);
+            this.parent = null;
+        }
+    }
+
+    /** Every element inside this one, in page order. */
+    descendants() {
+        return this.children.flatMap((child) => [child, ...child.descendants()]);
+    }
+
+    /* Selectors: *, a tag name or an #id. That is all the tests use. */
+    querySelectorAll(selector) {
+        const matches = (element) => selector === '*'
+            || (selector.startsWith('#') ? element.getAttribute('id') === selector.slice(1) : element.tagName === selector.toUpperCase());
+        return this.descendants().filter(matches);
+    }
+
+    querySelector(selector) {
+        return this.querySelectorAll(selector)[0] ?? null;
+    }
+}
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", Tab: '\t', NewLine: '\n', colon: ':' };
+const decode = (text) => text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, code) => {
+    if (code[0] === '#') {
+        return String.fromCodePoint(code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1)));
+    }
+    return ENTITIES[code] ?? whole;
+});
+
+/* document.importNode: a copy of the element and everything in it, as it is now. */
+function copy(element) {
+    const twin = new FakeElement(element.tagName.toLowerCase());
+    for (const { name, value } of element.attributes) {
+        twin.setAttribute(name, value);
+    }
+    for (const child of element.children) {
+        const childTwin = copy(child);
+        childTwin.parent = twin;
+        twin.children.push(childTwin);
+    }
+    return twin;
+}
+
+/**
+ * Reads simple HTML into FakeElements: tags, attributes (quoted or not) and
+ * entities in them. Text between tags is left out. Enough for test pages, not
+ * a real parser: the browser tests check the real one.
+ * @param {string} html
+ */
+export function parseHtml(html) {
+    const page = new FakeElement('#document');
+    const open = [page];
+    const VOID = new Set(['img', 'input', 'br', 'hr', 'meta', 'link', 'source']);
+    for (const [, closing, tag, rest, selfClosing] of html.matchAll(/<(\/?)([a-z][\w:-]*)([^>]*?)(\/?)>/gi)) {
+        if (closing) {
+            const at = open.findLastIndex((element) => element.tagName === tag.toUpperCase());
+            if (at > 0) {
+                open.length = at;
+            }
+            continue;
+        }
+        const element = new FakeElement(tag);
+        for (const [, name, , double, single, bare] of rest.matchAll(/([^\s=/]+)(\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) {
+            element.setAttribute(name.toLowerCase(), decode(double ?? single ?? bare ?? ''));
+        }
+        const parent = open.at(-1);
+        element.parent = parent;
+        parent.children.push(element);
+        if (!selfClosing && !VOID.has(tag.toLowerCase())) {
+            open.push(element);
+        }
+    }
+    return page;
 }
 
 /** localStorage, or one that is blocked when `blocked` is true. */
@@ -60,6 +145,7 @@ export function fakeBrowser({ origin = 'https://shop.example', path = '/menu/ind
         documentElement: root,
         baseURI: origin + path,
         querySelectorAll: () => [],
+        importNode: copy,
     });
     const storage = new FakeStorage();
     const media = { dark };
@@ -68,6 +154,11 @@ export function fakeBrowser({ origin = 'https://shop.example', path = '/menu/ind
         document,
         localStorage: storage,
         location: new URL(origin + path),
+        DOMParser: class {
+            parseFromString(html) {
+                return parseHtml(html);
+            }
+        },
         matchMedia: (query) => ({
             matches: query.includes('dark') ? media.dark : false,
             addEventListener() {},
