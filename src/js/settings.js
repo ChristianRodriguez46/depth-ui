@@ -13,14 +13,19 @@
    HTML; a visitor's choice wins over that. Nothing here runs on import, so
    the file is safe to load on a server. */
 
+import { THEMES } from './themes.js';
+
 const KEY = 'depth-ui';
 /** The names of all settings, in the order they are applied. */
 export const NAMES = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing'];
 
-/* What each setting can be; '' means "nothing chosen". A theme can be one of
-   your own, so any plain name is allowed there. Anything else is ignored, so
-   a broken or edited save can't put odd values on the page. head.js has the
-   same lists: change both together. */
+/* What each setting can be; '' means "nothing chosen". Anything else is
+   ignored, so a broken or edited save can't put odd values on the page. A
+   theme is one of Depth UI's (tools/build.py finds them in the CSS) or one of
+   your own with a plain name, which can't change a path or break out of an
+   attribute. head.js has the same lists: change both together. */
+const PLAIN = /^[a-z][a-z0-9-]{0,31}$/;
+const isTheme = (value) => THEMES.includes(value) || PLAIN.test(value);
 const VALUES = {
     look: ['light', 'dark'],
     version: ['basic', 'rendered'],
@@ -30,8 +35,7 @@ const VALUES = {
     links: ['underline'],
     spacing: ['wide']
 };
-const THEME = /^[a-z][a-z0-9-]{0,31}$/;
-const allowed = (name, value) => value === '' || (typeof value === 'string' && (name === 'theme' ? THEME.test(value) : VALUES[name].includes(value)));
+const allowed = (name, value) => value === '' || (typeof value === 'string' && (name === 'theme' ? isTheme(value) : VALUES[name].includes(value)));
 
 /** @param {any} choices @returns {Record<string, string>} Only the known settings with allowed values. */
 const known = (choices) =>
@@ -128,7 +132,7 @@ export const isStill = () => get('motion') === 'off' || matchMedia('(prefers-red
  * @param {string} address
  * @returns {string}
  */
-export const themed = (address) => address.replace('{theme}', THEME.test(get('theme')) ? get('theme') : 'fig').replace('{look}', isDark() ? 'dark' : 'light');
+export const themed = (address) => address.replace('{theme}', isTheme(get('theme')) ? get('theme') : 'fig').replace('{look}', isDark() ? 'dark' : 'light');
 
 /* Pictures with one version for each theme:
    <img data-dp-themed="cup/{theme}-{look}.webp" src="..."> */

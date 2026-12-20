@@ -4,6 +4,9 @@
 (function () {
     var root = document.documentElement;
     var names = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing'];
+    // Depth UI's themes: tools/build.py writes the ones it finds in the CSS here,
+    // since this file can't import them. A site's own theme with a plain name is fine too.
+    var themes = ['fig', 'orchard', 'harbor'];
     // The same lists as in settings.js: anything else that was saved is ignored.
     // This file can't import them, and a unit test keeps the two in step.
     // jscpd:ignore-start
@@ -26,7 +29,11 @@
     }
     function allowed(name) {
         var value = typeof saved === 'object' && Object.prototype.hasOwnProperty.call(saved, name) ? saved[name] : null;
-        return value === '' || (typeof value === 'string' && (name === 'theme' ? /^[a-z][a-z0-9-]{0,31}$/.test(value) : values[name].indexOf(value) !== -1));
+        return (
+            value === '' ||
+            (typeof value === 'string' &&
+                (name === 'theme' ? themes.indexOf(value) !== -1 || /^[a-z][a-z0-9-]{0,31}$/.test(value) : values[name].indexOf(value) !== -1))
+        );
     }
     names.forEach(function (name) {
         var attribute = 'data-dp-' + name;

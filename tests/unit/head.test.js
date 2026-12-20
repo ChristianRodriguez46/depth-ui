@@ -103,3 +103,12 @@ test('head.js and settings.js accept the same values', async () => {
         }
     }
 });
+
+test("head.js keeps a site's own theme with a plain name, and Depth UI's themes", () => {
+    for (const theme of ['espresso', 'night-2', 'fig', 'orchard', 'harbor']) {
+        assert.equal(run(JSON.stringify({ theme })).attributes['data-dp-theme'], theme);
+    }
+    for (const theme of ['Espresso', 'night 2', '2night', 'espresso/../x', 'a'.repeat(33), '☕']) {
+        assert.equal(run(JSON.stringify({ theme })).attributes['data-dp-theme'], 'fig', theme);
+    }
+});

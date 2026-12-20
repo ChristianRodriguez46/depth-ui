@@ -6,11 +6,13 @@
    Any other button can open it too: <button popovertarget="dp-panel">. */
 import { get, set, reset } from './settings.js';
 import { closeWhenLeft } from './popover.js';
+import { THEMES } from './themes.js';
 
 const ICON = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="12" cy="4.6" r="1.9" fill="currentColor" stroke="none"/><path d="M4.8 8.6 10 9.8v4.1l-2.1 6.3M19.2 8.6 14 9.8v4.1l2.1 6.3M10 9.8h4M10 13.9h4"/></svg>`;
 
-const THEMES = { fig: 'Fig', orchard: 'Orchard', harbor: 'Harbor' };
+// Every theme in the CSS, named for people: 'night-sky' becomes 'Night sky'
+const THEME_NAMES = Object.fromEntries(THEMES.map((name) => [name, (name[0].toUpperCase() + name.slice(1)).replaceAll('-', ' ')]));
 const SWITCHES = [
     ['contrast', 'more', 'Stronger contrast'],
     ['links', 'underline', 'Underline links'],
@@ -38,7 +40,7 @@ const toggle = ([name, value, label]) =>
  * @param {PanelOptions} [options]
  * @returns {HTMLElement | null} The panel, or null when it is already there or the browser has no popovers.
  */
-export function panel({ title = 'Accessibility and colors', themes = THEMES, versions = false, button = true } = {}) {
+export function panel({ title = 'Accessibility and colors', themes = THEME_NAMES, versions = false, button = true } = {}) {
     if (document.getElementById('dp-panel') || !('popover' in HTMLElement.prototype)) {
         return null;
     }

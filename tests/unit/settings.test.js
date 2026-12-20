@@ -173,3 +173,20 @@ test('themed keeps the address on its path when <html> has an odd theme', () => 
     }
     root.setAttribute('data-dp-theme', 'fig');
 });
+
+test("a site's own theme is saved and comes back after a reload", () => {
+    settings.set({ theme: 'espresso' });
+    assert.deepEqual(saved(), { theme: 'espresso' });
+    root.setAttribute('data-dp-theme', 'fig'); // a new page load starts from the HTML
+    store(storage.getItem('depth-ui'));
+    assert.equal(settings.get('theme'), 'espresso');
+    assert.equal(settings.themed('cup/{theme}.webp'), 'cup/espresso.webp');
+});
+
+test('the themes Depth UI ships are allowed', async () => {
+    const { THEMES } = await import('../../src/js/themes.js');
+    for (const theme of THEMES) {
+        store(JSON.stringify({ theme }));
+        assert.equal(settings.get('theme'), theme);
+    }
+});

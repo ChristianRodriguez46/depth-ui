@@ -84,6 +84,13 @@ export function get(name) { ... }
 
 To report a problem privately, see [SECURITY.md](SECURITY.md).
 
+## Adding a theme
+
+1. Add `src/css/themes/<name>.css`, with its colors under `[data-dp-theme="<name>"]`. Copy an existing theme to start.
+2. Run `python tools/build.py`. It finds the theme in the CSS and writes its name into `src/js/themes.js` and `src/js/head.js`, so the panel offers it and a visitor's choice of it is kept. Commit those two files with the CSS.
+
+A theme name is lower-case letters, digits and hyphens, starting with a letter. The build stops on any other name, because the name goes into scripts and picture addresses.
+
 ## What every part needs
 
 - Light and dark, in every theme.
