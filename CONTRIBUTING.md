@@ -19,6 +19,7 @@ You need [Node.js](https://nodejs.org) (the LTS version) and [Python](https://ww
 npm ci                     # once: installs the type checker
 python tools/build.py      # makes dist/ from src/
 npm run check:types        # the JavaScript matches its JSDoc
+npm run format:check       # the code is formatted (npm run format fixes it)
 npm run test:unit          # the unit tests, in Node
 python tests/clean.py      # nothing private in the files
 python -m pip install --require-hashes -r tests/requirements.txt
@@ -32,7 +33,7 @@ The test tools are pinned to exact versions, with hashes, in `tests/requirements
 
 ## Code style
 
-Match the code around you. `.editorconfig` sets the basics, and most editors read it on their own.
+Match the code around you. `.editorconfig` sets the basics, and most editors read it on their own. Prettier formats the JavaScript, JSON and YAML: run `npm run format` before you commit. CSS, HTML and Markdown are formatted by hand, the same way as the files around them.
 
 - **Formatting:** 4 spaces, never tabs (2 in YAML and in the files npm writes). LF line endings, UTF-8, and a newline at the end of every file. In JavaScript: single quotes, a semicolon after every statement, and `const` unless the value changes.
 - **Naming:** classes are `dp-component-part--version`: one hyphen before a part, two before a version, such as `dp-card-title` and `dp-button--small`. The table below has the rest.

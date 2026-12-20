@@ -4,9 +4,10 @@
 #
 #   1. Nothing private in the files (tests/clean.py).
 #   2. The JavaScript matches its JSDoc (npm run check:types).
-#   3. The unit tests, in Node (npm run test:unit).
-#   4. dist/ was rebuilt from src/.
-#   5. Every page in Chrome: layout, themes, keyboard, loading, forms,
+#   3. The code is formatted with Prettier (npm run format:check).
+#   4. The unit tests, in Node (npm run test:unit).
+#   5. dist/ was rebuilt from src/.
+#   6. Every page in Chrome: layout, themes, keyboard, loading, forms,
 #      pictures, fallbacks and an accessibility scan (tests/check.py).
 name: test
 on:
@@ -40,6 +41,9 @@ jobs:
         run: |
           npm ci
           npm run check:types
+
+      - name: Formatting
+        run: npm run format:check
 
       - name: Unit tests
         run: npm run test:unit
