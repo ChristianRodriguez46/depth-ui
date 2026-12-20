@@ -16,6 +16,7 @@ Simpler class names. The parts of a component now use one hyphen instead of two 
 To update a site: replace `__` with `-` in every Depth UI class, and change `@0.1` to `@0.2` in the CDN links. Sites that keep `@0.1` keep working with the old names.
 
 - `getPart()` reads only pages of the same site, and takes scripts, inline event handlers and `javascript:` links out of the part. An address on another site, or one that isn't text, is refused.
+- Saved settings are checked when a page opens: values Depth UI doesn't know, such as a text size of 200 or a theme with a `/` in it, are ignored. `set()` ignores them too. A theme can still be one of your own, with a plain name such as `ocean`.
 
 ## 0.1.1 (2026-12-18)
 

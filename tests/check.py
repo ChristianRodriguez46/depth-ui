@@ -98,6 +98,14 @@ def themes(browser):
                 check(f"axe: shop {theme} {version} {look}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
                 page.context.close()
 
+    # Broken or edited saved settings: the page keeps its own, with no errors
+    for text in ['{', '"dark"', '{"theme":"../../x","look":"javascript:alert(1)","text":"200","version":{"a":1}}']:
+        page = open_page(browser, SHOP, before=lambda p: p.add_init_script(f"localStorage.setItem('depth-ui', {text!r})"))
+        page.wait_for_timeout(300)
+        found = page.evaluate("['theme', 'look', 'text', 'version'].map((n) => document.documentElement.getAttribute('data-dp-' + n))")
+        check(f"broken saved settings are ignored: {text}", found == ["fig", None, None, "rendered"] and not page.problems, (found, page.problems[:2]))
+        page.context.close()
+
 
 SHIFT = """new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) { window.shift = (window.shift || 0) + entry.value; }

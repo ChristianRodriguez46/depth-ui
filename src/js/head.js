@@ -4,14 +4,32 @@
 (function () {
     var root = document.documentElement;
     var names = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing'];
+    // The same lists as in settings.js: anything else that was saved is ignored
+    var values = {
+        look: ['light', 'dark'],
+        version: ['basic', 'rendered'],
+        text: ['115', '130', '150'],
+        motion: ['off'],
+        contrast: ['more'],
+        links: ['underline'],
+        spacing: ['wide']
+    };
     var defaults = window.depthDefaults = {};
     var saved = {};
     try {
         saved = JSON.parse(localStorage.getItem('depth-ui')) || {};
     } catch (error) { /* storage is blocked: the page keeps its own settings */ }
+    function allowed(name) {
+        var value = typeof saved === 'object' && Object.prototype.hasOwnProperty.call(saved, name) ? saved[name] : null;
+        return value === '' || (typeof value === 'string'
+            && (name === 'theme' ? /^[a-z][a-z0-9-]{0,31}$/.test(value) : values[name].indexOf(value) !== -1));
+    }
     names.forEach(function (name) {
         var attribute = 'data-dp-' + name;
         defaults[name] = root.getAttribute(attribute) || '';
+        if (!allowed(name)) {
+            return;
+        }
         if (saved[name]) {
             root.setAttribute(attribute, saved[name]);
         } else if (saved[name] === '') {

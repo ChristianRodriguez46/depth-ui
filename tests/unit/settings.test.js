@@ -93,3 +93,77 @@ test('themed fills the theme and the look in an address', () => {
     assert.equal(settings.themed('cup.webp'), 'cup.webp');
     assert.equal(settings.themed(''), '');
 });
+
+/* Saved values that are not on the lists, from a broken save or one edited by hand */
+const BAD = [
+    ['wrong types', { theme: 42, look: true, text: 150, motion: null, version: ['rendered'], contrast: { value: 'more' } }],
+    ['objects', { theme: { toString: 'fig' }, look: { dark: true } }],
+    ['paths', { theme: '../../secret', look: 'dark/../../x', version: '/basic' }],
+    ['attack strings', { theme: '"><script>alert(1)</script>', look: 'javascript:alert(1)', text: '<img src=x onerror=alert(1)>' }],
+    ['very long strings', { theme: 'a'.repeat(100000), text: '1'.repeat(100000) }],
+    ['unknown values', { look: 'Dark', version: 'fancy', text: '200', motion: 'on', contrast: 'less', links: 'none', spacing: 'tight' }],
+    ['odd text', { theme: 'fig ', look: ' dark', theme2: '☕', text: '１５０' }],
+    ['other scripts and emoji', { theme: 'тема', look: '🌙' }],
+];
+
+for (const [kind, values] of BAD) {
+    test(`saved ${kind} are ignored`, () => {
+        store(JSON.stringify(values));
+        assert.equal(root.getAttribute('data-dp-theme'), 'fig');
+        for (const name of settings.NAMES.filter((name) => name !== 'theme')) {
+            assert.equal(root.hasAttribute(`data-dp-${name}`), false, name);
+        }
+        assert.equal(settings.themed('cup/{theme}-{look}.webp'), 'cup/fig-light.webp');
+    });
+}
+
+test('saved lists and plain text are ignored', () => {
+    for (const text of ['["orchard"]', '"orchard"', '150', 'true']) {
+        store(text);
+        assert.equal(settings.get('theme'), 'fig', text);
+    }
+});
+
+test('unknown keys are ignored and not kept', () => {
+    store(JSON.stringify({ theme: 'orchard', colour: 'red', constructor: 'x', toString: 'x' }));
+    assert.deepEqual(Object.keys(saved()), ['theme']);
+    store('{"__proto__": {"look": "dark"}, "look": "light"}');
+    assert.equal(root.getAttribute('data-dp-look'), 'light');
+    assert.equal(Object.prototype.look, undefined);
+    assert.deepEqual(Object.keys(saved()), ['look']);
+});
+
+test('good values next to bad ones still apply', () => {
+    store(JSON.stringify({ theme: '../x', look: 'dark', text: '130', motion: 'sideways', links: 'underline' }));
+    assert.equal(root.getAttribute('data-dp-theme'), 'fig');
+    assert.equal(root.getAttribute('data-dp-look'), 'dark');
+    assert.equal(root.getAttribute('data-dp-text'), '130');
+    assert.equal(root.hasAttribute('data-dp-motion'), false);
+    assert.equal(root.getAttribute('data-dp-links'), 'underline');
+});
+
+test('a theme of your own is allowed when it is a plain name', () => {
+    for (const theme of ['ocean', 'night-2', 'a']) {
+        store(JSON.stringify({ theme }));
+        assert.equal(settings.get('theme'), theme);
+        assert.equal(settings.themed('cup/{theme}.webp'), `cup/${theme}.webp`);
+    }
+});
+
+test('set ignores unknown settings and values', () => {
+    settings.set({ text: '200', look: 'dark', colour: 'red', theme: '../x' });
+    assert.equal(root.hasAttribute('data-dp-text'), false);
+    assert.equal(root.getAttribute('data-dp-look'), 'dark');
+    assert.equal(root.getAttribute('data-dp-theme'), 'fig');
+    assert.deepEqual(saved(), { look: 'dark' });
+    assert.doesNotThrow(() => settings.set(/** @type {any} */ (null)));
+    assert.doesNotThrow(() => settings.set(/** @type {any} */ ('dark')));
+});
+
+test('themed keeps the address on its path when <html> has an odd theme', () => {
+    for (const theme of ['../../admin', 'https://evil.example/', '?x=1', '#top', 'fig/../..', '', ' ']) {
+        root.setAttribute('data-dp-theme', theme);
+        assert.equal(settings.themed('cup/{theme}-{look}.webp'), 'cup/fig-light.webp', theme);
+    }
+    root.setAttribute('data-dp-theme', 'fig');
+});
