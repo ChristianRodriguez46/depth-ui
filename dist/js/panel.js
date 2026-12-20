@@ -17,8 +17,10 @@ const SWITCHES = [
     ['spacing', 'wide', 'Wider text spacing']
 ];
 
-const group = ([name, label, options]) => `<fieldset><legend>${label}</legend><div class="dp-choices">${options.map(([value, text]) =>
-    `<label class="dp-choice"><input type="radio" name="dp-${name}" value="${value}"><span>${text}</span></label>`).join('')}</div></fieldset>`;
+const group = ([name, label, options]) =>
+    `<fieldset><legend>${label}</legend><div class="dp-choices">${options
+        .map(([value, text]) => `<label class="dp-choice"><input type="radio" name="dp-${name}" value="${value}"><span>${text}</span></label>`)
+        .join('')}</div></fieldset>`;
 const toggle = ([name, value, label]) =>
     `<label class="dp-switch"><span>${label}</span><input type="checkbox" role="switch" name="dp-${name}" value="${value}"></label>`;
 
@@ -42,10 +44,41 @@ export function panel({ title = 'Accessibility and colors', themes = THEMES, ver
     }
     const groups = [
         Object.keys(themes).length > 1 && ['theme', 'Colors', Object.entries(themes)],
-        versions && ['version', 'Version', [['basic', 'Basic'], ['rendered', 'Rendered']]],
-        ['look', 'Light or dark', [['', 'Device'], ['light', 'Light'], ['dark', 'Dark']]],
-        ['text', 'Text size', [['', '100%'], ['115', '115%'], ['130', '130%'], ['150', '150%']]],
-        ['motion', 'Motion', [['', 'Device'], ['off', 'None']]]
+        versions && [
+            'version',
+            'Version',
+            [
+                ['basic', 'Basic'],
+                ['rendered', 'Rendered']
+            ]
+        ],
+        [
+            'look',
+            'Light or dark',
+            [
+                ['', 'Device'],
+                ['light', 'Light'],
+                ['dark', 'Dark']
+            ]
+        ],
+        [
+            'text',
+            'Text size',
+            [
+                ['', '100%'],
+                ['115', '115%'],
+                ['130', '130%'],
+                ['150', '150%']
+            ]
+        ],
+        [
+            'motion',
+            'Motion',
+            [
+                ['', 'Device'],
+                ['off', 'None']
+            ]
+        ]
     ].filter(Boolean);
 
     const box = document.createElement('section');
@@ -64,7 +97,7 @@ export function panel({ title = 'Accessibility and colors', themes = THEMES, ver
         <button type="button" class="dp-button dp-button--plain dp-button--small" data-dp-reset>Reset everything</button>`;
     box.querySelector('h2').textContent = title;
 
-    const usual = { theme: 'fig', version: 'basic' };   // when <html> doesn't say
+    const usual = { theme: 'fig', version: 'basic' }; // when <html> doesn't say
     const sync = () => {
         for (const input of box.querySelectorAll('input')) {
             const name = input.name.slice(3);
@@ -100,7 +133,7 @@ export function panel({ title = 'Accessibility and colors', themes = THEMES, ver
             line.innerHTML = `${ICON}<span></span>`;
             line.lastElementChild.textContent = title;
             line.addEventListener('click', () => {
-                menu.hidePopover();   // focus goes back to the menu button, and returns there later
+                menu.hidePopover(); // focus goes back to the menu button, and returns there later
                 box.showPopover();
             });
             menu.append(line);

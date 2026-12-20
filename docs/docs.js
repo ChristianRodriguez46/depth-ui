@@ -83,7 +83,9 @@ async function copy(text) {
         let done = false;
         try {
             done = document.execCommand('copy');
-        } catch { /* falls through */ }
+        } catch {
+            /* falls through */
+        }
         area.remove();
         return done;
     }
@@ -103,22 +105,53 @@ document.querySelectorAll('[data-doc-copy]').forEach((button) => {
             say2('Could not copy. The code is selected, press Control and C.');
         }
         clearTimeout(button.timer);
-        button.timer = setTimeout(() => { button.textContent = label; }, 2000);
+        button.timer = setTimeout(() => {
+            button.textContent = label;
+        }, 2000);
     });
 });
 
 /* ---------- States ---------- */
 const LABELS = {
-    normal: 'Normal', long: 'Very long text', short: 'Very short text', image: 'Missing picture', one: 'One item',
-    many: 'Many items', loading: 'Loading', busy: 'Working', error: 'Error', sending: 'Sending', sent: 'Sent',
-    failed: 'Failed', still: 'Still picture', placeholder: 'Placeholder', open: 'Open'
+    normal: 'Normal',
+    long: 'Very long text',
+    short: 'Very short text',
+    image: 'Missing picture',
+    one: 'One item',
+    many: 'Many items',
+    loading: 'Loading',
+    busy: 'Working',
+    error: 'Error',
+    sending: 'Sending',
+    sent: 'Sent',
+    failed: 'Failed',
+    still: 'Still picture',
+    placeholder: 'Placeholder',
+    open: 'Open'
 };
 
 const TEXT = [
-    '.dp-card-title', '.dp-card-text', '.dp-card-meta', '.dp-list-title', '.dp-list-text', '.dp-list-end',
-    '.dp-hero-title', '.dp-hero-text', '.dp-hero-note-title', '.dp-hero-note-text', '.dp-button', '.dp-link',
-    '.dp-nav-brand', '.dp-nav-links a', '.dp-field-label', '.dp-field-hint', '.dp-choice span', '.dp-state-title',
-    '.dp-state-text', '.dp-table td', '.dp-table th'
+    '.dp-card-title',
+    '.dp-card-text',
+    '.dp-card-meta',
+    '.dp-list-title',
+    '.dp-list-text',
+    '.dp-list-end',
+    '.dp-hero-title',
+    '.dp-hero-text',
+    '.dp-hero-note-title',
+    '.dp-hero-note-text',
+    '.dp-button',
+    '.dp-link',
+    '.dp-nav-brand',
+    '.dp-nav-links a',
+    '.dp-field-label',
+    '.dp-field-hint',
+    '.dp-choice span',
+    '.dp-state-title',
+    '.dp-state-text',
+    '.dp-table td',
+    '.dp-table th'
 ].join(',');
 const TITLES = '.dp-card-title, .dp-list-title, .dp-hero-title, .dp-nav-brand';
 const LONG = 'and a lot more sample words that run on, so the text has to wrap over many lines.';
@@ -126,10 +159,11 @@ const WORD = 'Averyveryveryverylongunbrokensampleword';
 
 const leaves = (root) => [...root.querySelectorAll(TEXT)].filter((el) => !el.children.length && el.textContent.trim());
 const items = (root) => root.querySelector('[data-doc-items]');
-const noMotion = (root) => root.querySelectorAll('[data-dp-sway], [data-dp-knot]').forEach((el) => {
-    el.removeAttribute('data-dp-sway');
-    el.removeAttribute('data-dp-knot');
-});
+const noMotion = (root) =>
+    root.querySelectorAll('[data-dp-sway], [data-dp-knot]').forEach((el) => {
+        el.removeAttribute('data-dp-sway');
+        el.removeAttribute('data-dp-knot');
+    });
 
 const STATES = {
     long(root) {
@@ -192,13 +226,14 @@ const STATES = {
     }
 };
 
-const wait = (ms, signal) => new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener('abort', () => {
-        clearTimeout(timer);
-        reject(new DOMException('Stopped', 'AbortError'));
+const wait = (ms, signal) =>
+    new Promise((resolve, reject) => {
+        const timer = setTimeout(resolve, ms);
+        signal?.addEventListener('abort', () => {
+            clearTimeout(timer);
+            reject(new DOMException('Stopped', 'AbortError'));
+        });
     });
-});
 
 const FORM_STATES = ['error', 'sending', 'sent', 'failed'];
 
@@ -231,7 +266,9 @@ function setUpForm(root, mode) {
         error: () => wait(700),
         sending: () => new Promise(() => {}),
         sent: async () => {},
-        failed: async () => { throw new Error('Sample failure, made by the docs on purpose'); }
+        failed: async () => {
+            throw new Error('Sample failure, made by the docs on purpose');
+        }
     }[mode];
     form(element, { send, sent: 'This is a sample form, so nothing was sent.' });
     if (FORM_STATES.includes(mode)) {
@@ -245,7 +282,6 @@ function setUpForm(root, mode) {
         }
     }
 }
-
 
 function prepare(example, fresh) {
     const { preview } = example;
@@ -269,7 +305,7 @@ function render(example, name) {
     prepare(example, true);
     setUpForm(preview, name);
     STATES[name]?.(preview, example);
-    document.dispatchEvent(new CustomEvent('dp:settings'));   // themed pictures
+    document.dispatchEvent(new CustomEvent('dp:settings')); // themed pictures
     if (flip) {
         set({ version: 'rendered' });
     }
@@ -293,8 +329,12 @@ for (const example of examples) {
         continue;
     }
     const names = ['normal', ...states];
-    holder.innerHTML = `<fieldset><legend>See each state</legend><div class="dp-choices">${names.map((name, i) => `
-        <label class="dp-choice"><input type="radio" name="doc-state-${id}" value="${name}"${i ? '' : ' checked'}><span>${LABELS[name]}</span></label>`).join('')}
+    holder.innerHTML = `<fieldset><legend>See each state</legend><div class="dp-choices">${names
+        .map(
+            (name, i) => `
+        <label class="dp-choice"><input type="radio" name="doc-state-${id}" value="${name}"${i ? '' : ' checked'}><span>${LABELS[name]}</span></label>`
+        )
+        .join('')}
     </div></fieldset>`;
     holder.hidden = false;
     holder.addEventListener('change', ({ target }) => {
@@ -344,7 +384,11 @@ if (region) {
     const row = (item) => {
         const li = document.createElement('li');
         li.className = 'dp-list-item';
-        for (const [tag, className, text] of [['h3', 'dp-list-title', item.name], ['p', 'dp-list-text', item.note], ['p', 'dp-list-end', item.price]]) {
+        for (const [tag, className, text] of [
+            ['h3', 'dp-list-title', item.name],
+            ['p', 'dp-list-text', item.note],
+            ['p', 'dp-list-end', item.price]
+        ]) {
             const part = document.createElement(tag);
             part.className = className;
             part.textContent = text;
@@ -355,29 +399,30 @@ if (region) {
     const modes = {
         normal: (signal) => getJson('menu.json', signal),
         slow: async (signal) => {
-            await wait(2500, signal);   // added by this demo, not by Depth UI
+            await wait(2500, signal); // added by this demo, not by Depth UI
             return getJson('menu.json', signal);
         },
         empty: async (signal) => {
             await getJson('menu.json', signal);
-            return [];   // the demo pretends the answer was an empty list
+            return []; // the demo pretends the answer was an empty list
         },
         error: async (signal) => {
             await getJson('menu.json', signal);
             throw new Error('The demo makes this request fail on purpose');
         }
     };
-    const run = (mode) => load(region, {
-        name: 'the sample menu',
-        fetch: modes[mode],
-        skeleton: () => skeletons.list(4),
-        render: (data) => {
-            const list = document.createElement('ul');
-            list.className = 'dp-list';
-            list.append(...data.map(row));
-            return list;
-        }
-    });
+    const run = (mode) =>
+        load(region, {
+            name: 'the sample menu',
+            fetch: modes[mode],
+            skeleton: () => skeletons.list(4),
+            render: (data) => {
+                const list = document.createElement('ul');
+                list.className = 'dp-list';
+                list.append(...data.map(row));
+                return list;
+            }
+        });
     document.querySelectorAll('[data-doc-mode]').forEach((button) => {
         button.disabled = false;
         button.addEventListener('click', () => run(button.dataset.docMode));
@@ -400,7 +445,8 @@ if (stage) {
         const [call, make] = KINDS[kind];
         const node = make();
         stage.replaceChildren(node);
-        document.getElementById('doc-skeleton-call').textContent = `import { load, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';\n\nload(region, {\n    fetch: (signal) => getJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
+        document.getElementById('doc-skeleton-call').textContent =
+            `import { load, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';\n\nload(region, {\n    fetch: (signal) => getJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
         document.getElementById('doc-skeleton-html').textContent = pretty(node);
     };
     const chooser = document.querySelector('[data-doc-skeleton-choice]');

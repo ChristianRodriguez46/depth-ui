@@ -19,10 +19,10 @@ function problem(control) {
         return '';
     }
     // In a group of choices any of them may carry the wording
-    const wording = control.dataset.dpMissing || /** @type {HTMLElement | null | undefined} */ (control.closest('fieldset.dp-field')?.querySelector('[data-dp-missing]'))?.dataset.dpMissing;
-    return control.validity.valueMissing
-        ? wording || 'Please fill this in.'
-        : control.dataset.dpWrong || control.validationMessage;
+    const wording =
+        control.dataset.dpMissing ||
+        /** @type {HTMLElement | null | undefined} */ (control.closest('fieldset.dp-field')?.querySelector('[data-dp-missing]'))?.dataset.dpMissing;
+    return control.validity.valueMissing ? wording || 'Please fill this in.' : control.dataset.dpWrong || control.validationMessage;
 }
 
 /* Writes or clears the message for one control, and links the two together */
@@ -39,7 +39,7 @@ function check(control) {
         line.className = 'dp-field-error';
         field.append(line);
     }
-    line.id ||= `dp-error-${ids += 1}`;
+    line.id ||= `dp-error-${(ids += 1)}`;
     line.textContent = message;
 
     // A group of choices has one message, and the group points to it
@@ -78,11 +78,7 @@ function check(control) {
  * @param {FormOptions} [options]
  * @returns {void}
  */
-export function form(element, {
-    send,
-    sent = 'Sent. Thank you.',
-    failed = 'That did not go through. Your answers are still here, so please try again.'
-} = {}) {
+export function form(element, { send, sent = 'Sent. Thank you.', failed = 'That did not go through. Your answers are still here, so please try again.' } = {}) {
     const button = element.querySelector('[type="submit"], button:not([type])');
     let status = element.querySelector('.dp-form-status');
     if (!status) {
@@ -90,7 +86,7 @@ export function form(element, {
         status.className = 'dp-form-status';
         element.append(status);
     }
-    element.noValidate = true;   // the messages here replace the browser's bubbles
+    element.noValidate = true; // the messages here replace the browser's bubbles
 
     // After the first try, a message goes as soon as its answer is right
     element.addEventListener('input', (event) => {

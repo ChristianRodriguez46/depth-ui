@@ -3,12 +3,13 @@
    draw SVG filters in backdrop-filter (checked December 2026), so they keep
    the frosted glass from rendered.css. */
 const PARTS = '.dp-nav, .dp-hero-note, .dp-panel-button';
-const BEZEL = 24;   // how far in from the rim the bend reaches, in px
+const BEZEL = 24; // how far in from the rim the bend reaches, in px
 const SVG = 'http://www.w3.org/2000/svg';
 
-const supported = () => Boolean(navigator.userAgentData?.brands.some(({ brand }) => brand === 'Chromium'))
-    && CSS.supports('backdrop-filter', 'url(#x)')
-    && !matchMedia('(prefers-reduced-transparency: reduce)').matches;
+const supported = () =>
+    Boolean(navigator.userAgentData?.brands.some(({ brand }) => brand === 'Chromium')) &&
+    CSS.supports('backdrop-filter', 'url(#x)') &&
+    !matchMedia('(prefers-reduced-transparency: reduce)').matches;
 
 /* A picture of a rounded rectangle in which red and green say how far to push
    each pixel sideways and up or down. The middle stays flat (128, 128). */
@@ -34,8 +35,8 @@ function lens(w, h, radius, bezel) {
                 const length = Math.hypot(nx, ny) || 1;
                 const t = 1 - inside / bezel;
                 const push = t * t * (3 - 2 * t);
-                dx = nx / length * push;
-                dy = ny / length * push;
+                dx = (nx / length) * push;
+                dy = (ny / length) * push;
             }
             image.data.set([128 + dx * 127, 128 + dy * 127, 128, 255], (y * w + x) * 4);
         }
@@ -75,10 +76,20 @@ export function glass() {
         const radius = Math.min(parseFloat(getComputedStyle(part).borderTopLeftRadius) || 0, h / 2, w / 2);
         const bezel = Math.min(BEZEL, h / 2.2, w / 2.2);
         defs.querySelector(`#${id}`)?.remove();
-        const filter = make('filter', {
-            id, x: 0, y: 0, width: w, height: h,
-            filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB'
-        }, defs);
+        const filter = make(
+            'filter',
+            {
+                id,
+                x: 0,
+                y: 0,
+                width: w,
+                height: h,
+                filterUnits: 'userSpaceOnUse',
+                primitiveUnits: 'userSpaceOnUse',
+                'color-interpolation-filters': 'sRGB'
+            },
+            defs
+        );
         make('feImage', { href: lens(w, h, radius, bezel), x: 0, y: 0, width: w, height: h, result: 'map', preserveAspectRatio: 'none' }, filter);
         make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: Math.round(bezel * 1.7), xChannelSelector: 'R', yChannelSelector: 'G' }, filter);
         part.style.setProperty('--dp-bend', `blur(6px) url(#${id}) saturate(170%)`);

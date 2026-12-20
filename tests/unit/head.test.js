@@ -26,7 +26,7 @@ function run(text, page = { 'data-dp-theme': 'fig' }) {
     return { attributes: Object.fromEntries(root.attributeMap), defaults: window.depthDefaults };
 }
 
-test('head.js puts saved choices on <html> and keeps the page\'s own', () => {
+test("head.js puts saved choices on <html> and keeps the page's own", () => {
     const { attributes, defaults } = run('{"theme":"orchard","look":"dark","text":"150"}');
     assert.deepEqual(attributes, { 'data-dp-theme': 'orchard', 'data-dp-look': 'dark', 'data-dp-text': '150' });
     assert.equal(defaults.theme, 'fig');
@@ -45,8 +45,15 @@ test('head.js leaves the page as it is when storage is empty, blocked or broken'
 
 test('head.js ignores values that are not on the lists', () => {
     const bad = {
-        theme: '../../x', look: 'javascript:alert(1)', version: { basic: true }, text: 150,
-        motion: ['off'], contrast: 'less', links: null, spacing: 'w'.repeat(100000), colour: 'red',
+        theme: '../../x',
+        look: 'javascript:alert(1)',
+        version: { basic: true },
+        text: 150,
+        motion: ['off'],
+        contrast: 'less',
+        links: null,
+        spacing: 'w'.repeat(100000),
+        colour: 'red'
     };
     assert.deepEqual(run(JSON.stringify(bad)).attributes, { 'data-dp-theme': 'fig' });
     assert.deepEqual(run('{"__proto__": {"look": "dark"}}').attributes, { 'data-dp-theme': 'fig' });
@@ -57,8 +64,33 @@ test('head.js and settings.js accept the same values', async () => {
     const { root, storage } = fakeBrowser();
     const settings = await import('../../src/js/settings.js');
     settings.startSettings();
-    const tries = ['', 'fig', 'ocean', 'light', 'dark', 'basic', 'rendered', '115', '130', '150', '200', 'off', 'on',
-        'more', 'underline', 'wide', 'Dark', '../x', ' dark', 'a'.repeat(33), 0, true, null, {}, []];
+    const tries = [
+        '',
+        'fig',
+        'ocean',
+        'light',
+        'dark',
+        'basic',
+        'rendered',
+        '115',
+        '130',
+        '150',
+        '200',
+        'off',
+        'on',
+        'more',
+        'underline',
+        'wide',
+        'Dark',
+        '../x',
+        ' dark',
+        'a'.repeat(33),
+        0,
+        true,
+        null,
+        {},
+        []
+    ];
     for (const name of settings.NAMES) {
         for (const value of tries) {
             const text = JSON.stringify({ [name]: value });

@@ -17,7 +17,7 @@
    and goes the moment the content is there. Nothing is held back on purpose. */
 import { say } from './status.js';
 
-const runs = new WeakMap();   // region -> its newest request, so an old answer can't win
+const runs = new WeakMap(); // region -> its newest request, so an old answer can't win
 
 /** @param {HTMLElement} region @returns {HTMLElement} */
 const contentOf = (region) => /** @type {HTMLElement | null} */ (region.querySelector('[data-dp-content]')) || region;
@@ -36,7 +36,7 @@ export function setState(region, state) {
     const box = contentOf(region);
     region.dataset.dpRegion = state;
     region.setAttribute('aria-busy', String(state === 'loading'));
-    box.inert = state === 'loading';   // the shapes can't be reached or read out
+    box.inert = state === 'loading'; // the shapes can't be reached or read out
     if (box !== region) {
         box.hidden = state === 'empty' || state === 'error';
     }
@@ -135,7 +135,7 @@ function fill(box, made) {
     }
 }
 
-const howMany = (data) => (Array.isArray(data) ? data.length : data?.children?.length ?? 1);
+const howMany = (data) => (Array.isArray(data) ? data.length : (data?.children?.length ?? 1));
 const isNothing = (data) => data == null || howMany(data) === 0;
 
 /* Keeps the region as tall as its skeleton was when the content turns out a
@@ -194,10 +194,13 @@ export async function load(region, options) {
     // A short wait is silent, the same way it is invisible
     const delay = parseFloat(getComputedStyle(region).getPropertyValue('--dp-skeleton-delay')) * 1000;
     let spoke = false;
-    const timer = setTimeout(() => {
-        spoke = true;
-        say(`Loading ${name}`);
-    }, Number.isNaN(delay) ? 200 : delay);
+    const timer = setTimeout(
+        () => {
+            spoke = true;
+            say(`Loading ${name}`);
+        },
+        Number.isNaN(delay) ? 200 : delay
+    );
 
     try {
         const data = await request(run.signal);

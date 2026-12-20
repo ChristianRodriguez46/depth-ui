@@ -7,9 +7,9 @@
    give the holder an <img> if something should always show. */
 import { isDark, isStill } from '../settings.js';
 
-const SEGMENTS = 260;   // along the knot
-const SIDES = 32;       // around the tube
-const TUBE = 0.42;      // thickness
+const SEGMENTS = 260; // along the knot
+const SIDES = 32; // around the tube
+const TUBE = 0.42; // thickness
 
 const minus = (a, b) => a.map((n, i) => n - b[i]);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -27,20 +27,25 @@ function shape() {
     const vertices = [];
     const triangles = [];
     for (let i = 0; i < SEGMENTS; i++) {
-        const u = i / SEGMENTS * Math.PI * 2;
+        const u = (i / SEGMENTS) * Math.PI * 2;
         const here = curve(u);
         const next = curve(u + 0.01);
         const along = minus(next, here);
-        const side = unit(cross(along, next.map((n, k) => n + here[k])));
+        const side = unit(
+            cross(
+                along,
+                next.map((n, k) => n + here[k])
+            )
+        );
         const up = unit(cross(side, along));
         for (let j = 0; j < SIDES; j++) {
-            const v = j / SIDES * Math.PI * 2;
+            const v = (j / SIDES) * Math.PI * 2;
             const normal = [0, 1, 2].map((k) => -Math.cos(v) * up[k] + Math.sin(v) * side[k]);
             vertices.push(...here.map((n, k) => n + normal[k] * TUBE), ...normal);
             const a = i * SIDES + j;
             const b = ((i + 1) % SEGMENTS) * SIDES + j;
-            const c = ((i + 1) % SEGMENTS) * SIDES + (j + 1) % SIDES;
-            const d = i * SIDES + (j + 1) % SIDES;
+            const c = ((i + 1) % SEGMENTS) * SIDES + ((j + 1) % SIDES);
+            const d = i * SIDES + ((j + 1) % SIDES);
             triangles.push(a, b, c, a, c, d);
         }
     }
@@ -89,7 +94,10 @@ function themeColor(holder, name) {
     probe.style.color = `var(${name})`;
     probe.hidden = true;
     holder.append(probe);
-    const numbers = getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map((n) => Number(n) / 255);
+    const numbers = getComputedStyle(probe)
+        .color.match(/[\d.]+/g)
+        .slice(0, 3)
+        .map((n) => Number(n) / 255);
     probe.remove();
     return numbers;
 }
@@ -108,7 +116,10 @@ export function knot(holder) {
         return () => {};
     }
     const program = gl.createProgram();
-    for (const [type, source] of /** @type {[number, string][]} */ ([[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]])) {
+    for (const [type, source] of /** @type {[number, string][]} */ ([
+        [gl.VERTEX_SHADER, VERTEX],
+        [gl.FRAGMENT_SHADER, FRAGMENT]
+    ])) {
         const shader = gl.createShader(type);
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
@@ -185,7 +196,7 @@ export function knot(holder) {
     });
     const changed = () => {
         if (!holder.isConnected) {
-            return;   // taken off the page
+            return; // taken off the page
         }
         color();
         draw();

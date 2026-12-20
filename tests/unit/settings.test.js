@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fakeBrowser } from './browser.js';
 
 const { root, storage, media } = fakeBrowser();
-root.setAttribute('data-dp-theme', 'fig');   // what the page's own HTML says
+root.setAttribute('data-dp-theme', 'fig'); // what the page's own HTML says
 const settings = await import('../../src/js/settings.js');
 settings.startSettings();
 
@@ -28,7 +28,13 @@ test('get reads a setting from <html>, or gives an empty string', () => {
 
 test('set puts choices on <html>, saves them and tells the page', () => {
     let told = 0;
-    document.addEventListener('dp:settings', () => { told += 1; }, { once: true });
+    document.addEventListener(
+        'dp:settings',
+        () => {
+            told += 1;
+        },
+        { once: true }
+    );
     settings.set({ theme: 'orchard', look: 'dark' });
     assert.equal(root.getAttribute('data-dp-theme'), 'orchard');
     assert.equal(root.getAttribute('data-dp-look'), 'dark');
@@ -103,7 +109,7 @@ const BAD = [
     ['very long strings', { theme: 'a'.repeat(100000), text: '1'.repeat(100000) }],
     ['unknown values', { look: 'Dark', version: 'fancy', text: '200', motion: 'on', contrast: 'less', links: 'none', spacing: 'tight' }],
     ['odd text', { theme: 'fig ', look: ' dark', theme2: '☕', text: '１５０' }],
-    ['other scripts and emoji', { theme: 'тема', look: '🌙' }],
+    ['other scripts and emoji', { theme: 'тема', look: '🌙' }]
 ];
 
 for (const [kind, values] of BAD) {

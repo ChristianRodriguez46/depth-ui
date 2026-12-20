@@ -49,8 +49,8 @@ export class FakeElement extends EventTarget {
 
     /* Selectors: *, a tag name or an #id. That is all the tests use. */
     querySelectorAll(selector) {
-        const matches = (element) => selector === '*'
-            || (selector.startsWith('#') ? element.getAttribute('id') === selector.slice(1) : element.tagName === selector.toUpperCase());
+        const matches = (element) =>
+            selector === '*' || (selector.startsWith('#') ? element.getAttribute('id') === selector.slice(1) : element.tagName === selector.toUpperCase());
         return this.descendants().filter(matches);
     }
 
@@ -60,12 +60,13 @@ export class FakeElement extends EventTarget {
 }
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", Tab: '\t', NewLine: '\n', colon: ':' };
-const decode = (text) => text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, code) => {
-    if (code[0] === '#') {
-        return String.fromCodePoint(code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1)));
-    }
-    return ENTITIES[code] ?? whole;
-});
+const decode = (text) =>
+    text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, code) => {
+        if (code[0] === '#') {
+            return String.fromCodePoint(code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1)));
+        }
+        return ENTITIES[code] ?? whole;
+    });
 
 /* document.importNode: a copy of the element and everything in it, as it is now. */
 function copy(element) {
@@ -145,7 +146,7 @@ export function fakeBrowser({ origin = 'https://shop.example', path = '/menu/ind
         documentElement: root,
         baseURI: origin + path,
         querySelectorAll: () => [],
-        importNode: copy,
+        importNode: copy
     });
     const storage = new FakeStorage();
     const media = { dark };
@@ -161,8 +162,8 @@ export function fakeBrowser({ origin = 'https://shop.example', path = '/menu/ind
         },
         matchMedia: (query) => ({
             matches: query.includes('dark') ? media.dark : false,
-            addEventListener() {},
-        }),
+            addEventListener() {}
+        })
     });
     return { root, document, storage, media };
 }
@@ -188,7 +189,8 @@ export function fakeFetch(answer) {
 
 /** A fetch that never answers until its signal stops it, like a server that hangs. */
 export function hangingFetch() {
-    globalThis.fetch = (address, { signal } = {}) => new Promise((_, reject) => {
-        signal?.addEventListener('abort', () => reject(signal.reason));
-    });
+    globalThis.fetch = (address, { signal } = {}) =>
+        new Promise((_, reject) => {
+            signal?.addEventListener('abort', () => reject(signal.reason));
+        });
 }

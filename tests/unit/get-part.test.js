@@ -18,28 +18,39 @@ test('getPart reads a part from a page of the same site', async () => {
 
 test('getPart allows every address that stays on the same site', async () => {
     const asked = fakeFetch(() => page(MENU));
-    for (const address of ['../menu.html', '/menu.html', '../../../../menu.html', 'https://shop.example/menu.html',
-        './menü ☕.html', '?page=2', '#items', 'HTTPS://SHOP.EXAMPLE/menu.html']) {
+    for (const address of [
+        '../menu.html',
+        '/menu.html',
+        '../../../../menu.html',
+        'https://shop.example/menu.html',
+        './menü ☕.html',
+        '?page=2',
+        '#items',
+        'HTTPS://SHOP.EXAMPLE/menu.html'
+    ]) {
         assert.ok(await getPart(address, '#items'), address);
     }
-    assert.ok(asked.every((address) => address.startsWith('https://shop.example/')), asked.join(' '));
+    assert.ok(
+        asked.every((address) => address.startsWith('https://shop.example/')),
+        asked.join(' ')
+    );
 });
 
 test('getPart refuses addresses on other sites and fetches nothing', async () => {
     const asked = fakeFetch(() => page(MENU));
     for (const address of [
         'https://evil.example/menu.html',
-        '//evil.example/menu.html',          // protocol-relative
-        '\\\\evil.example/menu.html',        // browsers read \\ as //
+        '//evil.example/menu.html', // protocol-relative
+        '\\\\evil.example/menu.html', // browsers read \\ as //
         'https://shop.example@evil.example/menu.html',
         'https://shop.example.evil.example/menu.html',
-        'http://shop.example/menu.html',     // the same name without https
+        'http://shop.example/menu.html', // the same name without https
         'https://shop.example:8443/menu.html',
         'javascript:alert(1)',
         ' JaVaScRiPt:alert(1)',
         'data:text/html,<ul id="items"></ul>',
         'blob:https://evil.example/0b6c',
-        'file:///menu.html',
+        'file:///menu.html'
     ]) {
         await assert.rejects(getPart(address, '#items'), /only reads pages of this site/, address);
     }
@@ -123,7 +134,10 @@ test('getPart keeps everything that is safe', async () => {
     const image = part.querySelector('img');
     assert.equal(image.getAttribute('src'), 'cup.webp');
     assert.equal(image.getAttribute('alt'), 'A cup');
-    const links = part.querySelectorAll('a').map((link) => link.getAttribute('href')).filter(Boolean);
+    const links = part
+        .querySelectorAll('a')
+        .map((link) => link.getAttribute('href'))
+        .filter(Boolean);
     assert.deepEqual(links, ['/menu/tea.html', 'https://shop.example/cake.html']);
     assert.equal(part.querySelectorAll('li').length, 2);
 });

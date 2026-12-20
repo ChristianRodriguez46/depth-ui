@@ -22,7 +22,7 @@ async function turnOn() {
     if (on) {
         stops.push(...started);
     } else {
-        started.forEach((stop) => stop());   // switched back while loading
+        started.forEach((stop) => stop()); // switched back while loading
     }
 }
 

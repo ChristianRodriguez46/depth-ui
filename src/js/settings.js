@@ -31,30 +31,32 @@ const VALUES = {
     spacing: ['wide']
 };
 const THEME = /^[a-z][a-z0-9-]{0,31}$/;
-const allowed = (name, value) => value === '' || (typeof value === 'string'
-    && (name === 'theme' ? THEME.test(value) : VALUES[name].includes(value)));
+const allowed = (name, value) => value === '' || (typeof value === 'string' && (name === 'theme' ? THEME.test(value) : VALUES[name].includes(value)));
 
 /** @param {any} choices @returns {Record<string, string>} Only the known settings with allowed values. */
-const known = (choices) => (choices && typeof choices === 'object'
-    ? Object.fromEntries(NAMES.filter((name) => Object.hasOwn(choices, name) && allowed(name, choices[name])).map((name) => [name, choices[name]]))
-    : {});
+const known = (choices) =>
+    choices && typeof choices === 'object'
+        ? Object.fromEntries(NAMES.filter((name) => Object.hasOwn(choices, name) && allowed(name, choices[name])).map((name) => [name, choices[name]]))
+        : {};
 
 const attribute = (name) => `data-dp-${name}`;
 /** @type {Record<string, string> | null} */
-let defaults = null;   // what the page's own HTML says
+let defaults = null; // what the page's own HTML says
 
 function read() {
     try {
         return known(JSON.parse(localStorage.getItem(KEY)));
     } catch {
-        return {};   // storage is blocked or broken
+        return {}; // storage is blocked or broken
     }
 }
 
 function write(saved) {
     try {
         localStorage.setItem(KEY, JSON.stringify(saved));
-    } catch { /* the choice lasts until the page closes */ }
+    } catch {
+        /* the choice lasts until the page closes */
+    }
 }
 
 const announce = () => document.dispatchEvent(new CustomEvent('dp:settings'));
@@ -126,9 +128,7 @@ export const isStill = () => get('motion') === 'off' || matchMedia('(prefers-red
  * @param {string} address
  * @returns {string}
  */
-export const themed = (address) => address
-    .replace('{theme}', THEME.test(get('theme')) ? get('theme') : 'fig')
-    .replace('{look}', isDark() ? 'dark' : 'light');
+export const themed = (address) => address.replace('{theme}', THEME.test(get('theme')) ? get('theme') : 'fig').replace('{look}', isDark() ? 'dark' : 'light');
 
 /* Pictures with one version for each theme:
    <img data-dp-themed="cup/{theme}-{look}.webp" src="..."> */
