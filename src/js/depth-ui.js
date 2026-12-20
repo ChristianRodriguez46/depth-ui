@@ -1,31 +1,49 @@
 /* Depth UI: everything in one import.
 
-     import { start, load, skeletons, form } from './depth-ui/js/depth-ui.js';
-     start();
+     import * as dp from './depth-ui/js/depth-ui.js';
+     dp.start();
+
+   Named imports work too: import { start, fill } from '...'.
 
    Nothing runs until you call it, so importing is safe on a server too. A page
    without scripts of its own can load auto.js instead. */
 import { startSettings } from './settings.js';
 import { startStatus } from './status.js';
 import { startNav } from './nav.js';
-import { startRendered } from './rendered.js';
+import { startRendered, refreshRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
-import { panel } from './panel.js';
+import { startForm } from './form.js';
+import { addSettingsPanel } from './panel.js';
 
 export * as skeletons from './skeletons.js';
-export { load, setState, getJson, getPart } from './loading.js';
-export { form } from './form.js';
-export { panel } from './panel.js';
-export { say } from './status.js';
-export { get, set, reset, isDark, isStill } from './settings.js';
+export { fill, showState, fetchJson, fetchHtml } from './loading.js';
+export { enhanceForm } from './form.js';
+export { addSettingsPanel } from './panel.js';
+export { announce } from './status.js';
+export * as settings from './settings-api.js';
+export { isDark, prefersReducedMotion } from './settings.js';
+export { version } from './version.js';
 
 let started = false;
 
+/* Sets up everything in part that needs a script. Each step marks what it
+   did, so running it again skips what is already set up. */
+function setUp(part) {
+    const all = (selector) => [...(part instanceof Element && part.matches(selector) ? [part] : []), ...part.querySelectorAll(selector)];
+    all('.dp-nav').forEach((nav) => startNav(nav));
+    all('form[data-dp-form]').forEach(startForm);
+    all('.dp-object').forEach(watchPicture);
+    refreshRendered(part);
+}
+
 /**
  * Starts everything on the page once: saved settings, the status line for
- * screen readers, the navigation, 3D objects, the accessibility panel and Rendered.
- * @example start({ panel: false })            // no accessibility panel
- * @example start({ panel: { versions: true } }) // the panel also offers Basic and Rendered
+ * screen readers, the navigation, forms with data-dp-form, 3D objects, the
+ * accessibility panel and Rendered. Calling it again does nothing; use
+ * refresh() for content that comes later.
+ * @example dp.start()
+ * @example dp.start({ panel: false })            // no accessibility panel
+ * @example dp.start({ panel: { versions: true } }) // the panel also offers Basic and Rendered
  * @param {object} [options]
  * @param {false | import('./panel.js').PanelOptions} [options.panel] - Settings for the panel, or false to leave it out.
  * @returns {void}
@@ -37,10 +55,27 @@ export function start(options = {}) {
     started = true;
     startSettings();
     startStatus();
-    startNav();
-    document.querySelectorAll('.dp-object').forEach(watchPicture);
+    setUp(document);
     if (options.panel !== false) {
-        panel(options.panel || {});
+        addSettingsPanel(options.panel || {});
     }
     startRendered();
+}
+
+/**
+ * Sets up Depth UI in content added after start(): navigation, forms with
+ * data-dp-form, 3D objects and the Rendered effects. Safe to call as often as
+ * you like: what is set up already is left as it is. Call it once the
+ * content is on the page; effects skip content that is not.
+ * @example list.append(newCards); dp.refresh(list);
+ * @param {Document | Element | DocumentFragment} [part] - Where the new content is. The whole page if left out.
+ * @returns {void}
+ * @throws {TypeError} When part is not an element, a fragment or the document.
+ */
+export function refresh(part = document) {
+    if (!(part instanceof Node) || typeof (/** @type {any} */ (part).querySelectorAll) !== 'function') {
+        const kind = part === null ? 'null' : typeof part;
+        throw new TypeError(`[depth-ui] refresh() needs an element or the document, and got ${kind}.`);
+    }
+    setUp(part);
 }

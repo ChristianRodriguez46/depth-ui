@@ -1,0 +1,4 @@
+# What the browser tests need. tests/requirements.txt pins them with hashes:
+#   uv pip compile tests/requirements.in --universal --generate-hashes --python-version 3.9 -o tests/requirements.txt
+playwright
+axe-playwright-python

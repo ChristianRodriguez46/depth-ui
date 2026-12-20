@@ -25,8 +25,12 @@ export function startNav(nav = document.querySelector('.dp-nav')) {
         closeWhenLeft(menu);
     }
 
-    // How much of the window the bar covers, so nothing you jump to hides under it
+    // How much of the window the bar covers, so nothing you jump to hides under it.
+    // Only the page's first bar counts, as a bar inside the content doesn't cover anything.
     new ResizeObserver(() => {
+        if (nav !== document.querySelector('.dp-nav')) {
+            return;
+        }
         const sticky = getComputedStyle(nav).position === 'sticky';
         document.documentElement.style.setProperty('--dp-nav-space', `${sticky ? nav.offsetHeight + 32 : 16}px`);
     }).observe(nav);
@@ -39,15 +43,18 @@ export function startNav(nav = document.querySelector('.dp-nav')) {
             sections.set(section, link);
         }
     }
-    const watcher = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-            const link = sections.get(entry.target);
-            if (entry.isIntersecting) {
-                link.setAttribute('aria-current', 'true');
-            } else {
-                link.removeAttribute('aria-current');
+    const watcher = new IntersectionObserver(
+        (entries) => {
+            for (const entry of entries) {
+                const link = sections.get(entry.target);
+                if (entry.isIntersecting) {
+                    link.setAttribute('aria-current', 'true');
+                } else {
+                    link.removeAttribute('aria-current');
+                }
             }
-        }
-    }, { rootMargin: '-45% 0px -54% 0px' });   // a thin line across the middle of the window
+        },
+        { rootMargin: '-45% 0px -54% 0px' }
+    ); // a thin line across the middle of the window
     sections.forEach((_link, section) => watcher.observe(section));
 }

@@ -1,0 +1,14 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    "entry": [
+        "src/js/depth-ui.js",
+        "src/js/auto.js",
+        "src/js/head.js",
+        "src/js/effects/*.js",
+        "site/site.js",
+        "docs/docs.js",
+        "examples/**/*.js",
+        "tests/unit/*.test.js"
+    ],
+    "project": ["src/js/**/*.js", "site/*.js", "docs/*.js", "examples/**/*.js", "tests/unit/*.js"]
+}

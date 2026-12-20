@@ -1,4 +1,4 @@
-/* Loading: switches a region between loading, loaded, empty and error.
+/* Loading: switches a region between loading, ready, empty and error.
 
      <section data-dp-region>
          <div data-dp-content></div>
@@ -6,37 +6,57 @@
          <div class="dp-state" data-dp-when="error" hidden>... <button data-dp-retry>Try again</button></div>
      </section>
 
-     load(region, {
+     dp.fill(region, {
          name: 'menu',
-         fetch: (signal) => getJson('menu.json', signal),
-         skeleton: () => skeletons.list(8),
+         source: (signal) => dp.fetchJson('menu.json', signal),
+         skeleton: () => dp.skeletons.list(8),
          render: (items) => items.map(row)
      });
 
    The skeleton shows only when the wait is longer than --dp-skeleton-delay,
    and goes the moment the content is there. Nothing is held back on purpose. */
-import { say } from './status.js';
+import { announce } from './status.js';
 
-const runs = new WeakMap();   // region -> its newest request, so an old answer can't win
+const runs = new WeakMap(); // region -> its newest request, so an old answer can't win
+
+const STATES = ['loading', 'ready', 'empty', 'error'];
+
+/** @param {unknown} value @returns {string} What a wrong value is, for error messages. */
+const kind = (value) => (value === null ? 'null' : Array.isArray(value) ? 'a list' : typeof value);
+
+/** @param {unknown} region @param {string} name */
+function needElement(region, name) {
+    if (!(region instanceof Element)) {
+        throw new TypeError(`[depth-ui] ${name}() needs an element, and got ${kind(region)}.`);
+    }
+}
 
 /** @param {HTMLElement} region @returns {HTMLElement} */
 const contentOf = (region) => /** @type {HTMLElement | null} */ (region.querySelector('[data-dp-content]')) || region;
 
 /**
- * @typedef {'loading' | 'loaded' | 'empty' | 'error'} RegionState
+ * @typedef {'loading' | 'ready' | 'empty' | 'error'} RegionState
  */
 
 /**
- * Sets the state of a region by hand. load() does this for you.
+ * Sets the state of a region by hand. fill() does this for you.
+ * @example dp.showState(region, 'empty')
  * @param {HTMLElement} region - An element with data-dp-region.
  * @param {RegionState} state
  * @returns {void}
+ * @throws {TypeError} When region is not an element or the state is not one of the four.
  */
-export function setState(region, state) {
+export function showState(region, state) {
+    needElement(region, 'showState');
+    if (!STATES.includes(state)) {
+        const hint = /** @type {unknown} */ (state) === 'loaded' ? " 'loaded' is now 'ready'." : '';
+        const given = typeof state === 'string' ? JSON.stringify(state) : kind(state);
+        throw new TypeError(`[depth-ui] showState() knows ${STATES.join(', ')}, not ${given}.${hint}`);
+    }
     const box = contentOf(region);
     region.dataset.dpRegion = state;
     region.setAttribute('aria-busy', String(state === 'loading'));
-    box.inert = state === 'loading';   // the shapes can't be reached or read out
+    box.inert = state === 'loading'; // the shapes can't be reached or read out
     if (box !== region) {
         box.hidden = state === 'empty' || state === 'error';
     }
@@ -52,12 +72,12 @@ export function setState(region, state) {
 
 /**
  * Fetches a JSON file and fails clearly when the server answers with an error.
- * @example getJson('menu.json', signal)
+ * @example dp.fetchJson('menu.json', signal)
  * @param {string} address
- * @param {AbortSignal} [signal] - Stops the request, such as the one load() passes in.
+ * @param {AbortSignal} [signal] - Stops the request, such as the one fill() passes in.
  * @returns {Promise<any>} The data in the file.
  */
-export async function getJson(address, signal) {
+export async function fetchJson(address, signal) {
     const response = await fetch(address, { signal });
     if (!response.ok) {
         throw new Error(`${address} answered ${response.status}`);
@@ -65,36 +85,91 @@ export async function getJson(address, signal) {
     return response.json();
 }
 
+/* Attributes that hold an address, so a javascript: link could run from them.
+   to, from and values are where SVG animations can put one. */
+const LINKS = ['href', 'src', 'action', 'formaction', 'xlink:href', 'data', 'to', 'from', 'values'];
+// Browsers ignore spaces and control characters in an address: "java\tscript:" still runs
+const isScript = (value) => /^javascript:/i.test(value.replace(/[\u0000-\u0020]/g, ''));
+
+/* Only the page's own site. A page from anywhere else could hold anything. */
+function ownSite(address) {
+    if (typeof address !== 'string' || !address.trim()) {
+        throw new TypeError('fetchHtml needs the address of a page');
+    }
+    const url = new URL(address, location.href);
+    // data:, javascript: and file pages have no site of their own ("null")
+    if (url.origin === 'null' || url.origin !== location.origin) {
+        throw new Error(`fetchHtml only reads pages of this site, not ${url.origin}`);
+    }
+    return url;
+}
+
+/* Takes out what would run as soon as the part is on the page: scripts,
+   inline handlers such as onerror, javascript: links and srcdoc frames. This
+   happens in the parsed page, which runs and loads nothing, before the part
+   is copied into this one. */
+function defuse(part) {
+    for (const script of part.querySelectorAll('script')) {
+        script.remove();
+    }
+    for (const element of [part, ...part.querySelectorAll('*')]) {
+        for (const { name, value } of [...element.attributes]) {
+            const lower = name.toLowerCase();
+            if (lower.startsWith('on') || lower === 'srcdoc' || (LINKS.includes(lower) && isScript(value))) {
+                element.removeAttribute(name);
+            }
+        }
+    }
+    return part;
+}
+
 /**
  * Takes one part out of another page of the site, such as the list in menu.html.
  * The same page is what visitors without JavaScript open through a link.
- * @example getPart('menu.html', '#items', signal)
- * @param {string} address - The page.
+ * Only pages of the same site are read, and the part comes without scripts,
+ * inline event handlers or javascript: links.
+ * @example dp.fetchHtml('menu.html', '#items', signal)
+ * @param {string} url - The page, on the same site.
  * @param {string} selector - The part, as a CSS selector.
- * @param {AbortSignal} [signal]
+ * @param {AbortSignal} [signal] - Stops the request, such as the one fill() passes in.
  * @returns {Promise<Element | null>} A copy of the part, or null when the page has none.
  */
-export async function getPart(address, selector, signal) {
+export async function fetchHtml(url, selector, signal) {
+    const address = ownSite(url);
     const response = await fetch(address, { signal });
     if (!response.ok) {
-        throw new Error(`${address} answered ${response.status}`);
+        throw new Error(`${url} answered ${response.status}`);
     }
     const page = new DOMParser().parseFromString(await response.text(), 'text/html');
     const part = page.querySelector(selector);
-    return part && document.importNode(part, true);
+    return part && document.importNode(defuse(part), true);
 }
 
-/* "made" is an element, a list of elements, or HTML you wrote yourself. Use
-   elements, not HTML, for anything that came from a visitor. */
-function fill(box, made) {
-    if (typeof made === 'string') {
-        box.innerHTML = made;
-    } else if (made) {
-        box.replaceChildren(...(Array.isArray(made) ? made : [made]));
+/* "made" is what render() or skeleton() gave back. Text goes in as text, so
+   words from a visitor can never turn into HTML. HTML has to be asked for
+   with { html }, and only for HTML you wrote yourself. */
+function put(box, made) {
+    if (made == null) {
+        box.replaceChildren();
+        return;
     }
+    if (typeof made === 'object' && !(made instanceof Node) && !Array.isArray(made) && 'html' in made) {
+        if (typeof made.html !== 'string') {
+            throw new TypeError(`[depth-ui] { html } needs a string, and got ${kind(made.html)}.`);
+        }
+        box.innerHTML = made.html;
+        return;
+    }
+    const items = Array.isArray(made) ? made : [made];
+    for (const item of items) {
+        if (!(item instanceof Node) && typeof item !== 'string' && typeof item !== 'number') {
+            throw new TypeError(`[depth-ui] render() gave back ${kind(item)}. Give back text, elements, or { html: '...' }.`);
+        }
+    }
+    box.replaceChildren(...items.map((item) => (typeof item === 'number' ? String(item) : item)));
 }
 
-const howMany = (data) => (Array.isArray(data) ? data.length : data?.children?.length ?? 1);
+const howMany = (data) => (Array.isArray(data) ? data.length : (data?.children?.length ?? 1));
 const isNothing = (data) => data == null || howMany(data) === 0;
 
 /* Keeps the region as tall as its skeleton was when the content turns out a
@@ -116,11 +191,17 @@ function hold(box, height) {
 }
 
 /**
- * @typedef {object} LoadOptions
- * @property {(signal: AbortSignal) => Promise<any>} fetch - Gets the data, such as getJson('menu.json', signal).
+ * What render() and skeleton() give back: an element, text, a list of them,
+ * or { html } for HTML you wrote yourself. null shows nothing.
+ * @typedef {Node | string | number | (Node | string | number)[] | { html: string } | null | undefined} Made
+ */
+
+/**
+ * @typedef {object} FillOptions
+ * @property {(signal: AbortSignal) => Promise<any>} source - Gets the data, such as dp.fetchJson('menu.json', signal).
  * @property {string} [name] - What is loading, for screen readers: 'the menu'. 'content' if left out.
- * @property {() => (Element | Element[] | string)} [skeleton] - Shapes to show while waiting, such as skeletons.list(8).
- * @property {(data: any) => (Element | Element[] | string)} [render] - Turns the data into elements. Strings are HTML: use elements for anything a visitor wrote.
+ * @property {() => Made} [skeleton] - Shapes to show while waiting, such as dp.skeletons.list(8).
+ * @property {(data: any) => Made} [render] - Turns the data into what is shown. Text is shown as text; HTML only as { html: '...' }.
  * @property {(data: any) => boolean} [isEmpty] - Whether there is nothing to show. Empty lists and null count as nothing.
  * @property {(data: any) => number} [count] - How many items arrived, for screen readers.
  */
@@ -129,52 +210,68 @@ function hold(box, height) {
  * Loads content into a region: shows a skeleton only if the wait is long,
  * then the content, the empty state or the error state with Try again.
  * A newer call on the same region cancels the older one.
+ * @example dp.fill(region, { name: 'the menu', source: (signal) => dp.fetchJson('menu.json', signal), render: (items) => items.map(row) })
+ * @example dp.fill(region, { source, render: (data) => ({ html: '<p>My own <b>HTML</b></p>' }) })
  * @param {HTMLElement} region - An element with data-dp-region.
- * @param {LoadOptions} options
- * @returns {Promise<void>}
+ * @param {FillOptions} options
+ * @returns {Promise<void>} Rejects with a TypeError when region is not an element or source is not a function.
  */
-export async function load(region, options) {
-    const { name = 'content', fetch: request, skeleton, render = (data) => data, isEmpty = isNothing, count = howMany } = options;
+export async function fill(region, options) {
+    needElement(region, 'fill');
+    const { name: given, source, skeleton, render = (data) => data, isEmpty = isNothing, count = howMany } = options ?? {};
+    for (const [key, value] of Object.entries({ source, skeleton, render, isEmpty, count })) {
+        if (typeof value !== 'function' && (key === 'source' || value !== undefined)) {
+            throw new TypeError(`[depth-ui] fill() needs ${key} to be a function, and got ${kind(value)}.`);
+        }
+    }
+    const name = typeof given === 'string' && given.trim() ? given : 'content';
     runs.get(region)?.abort();
     const run = new AbortController();
     runs.set(region, run);
 
     const hadFocus = region.contains(document.activeElement);
     if (skeleton) {
-        fill(contentOf(region), skeleton());
+        try {
+            put(contentOf(region), skeleton());
+        } catch (error) {
+            console.error(`[depth-ui] The skeleton for ${name} failed.`, error);
+        }
     }
-    setState(region, 'loading');
+    showState(region, 'loading');
 
     const retry = /** @type {HTMLElement | null} */ (region.querySelector('[data-dp-retry]'));
     if (retry) {
-        retry.onclick = () => load(region, options);
+        retry.onclick = () => fill(region, options);
     }
 
     // A short wait is silent, the same way it is invisible
     const delay = parseFloat(getComputedStyle(region).getPropertyValue('--dp-skeleton-delay')) * 1000;
     let spoke = false;
-    const timer = setTimeout(() => {
-        spoke = true;
-        say(`Loading ${name}`);
-    }, Number.isNaN(delay) ? 200 : delay);
+    const timer = setTimeout(
+        () => {
+            spoke = true;
+            announce(`Loading ${name}`);
+        },
+        Number.isNaN(delay) ? 200 : delay
+    );
 
     try {
-        const data = await request(run.signal);
+        const data = await source(run.signal);
         if (run.signal.aborted) {
             return;
         }
         if (isEmpty(data)) {
-            setState(region, 'empty');
-            say(`Nothing to show in ${name}`);
+            showState(region, 'empty');
+            announce(`Nothing to show in ${name}`);
         } else {
             const box = contentOf(region);
             const height = box.offsetHeight;
-            fill(box, render(data));
-            setState(region, 'loaded');
+            put(box, render(data));
+            showState(region, 'ready');
             hold(box, height);
             const items = count(data);
             if (spoke || hadFocus) {
-                say(`Finished loading ${name}${items > 1 ? `, ${items} items` : ''}`);
+                announce(`Finished loading ${name}${items > 1 ? `, ${items} items` : ''}`);
             }
         }
     } catch (error) {
@@ -182,8 +279,8 @@ export async function load(region, options) {
             return;
         }
         console.error(`[depth-ui] Loading ${name} failed.`, error);
-        setState(region, 'error');
-        say(`Loading ${name} failed`);
+        showState(region, 'error');
+        announce(`Loading ${name} failed`);
     } finally {
         clearTimeout(timer);
     }

@@ -1,0 +1,262 @@
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { fakePage, build } from './dom.js';
+
+let document = fakePage();
+const { fill, showState } = await import('../../src/js/loading.js');
+
+/** @type {unknown[][]} */
+let errors = [];
+console.error = (...parts) => errors.push(parts);
+
+/** A region like the one in docs/loading.html */
+function makeRegion() {
+    const region = build(document, [
+        'section',
+        { 'data-dp-region': '' },
+        ['div', { 'data-dp-content': '' }],
+        ['div', { class: 'dp-state', 'data-dp-when': 'empty', hidden: '' }, 'Nothing here'],
+        ['div', { class: 'dp-state', 'data-dp-when': 'error', hidden: '' }, ['button', { 'data-dp-retry': '' }, 'Try again']]
+    ]);
+    document.body.append(region);
+    return { region, box: region.querySelector('[data-dp-content]') };
+}
+
+const status = () => document.getElementById('dp-status')?.textContent;
+const give = (data) => async () => data;
+
+beforeEach(() => {
+    document = fakePage();
+    errors = [];
+});
+
+/* ---------- Bad arguments ---------- */
+
+for (const [label, value] of [
+    ['null', null],
+    ['undefined', undefined],
+    ['a selector', '#menu'],
+    ['a plain object', {}],
+    ['a number', 7]
+]) {
+    test(`fill rejects ${label} instead of an element`, async () => {
+        await assert.rejects(fill(/** @type {any} */ (value), { source: give([]) }), { name: 'TypeError', message: /fill\(\) needs an element/ });
+    });
+}
+
+test('fill rejects missing options and a source that is not a function', async () => {
+    const { region } = makeRegion();
+    await assert.rejects(fill(region, undefined), /source to be a function, and got undefined/);
+    await assert.rejects(fill(region, /** @type {any} */ ({ source: 'menu.json' })), /source to be a function, and got string/);
+    await assert.rejects(fill(region, /** @type {any} */ ('menu.json')), /source to be a function/);
+    assert.equal(region.dataset.dpRegion, '', 'nothing changed on the region');
+});
+
+for (const key of ['skeleton', 'render', 'isEmpty', 'count']) {
+    test(`fill rejects a ${key} that is not a function`, async () => {
+        const { region } = makeRegion();
+        await assert.rejects(fill(region, { source: give([1]), [key]: '<b>x</b>' }), { name: 'TypeError', message: new RegExp(`${key} to be a function`) });
+        await assert.rejects(fill(region, { source: give([1]), [key]: null }), { message: /got null/ });
+    });
+}
+
+test('fill uses "content" when the name is not usable text', async () => {
+    const { region } = makeRegion();
+    for (const name of [42, {}, '   ', '']) {
+        await fill(region, {
+            name: /** @type {any} */ (name),
+            source: async () => {
+                throw new Error('down');
+            }
+        });
+        assert.equal(status(), 'Loading content failed');
+    }
+});
+
+/* ---------- What render gives back ---------- */
+
+const ATTACKS = [
+    '<img src=x onerror=alert(1)>',
+    '<script>alert(1)</script>',
+    '"><svg onload=alert(1)>',
+    'javascript:alert(1)',
+    '../../etc/passwd',
+    '&lt;b&gt; already escaped &amp;'
+];
+
+for (const text of ATTACKS) {
+    test(`render text stays text: ${text}`, async () => {
+        const { region, box } = makeRegion();
+        await fill(region, { source: give([1]), render: () => text });
+        assert.equal(region.dataset.dpRegion, 'ready');
+        assert.equal(box.textContent, text);
+        assert.equal(box.children.length, 0, 'no element was made from the text');
+        assert.deepEqual(box.innerHTMLWrites, [], 'innerHTML was never used');
+    });
+}
+
+test('render text keeps emoji, other scripts and spaces as they are', async () => {
+    const { region, box } = makeRegion();
+    const text = '  ☕ Café 抹茶 مرحبا \n\t ✨  ';
+    await fill(region, { source: give([1]), render: () => text });
+    assert.equal(box.textContent, text);
+});
+
+test('render { html } is inserted as HTML', async () => {
+    const { region, box } = makeRegion();
+    await fill(region, { source: give([1]), render: () => ({ html: '<p>Our <b>own</b> words</p>' }) });
+    assert.equal(region.dataset.dpRegion, 'ready');
+    assert.deepEqual(box.innerHTMLWrites, ['<p>Our <b>own</b> words</p>']);
+});
+
+test('render elements and a list of elements and text are put in order', async () => {
+    const { region, box } = makeRegion();
+    const one = document.createElement('li');
+    one.textContent = 'Flat white';
+    await fill(region, { source: give([1]), render: () => [one, ' and <i>more</i>', 3] });
+    assert.equal(box.childNodes[0], one);
+    assert.equal(box.textContent, 'Flat white and <i>more</i>3');
+    assert.equal(box.children.length, 1);
+});
+
+for (const value of [null, undefined]) {
+    test(`render giving back ${value} shows nothing, and the skeleton goes`, async () => {
+        const { region, box } = makeRegion();
+        await fill(region, { source: give([1]), skeleton: () => 'shapes', render: () => value });
+        assert.equal(region.dataset.dpRegion, 'ready');
+        assert.equal(box.childNodes.length, 0);
+    });
+}
+
+for (const value of [0, -1.5, Number.NaN, 1e308]) {
+    test(`render giving back the number ${value} shows it as text`, async () => {
+        const { region, box } = makeRegion();
+        await fill(region, { source: give([1]), render: () => value });
+        assert.equal(box.textContent, String(value));
+    });
+}
+
+for (const [label, value] of [
+    ['a plain object', { name: 'Flat white' }],
+    ['{ html } with a number', { html: 5 }],
+    ['{ html } with null', { html: null }],
+    ['true', true],
+    ['a function', () => '<b>x</b>'],
+    ['a promise', Promise.resolve('late')],
+    ['a list with an object', ['ok', { text: 'no' }]],
+    ['a nested list', [['a'], ['b']]]
+]) {
+    test(`render giving back ${label} shows the error state`, async () => {
+        const { region, box } = makeRegion();
+        await fill(region, { name: 'the menu', source: give([1]), render: () => value });
+        assert.equal(region.dataset.dpRegion, 'error');
+        assert.equal(status(), 'Loading the menu failed');
+        assert.equal(errors.length, 1, 'the reason is in the console');
+        assert.doesNotMatch(box.textContent, /\[object/);
+    });
+}
+
+test('render that throws shows the error state', async () => {
+    const { region } = makeRegion();
+    await fill(region, {
+        source: give([1]),
+        render: () => {
+            throw new Error('broken');
+        }
+    });
+    assert.equal(region.dataset.dpRegion, 'error');
+});
+
+test('a skeleton that gives back something wrong is skipped, and loading goes on', async () => {
+    const { region, box } = makeRegion();
+    await fill(region, { source: give(['a']), skeleton: () => /** @type {any} */ ({ nope: 1 }), render: (data) => data });
+    assert.equal(errors.length, 1);
+    assert.equal(region.dataset.dpRegion, 'ready');
+    assert.equal(box.textContent, 'a');
+});
+
+/* ---------- The other outcomes ---------- */
+
+for (const data of [[], null, undefined]) {
+    test(`fill shows the empty state for ${JSON.stringify(data) ?? 'undefined'}`, async () => {
+        const { region } = makeRegion();
+        await fill(region, { source: give(data) });
+        assert.equal(region.dataset.dpRegion, 'empty');
+        assert.equal(region.querySelector('[data-dp-when="empty"]').hidden, false);
+        assert.equal(region.querySelector('[data-dp-content]').hidden, true);
+    });
+}
+
+test('a failing source shows the error state with Try again, which runs it again', async () => {
+    const { region } = makeRegion();
+    let calls = 0;
+    await fill(region, {
+        source: async () => {
+            calls += 1;
+            throw new TypeError('Failed to fetch');
+        }
+    });
+    assert.equal(region.dataset.dpRegion, 'error');
+    assert.equal(region.querySelector('[data-dp-when="error"]').hidden, false);
+    await region.querySelector('[data-dp-retry]').onclick();
+    assert.equal(calls, 2);
+});
+
+test('a newer fill wins over an older one that answers later', async () => {
+    const { region, box } = makeRegion();
+    let answer;
+    const first = fill(region, {
+        source: () =>
+            new Promise((resolve) => {
+                answer = resolve;
+            }),
+        render: () => 'old'
+    });
+    await fill(region, { source: give([1]), render: () => 'new' });
+    answer([1]);
+    await first;
+    assert.equal(box.textContent, 'new');
+});
+
+/* ---------- showState ---------- */
+
+test('showState sets each of the four states', () => {
+    const { region, box } = makeRegion();
+    for (const state of /** @type {const} */ (['loading', 'ready', 'empty', 'error'])) {
+        showState(region, state);
+        assert.equal(region.dataset.dpRegion, state);
+        assert.equal(region.getAttribute('aria-busy'), String(state === 'loading'));
+        assert.equal(box.inert, state === 'loading');
+        assert.equal(region.querySelector('[data-dp-when="empty"]').hidden, state !== 'empty');
+        assert.equal(region.querySelector('[data-dp-when="error"]').hidden, state !== 'error');
+    }
+});
+
+test('showState points from the old name loaded to ready', () => {
+    const { region } = makeRegion();
+    assert.throws(() => showState(region, /** @type {any} */ ('loaded')), { name: 'TypeError', message: /'loaded' is now 'ready'/ });
+});
+
+const circular = {};
+circular.self = circular;
+for (const state of ['', 'Ready', 'done', ' ready', undefined, null, 1, {}, '<img src=x onerror=alert(1)>', 10n, Symbol('ready'), circular, ['ready']]) {
+    test(`showState refuses the unknown state ${typeof state === 'string' ? JSON.stringify(state) : typeof state}`, () => {
+        const { region } = makeRegion();
+        showState(region, 'ready');
+        assert.throws(() => showState(region, /** @type {any} */ (state)), { name: 'TypeError', message: /knows loading, ready, empty, error/ });
+        assert.equal(region.dataset.dpRegion, 'ready', 'the region keeps its state');
+    });
+}
+
+for (const value of [null, undefined, '#menu', {}]) {
+    test(`showState refuses ${JSON.stringify(value) ?? 'undefined'} instead of an element`, () => {
+        assert.throws(() => showState(/** @type {any} */ (value), 'ready'), { name: 'TypeError', message: /showState\(\) needs an element/ });
+    });
+}
+
+test('showState works on a region that is not on the page yet', () => {
+    const { region } = makeRegion();
+    region.remove();
+    showState(region, 'empty');
+    assert.equal(region.dataset.dpRegion, 'empty');
+});

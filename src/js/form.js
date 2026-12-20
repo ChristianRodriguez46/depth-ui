@@ -1,15 +1,19 @@
 /* Forms: checks the answers, shows each problem next to its field, and keeps
    everything the visitor typed when sending fails.
 
-     form(element, { send: async (data) => { ... }, sent: 'Thanks. We will write back.' });
+     dp.enhanceForm(element, { send: async (data) => { ... }, sent: 'Thanks. We will write back.' });
 
    Without "send" the form goes to its own action the normal way, after the
-   same checks. Own wording: data-dp-missing and data-dp-wrong on a control. */
-import { say } from './status.js';
+   same checks. <form data-dp-form> gets that from start() and refresh()
+   without any script of yours. Own wording: data-dp-missing and data-dp-wrong
+   on a control. */
+import { announce } from './status.js';
 
 /** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} Control */
 
 let ids = 0;
+/** @type {WeakMap<HTMLFormElement, FormOptions>} */
+const forms = new WeakMap(); // form -> its newest options; the listeners go on once
 /** @param {Control} control @returns {HTMLElement | null} */
 const fieldOf = (control) => control.closest('.dp-field');
 
@@ -19,10 +23,10 @@ function problem(control) {
         return '';
     }
     // In a group of choices any of them may carry the wording
-    const wording = control.dataset.dpMissing || /** @type {HTMLElement | null | undefined} */ (control.closest('fieldset.dp-field')?.querySelector('[data-dp-missing]'))?.dataset.dpMissing;
-    return control.validity.valueMissing
-        ? wording || 'Please fill this in.'
-        : control.dataset.dpWrong || control.validationMessage;
+    const wording =
+        control.dataset.dpMissing ||
+        /** @type {HTMLElement | null | undefined} */ (control.closest('fieldset.dp-field')?.querySelector('[data-dp-missing]'))?.dataset.dpMissing;
+    return control.validity.valueMissing ? wording || 'Please fill this in.' : control.dataset.dpWrong || control.validationMessage;
 }
 
 /* Writes or clears the message for one control, and links the two together */
@@ -39,7 +43,7 @@ function check(control) {
         line.className = 'dp-field-error';
         field.append(line);
     }
-    line.id ||= `dp-error-${ids += 1}`;
+    line.id ||= `dp-error-${(ids += 1)}`;
     line.textContent = message;
 
     // A group of choices has one message, and the group points to it
@@ -73,16 +77,26 @@ function check(control) {
 /**
  * Makes a form check its answers, show each problem next to its field, and
  * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
- * @example form(document.querySelector('form'), { send: (data) => fetch('/order', { method: 'POST', body: data }) })
+ * Calling it again on the same form changes its options and adds nothing twice.
+ * @example dp.enhanceForm(document.querySelector('form'), { send: (data) => fetch('/order', { method: 'POST', body: data }) })
  * @param {HTMLFormElement} element
  * @param {FormOptions} [options]
  * @returns {void}
+ * @throws {TypeError} When element is not a form.
  */
-export function form(element, {
-    send,
-    sent = 'Sent. Thank you.',
-    failed = 'That did not go through. Your answers are still here, so please try again.'
-} = {}) {
+export function enhanceForm(
+    element,
+    { send, sent = 'Sent. Thank you.', failed = 'That did not go through. Your answers are still here, so please try again.' } = {}
+) {
+    if (!(element instanceof Element) || element.localName !== 'form') {
+        const kind = element === null ? 'null' : element instanceof Element ? `<${element.localName}>` : typeof element;
+        throw new TypeError(`[depth-ui] enhanceForm() needs a <form>, and got ${kind}.`);
+    }
+    const already = forms.has(element);
+    forms.set(element, { send, sent, failed });
+    if (already) {
+        return;
+    }
     const button = element.querySelector('[type="submit"], button:not([type])');
     let status = element.querySelector('.dp-form-status');
     if (!status) {
@@ -90,7 +104,7 @@ export function form(element, {
         status.className = 'dp-form-status';
         element.append(status);
     }
-    element.noValidate = true;   // the messages here replace the browser's bubbles
+    element.noValidate = true; // the messages here replace the browser's bubbles
 
     // After the first try, a message goes as soon as its answer is right
     element.addEventListener('input', (event) => {
@@ -114,6 +128,7 @@ export function form(element, {
             wrong[0].focus();
             return;
         }
+        const { send, sent, failed } = forms.get(element);
         if (!send) {
             return;
         }
@@ -121,7 +136,7 @@ export function form(element, {
         element.dataset.dpState = 'sending';
         button.setAttribute('data-dp-busy', '');
         button.setAttribute('aria-disabled', 'true');
-        say('Sending');
+        announce('Sending');
         try {
             await send(new FormData(element));
             element.dataset.dpState = 'sent';
@@ -134,6 +149,18 @@ export function form(element, {
         }
         button.removeAttribute('data-dp-busy');
         button.removeAttribute('aria-disabled');
-        say(status.textContent);
+        announce(status.textContent);
     });
+}
+
+/**
+ * Sets up a <form data-dp-form> with the usual options, unless it already is.
+ * start() and refresh() use it.
+ * @param {HTMLFormElement} element
+ * @returns {void}
+ */
+export function startForm(element) {
+    if (!forms.has(element)) {
+        enhanceForm(element);
+    }
 }

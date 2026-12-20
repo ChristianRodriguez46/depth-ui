@@ -105,17 +105,44 @@ python -m http.server
 </div>
 
 <script type="module">
-    import { start, load, getPart, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
-    start();
-    load(document.getElementById('menu'), {
+    import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
+    dp.start();
+    dp.fill(document.getElementById('menu'), {
         name: 'the menu',
-        fetch: (signal) => getPart('menu.html', '#items', signal),
-        skeleton: () => skeletons.list(8)
+        source: (signal) => dp.fetchHtml('menu.html', '#items', signal),
+        skeleton: () => dp.skeletons.list(8)
     });
 </script>
 ```
 
 The skeleton appears only when loading takes longer than 0.2 seconds. Screen readers hear "Loading the menu" and then that it finished. Without JavaScript the link is there instead.
+
+## The JavaScript
+
+Import everything as `dp`. Nothing runs until you call it, so the import is also safe on a server. Named imports work too: `import { start, fill } from '...'`.
+
+```js
+import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
+dp.start();
+```
+
+| Name | What it does |
+|---|---|
+| `dp.start(options)` | Starts everything on the page once: saved settings, navigation, forms with `data-dp-form`, 3D objects, the accessibility panel, Rendered. `{ panel: false }` leaves the panel out. |
+| `dp.refresh(part)` | Sets up content added later, inside `part`. Safe to call again: nothing is set up twice. |
+| `dp.fill(element, { name, source, skeleton, render, isEmpty, count })` | Loads content into a region, with a skeleton, the empty state and the error state. |
+| `dp.showState(element, state)` | Sets a region to `'loading'`, `'ready'`, `'empty'` or `'error'` by hand. |
+| `dp.fetchJson(url, signal)` | Gets a JSON file, and fails clearly on a server error. |
+| `dp.fetchHtml(url, selector, signal)` | Takes one part out of another page of your site. |
+| `dp.skeletons.cards()`, `.list()`, `.table()`, `.form()`, `.nav()`, `.gallery()`, `.hero()` | Ready-made skeletons. |
+| `dp.enhanceForm(form, { send, sent, failed })` | Checks a form's answers in the page and shows sending, sent and failed. |
+| `dp.addSettingsPanel(options)` | Adds the accessibility panel, if `start()` left it out. |
+| `dp.announce(message)` | Reads a short message out to screen readers. |
+| `dp.settings.get(name)`, `.set(choices)`, `.reset()` | Reads and changes the visitor's settings, such as theme and look. |
+| `dp.isDark()`, `dp.prefersReducedMotion()` | Whether the page is dark now, and whether things should stay still. |
+| `dp.version` | The Depth UI version, such as `'0.2.0'`. |
+
+`render` gives back elements, text, or a list of them. Text is shown as text, even when it looks like HTML, so words from a visitor stay words. For HTML you wrote yourself, give back `{ html: '<p>...</p>' }`.
 
 ## 3D objects
 
@@ -140,6 +167,7 @@ Each release has a number, and [CHANGELOG.md](CHANGELOG.md) says what changed. W
 | Task | Command |
 |---|---|
 | Rebuild `dist` after changing `src` | `python tools/build.py` |
+| Run the unit tests, in Node | `npm run test:unit` |
 | Run the browser tests | `uv run --with playwright --with axe-playwright-python python tests/check.py` |
 | Make the zip for a release | `python tools/build.py --zip` |
 

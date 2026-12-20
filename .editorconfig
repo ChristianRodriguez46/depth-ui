@@ -1,0 +1,22 @@
+# How every file is written. Most editors read this file on their own.
+# See the "Code style" section in CONTRIBUTING.md.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# GitHub workflows, the files npm writes, and the render kit's colors
+[*.{yml,yaml}]
+indent_size = 2
+
+[{package.json,package-lock.json,render-kit/themes.json}]
+indent_size = 2
+
+# Two spaces at the end of a line is a line break in Markdown
+[*.md]
+trim_trailing_whitespace = false
