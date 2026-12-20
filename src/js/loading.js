@@ -49,8 +49,9 @@ const contentOf = (region) => /** @type {HTMLElement | null} */ (region.querySel
 export function showState(region, state) {
     needElement(region, 'showState');
     if (!STATES.includes(state)) {
-        const hint = String(state) === 'loaded' ? " 'loaded' is now 'ready'." : '';
-        throw new TypeError(`[depth-ui] showState() knows ${STATES.join(', ')}, not ${JSON.stringify(state) ?? kind(state)}.${hint}`);
+        const hint = /** @type {unknown} */ (state) === 'loaded' ? " 'loaded' is now 'ready'." : '';
+        const given = typeof state === 'string' ? JSON.stringify(state) : kind(state);
+        throw new TypeError(`[depth-ui] showState() knows ${STATES.join(', ')}, not ${given}.${hint}`);
     }
     const box = contentOf(region);
     region.dataset.dpRegion = state;

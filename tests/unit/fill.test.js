@@ -207,8 +207,10 @@ test('showState points from the old name loaded to ready', () => {
     assert.throws(() => showState(region, /** @type {any} */ ('loaded')), { name: 'TypeError', message: /'loaded' is now 'ready'/ });
 });
 
-for (const state of ['', 'Ready', 'done', ' ready', undefined, null, 1, {}, '<img src=x onerror=alert(1)>']) {
-    test(`showState refuses the unknown state ${JSON.stringify(state) ?? 'undefined'}`, () => {
+const circular = {};
+circular.self = circular;
+for (const state of ['', 'Ready', 'done', ' ready', undefined, null, 1, {}, '<img src=x onerror=alert(1)>', 10n, Symbol('ready'), circular, ['ready']]) {
+    test(`showState refuses the unknown state ${typeof state === 'string' ? JSON.stringify(state) : typeof state}`, () => {
         const { region } = makeRegion();
         showState(region, 'ready');
         assert.throws(() => showState(region, /** @type {any} */ (state)), { name: 'TypeError', message: /knows loading, ready, empty, error/ });
