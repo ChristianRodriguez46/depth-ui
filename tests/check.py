@@ -202,6 +202,16 @@ def loading(browser):
     check("fetchHtml refuses other sites", set(refused) == {"refused"}, refused)
     page.context.close()
 
+    # A redirect within the site, such as a folder getting its slash, is followed
+    page = open_page(browser, SHOP)
+    page.route("**/moved-here.html", lambda r: r.fulfill(status=302, headers={"Location": BASE + "examples/coffee-shop/menu.html"}))
+    moved = page.evaluate("""async () => {
+        const { fetchHtml } = await import('/dist/js/depth-ui.js');
+        return fetchHtml('moved-here.html', '#items').then((part) => part ? 'read' : 'none', (e) => e.message);
+    }""")
+    check("fetchHtml follows a redirect within the site", moved == "read", moved)
+    page.context.close()
+
 
 def pictures(browser):
     waits["fig-light.webp"] = 1.2

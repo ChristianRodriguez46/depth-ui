@@ -70,6 +70,61 @@ test('fetchHtml fails when the address cannot be read as one', async () => {
     await assert.rejects(fetchHtml('https://[::1', '#items'), TypeError);
 });
 
+/* A page that the server sent on to url, as fetch gives it back after a redirect. */
+const movedTo = (url, response = page(MENU)) => Object.defineProperty(response, 'url', { value: url });
+
+test('fetchHtml follows a redirect that stays on the same site', async () => {
+    for (const url of [
+        'https://shop.example/menu/', // GitHub Pages adds the slash to a folder
+        'https://shop.example/menu/menu.html',
+        'https://shop.example/other/menü ☕.html?page=2#items',
+        'HTTPS://SHOP.EXAMPLE/menu.html',
+        'https://shop.example:443/menu.html'
+    ]) {
+        fakeFetch(() => movedTo(url));
+        assert.ok(await fetchHtml('menu', '#items'), url);
+    }
+});
+
+test('fetchHtml reads the page when fetch does not say where it ended up', async () => {
+    for (const url of ['', null, undefined]) {
+        fakeFetch(() => movedTo(url));
+        assert.ok(await fetchHtml('menu.html', '#items'), String(url));
+    }
+});
+
+test('fetchHtml refuses a page that a redirect took to another site', async () => {
+    for (const url of [
+        'https://evil.example/menu.html',
+        'http://shop.example/menu.html',
+        'https://shop.example:8443/menu.html',
+        'https://shop.example.evil.example/menu.html',
+        'https://shop.example@evil.example/menu.html',
+        'data:text/html,<ul id="items"></ul>',
+        'blob:https://evil.example/0b6c',
+        'about:blank',
+        'file:///menu.html',
+        'javascript:alert(1)'
+    ]) {
+        fakeFetch(() => movedTo(url));
+        await assert.rejects(fetchHtml('menu.html', '#items'), /only reads pages of this site/, url);
+    }
+});
+
+test('fetchHtml refuses a page whose final address is not a full one', async () => {
+    for (const url of ['//evil.example/menu.html', '\\\\evil.example/menu.html', 'menu.html', '/menu.html', 'not an address', '   ', 'https://[::1']) {
+        fakeFetch(() => movedTo(url));
+        await assert.rejects(fetchHtml('menu.html', '#items'), /only reads pages of this site/, url);
+    }
+});
+
+test('fetchHtml refuses another site before it looks at the answer', async () => {
+    for (const status of [200, 404, 500]) {
+        fakeFetch(() => movedTo('https://evil.example/menu.html', page(MENU, status)));
+        await assert.rejects(fetchHtml('menu.html', '#items'), /only reads pages of this site, not https:\/\/evil.example/);
+    }
+});
+
 test('fetchHtml fails clearly when the page answers with an error', async () => {
     for (const status of [404, 500]) {
         fakeFetch(() => page('<p>Not here</p>', status));

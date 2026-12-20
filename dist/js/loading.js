@@ -104,6 +104,21 @@ function ownSite(address) {
     return url;
 }
 
+/* fetch follows redirects, so a page of this site can send it on to another
+   site. response.url is where it ended up. It is empty only when nothing says
+   otherwise, and then it is the address that was asked for, already checked. */
+function cameFromOwnSite(response, address) {
+    let url = null;
+    try {
+        url = new URL(response.url || address);
+    } catch {
+        // Not an address at all, so not one of this site's
+    }
+    if (!url || url.origin === 'null' || url.origin !== location.origin) {
+        throw new Error(`fetchHtml only reads pages of this site, not ${url ? url.origin : response.url}`);
+    }
+}
+
 /* Takes out what would run as soon as the part is on the page: scripts,
    inline handlers such as onerror, javascript: links and srcdoc frames. This
    happens in the parsed page, which runs and loads nothing, before the part
@@ -126,8 +141,8 @@ function defuse(part) {
 /**
  * Takes one part out of another page of the site, such as the list in menu.html.
  * The same page is what visitors without JavaScript open through a link.
- * Only pages of the same site are read, and the part comes without scripts,
- * inline event handlers or javascript: links.
+ * Only pages of the same site are read, also when the server redirects, and
+ * the part comes without scripts, inline event handlers or javascript: links.
  * @example dp.fetchHtml('menu.html', '#items', signal)
  * @param {string} url - The page, on the same site.
  * @param {string} selector - The part, as a CSS selector.
@@ -137,6 +152,7 @@ function defuse(part) {
 export async function fetchHtml(url, selector, signal) {
     const address = ownSite(url);
     const response = await fetch(address, { signal });
+    cameFromOwnSite(response, address);
     if (!response.ok) {
         throw new Error(`${url} answered ${response.status}`);
     }
