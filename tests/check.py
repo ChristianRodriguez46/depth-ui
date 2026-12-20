@@ -1,6 +1,6 @@
 """Checks the sample page and the docs in a real browser (your installed Chrome).
 
-    uv run --with playwright --with axe-playwright-python python tests/check.py
+    uv run --with-requirements tests/requirements.txt python tests/check.py
 
 Looks at: errors, sideways scroll, accessibility (axe), the jump when a
 skeleton is replaced, the loading states, the form, the keyboard, saved

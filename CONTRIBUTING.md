@@ -21,12 +21,14 @@ python tools/build.py      # makes dist/ from src/
 npm run check:types        # the JavaScript matches its JSDoc
 npm run test:unit          # the unit tests, in Node
 python tests/clean.py      # nothing private in the files
-python -m pip install playwright axe-playwright-python
+python -m pip install --require-hashes -r tests/requirements.txt
 python -m playwright install chrome
 python tests/check.py      # every page in Chrome
 ```
 
 `python tests/check.py layout keyboard` runs only some parts: loading, pictures, forms, keyboard, fallbacks, themes and layout.
+
+The test tools are pinned to exact versions, with hashes, in `tests/requirements.txt`. To update them, run the command at the top of `tests/requirements.in`. The GitHub actions in `.github/workflows/` are pinned to a commit, with the version in a comment beside it.
 
 ## Code style
 
