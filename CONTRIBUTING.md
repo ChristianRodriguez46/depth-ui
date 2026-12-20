@@ -36,7 +36,7 @@ python tests/check.py      # every page in Chrome
 | Token | `--dp-` | `--dp-action`, `--dp-space-4` |
 | CSS file | One for each part | `src/css/components/card.css` |
 | Script | One for each job; effects in `src/js/effects/` | `src/js/loading.js`, `src/js/effects/knot.js` |
-| Function | A verb or a plain name, no prefix | `load()`, `say()`, `knot()` |
+| Function | A verb or a plain name, no prefix | `fill()`, `announce()`, `knot()` |
 
 Components use only tokens, never fixed colors, so a theme restyles everything.
 
@@ -50,7 +50,7 @@ Hyphens name the part, two hyphens name its version. Never a version of a versio
 ```js
 /**
  * Reads one setting from <html>.
- * @example get('theme') // 'orchard'
+ * @example dp.settings.get('theme') // 'orchard'
  * @param {string} name - A setting, such as 'theme' or 'look'.
  * @returns {string} Its value, or '' when nothing is set.
  */

@@ -100,8 +100,8 @@
     </footer>
 
     <script type="module">
-        import { start, fill, fetchJson, skeletons, settings, isDark } from './dist/js/depth-ui.js';
-        start({ panel: { versions: true } });
+        import * as dp from './dist/js/depth-ui.js';
+        dp.start({ panel: { versions: true } });
 
         // One card for each entry in examples/examples.json
         const card = ({ name, text, href, picture, alt }) => {
@@ -111,23 +111,23 @@
                 <h3 class="dp-card-title"><a></a></h3><p class="dp-card-text"></p>`;
             const image = item.querySelector('img');
             image.dataset.dpThemed = picture;
-            image.src = picture.replace('{theme}', settings.get('theme') || 'fig').replace('{look}', isDark() ? 'dark' : 'light');
+            image.src = picture.replace('{theme}', dp.settings.get('theme') || 'fig').replace('{look}', dp.isDark() ? 'dark' : 'light');
             image.alt = alt || '';
             item.querySelector('a').href = href;
             item.querySelector('a').textContent = name;
             item.querySelector('p').textContent = text;
             return item;
         };
-        fill(document.getElementById('example-list'), {
+        dp.fill(document.getElementById('example-list'), {
             name: 'the examples',
-            source: (signal) => fetchJson('examples/examples.json', signal),
+            source: (signal) => dp.fetchJson('examples/examples.json', signal),
             render: (examples) => {
                 const list = document.createElement('ul');
                 list.className = 'dp-cards';
                 list.append(...examples.map(card));
                 return list;
             },
-            skeleton: () => skeletons.cards(3)
+            skeleton: () => dp.skeletons.cards(3)
         });
     </script>
 </body>

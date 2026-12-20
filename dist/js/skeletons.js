@@ -1,6 +1,6 @@
 /* Ready-made skeletons for whole sections. They are the real components, so
    they always match them. Each returns an element; show it inside something
-   with data-dp-state="loading" (load() does that).
+   with data-dp-state="loading" (fill() does that).
 
    Nobody knows beforehand what the content will be, so each slot has a set
    number of lines for the width it gets: more on a narrow screen or with large

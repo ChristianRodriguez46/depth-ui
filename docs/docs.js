@@ -4,7 +4,7 @@
    3. wires the Copy buttons;
    4. wires the bar for theme, version and light or dark;
    5. runs the demos on the loading page. */
-import { start, refresh, settings, fill, fetchJson, skeletons, enhanceForm, announce } from '../dist/js/depth-ui.js';
+import * as dp from '../dist/js/depth-ui.js';
 
 /* ---------- Code from markup ---------- */
 const EMPTY = /\s(required|hidden|disabled|checked|popover|novalidate|selected|open|autofocus|readonly|multiple|data-[a-z-]+)=""/g;
@@ -59,12 +59,12 @@ for (const { element, preview, source } of examples) {
 }
 
 /* ---------- Start the library ---------- */
-start({ panel: { versions: true } });
+dp.start({ panel: { versions: true } });
 
 /* ---------- Copy ---------- */
 const announceAgain = (text) => {
-    announce('');
-    setTimeout(() => announce(text), 60);
+    dp.announce('');
+    setTimeout(() => dp.announce(text), 60);
 };
 
 async function copy(text) {
@@ -231,7 +231,7 @@ function setUpForm(root, mode) {
         sent: async () => {},
         failed: async () => { throw new Error('Sample failure, made by the docs on purpose'); }
     }[mode];
-    enhanceForm(element, { send, sent: 'This is a sample form, so nothing was sent.' });
+    dp.enhanceForm(element, { send, sent: 'This is a sample form, so nothing was sent.' });
     if (FORM_STATES.includes(mode)) {
         const had = document.activeElement;
         if (mode !== 'error') {
@@ -248,20 +248,20 @@ function setUpForm(root, mode) {
 function render(example, name) {
     const { preview } = example;
     // In Rendered, live objects are stopped before their element goes, and start again after
-    const flip = settings.get('version') === 'rendered' && /data-dp-(sway|knot)/.test(example.source);
+    const flip = dp.settings.get('version') === 'rendered' && /data-dp-(sway|knot)/.test(example.source);
     if (flip) {
-        settings.set({ version: 'basic' });
+        dp.settings.set({ version: 'basic' });
     }
     preview.removeAttribute('data-dp-state');
     preview.removeAttribute('aria-busy');
     preview.inert = false;
     preview.innerHTML = example.source;
-    refresh(preview);   // the new navigation and 3D objects
+    dp.refresh(preview);   // the new navigation and 3D objects
     setUpForm(preview, name);
     STATES[name]?.(preview, example);
     document.dispatchEvent(new CustomEvent('dp:settings'));   // themed pictures
     if (flip) {
-        settings.set({ version: 'rendered' });
+        dp.settings.set({ version: 'rendered' });
     }
 }
 
@@ -288,7 +288,7 @@ for (const example of examples) {
     holder.hidden = false;
     holder.addEventListener('change', ({ target }) => {
         render(example, target.value);
-        announce(`Showing: ${LABELS[target.value]}`);
+        dp.announce(`Showing: ${LABELS[target.value]}`);
     });
 }
 
@@ -300,10 +300,10 @@ if (bar) {
     const sync = () => {
         for (const input of bar.querySelectorAll('input')) {
             const name = input.name.slice(4);
-            input.checked = (settings.get(name) || usual[name]) === input.value;
+            input.checked = (dp.settings.get(name) || usual[name]) === input.value;
         }
     };
-    bar.addEventListener('change', ({ target }) => settings.set({ [target.name.slice(4)]: target.value }));
+    bar.addEventListener('change', ({ target }) => dp.settings.set({ [target.name.slice(4)]: target.value }));
     document.addEventListener('dp:settings', sync);
     sync();
 }
@@ -313,9 +313,9 @@ const frames = document.querySelectorAll('iframe[data-doc-frame]');
 if (frames.length) {
     const update = () => {
         for (const frame of frames) {
-            const query = new URLSearchParams({ version: frame.dataset.docFrame, theme: settings.get('theme') || 'fig' });
-            if (settings.get('look')) {
-                query.set('look', settings.get('look'));
+            const query = new URLSearchParams({ version: frame.dataset.docFrame, theme: dp.settings.get('theme') || 'fig' });
+            if (dp.settings.get('look')) {
+                query.set('look', dp.settings.get('look'));
             }
             const address = `sample.html?${query}`;
             if (frame.getAttribute('src') !== address) {
@@ -342,24 +342,24 @@ if (region) {
         return li;
     };
     const modes = {
-        normal: (signal) => fetchJson('menu.json', signal),
+        normal: (signal) => dp.fetchJson('menu.json', signal),
         slow: async (signal) => {
             await wait(2500, signal);   // added by this demo, not by Depth UI
-            return fetchJson('menu.json', signal);
+            return dp.fetchJson('menu.json', signal);
         },
         empty: async (signal) => {
-            await fetchJson('menu.json', signal);
+            await dp.fetchJson('menu.json', signal);
             return [];   // the demo pretends the answer was an empty list
         },
         error: async (signal) => {
-            await fetchJson('menu.json', signal);
+            await dp.fetchJson('menu.json', signal);
             throw new Error('The demo makes this request fail on purpose');
         }
     };
-    const run = (mode) => fill(region, {
+    const run = (mode) => dp.fill(region, {
         name: 'the sample menu',
         source: modes[mode],
-        skeleton: () => skeletons.list(4),
+        skeleton: () => dp.skeletons.list(4),
         render: (data) => {
             const list = document.createElement('ul');
             list.className = 'dp-list';
@@ -377,19 +377,19 @@ if (region) {
 const stage = document.querySelector('[data-doc-skeleton-stage]');
 if (stage) {
     const KINDS = {
-        hero: ['skeletons.hero()', () => skeletons.hero()],
-        cards: ['skeletons.cards(3)', () => skeletons.cards(3)],
-        list: ['skeletons.list(4)', () => skeletons.list(4)],
-        table: ['skeletons.table(4, 3)', () => skeletons.table(4, 3)],
-        form: ['skeletons.form(3)', () => skeletons.form(3)],
-        nav: ['skeletons.nav(4)', () => skeletons.nav(4)],
-        gallery: ['skeletons.gallery(6)', () => skeletons.gallery(6)]
+        hero: ['dp.skeletons.hero()', () => dp.skeletons.hero()],
+        cards: ['dp.skeletons.cards(3)', () => dp.skeletons.cards(3)],
+        list: ['dp.skeletons.list(4)', () => dp.skeletons.list(4)],
+        table: ['dp.skeletons.table(4, 3)', () => dp.skeletons.table(4, 3)],
+        form: ['dp.skeletons.form(3)', () => dp.skeletons.form(3)],
+        nav: ['dp.skeletons.nav(4)', () => dp.skeletons.nav(4)],
+        gallery: ['dp.skeletons.gallery(6)', () => dp.skeletons.gallery(6)]
     };
     const show = (kind) => {
         const [call, make] = KINDS[kind];
         const node = make();
         stage.replaceChildren(node);
-        document.getElementById('doc-skeleton-call').textContent = `import { fill, fetchJson, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';\n\nfill(region, {\n    source: (signal) => fetchJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
+        document.getElementById('doc-skeleton-call').textContent = `import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';\n\ndp.fill(region, {\n    source: (signal) => dp.fetchJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
         document.getElementById('doc-skeleton-html').textContent = pretty(node);
     };
     const chooser = document.querySelector('[data-doc-skeleton-choice]');

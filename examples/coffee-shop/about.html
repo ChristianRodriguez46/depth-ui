@@ -112,14 +112,14 @@
     </footer>
 
     <script type="module">
-        import { start, settings } from '../../dist/js/depth-ui.js';
-        start({ panel: { versions: true } });
+        import * as dp from '../../dist/js/depth-ui.js';
+        dp.start({ panel: { versions: true } });
 
         // The switches next to the title and the ones in the panel follow each other
         const box = document.querySelector('.front-choices');
         const inputs = box.querySelectorAll('input');
-        const show = () => inputs.forEach((input) => { input.checked = settings.get(input.name) === input.value; });
-        box.addEventListener('change', ({ target }) => settings.set({ [target.name]: target.value }));
+        const show = () => inputs.forEach((input) => { input.checked = dp.settings.get(input.name) === input.value; });
+        box.addEventListener('change', ({ target }) => dp.settings.set({ [target.name]: target.value }));
         document.addEventListener('dp:settings', show);
         show();
         box.hidden = false;
