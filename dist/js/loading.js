@@ -19,6 +19,18 @@ import { announce } from './status.js';
 
 const runs = new WeakMap();   // region -> its newest request, so an old answer can't win
 
+const STATES = ['loading', 'ready', 'empty', 'error'];
+
+/** @param {unknown} value @returns {string} What a wrong value is, for error messages. */
+const kind = (value) => (value === null ? 'null' : Array.isArray(value) ? 'a list' : typeof value);
+
+/** @param {unknown} region @param {string} name */
+function needElement(region, name) {
+    if (!(region instanceof Element)) {
+        throw new TypeError(`[depth-ui] ${name}() needs an element, and got ${kind(region)}.`);
+    }
+}
+
 /** @param {HTMLElement} region @returns {HTMLElement} */
 const contentOf = (region) => /** @type {HTMLElement | null} */ (region.querySelector('[data-dp-content]')) || region;
 
@@ -32,8 +44,14 @@ const contentOf = (region) => /** @type {HTMLElement | null} */ (region.querySel
  * @param {HTMLElement} region - An element with data-dp-region.
  * @param {RegionState} state
  * @returns {void}
+ * @throws {TypeError} When region is not an element or the state is not one of the four.
  */
 export function showState(region, state) {
+    needElement(region, 'showState');
+    if (!STATES.includes(state)) {
+        const hint = String(state) === 'loaded' ? " 'loaded' is now 'ready'." : '';
+        throw new TypeError(`[depth-ui] showState() knows ${STATES.join(', ')}, not ${JSON.stringify(state) ?? kind(state)}.${hint}`);
+    }
     const box = contentOf(region);
     region.dataset.dpRegion = state;
     region.setAttribute('aria-busy', String(state === 'loading'));
@@ -85,14 +103,28 @@ export async function getPart(address, selector, signal) {
     return part && document.importNode(part, true);
 }
 
-/* "made" is an element, a list of elements, or HTML you wrote yourself. Use
-   elements, not HTML, for anything that came from a visitor. */
+/* "made" is what render() or skeleton() gave back. Text goes in as text, so
+   words from a visitor can never turn into HTML. HTML has to be asked for
+   with { html }, and only for HTML you wrote yourself. */
 function put(box, made) {
-    if (typeof made === 'string') {
-        box.innerHTML = made;
-    } else if (made) {
-        box.replaceChildren(...(Array.isArray(made) ? made : [made]));
+    if (made == null) {
+        box.replaceChildren();
+        return;
     }
+    if (typeof made === 'object' && !(made instanceof Node) && !Array.isArray(made) && 'html' in made) {
+        if (typeof made.html !== 'string') {
+            throw new TypeError(`[depth-ui] { html } needs a string, and got ${kind(made.html)}.`);
+        }
+        box.innerHTML = made.html;
+        return;
+    }
+    const items = Array.isArray(made) ? made : [made];
+    for (const item of items) {
+        if (!(item instanceof Node) && typeof item !== 'string' && typeof item !== 'number') {
+            throw new TypeError(`[depth-ui] render() gave back ${kind(item)}. Give back text, elements, or { html: '...' }.`);
+        }
+    }
+    box.replaceChildren(...items.map((item) => (typeof item === 'number' ? String(item) : item)));
 }
 
 const howMany = (data) => (Array.isArray(data) ? data.length : data?.children?.length ?? 1);
@@ -117,11 +149,17 @@ function hold(box, height) {
 }
 
 /**
+ * What render() and skeleton() give back: an element, text, a list of them,
+ * or { html } for HTML you wrote yourself. null shows nothing.
+ * @typedef {Node | string | number | (Node | string | number)[] | { html: string } | null | undefined} Made
+ */
+
+/**
  * @typedef {object} FillOptions
  * @property {(signal: AbortSignal) => Promise<any>} source - Gets the data, such as dp.fetchJson('menu.json', signal).
  * @property {string} [name] - What is loading, for screen readers: 'the menu'. 'content' if left out.
- * @property {() => (Element | Element[] | string)} [skeleton] - Shapes to show while waiting, such as dp.skeletons.list(8).
- * @property {(data: any) => (Element | Element[] | string)} [render] - Turns the data into elements. Strings are HTML: use elements for anything a visitor wrote.
+ * @property {() => Made} [skeleton] - Shapes to show while waiting, such as dp.skeletons.list(8).
+ * @property {(data: any) => Made} [render] - Turns the data into what is shown. Text is shown as text; HTML only as { html: '...' }.
  * @property {(data: any) => boolean} [isEmpty] - Whether there is nothing to show. Empty lists and null count as nothing.
  * @property {(data: any) => number} [count] - How many items arrived, for screen readers.
  */
@@ -130,20 +168,32 @@ function hold(box, height) {
  * Loads content into a region: shows a skeleton only if the wait is long,
  * then the content, the empty state or the error state with Try again.
  * A newer call on the same region cancels the older one.
+ * @example dp.fill(region, { name: 'the menu', source: (signal) => dp.fetchJson('menu.json', signal), render: (items) => items.map(row) })
+ * @example dp.fill(region, { source, render: (data) => ({ html: '<p>My own <b>HTML</b></p>' }) })
  * @param {HTMLElement} region - An element with data-dp-region.
- * @example dp.fill(region, { name: 'the menu', source: (signal) => dp.fetchJson('menu.json', signal) })
  * @param {FillOptions} options
- * @returns {Promise<void>}
+ * @returns {Promise<void>} Rejects with a TypeError when region is not an element or source is not a function.
  */
 export async function fill(region, options) {
-    const { name = 'content', source, skeleton, render = (data) => data, isEmpty = isNothing, count = howMany } = options;
+    needElement(region, 'fill');
+    const { name: given, source, skeleton, render = (data) => data, isEmpty = isNothing, count = howMany } = options ?? {};
+    for (const [key, value] of Object.entries({ source, skeleton, render, isEmpty, count })) {
+        if (typeof value !== 'function' && (key === 'source' || value !== undefined)) {
+            throw new TypeError(`[depth-ui] fill() needs ${key} to be a function, and got ${kind(value)}.`);
+        }
+    }
+    const name = typeof given === 'string' && given.trim() ? given : 'content';
     runs.get(region)?.abort();
     const run = new AbortController();
     runs.set(region, run);
 
     const hadFocus = region.contains(document.activeElement);
     if (skeleton) {
-        put(contentOf(region), skeleton());
+        try {
+            put(contentOf(region), skeleton());
+        } catch (error) {
+            console.error(`[depth-ui] The skeleton for ${name} failed.`, error);
+        }
     }
     showState(region, 'loading');
 

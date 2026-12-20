@@ -1,0 +1,365 @@
+/* A small page for the unit tests: elements, text, attributes, simple
+   selectors and the observers, so fill(), showState() and refresh() run in
+   Node. Not a real browser: HTML given to innerHTML is kept as it is, not
+   read. The browser tests (tests/check.py) check the real thing. */
+
+export class FakeNode extends EventTarget {
+    constructor() {
+        super();
+        /** @type {FakeNode | null} */
+        this.parentNode = null;
+        /** @type {FakeNode[]} */
+        this.childNodes = [];
+        /** How many listeners of each type, to catch double setup */
+        this.listening = {};
+    }
+
+    addEventListener(type, listener, options) {
+        this.listening[type] = (this.listening[type] ?? 0) + 1;
+        super.addEventListener(type, listener, options);
+    }
+
+    get isConnected() {
+        let node = this;
+        while (node.parentNode) {
+            node = node.parentNode;
+        }
+        return node === globalThis.document;   // only the page in use counts
+    }
+
+    get textContent() {
+        return this.childNodes.map((child) => child.textContent).join('');
+    }
+
+    set textContent(text) {
+        this.replaceChildren(String(text));
+    }
+
+    append(...items) {
+        for (const item of items) {
+            const node = item instanceof FakeNode ? item : new FakeText(String(item));
+            node.remove();
+            node.parentNode = this;
+            this.childNodes.push(node);
+        }
+    }
+
+    replaceChildren(...items) {
+        for (const child of [...this.childNodes]) {
+            child.remove();
+        }
+        this.append(...items);
+    }
+
+    remove() {
+        if (this.parentNode) {
+            const siblings = this.parentNode.childNodes;
+            siblings.splice(siblings.indexOf(this), 1);
+            this.parentNode = null;
+        }
+    }
+
+    contains(other) {
+        for (let node = other; node; node = node.parentNode) {
+            if (node === this) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    get children() {
+        return this.childNodes.filter((child) => child instanceof FakeElement);
+    }
+
+    /** Every element inside, in page order */
+    descendants() {
+        return this.children.flatMap((child) => [child, ...child.descendants()]);
+    }
+
+    querySelectorAll(selector) {
+        return this.descendants().filter((element) => element.matches(selector));
+    }
+
+    querySelector(selector) {
+        return this.querySelectorAll(selector)[0] ?? null;
+    }
+}
+
+export class FakeText extends FakeNode {
+    constructor(text) {
+        super();
+        this.data = text;
+        this.nodeType = 3;
+    }
+
+    get textContent() {
+        return this.data;
+    }
+}
+
+/* HTML given to innerHTML, kept as a string. */
+class RawHtml extends FakeNode {
+    constructor(html) {
+        super();
+        this.html = html;
+    }
+
+    get textContent() {
+        return this.html.replace(/<[^>]*>/g, '');
+    }
+}
+
+const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+const dashed = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+/* One simple selector: tag, #id, .class, [name], [name="value"], [name^="value"], :not(simple) */
+function matchesCompound(element, compound) {
+    const parts = compound.match(/:not\([^)]*\)|\[[^\]]+\]|[.#]?[\w-]+|\*/g) ?? [];
+    return parts.every((part) => {
+        if (part === '*') {
+            return true;
+        }
+        if (part.startsWith(':not(')) {
+            return !matchesCompound(element, part.slice(5, -1));
+        }
+        if (part.startsWith('#')) {
+            return element.id === part.slice(1);
+        }
+        if (part.startsWith('.')) {
+            return element.classList.contains(part.slice(1));
+        }
+        if (part.startsWith('[')) {
+            const [, name, operator, value] = part.match(/^\[([\w-]+)(?:(\^?=)"?([^"\]]*)"?)?\]$/);
+            const actual = element.getAttribute(name);
+            if (actual === null) {
+                return false;
+            }
+            return !operator || (operator === '=' ? actual === value : actual.startsWith(value));
+        }
+        return element.localName === part.toLowerCase();
+    });
+}
+
+export class FakeElement extends FakeNode {
+    constructor(tag, document) {
+        super();
+        this.localName = tag.toLowerCase();
+        this.tagName = tag.toUpperCase();
+        this.nodeType = 1;
+        this.ownerDocument = document;
+        /** @type {Map<string, string>} */
+        this.attributeMap = new Map();
+        this.style = { setProperty(name, value) { this[name] = value; } };
+        this.offsetHeight = 0;
+        this.inert = false;
+        this.innerHTMLWrites = [];
+        const element = this;
+        this.dataset = new Proxy({}, {
+            get: (_, key) => element.getAttribute(`data-${dashed(String(key))}`) ?? undefined,
+            set: (_, key, value) => (element.setAttribute(`data-${dashed(String(key))}`, value), true),
+            deleteProperty: (_, key) => (element.removeAttribute(`data-${dashed(String(key))}`), true),
+            has: (_, key) => element.hasAttribute(`data-${dashed(String(key))}`),
+            ownKeys: () => [...element.attributeMap.keys()].filter((name) => name.startsWith('data-')).map((name) => camel(name.slice(5))),
+            getOwnPropertyDescriptor: (_, key) => (element.hasAttribute(`data-${dashed(String(key))}`)
+                ? { enumerable: true, configurable: true, value: element.getAttribute(`data-${dashed(String(key))}`) }
+                : undefined)
+        });
+        this.classList = {
+            contains: (name) => (element.getAttribute('class') ?? '').split(/\s+/).includes(name),
+            add: (...names) => element.setAttribute('class', [...new Set([...(element.getAttribute('class') ?? '').split(/\s+/), ...names])].filter(Boolean).join(' ')),
+            remove: (...names) => element.setAttribute('class', (element.getAttribute('class') ?? '').split(/\s+/).filter((name) => !names.includes(name)).join(' '))
+        };
+    }
+
+    getAttribute(name) {
+        return this.attributeMap.has(name) ? this.attributeMap.get(name) : null;
+    }
+
+    setAttribute(name, value) {
+        this.attributeMap.set(name, String(value));
+    }
+
+    removeAttribute(name) {
+        this.attributeMap.delete(name);
+    }
+
+    hasAttribute(name) {
+        return this.attributeMap.has(name);
+    }
+
+    get id() {
+        return this.getAttribute('id') ?? '';
+    }
+
+    set id(value) {
+        this.setAttribute('id', value);
+    }
+
+    get className() {
+        return this.getAttribute('class') ?? '';
+    }
+
+    set className(value) {
+        this.setAttribute('class', value);
+    }
+
+    get hidden() {
+        return this.hasAttribute('hidden');
+    }
+
+    set hidden(value) {
+        if (value) {
+            this.setAttribute('hidden', '');
+        } else {
+            this.removeAttribute('hidden');
+        }
+    }
+
+    get innerHTML() {
+        return this.childNodes.map((child) => {
+            if (child instanceof FakeText) {
+                return escape(child.data);
+            }
+            if (child instanceof RawHtml) {
+                return child.html;
+            }
+            const element = /** @type {FakeElement} */ (child);
+            const attributes = [...element.attributeMap].map(([name, value]) => (value === '' ? ` ${name}` : ` ${name}="${value}"`)).join('');
+            return `<${element.localName}${attributes}>${element.innerHTML}</${element.localName}>`;
+        }).join('');
+    }
+
+    set innerHTML(html) {
+        this.innerHTMLWrites.push(html);
+        this.replaceChildren(new RawHtml(html));
+    }
+
+    matches(selector) {
+        return selector.split(',').some((one) => {
+            const steps = one.trim().split(/\s+/);
+            if (!matchesCompound(this, steps.pop())) {
+                return false;
+            }
+            let node = this.parentNode;
+            while (steps.length && node instanceof FakeElement) {
+                if (matchesCompound(node, steps[steps.length - 1])) {
+                    steps.pop();
+                }
+                node = node.parentNode;
+            }
+            return steps.length === 0;
+        });
+    }
+
+    closest(selector) {
+        for (let node = this; node instanceof FakeElement; node = node.parentNode) {
+            if (node.matches(selector)) {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    focus() {
+        this.ownerDocument.activeElement = this;
+    }
+
+    getContext() {
+        return null;   // no canvas drawing in Node
+    }
+}
+
+export class FakeDocument extends FakeNode {
+    constructor() {
+        super();
+        this.made = {};
+        this.documentElement = this.createElement('html');
+        this.head = this.createElement('head');
+        this.body = this.createElement('body');
+        this.documentElement.append(this.head, this.body);
+        this.append(this.documentElement);
+        this.activeElement = this.body;
+        this.baseURI = 'https://shop.example/';
+        this.hidden = false;
+    }
+
+    createElement(tag) {
+        this.made[tag] = (this.made[tag] ?? 0) + 1;
+        return new FakeElement(tag, this);
+    }
+
+    createTextNode(text) {
+        return new FakeText(text);
+    }
+
+    getElementById(id) {
+        return this.querySelector(`#${id}`);
+    }
+}
+
+class FakeObserver {
+    static made = 0;
+
+    constructor() {
+        FakeObserver.made += 1;
+    }
+
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+}
+
+/**
+ * Makes element trees from a short list: ['section', { 'data-dp-region': '' }, ['div', { ... }], 'text'].
+ * @param {FakeDocument} document
+ * @param {any[]} tree
+ * @returns {FakeElement}
+ */
+export function build(document, [tag, attributes = {}, ...children]) {
+    const element = document.createElement(tag);
+    for (const [name, value] of Object.entries(attributes)) {
+        element.setAttribute(name, value);
+    }
+    for (const child of children) {
+        element.append(Array.isArray(child) ? build(document, child) : child);
+    }
+    return element;
+}
+
+/**
+ * Puts a fresh fake page on globalThis and returns its document.
+ * @param {{ media?: Record<string, boolean> }} [options] - Media queries that match, such as { 'reduced-motion': true }.
+ */
+export function fakePage({ media = {} } = {}) {
+    const document = new FakeDocument();
+    const windowEvents = new EventTarget();
+    const storage = new Map();
+    Object.assign(globalThis, {
+        window: globalThis,
+        document,
+        Node: FakeNode,
+        Element: FakeElement,
+        HTMLElement: FakeElement,
+        Text: FakeText,
+        ResizeObserver: FakeObserver,
+        IntersectionObserver: FakeObserver,
+        MutationObserver: FakeObserver,
+        addEventListener: windowEvents.addEventListener.bind(windowEvents),
+        removeEventListener: windowEvents.removeEventListener.bind(windowEvents),
+        getComputedStyle: () => ({ position: 'static', borderTopLeftRadius: '0px', getPropertyValue: () => '' }),
+        matchMedia: (query) => ({
+            matches: Object.entries(media).some(([part, on]) => on && query.includes(part)),
+            addEventListener() {}
+        }),
+        localStorage: {
+            getItem: (key) => (storage.has(key) ? storage.get(key) : null),
+            setItem: (key, value) => storage.set(key, String(value))
+        }
+    });
+    return document;
+}
+
+/** How many observers the code made so far */
+export const observersMade = () => FakeObserver.made;
