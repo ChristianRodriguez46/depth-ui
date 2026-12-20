@@ -202,7 +202,7 @@ const wait = (ms, signal) => new Promise((resolve, reject) => {
 
 const FORM_STATES = ['error', 'sending', 'sent', 'failed'];
 
-function fill(element) {
+function answerAll(element) {
     for (const control of element.elements) {
         if (!control.willValidate || ['submit', 'button'].includes(control.type)) {
             continue;
@@ -237,7 +237,7 @@ function setUpForm(root, mode) {
     if (FORM_STATES.includes(mode)) {
         const had = document.activeElement;
         if (mode !== 'error') {
-            fill(element);
+            answerAll(element);
         }
         element.requestSubmit();
         if (had?.closest('.doc-states')) {
