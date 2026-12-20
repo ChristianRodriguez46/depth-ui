@@ -126,6 +126,8 @@ git commit -m "fix(loading): reject getPart addresses from other sites" -m "- Al
 - Adds tests for bad addresses and attack markup"
 ```
 
+On every pull request, a check reads each of its commits and fails when a first line doesn't follow this form ([commitlint](https://commitlint.js.org), set up in `commitlint.config.js`). Merge commits are skipped. `npm run check:commits` runs the same check on your branch before you push.
+
 ## Tests
 
 Every change comes with tests, and the tests try bad input too, not only the input that works:

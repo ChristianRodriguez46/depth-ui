@@ -4,12 +4,14 @@
 #
 #   1. Nothing private in the files (tests/clean.py).
 #   2. The JavaScript matches its JSDoc (npm run check:types).
-#   3. The code is formatted with Prettier (npm run format:check).
-#   4. No unused files, exports or packages (npm run check:unused, knip),
+#   3. On pull requests: each commit message is type(scope): what changed
+#      (commitlint, with the types in commitlint.config.js).
+#   4. The code is formatted with Prettier (npm run format:check).
+#   5. No unused files, exports or packages (npm run check:unused, knip),
 #      and no code written twice (npm run check:duplicates, jscpd).
-#   5. The unit tests, in Node (npm run test:unit).
-#   6. dist/ was rebuilt from src/.
-#   7. Every page in Chrome: layout, themes, keyboard, loading, forms,
+#   6. The unit tests, in Node (npm run test:unit).
+#   7. dist/ was rebuilt from src/.
+#   8. Every page in Chrome: layout, themes, keyboard, loading, forms,
 #      pictures, fallbacks and an accessibility scan (tests/check.py).
 name: test
 on:
@@ -26,6 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the commit check reads the pull request's commits
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -43,6 +47,16 @@ jobs:
         run: |
           npm ci
           npm run check:types
+
+      # Only the pull request's own commits; merge commits are skipped. Pull
+      # requests from main or testing bring down older commits, written before
+      # this check, so they are skipped too.
+      - name: Commit messages
+        if: github.event_name == 'pull_request' && github.head_ref != 'main' && github.head_ref != 'testing'
+        env:
+          FROM: ${{ github.event.pull_request.base.sha }}
+          TO: ${{ github.event.pull_request.head.sha }}
+        run: npx commitlint --from "$FROM" --to "$TO" --verbose
 
       - name: Formatting
         run: npm run format:check

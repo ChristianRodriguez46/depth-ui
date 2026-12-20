@@ -28,9 +28,12 @@
     "format:check": "prettier --check .",
     "check:unused": "knip",
     "check:duplicates": "jscpd",
-    "check": "npm run check:types && npm run format:check && npm run check:unused && npm run check:duplicates && npm run test:unit && python tests/clean.py"
+    "check:commits": "commitlint --from origin/development --to HEAD",
+    "check": "npm run check:types && npm run check:commits && npm run format:check && npm run check:unused && npm run check:duplicates && npm run test:unit && python tests/clean.py"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "jscpd": "5.4.4",
     "knip": "6.57.0",
     "prettier": "3.10.3",
