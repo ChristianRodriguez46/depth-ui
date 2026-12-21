@@ -73,6 +73,21 @@ The colors-without-flashing script is a plain file, so link it in the `head` of 
 
 The package holds only `dist`, the same as the zip. The finished pictures in `assets/` are not in it. Take them from the CDN, for example `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/assets/objects/` and `.../assets/backdrops/`, or copy the folders from this repo.
 
+## Help in your editor
+
+With npm, your editor shows what each function does when you hover over it, and it checks your calls. This works by itself in VS Code, WebStorm and other editors that read TypeScript types, even in plain JavaScript.
+
+For the styling, WebStorm and the other JetBrains editors give hover and autocomplete for the `dp-` classes, `data-dp-` attributes and `--dp-` tokens by themselves. In VS Code, add two lines to `.vscode/settings.json`. You then get autocomplete, with a short description of each name, for the classes, the attributes and the tokens:
+
+```json
+{
+  "html.customData": ["./node_modules/depth-ui/dist/vscode.html-data.json"],
+  "css.customData": ["./node_modules/depth-ui/dist/vscode.css-data.json"]
+}
+```
+
+With the CDN or the zip there is no package, so there are no function hovers. The two data files are in the zip.
+
 ## Choose the version
 
 | You want | Do this |
