@@ -4,7 +4,7 @@ export type PanelOptions = {
      */
     title?: string;
     /**
-     * - Themes to offer, as value and name, such as { fig: 'Fig' }. One or none hides the choice.
+     * - Themes to offer, as value and name, such as { fig: 'Fig' }. Values are lowercase letters, numbers and dashes; others are left out. One or none hides the choice.
      */
     themes?: Record<string, string>;
     /**
@@ -19,7 +19,7 @@ export type PanelOptions = {
 /**
  * @typedef {object} PanelOptions
  * @property {string} [title] - The panel's heading and the button's name. 'Accessibility and colors' if left out.
- * @property {Record<string, string>} [themes] - Themes to offer, as value and name, such as { fig: 'Fig' }. One or none hides the choice.
+ * @property {Record<string, string>} [themes] - Themes to offer, as value and name, such as { fig: 'Fig' }. Values are lowercase letters, numbers and dashes; others are left out. One or none hides the choice.
  * @property {boolean} [versions] - Also offer Basic and Rendered.
  * @property {boolean} [button] - Add the round button, and a line in the phone menu. Without it, open the panel with popovertarget="dp-panel".
  */

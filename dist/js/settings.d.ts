@@ -1,5 +1,7 @@
 /** The names of all settings, in the order they are applied. */
 export declare const NAMES: string[];
+/** Whether set() would keep this theme name. The panel offers only these. */
+export declare const isTheme: (value: any) => boolean;
 /**
  * Reads one setting from <html>.
  * @example dp.settings.get('theme') // 'orchard'
@@ -10,6 +12,7 @@ export declare function get(name: string): string;
 /**
  * Changes settings, saves them in this browser and tells the page.
  * Unknown settings and values, such as text: '200', are ignored.
+ * Works before dp.start(), and does nothing on a server.
  * @example dp.settings.set({ theme: 'orchard', look: 'dark' })
  * @param {Record<string, string>} choices - Settings to change. An empty string means "nothing chosen".
  * @returns {void}
@@ -17,6 +20,7 @@ export declare function get(name: string): string;
 export declare function set(choices: Record<string, string>): void;
 /**
  * Forgets the visitor's choices and goes back to what the page's HTML says.
+ * Works before dp.start(), and does nothing on a server.
  * @example dp.settings.reset()
  * @returns {void}
  */

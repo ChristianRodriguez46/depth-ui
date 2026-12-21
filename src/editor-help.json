@@ -2,7 +2,7 @@
     "//": "The one list the editor help is made from (tools/build.py writes dist/depth-ui.web-types.json, dist/vscode.html-data.json and dist/vscode.css-data.json). A test fails when a class, data attribute or token in src is missing here. 'internal' names are used by Depth UI itself and are not offered in the editor.",
     "internal": {
         "classes": [],
-        "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-live", "data-dp-ready"],
+        "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready"],
         "tokens": ["--dp-tilt-x", "--dp-tilt-y", "--dp-last-line", "--dp-lines", "--dp-shimmer", "--dp-nav-space"]
     },
     "classes": {
