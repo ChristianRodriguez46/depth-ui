@@ -69,7 +69,7 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
             'look',
             'Light or dark',
             [
-                ['', 'Device'],
+                ['', 'Match my device'],
                 ['light', 'Light'],
                 ['dark', 'Dark']
             ]
@@ -78,7 +78,7 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
             'text',
             'Text size',
             [
-                ['', '100%'],
+                ['', 'Normal'],
                 ['115', '115%'],
                 ['130', '130%'],
                 ['150', '150%']
@@ -88,8 +88,8 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
             'motion',
             'Motion',
             [
-                ['', 'Device'],
-                ['off', 'None']
+                ['', 'Match my device'],
+                ['off', 'Stop motion']
             ]
         ]
     ].filter(Boolean);
