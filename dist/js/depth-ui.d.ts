@@ -1,0 +1,34 @@
+export * as skeletons from './skeletons.js';
+export { fill, showState, fetchJson, fetchHtml } from './loading.js';
+export { enhanceForm } from './form.js';
+export { addSettingsPanel } from './panel.js';
+export { announce } from './status.js';
+export * as settings from './settings-api.js';
+export { isDark, prefersReducedMotion } from './settings.js';
+export { version } from './version.js';
+/**
+ * Starts everything on the page once: saved settings, the status line for
+ * screen readers, the navigation, forms with data-dp-form, 3D objects, the
+ * accessibility panel and Rendered. Calling it again does nothing; use
+ * refresh() for content that comes later.
+ * @example dp.start()
+ * @example dp.start({ panel: false })            // no accessibility panel
+ * @example dp.start({ panel: { versions: true } }) // the panel also offers Basic and Rendered
+ * @param {object} [options]
+ * @param {false | import('./panel.js').PanelOptions} [options.panel] - Settings for the panel, or false to leave it out.
+ * @returns {void}
+ */
+export declare function start(options?: {
+    panel?: false | import('./panel.js').PanelOptions;
+}): void;
+/**
+ * Sets up Depth UI in content added after start(): navigation, forms with
+ * data-dp-form, 3D objects and the Rendered effects. Safe to call as often as
+ * you like: what is set up already is left as it is. Call it once the
+ * content is on the page; effects skip content that is not.
+ * @example list.append(newCards); dp.refresh(list);
+ * @param {Document | Element | DocumentFragment} [part] - Where the new content is. The whole page if left out.
+ * @returns {void}
+ * @throws {TypeError} When part is not an element, a fragment or the document.
+ */
+export declare function refresh(part?: Document | Element | DocumentFragment): void;
