@@ -43,8 +43,17 @@ class Server(http.server.ThreadingHTTPServer):
         pass   # the browser closing a connection early is fine
 
 
+class Elsewhere(Quiet):
+    """Another site, which lets every page read its files"""
+    def end_headers(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        super().end_headers()
+
+
 server = Server(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
+elsewhere = Server(("127.0.0.1", 0), functools.partial(Elsewhere, directory=str(ROOT)))
+threading.Thread(target=elsewhere.serve_forever, daemon=True).start()
 BASE = f"http://127.0.0.1:{server.server_port}/"
 
 
@@ -183,6 +192,8 @@ def loading(browser):
             <script>window.ran = 'script'</script>
             <svg><a xlink:href="javascript:window.ran = 'svg'"><text>x</text></a></svg>
             <iframe srcdoc="<script>parent.ran = 'srcdoc'</script>"></iframe>
+            <template id="held"><img src="missing.webp" alt="" onerror="window.ran = 'template'"><script>window.ran = 'template'</script>
+                <template><a href="javascript:window.ran = 'nested'" onclick="window.ran = 'nested'">Bad</a></template></template>
         </li></ul>"""
     page = open_page(browser, SHOP, expect_errors=True, before=lambda p: p.route("**/menu.html", lambda r: r.fulfill(body=attack, content_type="text/html")))
     page.on("dialog", lambda d: d.dismiss())
@@ -193,6 +204,14 @@ def loading(browser):
         [...e.attributes].filter((a) => a.name.startsWith('on') || a.name === 'srcdoc' || /^\\s*j\\s*a\\s*v\\s*a\\s*s\\s*c\\s*r\\s*i\\s*p\\s*t\\s*:/i.test(a.value))
             .map((a) => `${e.tagName} ${a.name}`).concat(e.tagName === 'SCRIPT' ? ['SCRIPT'] : []))""")
     check("a loaded part runs nothing", page.evaluate("window.ran || ''") == "" and not left, (page.evaluate("window.ran || ''"), left))
+    held = page.evaluate("""() => {
+        const outer = document.querySelector('#held').content;
+        const inner = outer.querySelector('template').content;
+        document.body.append(outer.cloneNode(true), inner.cloneNode(true));
+        return [...outer.querySelectorAll('*'), ...inner.querySelectorAll('*')].map((e) => [e.tagName, ...e.getAttributeNames()].join(' '));
+    }""")
+    page.wait_for_timeout(300)
+    check("what a template holds runs nothing when it is used", page.evaluate("window.ran || ''") == "" and held == ["IMG src alt", "TEMPLATE", "A"], held)
     check("a loaded part keeps safe links", page.get_attribute("#good-link", "href") == "about.html")
     refused = page.evaluate("""async () => {
         const { fetchHtml } = await import('/dist/js/depth-ui.js');
@@ -202,14 +221,20 @@ def loading(browser):
     check("fetchHtml refuses other sites", set(refused) == {"refused"}, refused)
     page.context.close()
 
-    # A redirect within the site, such as a folder getting its slash, is followed
+    # A redirect within the site, such as a folder getting its slash, is
+    # followed. One to another site is refused, even when that site allows it
     page = open_page(browser, SHOP)
+    away = f"http://127.0.0.1:{elsewhere.server_port}/examples/coffee-shop/menu.html"
+    page.route("**/moved-away.html", lambda r: r.fulfill(status=302, headers={"Location": away}))
     page.route("**/moved-here.html", lambda r: r.fulfill(status=302, headers={"Location": BASE + "examples/coffee-shop/menu.html"}))
     moved = page.evaluate("""async () => {
         const { fetchHtml } = await import('/dist/js/depth-ui.js');
-        return fetchHtml('moved-here.html', '#items').then((part) => part ? 'read' : 'none', (e) => e.message);
+        const read = (address) => fetchHtml(address, '#items').then((part) => part ? 'read' : 'none', (e) => e.message);
+        const plain = await fetch('moved-away.html').then((r) => r.url, (e) => e.message);
+        return [await read('moved-here.html'), await read('moved-away.html'), plain];
     }""")
-    check("fetchHtml follows a redirect within the site", moved == "read", moved)
+    check("fetchHtml follows a redirect within the site", moved[0] == "read", moved)
+    check("fetchHtml refuses a redirect to another site", "only reads pages of this site" in moved[1] and moved[2] == away, moved)
     page.context.close()
 
 

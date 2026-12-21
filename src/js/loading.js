@@ -122,17 +122,21 @@ function cameFromOwnSite(response, address) {
 /* Takes out what would run as soon as the part is on the page: scripts,
    inline handlers such as onerror, javascript: links and srcdoc frames. This
    happens in the parsed page, which runs and loads nothing, before the part
-   is copied into this one. */
+   is copied into this one. What a <template> holds is cleaned too: it is
+   kept apart, where querySelectorAll doesn't look, until a script uses it. */
 function defuse(part) {
     for (const script of part.querySelectorAll('script')) {
         script.remove();
     }
     for (const element of [part, ...part.querySelectorAll('*')]) {
-        for (const { name, value } of [...element.attributes]) {
+        for (const { name, value } of [...(element.attributes ?? [])]) {
             const lower = name.toLowerCase();
             if (lower.startsWith('on') || lower === 'srcdoc' || (LINKS.includes(lower) && isScript(value))) {
                 element.removeAttribute(name);
             }
+        }
+        if (element.tagName === 'TEMPLATE') {
+            defuse(element.content); // has no attributes of its own
         }
     }
     return part;
@@ -142,7 +146,7 @@ function defuse(part) {
  * Takes one part out of another page of the site, such as the list in menu.html.
  * The same page is what visitors without JavaScript open through a link.
  * Only pages of the same site are read, also when the server redirects, and
- * the part comes without scripts, inline event handlers or javascript: links.
+ * the part comes without scripts, inline event handlers or javascript: links, also inside a <template>.
  * @example dp.fetchHtml('menu.html', '#items', signal)
  * @param {string} url - The page, on the same site.
  * @param {string} selector - The part, as a CSS selector.

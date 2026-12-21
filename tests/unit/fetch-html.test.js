@@ -196,3 +196,44 @@ test('fetchHtml keeps everything that is safe', async () => {
     assert.deepEqual(links, ['/menu/tea.html', 'https://shop.example/cake.html']);
     assert.equal(part.querySelectorAll('li').length, 2);
 });
+
+/* Every element of a part, with what its templates hold, however deep. */
+const inside = (part) => [part, ...part.querySelectorAll('*')].flatMap((element) => [element, ...(element.content ? inside(element.content).slice(1) : [])]);
+
+const HARM = `<img src="cup.webp" alt="A cup" onerror="alert(1)" ONLOAD=alert(1)>
+    <script>alert(1)</script>
+    <a href="java&#9;script:alert(1)">bad</a>
+    <a href="/menu/tea.html">tea</a>
+    <iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>`;
+
+test('fetchHtml cleans what templates hold, however deep', async () => {
+    const wrap = (depth) => (depth ? `<template onclick="alert(1)">${HARM}${wrap(depth - 1)}</template>` : '');
+    for (const depth of [1, 2, 3, 20]) {
+        for (const body of [`<div id="items">${wrap(depth)}</div>`, wrap(depth).replace('<template', '<template id="items"')]) {
+            fakeFetch(() => page(body));
+            const all = inside(await fetchHtml('menu.html', '#items'));
+            const tags = all.map((element) => element.tagName);
+            assert.equal(tags.filter((tag) => tag === 'TEMPLATE').length, depth);
+            assert.equal(tags.filter((tag) => tag === 'IMG').length, depth);
+            assert.ok(!tags.includes('SCRIPT'));
+            const left = all.flatMap((element) => element.attributes).filter(({ name }) => name !== 'id');
+            assert.deepEqual([...new Set(left.map(({ name, value }) => `${name}=${value}`))].sort(), ['alt=A cup', 'href=/menu/tea.html', 'src=cup.webp']);
+        }
+    }
+});
+
+test('fetchHtml keeps a harmless or empty template as it is', async () => {
+    fakeFetch(() =>
+        page(`<div id="items"><template class="row" data-note="on sale"><li class="dp-list-item"><a href="tea.html">Tea</a></li></template>
+        <template></template></div>`)
+    );
+    const [row, empty] = (await fetchHtml('menu.html', '#items')).querySelectorAll('template');
+    assert.deepEqual(row.attributes, [
+        { name: 'class', value: 'row' },
+        { name: 'data-note', value: 'on sale' }
+    ]);
+    assert.equal(row.content.children.length, 1);
+    assert.equal(row.content.querySelector('li').getAttribute('class'), 'dp-list-item');
+    assert.equal(row.content.querySelector('a').getAttribute('href'), 'tea.html');
+    assert.equal(empty.content.children.length, 0);
+});
