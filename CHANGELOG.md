@@ -4,21 +4,47 @@ Versions follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
-Security:
+This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.
 
-- `dp.fetchHtml` removes `base`, `meta`, `link`, `style`, frames, `object` and `embed` from the part it brings in. Style the part with your own stylesheet.
-- Addresses in a fetched part must be http(s) or relative. `mailto:` and `tel:` stay on links. Form actions must point to your own site.
-- `dp.fetchJson` and `dp.fetchHtml` read addresses against the page, not a `<base>` tag. A file of your site that redirects to another site fails.
-- Skeletons and glass no longer need `unsafe-inline` in a Content Security Policy.
-- The docs sample page ignores `?version`, `?theme` and `?look` values the library doesn't accept.
+### Use the parts in any layout
 
-Fixes:
+Tiles, the hero and list rows now look at the width of their own box, not the whole window. Put tiles in a 20rem sidebar and they stack; give them a wide column and they spread out again, on the same page. You don't need a wrapper for this. Browsers without container queries keep the stacked layout, which still reads fine.
+
+Cards got more flexible too. `--dp-card-pad` sets the space inside, and a picture bleeds out by the same amount wherever it sits in the card, first, last or alone. There's `dp-card--compact` for tight spots and `dp-card--flush` for a picture or table that should fill the card edge to edge. A card inside a card gets a little less padding and a sunken background instead of doubling up. If you relied on a single card stopping at 28rem, that's now `--dp-card-lone-max`.
+
+A nav bar can sit inside an article, a sidebar or a card now. It fills that box and scrolls with it, and your page's own bar at the top keeps doing its job. `dp-gallery--natural` keeps each picture's own shape instead of cropping it square, and table cells use logical padding, so right-to-left pages line up.
+
+### Help in your editor
+
+If you install from npm, your editor now shows what each function does, its options and their allowed values as you type. The package ships type files made from the JSDoc, and the JSDoc itself got a lot more complete, with an example on everything. JetBrains editors also pick up the `dp-*` classes, `data-dp-*` attributes and `--dp-*` tokens on their own. In VS Code you add two lines to your settings; the install page shows them.
+
+### Kinder to the people using your site
+
+- The panel speaks plainly: "Match my device" instead of "Device", "Stop motion" instead of "None", "Normal" instead of "100%". Its switches say On or Off, so they don't rely on position and color alone.
+- The round panel button keeps room under itself, so it no longer covers your last button or field, and it moves to the left on right-to-left pages.
+- "Underline links" now underlines text links everywhere, header and footer included.
+- Hints and error lines are at least 1rem, and the error red is checked against the field in every theme, light and dark.
+- When a form has more than one problem, it says how many, so nobody fixes the first one and thinks they're done.
+- A failed load tells people what to do next ("Use the Try again button"), using your button's own words.
+- Screen readers now hear every message, including the very first one and the same message twice in a row.
+- The link for the section in view gets `aria-current="location"`, which is the right value for a place on the same page.
+
+### Security
+
+`dp.fetchHtml` is stricter about what it lets in. A fetched part loses `base`, `meta`, `link`, `style`, frames, `object` and `embed`, because a piece of a page has no business changing your base address, redirecting or loading styles. Style the part with your own stylesheet instead. Addresses in the part have to be http(s) or relative (`mailto:` and `tel:` still work on links), and a form in it can only send to your own site.
+
+`dp.fetchJson` and `dp.fetchHtml` now read addresses against the page itself, so an injected `<base>` tag can't send your requests somewhere else, and a file on your site that redirects to another site fails instead of being read. Skeletons and the glass effect no longer need `unsafe-inline` in a Content Security Policy.
+
+### Fixes
 
 - Themed picture addresses fill every `{theme}` and `{look}`, not only the first.
-- `dp.settings.set()` and `reset()` work before `dp.start()`, and do nothing on a server.
-- The panel leaves out theme names that can't be saved, such as `My_Theme`, and says so in the console. Theme labels show as text.
-- `dp.refresh()` stops the 3D effects of parts taken off the page, and starts them again if they come back.
-- One effect failing to stop no longer blocks the others.
+- `dp.settings.set()` and `reset()` work before `dp.start()`, and quietly do nothing on a server.
+- The panel leaves out theme names that can't be saved, like `My_Theme`, and tells you in the console. Theme labels are shown as text.
+- `dp.refresh()` stops the 3D effects of parts you took off the page, and starts them again if the parts come back. One effect failing to stop no longer blocks the rest.
+
+### The docs site
+
+Every docs page with three or more sections has an "On this page" list. Copy buttons say which code they copy, tall code blocks fade at the bottom so you can tell they scroll, and npm sits next to the CDN and the zip on the install page.
 
 ## 0.2.0 (2026-12-21)
 
