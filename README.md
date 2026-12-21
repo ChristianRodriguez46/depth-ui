@@ -104,7 +104,7 @@ The library sits in CSS layers, and anything outside a layer beats it. That also
 
 ## The parts
 
-Button, card, tiles, list, table, gallery, navigation, hero, form, skeletons, accessibility panel, 3D object and backdrops. Each has a page in the [docs](https://christianrodriguez46.github.io/depth-ui/) with a live preview, code to copy and every state. To see the docs, run this in the repo and open `http://localhost:8000/docs/`:
+Button, card, tiles, list, table, gallery, navigation, hero, form, skeletons, accessibility panel, 3D object and backdrops. Each has a page in the [docs](https://christianrodriguez46.github.io/depth-ui/docs/) with a live preview, code to copy and every state. To see the docs, run this in the repo and open `http://localhost:8000/docs/`:
 
 ```
 python -m http.server
@@ -172,7 +172,7 @@ dp.start();
 | `assets/objects/` | `cup`, `latte`, `can`: a still picture, and a sheet of frames that makes the object turn |
 | `assets/backdrops/` | `folds`, `hills`: one wide picture to put behind a row of cards |
 
-The [3D object page](https://christianrodriguez46.github.io/depth-ui/object.html) has the HTML. To make your own, see [render-kit](render-kit/README.md).
+The [3D object page](https://christianrodriguez46.github.io/depth-ui/docs/object.html) has the HTML. To make your own, see [render-kit](render-kit/README.md).
 
 ## Use a release, not a loose copy
 
