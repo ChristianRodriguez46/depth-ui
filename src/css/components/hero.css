@@ -1,14 +1,24 @@
 /* Hero. Slots: -title, -text, actions, -stage (a picture or an object) and
-   -note (a small card on the stage). Without a stage the text takes over. */
+   -note (a small card on the stage). Without a stage the text takes over.
+   The hero answers to its own width: text above the stage when narrow, side
+   by side when wide. Browsers without container queries keep it stacked. */
 .dp-hero {
+    container: dp-hero / inline-size;
     display: grid;
     gap: var(--dp-space-6);
     align-items: center;
+    inline-size: 100%;
     padding-block: var(--dp-space-7);
 
-    @media (min-width: 56rem) {
-        &:has(.dp-hero-stage) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+    &:has(.dp-hero-stage) {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+
+        & > * { grid-column: 1 / -1; }
     }
+}
+
+@container dp-hero (min-width: 46rem) {
+    .dp-hero:has(.dp-hero-stage) > * { grid-column: auto; }
 }
 
 .dp-hero-copy {
