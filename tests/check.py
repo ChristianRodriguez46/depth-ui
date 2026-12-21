@@ -189,7 +189,7 @@ def loading(browser):
     # Error, then "Try again" from the keyboard
     page = open_page(browser, SHOP, expect_errors=True, before=lambda p: p.route("**/menu.html", lambda r: r.abort()))
     page.wait_for_selector("[data-dp-when=error]:not([hidden])")
-    check("error is read out", page.locator("#dp-status").inner_text() == "Loading the menu failed")
+    check("error is read out", page.locator("#dp-status").inner_text() == "Couldn't load the menu. Use the Try again button.")
     page.unroute("**/menu.html")
     page.locator("[data-dp-retry]").focus()
     page.keyboard.press("Enter")

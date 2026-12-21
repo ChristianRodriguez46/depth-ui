@@ -331,7 +331,7 @@ function hold(box, height) {
 /**
  * @typedef {object} FillOptions
  * @property {(signal: AbortSignal) => Promise<any>} source - Gets the data, such as dp.fetchJson('menu.json', signal).
- * @property {string} [name] - What is loading, for screen readers: 'the menu'. 'content' if left out.
+ * @property {string} [name] - What is loading, for screen readers: 'the menu'. 'this part' if left out.
  * @property {() => Made} [skeleton] - Shapes to show while waiting, such as dp.skeletons.list(8).
  * @property {(data: any) => Made} [render] - Turns the data into what is shown. Text is shown as text; HTML only as { html: '...' }.
  * @property {(data: any) => boolean} [isEmpty] - Whether there is nothing to show. Empty lists and null count as nothing.
@@ -356,7 +356,7 @@ export async function fill(region, options) {
             throw new TypeError(`[depth-ui] fill() needs ${key} to be a function, and got ${kind(value)}.`);
         }
     }
-    const name = typeof given === 'string' && given.trim() ? given : 'content';
+    const name = typeof given === 'string' && given.trim() ? given : 'this part';
     runs.get(region)?.abort();
     const run = new AbortController();
     runs.set(region, run);
@@ -412,7 +412,9 @@ export async function fill(region, options) {
         }
         console.error(`[depth-ui] Loading ${name} failed.`, error);
         showState(region, 'error');
-        announce(`Loading ${name} failed`);
+        // Say what to do next, not only what went wrong
+        const again = retry?.textContent.trim();
+        announce(again ? `Couldn't load ${name}. Use the ${again} button.` : `Couldn't load ${name}.`);
     } finally {
         clearTimeout(timer);
     }
