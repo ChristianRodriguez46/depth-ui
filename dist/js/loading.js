@@ -40,9 +40,11 @@ const contentOf = (region) => /** @type {HTMLElement | null} */ (region.querySel
 
 /**
  * Sets the state of a region by hand. fill() does this for you.
- * @example dp.showState(region, 'empty')
+ * Handy when you load things yourself: the region shows its content when
+ * it is 'ready', and the part marked data-dp-when="empty" or "error" only in that state.
+ * @example dp.showState(document.querySelector('[data-dp-region]'), 'empty')
  * @param {HTMLElement} region - An element with data-dp-region.
- * @param {RegionState} state
+ * @param {RegionState} state - 'loading' (the shapes show while you wait), 'ready' (the content shows), 'empty' (there was nothing to show) or 'error' (it went wrong).
  * @returns {void}
  * @throws {TypeError} When region is not an element or the state is not one of the four.
  */
@@ -72,10 +74,13 @@ export function showState(region, state) {
 
 /**
  * Fetches a JSON file and fails clearly when the server answers with an error.
- * @example dp.fetchJson('menu.json', signal)
- * @param {string} address
+ * @template [T=any] What the file holds, such as a list of menu items.
+ * @example const items = await dp.fetchJson('menu.json')
+ * @example dp.fill(region, { source: (signal) => dp.fetchJson('menu.json', signal), render: (items) => items.map(row) })
+ * @param {string} address - Where the file is, such as 'menu.json'.
  * @param {AbortSignal} [signal] - Stops the request, such as the one fill() passes in.
- * @returns {Promise<any>} The data in the file.
+ * @returns {Promise<T>} The data in the file.
+ * @throws {Error} The promise rejects if the server answers 404, 500 and so on, or if the answer isn't JSON.
  */
 export async function fetchJson(address, signal) {
     const response = await fetch(address, { signal });
@@ -147,11 +152,13 @@ function defuse(part) {
  * The same page is what visitors without JavaScript open through a link.
  * Only pages of the same site are read, also when the server redirects, and
  * the part comes without scripts, inline event handlers or javascript: links, also inside a <template>.
- * @example dp.fetchHtml('menu.html', '#items', signal)
+ * @example const list = await dp.fetchHtml('menu.html', '#items')
+ * @example dp.fill(region, { source: (signal) => dp.fetchHtml('menu.html', '#items', signal) })
  * @param {string} url - The page, on the same site.
- * @param {string} selector - The part, as a CSS selector.
+ * @param {string} selector - The part, as a CSS selector, such as '#items'.
  * @param {AbortSignal} [signal] - Stops the request, such as the one fill() passes in.
  * @returns {Promise<Element | null>} A copy of the part, or null when the page has none.
+ * @throws {Error} The promise rejects if the address is on another site (this only reads your own site's pages) or the server answers with an error.
  */
 export async function fetchHtml(url, selector, signal) {
     const address = ownSite(url);
@@ -217,24 +224,27 @@ function hold(box, height) {
  */
 
 /**
+ * @template [T=any] What source gives back, such as a list of menu items.
  * @typedef {object} FillOptions
- * @property {(signal: AbortSignal) => Promise<any>} source - Gets the data, such as dp.fetchJson('menu.json', signal).
+ * @property {(signal: AbortSignal) => Promise<T>} source - Gets the data, such as (signal) => dp.fetchJson('menu.json', signal). The signal stops the request when a newer fill() starts.
  * @property {string} [name] - What is loading, for screen readers: 'the menu'. 'content' if left out.
- * @property {() => Made} [skeleton] - Shapes to show while waiting, such as dp.skeletons.list(8).
- * @property {(data: any) => Made} [render] - Turns the data into what is shown. Text is shown as text; HTML only as { html: '...' }.
- * @property {(data: any) => boolean} [isEmpty] - Whether there is nothing to show. Empty lists and null count as nothing.
- * @property {(data: any) => number} [count] - How many items arrived, for screen readers.
+ * @property {() => Made} [skeleton] - Shapes to show while waiting, such as () => dp.skeletons.list(8).
+ * @property {(data: T) => Made} [render] - Turns the data into what is shown. Text is shown as text; HTML only as { html: '...' }. Shows the data as it is if left out.
+ * @property {(data: T) => boolean} [isEmpty] - Whether there is nothing to show. Empty lists and null count as nothing if left out.
+ * @property {(data: T) => number} [count] - How many items arrived, for screen readers. The length of a list if left out.
  */
 
 /**
  * Loads content into a region: shows a skeleton only if the wait is long,
  * then the content, the empty state or the error state with Try again.
  * A newer call on the same region cancels the older one.
- * @example dp.fill(region, { name: 'the menu', source: (signal) => dp.fetchJson('menu.json', signal), render: (items) => items.map(row) })
- * @example dp.fill(region, { source, render: (data) => ({ html: '<p>My own <b>HTML</b></p>' }) })
+ * @template [T=any] What source gives back.
+ * @example dp.fill(region, { name: 'the menu', source: (signal) => dp.fetchJson('menu.json', signal), skeleton: () => dp.skeletons.list(8), render: (items) => items.map((item) => item.name) })
+ * @example dp.fill(region, { source: async () => 'Hello', render: (text) => ({ html: '<p>My own <b>HTML</b></p>' }) })
  * @param {HTMLElement} region - An element with data-dp-region.
- * @param {FillOptions} options
- * @returns {Promise<void>} Rejects with a TypeError when region is not an element or source is not a function.
+ * @param {FillOptions<T>} options - What to load and how to show it. Only source is needed.
+ * @returns {Promise<void>} Done when the content, the empty state or the error state is showing. A failed load doesn't reject: the region shows its error state, with Try again.
+ * @throws {TypeError} The promise rejects if region isn't an element, or an option you gave isn't a function.
  */
 export async function fill(region, options) {
     needElement(region, 'fill');

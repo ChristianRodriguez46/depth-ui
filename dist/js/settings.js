@@ -16,7 +16,11 @@
 import { THEMES } from './themes.js';
 
 const KEY = 'depth-ui';
-/** The names of all settings, in the order they are applied. */
+/**
+ * The names of all settings, in the order they are applied.
+ * @example dp.settings.get(NAMES[0]) // the theme
+ * @type {string[]}
+ */
 export const NAMES = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing'];
 
 /* What each setting can be; '' means "nothing chosen". Anything else is
@@ -25,7 +29,11 @@ export const NAMES = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 
    your own with a plain name, which can't change a path or break out of an
    attribute. head.js has the same lists: change both together. */
 const PLAIN = /^[a-z][a-z0-9-]{0,31}$/;
-/** Whether set() would keep this theme name. The panel offers only these. */
+/**
+ * Whether set() would keep this theme name. The panel offers only these.
+ * @param {string} value - A theme name.
+ * @returns {boolean}
+ */
 export const isTheme = (value) => THEMES.includes(value) || PLAIN.test(value);
 const VALUES = {
     look: ['light', 'dark'],
@@ -89,7 +97,7 @@ const noPage = () => typeof window === 'undefined' || typeof document === 'undef
 /**
  * Reads one setting from <html>.
  * @example dp.settings.get('theme') // 'orchard'
- * @param {string} name - A setting, such as 'theme' or 'look'.
+ * @param {string} name - A setting: 'theme', 'look', 'version', 'text', 'motion', 'contrast', 'links' or 'spacing'.
  * @returns {string} Its value, or '' when nothing is set or there is no page.
  */
 export function get(name) {
@@ -101,7 +109,7 @@ export function get(name) {
  * Unknown settings and values, such as text: '200', are ignored.
  * Works before dp.start(), and does nothing on a server.
  * @example dp.settings.set({ theme: 'orchard', look: 'dark' })
- * @param {Record<string, string>} choices - Settings to change. An empty string means "nothing chosen".
+ * @param {Record<string, string>} choices - Settings to change. Allowed values: theme 'fig', 'orchard', 'harbor' or your own plain name; look 'light' or 'dark'; version 'basic' or 'rendered'; text '115', '130' or '150'; motion 'off'; contrast 'more'; links 'underline'; spacing 'wide'. An empty string means "nothing chosen", so the page's own HTML decides.
  * @returns {void}
  */
 export function set(choices) {
@@ -152,8 +160,8 @@ export const prefersReducedMotion = () => !noPage() && (get('motion') === 'off' 
  * that isn't a plain name, such as '../x', becomes 'fig', so the address
  * can't point somewhere else.
  * @example themed('cup/{theme}-{look}.webp') // 'cup/fig-dark.webp'
- * @param {string} address
- * @returns {string}
+ * @param {string} address - An address with {theme} and {look} in it.
+ * @returns {string} The address with the current theme and 'light' or 'dark' put in.
  */
 export const themed = (address) =>
     address.replaceAll('{theme}', isTheme(get('theme')) ? get('theme') : 'fig').replaceAll('{look}', isDark() ? 'dark' : 'light');
