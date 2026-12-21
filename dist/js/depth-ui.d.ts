@@ -14,8 +14,8 @@ export { version } from './version.js';
  * @example dp.start()
  * @example dp.start({ panel: false })            // no accessibility panel
  * @example dp.start({ panel: { versions: true } }) // the panel also offers Basic and Rendered
- * @param {object} [options]
- * @param {false | import('./panel.js').PanelOptions} [options.panel] - Settings for the panel, or false to leave it out.
+ * @param {object} [options] - All optional.
+ * @param {false | import('./panel.js').PanelOptions} [options.panel] - Settings for the accessibility and colors panel, or false to leave it out. The panel is on if left out.
  * @returns {void}
  */
 export declare function start(options?: {
