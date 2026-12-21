@@ -113,7 +113,7 @@ function copyChildren(from, to) {
 function parseHtml(html) {
     const page = new FakeElement('#document');
     const open = [page];
-    const VOID = new Set(['img', 'input', 'br', 'hr', 'meta', 'link', 'source']);
+    const VOID = new Set(['img', 'input', 'br', 'hr', 'meta', 'link', 'source', 'base', 'frame', 'embed']);
     for (const [, closing, tag, rest, selfClosing] of html.matchAll(/<(\/?)([a-z][\w:-]*)([^>]*?)(\/?)>/gi)) {
         if (closing) {
             const at = open.findLastIndex((element) => element.tagName === tag.toUpperCase());

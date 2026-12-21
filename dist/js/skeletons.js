@@ -5,10 +5,17 @@
    Nobody knows beforehand what the content will be, so each slot has a set
    number of lines for the width it gets: more on a narrow screen or with large
    text. The numbers are in skeleton.css. "lines" picks your own. */
+/* Widths go in as data-dp-last="46" and become --dp-last-line here, through
+   the style object: an inline style attribute in the HTML would need
+   'unsafe-inline' in a page's style-src. */
 /** @param {string} html @returns {Element} */
 const make = (html) => {
     const template = document.createElement('template');
     template.innerHTML = html;
+    for (const slot of /** @type {NodeListOf<HTMLElement>} */ (template.content.querySelectorAll('[data-dp-last]'))) {
+        slot.style.setProperty('--dp-last-line', `${Number(slot.dataset.dpLast)}%`);
+        slot.removeAttribute('data-dp-last');
+    }
     return template.content.firstElementChild;
 };
 /** @param {number} count @param {string | ((index: number) => string)} html @returns {string} */
@@ -47,7 +54,7 @@ export const list = (count = 6, { text = true, end = true, columns = false, line
             count,
             (i) => `
     <li class="dp-list-item">
-        <h3 class="dp-list-title" style="--dp-last-line: ${[46, 62, 38, 54][i % 4]}%">&nbsp;</h3>
+        <h3 class="dp-list-title" data-dp-last="${[46, 62, 38, 54][i % 4]}">&nbsp;</h3>
         ${text ? `<p class="dp-list-text"${lines ? ` data-dp-lines="${lines}"` : ''}>&nbsp;</p>` : ''}
         ${end ? '<p class="dp-list-end">&nbsp;</p>' : ''}
     </li>`
@@ -65,7 +72,7 @@ export const table = (rows = 5, columns = 4) =>
         `<table class="dp-table"><tbody>${times(
             rows,
             `
-    <tr>${times(columns, (i) => `<td><div data-dp-lines="1" style="--dp-last-line: ${i ? 55 : 80}%">&nbsp;</div></td>`)}</tr>`
+    <tr>${times(columns, (i) => `<td><div data-dp-lines="1" data-dp-last="${i ? 55 : 80}">&nbsp;</div></td>`)}</tr>`
         )}</tbody></table>`
     );
 

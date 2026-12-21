@@ -72,24 +72,113 @@ export function showState(region, state) {
 
 /**
  * Fetches a JSON file and fails clearly when the server answers with an error.
+ * The address is read against the address of the page (not against a <base>
+ * tag), so a base tag injected into the page cannot send the request elsewhere.
+ * A request to this site that a redirect sends to another site fails instead
+ * of being read. A request to another site is made as you wrote it.
  * @example dp.fetchJson('menu.json', signal)
- * @param {string} address
+ * @param {string} address - The file, as an address or a path.
  * @param {AbortSignal} [signal] - Stops the request, such as the one fill() passes in.
  * @returns {Promise<any>} The data in the file.
+ * @throws {Error} When the server answers with an error, or a redirect of this site's file ends on another site.
  */
 export async function fetchJson(address, signal) {
-    const response = await fetch(address, { signal });
+    const url = new URL(address, location.href);
+    const response = await fetch(url.href, { signal, credentials: 'same-origin' });
+    if (url.origin === location.origin) {
+        cameFromOwnSite(response, url);
+    }
     if (!response.ok) {
         throw new Error(`${address} answered ${response.status}`);
     }
     return response.json();
 }
 
-/* Attributes that hold an address, so a javascript: link could run from them.
-   to, from and values are where SVG animations can put one. */
-const LINKS = ['href', 'src', 'action', 'formaction', 'xlink:href', 'data', 'to', 'from', 'values'];
+/* Attributes that hold an address. to, from and values are where SVG
+   animations can put one. The others are old or rare, and cost nothing to check. */
+const LINKS = [
+    'href',
+    'src',
+    'srcset',
+    'action',
+    'formaction',
+    'xlink:href',
+    'data',
+    'poster',
+    'background',
+    'ping',
+    'cite',
+    'codebase',
+    'longdesc',
+    'manifest',
+    'usemap',
+    'lowsrc',
+    'dynsrc',
+    'to',
+    'from',
+    'values'
+];
+/* Attributes that only ever read an address of this site (a form sends what the visitor typed). */
+const OWN_SITE_ONLY = ['action', 'formaction'];
+/* Links may also open the mail or phone app. */
+const MAY_CONTACT = ['href', 'xlink:href'];
+
+/* Elements that act outside the part they sit in, or run or load something
+   as soon as they are on the page. A part is a piece of a page: it has no
+   business changing the base address, redirecting, loading styles or frames. */
+const OUTSIDE = new Set([
+    'script',
+    'base',
+    'meta',
+    'link',
+    'style',
+    'iframe',
+    'frame',
+    'frameset',
+    'object',
+    'embed',
+    'applet',
+    'portal',
+    'noscript',
+    'foreignobject',
+    'bgsound'
+]);
+
 // Browsers ignore spaces and control characters in an address: "java\tscript:" still runs
-const isScript = (value) => /^javascript:/i.test(value.replace(/[\u0000-\u0020]/g, ''));
+const squash = (value) => value.replace(/[\u0000-\u0020\u007f-\u009f\u00a0\u1680\u2000-\u200f\u2028\u2029\u202f\u205f\u3000\ufeff]/g, '');
+
+/* Whether one address may stay: http(s) or no scheme at all, plus mailto and
+   tel for links. Anything else (javascript:, data:, vbscript:, blob: ...) goes. */
+function isSafeAddress(value, name) {
+    const plain = squash(value);
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(plain)?.[1].toLowerCase();
+    if (OWN_SITE_ONLY.includes(name)) {
+        try {
+            const url = new URL(plain, location.href);
+            return url.origin === location.origin && (url.protocol === 'http:' || url.protocol === 'https:');
+        } catch {
+            return false;
+        }
+    }
+    if (!scheme) {
+        return true;
+    }
+    return scheme === 'http' || scheme === 'https' || (MAY_CONTACT.includes(name) && (scheme === 'mailto' || scheme === 'tel'));
+}
+
+/* srcset holds several addresses with sizes, values several separated by ";". */
+function isSafeValue(name, value, tag) {
+    if (name === 'srcset') {
+        return value.split(',').every((candidate) => !candidate.trim() || isSafeAddress(candidate.trim().split(/\s+/)[0], name));
+    }
+    if (name === 'values') {
+        return value.split(';').every((item) => isSafeAddress(item, name));
+    }
+    if (tag === 'use' && MAY_CONTACT.includes(name)) {
+        return squash(value).startsWith('#'); // <use> may point at a shape in the part, not at another file
+    }
+    return isSafeAddress(value, name);
+}
 
 /* Only the page's own site. A page from anywhere else could hold anything. */
 function ownSite(address) {
@@ -119,19 +208,23 @@ function cameFromOwnSite(response, address) {
     }
 }
 
-/* Takes out what would run as soon as the part is on the page: scripts,
-   inline handlers such as onerror, javascript: links and srcdoc frames. This
-   happens in the parsed page, which runs and loads nothing, before the part
-   is copied into this one. What a <template> holds is cleaned too: it is
-   kept apart, where querySelectorAll doesn't look, until a script uses it. */
+/* Takes out what would run or act as soon as the part is on the page:
+   scripts, inline handlers such as onerror, srcdoc frames, the elements in
+   OUTSIDE, and addresses that are not http(s) or relative. This happens in
+   the parsed page, which runs and loads nothing, before the part is copied
+   into this one. What a <template> holds is cleaned too: it is kept apart,
+   where querySelectorAll doesn't look, until a script uses it. */
 function defuse(part) {
-    for (const script of part.querySelectorAll('script')) {
-        script.remove();
+    for (const element of [...part.querySelectorAll('*')]) {
+        if (OUTSIDE.has((element.localName ?? element.tagName).toLowerCase())) {
+            element.remove();
+        }
     }
     for (const element of [part, ...part.querySelectorAll('*')]) {
+        const tag = (element.localName ?? element.tagName ?? '').toLowerCase();
         for (const { name, value } of [...(element.attributes ?? [])]) {
             const lower = name.toLowerCase();
-            if (lower.startsWith('on') || lower === 'srcdoc' || (LINKS.includes(lower) && isScript(value))) {
+            if (lower.startsWith('on') || lower === 'srcdoc' || (LINKS.includes(lower) && !isSafeValue(lower, value, tag))) {
                 element.removeAttribute(name);
             }
         }
@@ -145,24 +238,42 @@ function defuse(part) {
 /**
  * Takes one part out of another page of the site, such as the list in menu.html.
  * The same page is what visitors without JavaScript open through a link.
- * Only pages of the same site are read, also when the server redirects, and
- * the part comes without scripts, inline event handlers or javascript: links, also inside a <template>.
+ *
+ * Only pages of the same site are read, also when the server redirects. The
+ * address is read against the address of the page, not against a <base> tag.
+ *
+ * The part comes without anything that could run or act outside it:
+ * - scripts and inline event handlers such as onclick, also inside a <template>
+ * - <base>, <meta>, <link>, <style>, <iframe>, <frame>, <object>, <embed>, <applet>,
+ *   <portal>, <noscript> and <foreignObject>, which change the page, load other
+ *   files or redirect. Style the part with your own stylesheet instead.
+ * - the srcdoc attribute
+ * - addresses (href, src, srcset, poster, xlink:href and the like) that are not
+ *   http(s) or relative: javascript:, data:, vbscript: and blob: links are dropped.
+ *   mailto: and tel: stay on links only.
+ * - a form action or formaction that points to another site
+ *
+ * Text, images, links, forms, video, audio and SVG shapes are kept.
  * @example dp.fetchHtml('menu.html', '#items', signal)
  * @param {string} url - The page, on the same site.
  * @param {string} selector - The part, as a CSS selector.
  * @param {AbortSignal} [signal] - Stops the request, such as the one fill() passes in.
- * @returns {Promise<Element | null>} A copy of the part, or null when the page has none.
+ * @returns {Promise<Element | null>} A copy of the part, or null when the page has none or the part is one of the removed elements.
+ * @throws {Error} When the page is on another site (also after a redirect) or the server answers with an error.
  */
 export async function fetchHtml(url, selector, signal) {
     const address = ownSite(url);
-    const response = await fetch(address, { signal });
+    const response = await fetch(address.href, { signal, credentials: 'same-origin' });
     cameFromOwnSite(response, address);
     if (!response.ok) {
         throw new Error(`${url} answered ${response.status}`);
     }
     const page = new DOMParser().parseFromString(await response.text(), 'text/html');
     const part = page.querySelector(selector);
-    return part && document.importNode(defuse(part), true);
+    if (!part || OUTSIDE.has((part.localName ?? part.tagName).toLowerCase())) {
+        return null;
+    }
+    return document.importNode(defuse(part), true);
 }
 
 /* "made" is what render() or skeleton() gave back. Text goes in as text, so

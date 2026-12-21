@@ -4,6 +4,14 @@ Versions follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+Security:
+
+- `dp.fetchHtml` removes `base`, `meta`, `link`, `style`, frames, `object` and `embed` from the part it brings in. Style the part with your own stylesheet.
+- Addresses in a fetched part must be http(s) or relative. `mailto:` and `tel:` stay on links. Form actions must point to your own site.
+- `dp.fetchJson` and `dp.fetchHtml` read addresses against the page, not a `<base>` tag. A file of your site that redirects to another site fails.
+- Skeletons and glass no longer need `unsafe-inline` in a Content Security Policy.
+- The docs sample page ignores `?version`, `?theme` and `?look` values the library doesn't accept.
+
 Fixes:
 
 - Themed picture addresses fill every `{theme}` and `{look}`, not only the first.

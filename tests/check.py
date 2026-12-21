@@ -123,6 +123,17 @@ def themes(browser):
         check(f"docs site ignores odd saved colors: {text}", found == ["gold", None] and not page.problems, (found, page.problems[:2]))
         page.context.close()
 
+    # A hostile address on the sample page: nothing odd lands on <html>
+    page = open_page(browser, "docs/sample.html?theme=x%22%20onload%3Dalert(1)&look=javascript:1&version=evil")
+    page.wait_for_timeout(300)
+    found = page.evaluate("['theme', 'look', 'version'].map((n) => document.documentElement.getAttribute('data-dp-' + n))")
+    names = page.evaluate("[...document.documentElement.attributes].map((a) => a.name).filter((n) => !['lang', 'class', 'style'].includes(n) && !n.startsWith('data-dp-'))")
+    check("hostile sample address is ignored", found[0] in ("fig", None) and found[1] != "javascript:1" and found[2] != "evil" and not names and not page.problems, (found, names, page.problems[:2]))
+    page.context.close()
+    page = open_page(browser, "docs/sample.html?theme=harbor&look=dark&version=basic")
+    check("valid sample address is used", page.evaluate("document.documentElement.getAttribute('data-dp-theme')") == "harbor")
+    page.context.close()
+
 
 SHIFT = """new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) { window.shift = (window.shift || 0) + entry.value; }
