@@ -1,6 +1,6 @@
 """Checks the sample page and the docs in a real browser (your installed Chrome).
 
-    uv run --with playwright --with axe-playwright-python python tests/check.py
+    uv run --with-requirements tests/requirements.txt python tests/check.py
 
 Looks at: errors, sideways scroll, accessibility (axe), the jump when a
 skeleton is replaced, the loading states, the form, the keyboard, saved
@@ -43,8 +43,17 @@ class Server(http.server.ThreadingHTTPServer):
         pass   # the browser closing a connection early is fine
 
 
+class Elsewhere(Quiet):
+    """Another site, which lets every page read its files"""
+    def end_headers(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        super().end_headers()
+
+
 server = Server(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
+elsewhere = Server(("127.0.0.1", 0), functools.partial(Elsewhere, directory=str(ROOT)))
+threading.Thread(target=elsewhere.serve_forever, daemon=True).start()
 BASE = f"http://127.0.0.1:{server.server_port}/"
 
 
@@ -98,6 +107,14 @@ def themes(browser):
                 check(f"axe: shop {theme} {version} {look}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
                 page.context.close()
 
+    # Broken or edited saved settings: the page keeps its own, with no errors
+    for text in ['{', '"dark"', '{"theme":"../../x","look":"javascript:alert(1)","text":"200","version":{"a":1}}']:
+        page = open_page(browser, SHOP, before=lambda p: p.add_init_script(f"localStorage.setItem('depth-ui', {text!r})"))
+        page.wait_for_timeout(300)
+        found = page.evaluate("['theme', 'look', 'text', 'version'].map((n) => document.documentElement.getAttribute('data-dp-' + n))")
+        check(f"broken saved settings are ignored: {text}", found == ["fig", None, None, "rendered"] and not page.problems, (found, page.problems[:2]))
+        page.context.close()
+
 
 SHIFT = """new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) { window.shift = (window.shift || 0) + entry.value; }
@@ -118,11 +135,11 @@ def loading(browser):
                 box = region.bounding_box()
                 check(f"skeleton shows: {name}", region.get_attribute("data-dp-region") == "loading" and region.get_attribute("aria-busy") == "true")
                 check(f"one loading message: {name}", page.locator("#dp-status").inner_text() == "Loading the menu")
-                shape = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#food-region .dp-list__title'), '::after');
+                shape = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#food-region .dp-list-title'), '::after');
                     return [s.visibility, s.opacity, s.animationName, s.backgroundAttachment] }""")
                 check(f"shimmer runs: {name}", shape[0] == "visible" and shape[1] == "1" and "dp-shimmer" in shape[2], shape)
                 page.evaluate(SHIFT)
-                page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'loaded'")
+                page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'ready'")
                 page.wait_for_timeout(200)
                 after = region.bounding_box()
                 # With large text on a phone lines wrap in ways nobody can know
@@ -142,10 +159,10 @@ def loading(browser):
     page = open_page(browser, SHOP, before=lambda p: p.add_init_script("""
         window.seen = 0;
         new MutationObserver(() => requestAnimationFrame(() => {
-            const slot = document.querySelector('#food-region [data-dp-state=loading] .dp-list__title');
+            const slot = document.querySelector('#food-region [data-dp-state=loading] .dp-list-title');
             if (slot && getComputedStyle(slot, '::after').opacity === '1') { window.seen += 1; }
         })).observe(document, { childList: true, subtree: true, attributes: true });"""))
-    page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'loaded'")
+    page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'ready'")
     check("a fast load shows no skeleton and says nothing", page.evaluate("window.seen") == 0 and page.locator("#dp-status").inner_text() == "",
           (page.evaluate("window.seen"), page.locator("#dp-status").inner_text()))
     page.context.close()
@@ -157,13 +174,67 @@ def loading(browser):
     page.unroute("**/menu.html")
     page.locator("[data-dp-retry]").focus()
     page.keyboard.press("Enter")
-    page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'loaded'")
+    page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'ready'")
     check("retry works and keeps focus in the region", page.evaluate("document.querySelector('#food-region').contains(document.activeElement)"))
     page.context.close()
 
     page = open_page(browser, SHOP, before=lambda p: p.route("**/menu.html", lambda r: r.fulfill(body='<ul id="items"></ul>', content_type="text/html")))
     page.wait_for_selector("[data-dp-when=empty]:not([hidden])")
     check("empty state shows", page.locator("#food-region [data-dp-content]").is_hidden())
+    page.context.close()
+
+    # A part with things that would run: none of them may
+    attack = """<ul id="items" onclick="window.ran = 'onclick'">
+        <li class="dp-list-item" onmouseover="window.ran = 'onmouseover'">
+            <img src="missing.webp" alt="" onerror="window.ran = 'onerror'">
+            <a href=" JaVa&#9;Script:window.ran = 'link'" id="bad-link">Bad</a>
+            <a href="about.html" id="good-link">Good</a>
+            <script>window.ran = 'script'</script>
+            <svg><a xlink:href="javascript:window.ran = 'svg'"><text>x</text></a></svg>
+            <iframe srcdoc="<script>parent.ran = 'srcdoc'</script>"></iframe>
+            <template id="held"><img src="missing.webp" alt="" onerror="window.ran = 'template'"><script>window.ran = 'template'</script>
+                <template><a href="javascript:window.ran = 'nested'" onclick="window.ran = 'nested'">Bad</a></template></template>
+        </li></ul>"""
+    page = open_page(browser, SHOP, expect_errors=True, before=lambda p: p.route("**/menu.html", lambda r: r.fulfill(body=attack, content_type="text/html")))
+    page.on("dialog", lambda d: d.dismiss())
+    page.wait_for_function("document.querySelector('#food-region').dataset.dpRegion === 'ready'")
+    page.hover("#food-region .dp-list-item")
+    page.wait_for_timeout(300)
+    left = page.evaluate("""() => [...document.querySelectorAll('#food-region *')].flatMap((e) =>
+        [...e.attributes].filter((a) => a.name.startsWith('on') || a.name === 'srcdoc' || /^\\s*j\\s*a\\s*v\\s*a\\s*s\\s*c\\s*r\\s*i\\s*p\\s*t\\s*:/i.test(a.value))
+            .map((a) => `${e.tagName} ${a.name}`).concat(e.tagName === 'SCRIPT' ? ['SCRIPT'] : []))""")
+    check("a loaded part runs nothing", page.evaluate("window.ran || ''") == "" and not left, (page.evaluate("window.ran || ''"), left))
+    held = page.evaluate("""() => {
+        const outer = document.querySelector('#held').content;
+        const inner = outer.querySelector('template').content;
+        document.body.append(outer.cloneNode(true), inner.cloneNode(true));
+        return [...outer.querySelectorAll('*'), ...inner.querySelectorAll('*')].map((e) => [e.tagName, ...e.getAttributeNames()].join(' '));
+    }""")
+    page.wait_for_timeout(300)
+    check("what a template holds runs nothing when it is used", page.evaluate("window.ran || ''") == "" and held == ["IMG src alt", "TEMPLATE", "A"], held)
+    check("a loaded part keeps safe links", page.get_attribute("#good-link", "href") == "about.html")
+    refused = page.evaluate("""async () => {
+        const { fetchHtml } = await import('/dist/js/depth-ui.js');
+        const tries = ['https://example.com/menu.html', '//example.com/menu.html', 'javascript:alert(1)', 'data:text/html,<p id=items>'];
+        return Promise.all(tries.map((a) => fetchHtml(a, '#items').then(() => 'read ' + a, () => 'refused')));
+    }""")
+    check("fetchHtml refuses other sites", set(refused) == {"refused"}, refused)
+    page.context.close()
+
+    # A redirect within the site, such as a folder getting its slash, is
+    # followed. One to another site is refused, even when that site allows it
+    page = open_page(browser, SHOP)
+    away = f"http://127.0.0.1:{elsewhere.server_port}/examples/coffee-shop/menu.html"
+    page.route("**/moved-away.html", lambda r: r.fulfill(status=302, headers={"Location": away}))
+    page.route("**/moved-here.html", lambda r: r.fulfill(status=302, headers={"Location": BASE + "examples/coffee-shop/menu.html"}))
+    moved = page.evaluate("""async () => {
+        const { fetchHtml } = await import('/dist/js/depth-ui.js');
+        const read = (address) => fetchHtml(address, '#items').then((part) => part ? 'read' : 'none', (e) => e.message);
+        const plain = await fetch('moved-away.html').then((r) => r.url, (e) => e.message);
+        return [await read('moved-here.html'), await read('moved-away.html'), plain];
+    }""")
+    check("fetchHtml follows a redirect within the site", moved[0] == "read", moved)
+    check("fetchHtml refuses a redirect to another site", "only reads pages of this site" in moved[1] and moved[2] == away, moved)
     page.context.close()
 
 
@@ -196,17 +267,17 @@ def forms(browser):
     check("form: problem is linked to the field", page.evaluate("""() => { const n = document.getElementById('name');
         return n.getAttribute('aria-invalid') === 'true' && document.getElementById(n.getAttribute('aria-describedby')).textContent }""") == "Tell us whose order it is.")
     check("form: keeps the hint too", "phone-hint" in page.get_attribute("#phone", "aria-describedby"))
-    check("form: one message for the choices, in the shop's words", page.locator("fieldset .dp-field__error").all_inner_texts() == ["Pick the closest size."])
+    check("form: one message for the choices, in the shop's words", page.locator("fieldset .dp-field-error").all_inner_texts() == ["Pick the closest size."])
     found = Axe().run(page).response["violations"]
     check("axe: form with problems", not found, [(v["id"], [n["target"] for n in v["nodes"]]) for v in found])
     page.keyboard.type("Sample Person")
-    check("form: message goes when the answer is right", page.locator("#name ~ .dp-field__error").inner_text() == "")
+    check("form: message goes when the answer is right", page.locator("#name ~ .dp-field-error").inner_text() == "")
     page.fill("#phone", "555 0100")
     page.locator("input[name=people]").first.focus()
     page.keyboard.press("Space")
     page.click("#group-form [type=submit]")
     page.wait_for_selector("#group-form[data-dp-state=sent]")
-    check("form: says what happened", "nothing was sent" in page.locator(".dp-form__status").inner_text())
+    check("form: says what happened", "nothing was sent" in page.locator(".dp-form-status").inner_text())
     page.context.close()
 
 
@@ -217,21 +288,21 @@ def keyboard(browser):
     page.keyboard.press("Tab")
     page.keyboard.press("Tab")
     page.keyboard.press("Enter")
-    check("keyboard: phone menu opens", page.locator(".dp-nav__menu").is_visible())
+    check("keyboard: phone menu opens", page.locator(".dp-nav-menu").is_visible())
     page.keyboard.press("Tab")
-    check("keyboard: next stop is in the menu", page.evaluate("document.querySelector('.dp-nav__menu').contains(document.activeElement)"))
+    check("keyboard: next stop is in the menu", page.evaluate("document.querySelector('.dp-nav-menu').contains(document.activeElement)"))
     page.keyboard.press("Escape")
-    check("keyboard: Escape closes it, focus returns", not page.locator(".dp-nav__menu").is_visible() and "toggle" in page.evaluate("document.activeElement.className"))
+    check("keyboard: Escape closes it, focus returns", not page.locator(".dp-nav-menu").is_visible() and "toggle" in page.evaluate("document.activeElement.className"))
 
     page.keyboard.press("Enter")
     for _ in range(8):
         page.keyboard.press("Tab")
-    check("keyboard: walking out of the menu closes it", not page.locator(".dp-nav__menu").is_visible())
-    page.locator(".dp-nav__toggle").focus()
+    check("keyboard: walking out of the menu closes it", not page.locator(".dp-nav-menu").is_visible())
+    page.locator(".dp-nav-toggle").focus()
     page.keyboard.press("Enter")
     page.locator(".dp-panel-line").focus()
     page.keyboard.press("Enter")
-    check("panel: opens from the phone menu, which closes", not page.locator(".dp-nav__menu").is_visible())
+    check("panel: opens from the phone menu, which closes", not page.locator(".dp-nav-menu").is_visible())
     check("panel: opens with focus on its title", page.evaluate("document.activeElement.id") == "dp-panel-title")
     page.locator("input[name=dp-text][value='150']").check(force=True)
     page.locator("input[name=dp-look][value=dark]").check(force=True)
@@ -256,11 +327,11 @@ def keyboard(browser):
     page.context.close()
 
     page = open_page(browser, SHOP, 667, 375)
-    page.click(".dp-nav__toggle")
+    page.click(".dp-nav-toggle")
     page.click(".dp-panel-line")
     page.evaluate("document.querySelector('.dp-panel').scrollTop = 9999")
     page.wait_for_timeout(300)
-    check("panel: Close stays in view on a short screen", 0 <= page.locator(".dp-panel__head button").bounding_box()["y"] < 330)
+    check("panel: Close stays in view on a short screen", 0 <= page.locator(".dp-panel-head button").bounding_box()["y"] < 330)
     page.context.close()
 
 
@@ -268,7 +339,7 @@ def fallbacks(browser):
     waits["menu.html"] = 1.2
     page = open_page(browser, SHOP, reduced_motion="reduce")
     page.wait_for_timeout(600)
-    shape = page.evaluate("(() => { const s = getComputedStyle(document.querySelector('#food-region .dp-list__title'), '::after'); return [s.opacity, s.animationName] })()")
+    shape = page.evaluate("(() => { const s = getComputedStyle(document.querySelector('#food-region .dp-list-title'), '::after'); return [s.opacity, s.animationName] })()")
     check("reduced motion: shapes stay, light stops", shape[0] == "1" and "dp-shimmer" not in shape[1], shape)
     page.wait_for_timeout(2500)
     check("reduced motion: the object stays still", page.locator(".dp-object[data-dp-live]").count() == 0)
@@ -281,8 +352,8 @@ def fallbacks(browser):
     check("no JavaScript: a real link to the menu", page.locator("#food-region [data-dp-content] a").is_visible())
     check("no JavaScript: nothing is stuck loading", page.locator("[data-dp-state=loading]").count() == 0)
     page.set_viewport_size({"width": 375, "height": 812})
-    page.click(".dp-nav__toggle")
-    check("no JavaScript: the phone menu still opens", page.locator(".dp-nav__menu").is_visible())
+    page.click(".dp-nav-toggle")
+    check("no JavaScript: the phone menu still opens", page.locator(".dp-nav-menu").is_visible())
     page.context.close()
 
     page = open_page(browser, SHOP, forced_colors="active")

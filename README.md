@@ -30,29 +30,29 @@ Put this in your page. It links the library from [jsDelivr](https://www.jsdelivr
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My site</title>
-    <script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/head.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/depth-ui.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/depth-ui-rendered.css">
+    <script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/head.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/depth-ui.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/depth-ui-rendered.css">
     <link rel="stylesheet" href="my-site.css">
 </head>
 <body>
     <main class="dp-wrap">
         <section class="dp-hero">
-            <div class="dp-hero__copy">
-                <h1 class="dp-hero__title">Sample title</h1>
-                <p class="dp-hero__text">A sentence about the place.</p>
+            <div class="dp-hero-copy">
+                <h1 class="dp-hero-title">Sample title</h1>
+                <p class="dp-hero-text">A sentence about the place.</p>
                 <div class="dp-actions"><a class="dp-button" href="#">Main action</a></div>
             </div>
         </section>
     </main>
-    <script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/auto.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/auto.js"></script>
 </body>
 </html>
 ```
 
-The version is after `@`. `@0.1` takes the newest 0.1 release, so you get fixes but nothing that could break your page. `@0.1.0` stays on exactly that release.
+The version is after `@`. `@0.2` takes the newest 0.2 release, so you get fixes but nothing that could break your page. `@0.2.0` stays on exactly that release.
 
-**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest) and unzip it into your site as a folder called `depth-ui`. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
+**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest) and unzip it into your site as a folder called `depth-ui`. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
 
 ## Choose the version
 
@@ -105,17 +105,44 @@ python -m http.server
 </div>
 
 <script type="module">
-    import { start, load, getPart, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/depth-ui.js';
-    start();
-    load(document.getElementById('menu'), {
+    import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
+    dp.start();
+    dp.fill(document.getElementById('menu'), {
         name: 'the menu',
-        fetch: (signal) => getPart('menu.html', '#items', signal),
-        skeleton: () => skeletons.list(8)
+        source: (signal) => dp.fetchHtml('menu.html', '#items', signal),
+        skeleton: () => dp.skeletons.list(8)
     });
 </script>
 ```
 
 The skeleton appears only when loading takes longer than 0.2 seconds. Screen readers hear "Loading the menu" and then that it finished. Without JavaScript the link is there instead.
+
+## The JavaScript
+
+Import everything as `dp`. Nothing runs until you call it, so the import is also safe on a server. Named imports work too: `import { start, fill } from '...'`.
+
+```js
+import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
+dp.start();
+```
+
+| Name | What it does |
+|---|---|
+| `dp.start(options)` | Starts everything on the page once: saved settings, navigation, forms with `data-dp-form`, 3D objects, the accessibility panel, Rendered. `{ panel: false }` leaves the panel out. |
+| `dp.refresh(part)` | Sets up content added later, inside `part`. Safe to call again: nothing is set up twice. |
+| `dp.fill(element, { name, source, skeleton, render, isEmpty, count })` | Loads content into a region, with a skeleton, the empty state and the error state. |
+| `dp.showState(element, state)` | Sets a region to `'loading'`, `'ready'`, `'empty'` or `'error'` by hand. |
+| `dp.fetchJson(url, signal)` | Gets a JSON file, and fails clearly on a server error. |
+| `dp.fetchHtml(url, selector, signal)` | Takes one part out of another page of your site. |
+| `dp.skeletons.cards()`, `.list()`, `.table()`, `.form()`, `.nav()`, `.gallery()`, `.hero()` | Ready-made skeletons. |
+| `dp.enhanceForm(form, { send, sent, failed })` | Checks a form's answers in the page and shows sending, sent and failed. |
+| `dp.addSettingsPanel(options)` | Adds the accessibility panel, if `start()` left it out. |
+| `dp.announce(message)` | Reads a short message out to screen readers. |
+| `dp.settings.get(name)`, `.set(choices)`, `.reset()` | Reads and changes the visitor's settings, such as theme and look. |
+| `dp.isDark()`, `dp.prefersReducedMotion()` | Whether the page is dark now, and whether things should stay still. |
+| `dp.version` | The Depth UI version, such as `'0.2.0'`. |
+
+`render` gives back elements, text, or a list of them. Text is shown as text, even when it looks like HTML, so words from a visitor stay words. For HTML you wrote yourself, give back `{ html: '<p>...</p>' }`.
 
 ## 3D objects
 
@@ -140,6 +167,7 @@ Each release has a number, and [CHANGELOG.md](CHANGELOG.md) says what changed. W
 | Task | Command |
 |---|---|
 | Rebuild `dist` after changing `src` | `python tools/build.py` |
+| Run the unit tests, in Node | `npm run test:unit` |
 | Run the browser tests | `uv run --with playwright --with axe-playwright-python python tests/check.py` |
 | Make the zip for a release | `python tools/build.py --zip` |
 

@@ -1,4 +1,4 @@
-/* Card. Slots: __media, __title, __text, __meta, __action. Every slot is
+/* Card. Slots: -media, -title, -text, -meta, -action. Every slot is
    optional; leave out what you don't have. */
 .dp-card {
     position: relative;
@@ -12,7 +12,7 @@
     border-radius: var(--dp-radius-l);
 }
 
-.dp-card__media {
+.dp-card-media {
     position: relative;
     aspect-ratio: 4 / 3;
     margin: calc(-1 * var(--dp-space-5)) calc(-1 * var(--dp-space-5)) var(--dp-space-3);
@@ -27,21 +27,21 @@
     }
 }
 
-.dp-card__media--contain img {
+.dp-card-media--contain img {
     padding: var(--dp-space-4);
     object-fit: contain;
 }
 
-.dp-card__title { overflow-wrap: anywhere; }
-.dp-card__text { color: var(--dp-muted); }
+.dp-card-title { overflow-wrap: anywhere; }
+.dp-card-text { color: var(--dp-muted); }
 
-.dp-card__meta {
+.dp-card-meta {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 
 /* Stays at the bottom, so actions line up across a row of cards */
-.dp-card__action {
+.dp-card-action {
     margin-block-start: auto;
     padding-block-start: var(--dp-space-2);
 }

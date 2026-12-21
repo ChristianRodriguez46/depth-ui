@@ -26,16 +26,16 @@
 [data-dp-content] { container: dp-region / inline-size; }
 
 [data-dp-state="loading"] {
-    & :where(.dp-hero__title, .dp-hero__text, .dp-card__text) { --dp-lines: 2; }
+    & :where(.dp-hero-title, .dp-hero-text, .dp-card-text) { --dp-lines: 2; }
 
     @container dp-region (inline-size < 30rem) {
-        & :where(.dp-hero__title, .dp-hero__text) { --dp-lines: 3; }
+        & :where(.dp-hero-title, .dp-hero-text) { --dp-lines: 3; }
     }
 
     @container dp-region (inline-size < 18rem) {
-        & :where(.dp-hero__title, .dp-hero__text) { --dp-lines: 4; }
-        & :where(.dp-card__text) { --dp-lines: 3; }
-        & :where(.dp-list__text) { --dp-lines: 2; }
+        & :where(.dp-hero-title, .dp-hero-text) { --dp-lines: 4; }
+        & :where(.dp-card-text) { --dp-lines: 3; }
+        & :where(.dp-list-text) { --dp-lines: 2; }
     }
 }
 
@@ -51,10 +51,10 @@
 @media (scripting: enabled) {
     /* Every slot that can wait, and those that can wait on their own. (:where
        keeps this rule weaker than the one for text below.) */
-    [data-dp-state="loading"] :is([data-dp-lines], [data-dp-shape], .dp-card__title, .dp-card__text, .dp-card__meta, .dp-card__media,
-        .dp-list__title, .dp-list__text, .dp-list__end, .dp-gallery__item, .dp-hero__title, .dp-hero__text, .dp-hero__note-title,
-        .dp-hero__note-text, .dp-object, .dp-button, .dp-link, .dp-field__label, .dp-choice, .dp-nav__brand, :where(.dp-nav__links) a),
-    :is([data-dp-lines], [data-dp-shape], .dp-card__media, .dp-gallery__item, .dp-object, .dp-button)[data-dp-state="loading"] {
+    [data-dp-state="loading"] :is([data-dp-lines], [data-dp-shape], .dp-card-title, .dp-card-text, .dp-card-meta, .dp-card-media,
+        .dp-list-title, .dp-list-text, .dp-list-end, .dp-gallery-item, .dp-hero-title, .dp-hero-text, .dp-hero-note-title,
+        .dp-hero-note-text, .dp-object, .dp-button, .dp-link, .dp-field-label, .dp-choice, .dp-nav-brand, :where(.dp-nav-links) a),
+    :is([data-dp-lines], [data-dp-shape], .dp-card-media, .dp-gallery-item, .dp-object, .dp-button)[data-dp-state="loading"] {
         position: relative;
         visibility: hidden;
 
@@ -84,8 +84,8 @@
 
     /* Text: one rounded bar for each line, the last one shorter. ::before
        draws all lines but the last, ::after the last. */
-    [data-dp-state="loading"] :is([data-dp-lines], .dp-card__title, .dp-card__text, .dp-card__meta, .dp-list__title, .dp-list__text,
-        .dp-list__end, .dp-hero__title, .dp-hero__text, .dp-hero__note-title, .dp-hero__note-text, .dp-link, .dp-field__label, .dp-nav__brand),
+    [data-dp-state="loading"] :is([data-dp-lines], .dp-card-title, .dp-card-text, .dp-card-meta, .dp-list-title, .dp-list-text,
+        .dp-list-end, .dp-hero-title, .dp-hero-text, .dp-hero-note-title, .dp-hero-note-text, .dp-link, .dp-field-label, .dp-nav-brand),
     [data-dp-lines][data-dp-state="loading"] {
         --bar: 0.31em;   /* half the height of a bar */
         min-block-size: calc(var(--dp-lines, 1) * 1lh);
@@ -111,16 +111,16 @@
 
     /* Widths for slots that have no content to give them one */
     [data-dp-state="loading"] {
-        & :is(.dp-hero__title, .dp-hero__text) { inline-size: 100%; }
-        & :is(.dp-list__end, .dp-card__meta) { --dp-last-line: 100%; min-inline-size: 2.75rem; }
-        & .dp-nav__brand { --dp-last-line: 100%; inline-size: 9rem; min-block-size: 1lh; }
+        & :is(.dp-hero-title, .dp-hero-text) { inline-size: 100%; }
+        & :is(.dp-list-end, .dp-card-meta) { --dp-last-line: 100%; min-inline-size: 2.75rem; }
+        & .dp-nav-brand { --dp-last-line: 100%; inline-size: 9rem; min-block-size: 1lh; }
         & .dp-link { --dp-last-line: 100%; inline-size: 7rem; min-block-size: var(--dp-target); }
         & .dp-link::after { inset: calc(50% - 0.5lh) auto auto 0; }
-        & .dp-field__label { inline-size: 8rem; }
+        & .dp-field-label { inline-size: 8rem; }
         & .dp-button { min-inline-size: 8.5rem; background: none; border-color: transparent; }
-        & .dp-nav__links a { min-inline-size: 5.5rem; margin-inline: var(--dp-space-1); }
+        & .dp-nav-links a { min-inline-size: 5.5rem; margin-inline: var(--dp-space-1); }
         & .dp-choice { min-inline-size: 6rem; min-block-size: var(--dp-target); border-radius: var(--dp-radius-button); }
-        & .dp-card__media { background: none; }
+        & .dp-card-media { background: none; }
     }
 
     /* Inputs can't hold a ::before, so they are painted directly */
@@ -157,11 +157,11 @@
 }
 
 .dp-state[hidden] { display: none; }
-.dp-state__title { font: 600 var(--dp-step-1) / 1.3 var(--dp-font-text); letter-spacing: 0; }
-.dp-state__text { color: var(--dp-muted); }
+.dp-state-title { font: 600 var(--dp-step-1) / 1.3 var(--dp-font-text); letter-spacing: 0; }
+.dp-state-text { color: var(--dp-muted); }
 
 /* High contrast mode drops backgrounds, so the shapes get an outline */
 @media (forced-colors: active) {
-    [data-dp-state="loading"] :is(.dp-card__media, .dp-gallery__item, .dp-object, .dp-button, .dp-input)::before,
+    [data-dp-state="loading"] :is(.dp-card-media, .dp-gallery-item, .dp-object, .dp-button, .dp-input)::before,
     [data-dp-state="loading"] .dp-input { outline: 1px solid GrayText; outline-offset: -1px; }
 }

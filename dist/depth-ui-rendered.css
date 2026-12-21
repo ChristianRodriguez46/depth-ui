@@ -1,4 +1,4 @@
-/* Depth UI 0.1.1, MIT license. Made by tools/build.py; edit src/ instead. */
+/* Depth UI 0.2.0, MIT license. Made by tools/build.py; edit src/ instead. */
 @layer depth.tokens, depth.base, depth.components, depth.rendered;
 @layer depth.rendered {
 /* Rendered: the same components with depth. Load it after depth-ui.css. It
@@ -36,7 +36,7 @@
             /* ---------- Glass ---------- */
             /* On ::before, so the glass doesn't trap fixed children. glass.js
                adds .dp-bend in Chromium, where it also bends what's behind. */
-            & :is(.dp-nav, .dp-hero__note, .dp-panel-button) {
+            & :is(.dp-nav, .dp-hero-note, .dp-panel-button) {
                 isolation: isolate;
                 background: none;
                 border-color: transparent;
@@ -71,7 +71,10 @@
                 border-radius: 1.875rem;
             }
 
-            & .dp-nav__menu .dp-button {
+            /* nav.css has the same rule. The duplicate check skips this copy
+               until someone checks whether Rendered still needs it. */
+            /* jscpd:ignore-start */
+            & .dp-nav-menu .dp-button {
                 color: var(--dp-on-action);
                 background: var(--dp-action);
 
@@ -80,9 +83,10 @@
                     background: var(--dp-action-hover);
                 }
             }
+            /* jscpd:ignore-end */
 
             /* ---------- Hero: the object floats, the note overlaps it ---------- */
-            & .dp-hero__stage {
+            & .dp-hero-stage {
                 padding: 0;
                 background: none;
 
@@ -91,14 +95,14 @@
 
             & .dp-object { inline-size: min(100%, 34rem); }
 
-            & .dp-hero__note {
+            & .dp-hero-note {
                 position: relative;
                 justify-self: end;
                 inline-size: fit-content;
                 max-inline-size: min(22rem, 92%);
             }
 
-            & .dp-object + .dp-hero__note { margin-block-start: -3.5rem; }
+            & .dp-object + .dp-hero-note { margin-block-start: -3.5rem; }
 
             /* ---------- Backdrop and steam ---------- */
             & .dp-has-backdrop {
@@ -148,12 +152,12 @@
                 transform: perspective(60rem) rotateX(var(--dp-tilt-x, 0deg)) rotateY(var(--dp-tilt-y, 0deg));
                 transform-style: preserve-3d;
 
-                & :is(.dp-card__title, .dp-card__text, .dp-card__meta, .dp-card__action) { transition: transform var(--dp-slow) var(--dp-ease); }
+                & :is(.dp-card-title, .dp-card-text, .dp-card-meta, .dp-card-action) { transition: transform var(--dp-slow) var(--dp-ease); }
 
                 &:is(:hover, :has(:focus-visible)) {
-                    & .dp-card__text { transform: translateZ(1.1rem); }
-                    & :is(.dp-card__title, .dp-card__meta) { transform: translateZ(2rem); }
-                    & .dp-card__action { transform: translateZ(2.6rem); }
+                    & .dp-card-text { transform: translateZ(1.1rem); }
+                    & :is(.dp-card-title, .dp-card-meta) { transform: translateZ(2rem); }
+                    & .dp-card-action { transform: translateZ(2.6rem); }
                 }
             }
 

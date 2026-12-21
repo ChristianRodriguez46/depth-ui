@@ -2,6 +2,55 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 0.2.0 (2026-12-21)
+
+Simpler class names. The parts of a component now use one hyphen instead of two underscores; versions keep two hyphens.
+
+| Before | Now |
+|---|---|
+| `dp-card__title` | `dp-card-title` |
+| `dp-nav__links` | `dp-nav-links` |
+| `dp-card__media--contain` | `dp-card-media--contain` |
+| `dp-button--small` | `dp-button--small` (the same) |
+
+To update a site: replace `__` with `-` in every Depth UI class, and change `@0.1` to `@0.2` in the CDN links. Sites that keep `@0.1` keep working with the old names.
+
+New names in the JavaScript, so they read clearly and don't clash with names in your own code. Import everything as `dp`; named imports still work.
+
+```js
+import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
+dp.start();
+```
+
+| Before | Now |
+|---|---|
+| `load(region, { fetch })` | `dp.fill(region, { source })` |
+| `setState(region, 'loaded')` | `dp.showState(region, 'ready')` |
+| `data-dp-region="loaded"` | `data-dp-region="ready"` |
+| `getJson()` | `dp.fetchJson()` |
+| `getPart()` | `dp.fetchHtml()` |
+| `form()` | `dp.enhanceForm()` |
+| `panel()` | `dp.addSettingsPanel()` |
+| `say()` | `dp.announce()` |
+| `get()`, `set()`, `reset()` | `dp.settings.get()`, `dp.settings.set()`, `dp.settings.reset()` |
+| `isStill()` | `dp.prefersReducedMotion()` |
+| `start()`, `isDark()`, `skeletons` | the same, as `dp.start()`, `dp.isDark()`, `dp.skeletons` |
+
+- **Text from `render` is now text.** A string that `render` gives back is shown as text, never as HTML, so words from a visitor can't run as code. For HTML you wrote yourself, give back `{ html: '<p>...</p>' }`, or elements. A plain object shows the error state, with the reason in the console.
+- `fill()` and `showState()` now fail clearly on a missing element or an unknown state.
+- New: `dp.refresh(part)` sets up content added after `start()`: navigation, forms with `data-dp-form`, 3D objects and Rendered effects. It is safe to call again.
+- New: `<form data-dp-form>` gets the checks of `enhanceForm()` without a script of your own.
+- New: `dp.version`, such as `'0.2.0'`.
+- `isDark()`, `prefersReducedMotion()` and `settings.get()` give false or '' on a server instead of failing.
+
+To update a site's scripts: rename the calls with the table above, rename `fetch:` to `source:` inside `fill()`, and look for `render` functions that give back HTML as a string: wrap it as `{ html: ... }`. CSS or tests that look for `data-dp-region="loaded"` now look for `ready`.
+
+Safer by default:
+
+- `dp.fetchHtml()` (was `getPart()`) reads only pages of the same site, and takes scripts, inline event handlers and `javascript:` links out of the part, also inside a `<template>`. An address on another site, or one that isn't text, is refused, and so is a page that a redirect took to another site.
+- Saved settings are checked when a page opens: values Depth UI doesn't know, such as a text size of 200 or a theme with a `/` in it, are ignored. `dp.settings.set()` ignores them too. A theme can still be one of your own, with a plain name such as `ocean`.
+- Each release page lists a SHA-384 hash for every file, so a CDN link to an exact version can use `integrity`. The Installation page says how.
+
 ## 0.1.1 (2026-12-18)
 
 - A front page for the project, with the examples listed from one file.

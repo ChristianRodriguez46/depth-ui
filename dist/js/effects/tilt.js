@@ -1,10 +1,10 @@
 /* Tilt: cards in a .dp-cards grid turn a little toward the pointer, and lean
    while something in them has keyboard focus. For a mouse or trackpad only;
    the depth of each part of the card is in rendered.css. */
-import { isStill } from '../settings.js';
+import { prefersReducedMotion } from '../settings.js';
 
-const MOST = 6;      // degrees, at the edge of the card
-const EASE = 0.14;   // how quickly the card follows
+const MOST = 6; // degrees, at the edge of the card
+const EASE = 0.14; // how quickly the card follows
 
 function add(card, signal) {
     let box = null;
@@ -24,7 +24,7 @@ function add(card, signal) {
     }
 
     function turn(x, y) {
-        goal = isStill() ? [0, 0] : [x, y];
+        goal = prefersReducedMotion() ? [0, 0] : [x, y];
         request ||= requestAnimationFrame(frame);
     }
 
@@ -54,11 +54,12 @@ export function tilt() {
         return () => {};
     }
     const stop = new AbortController();
-    const scan = () => document.querySelectorAll('.dp-cards .dp-card:not(.dp-tilt)').forEach((card) => {
-        if (!card.closest('[data-dp-state="loading"]')) {
-            add(card, stop.signal);
-        }
-    });
+    const scan = () =>
+        document.querySelectorAll('.dp-cards .dp-card:not(.dp-tilt)').forEach((card) => {
+            if (!card.closest('[data-dp-state="loading"]')) {
+                add(card, stop.signal);
+            }
+        });
     scan();
     // Cards that arrive later, after loading
     const watcher = new MutationObserver(scan);

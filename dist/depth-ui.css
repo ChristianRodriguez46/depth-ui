@@ -1,4 +1,4 @@
-/* Depth UI 0.1.1, MIT license. Made by tools/build.py; edit src/ instead. */
+/* Depth UI 0.2.0, MIT license. Made by tools/build.py; edit src/ instead. */
 @layer depth.tokens, depth.base, depth.components, depth.rendered;
 /* Fonts. All are under the SIL Open Font License (fonts/OFL.txt). A browser
    downloads only the ones a page really uses. */
@@ -182,57 +182,6 @@
     }
 }
 
-/* orchard: Sage and deep green with marigold. Calm; suits shops, florists and local services.
-   Each color is light-dark(light, dark). The first block is for browsers
-   from before May 2024, which get the light colors only. */
-[data-dp-theme="orchard"] {
-    --dp-ground: #dcebdd;
-    --dp-raised: #f1f8f0;
-    --dp-sunken: #c6dcc9;
-    --dp-deep: #0f3a2a;
-    --dp-on-deep: #eef8ee;
-    --dp-on-deep-muted: #b5d3be;
-    --dp-ink: #0c2a1f;
-    --dp-muted: #3d5c4b;
-    --dp-line: #5b7f6b;
-    --dp-action: #0f3a2a;
-    --dp-action-hover: #1c5a3e;
-    --dp-on-action: #f1f8f0;
-    --dp-spark: #f5c63c;
-    --dp-on-spark: #0c2a1f;
-    --dp-link: #1c5a3e;
-    --dp-danger: #a3222a;
-    --dp-ok: #14603a;
-    --dp-wash-from: #d3e8dc;
-    --dp-wash-to: #f4eaa6;
-    --dp-glow: #fffbe0;
-}
-
-@supports (color: light-dark(#fff, #000)) {
-    [data-dp-theme="orchard"] {
-        --dp-ground: light-dark(#dcebdd, #0c1a14);
-        --dp-raised: light-dark(#f1f8f0, #14281f);
-        --dp-sunken: light-dark(#c6dcc9, #1d3a2d);
-        --dp-deep: light-dark(#0f3a2a, #1a4a36);
-        --dp-on-deep: light-dark(#eef8ee, #eef8ee);
-        --dp-on-deep-muted: light-dark(#b5d3be, #b5d3be);
-        --dp-ink: light-dark(#0c2a1f, #e9f5ea);
-        --dp-muted: light-dark(#3d5c4b, #a9c6b2);
-        --dp-line: light-dark(#5b7f6b, #5f8a73);
-        --dp-action: light-dark(#0f3a2a, #f5c63c);
-        --dp-action-hover: light-dark(#1c5a3e, #ffdb74);
-        --dp-on-action: light-dark(#f1f8f0, #0c2a1f);
-        --dp-spark: light-dark(#f5c63c, #f5c63c);
-        --dp-on-spark: light-dark(#0c2a1f, #0c2a1f);
-        --dp-link: light-dark(#1c5a3e, #f7d469);
-        --dp-danger: light-dark(#a3222a, #ffb8ae);
-        --dp-ok: light-dark(#14603a, #a3e2b5);
-        --dp-wash-from: light-dark(#d3e8dc, #0c1a14);
-        --dp-wash-to: light-dark(#f4eaa6, #1a5340);
-        --dp-glow: light-dark(#fffbe0, #4f9a5f);
-    }
-}
-
 /* harbor: Pale and navy blue with coral. Clear; suits brands, events and portfolios.
    Each color is light-dark(light, dark). The first block is for browsers
    from before May 2024, which get the light colors only. */
@@ -281,6 +230,57 @@
         --dp-wash-from: light-dark(#d5e4f7, #0a1226);
         --dp-wash-to: light-dark(#ffd0bf, #1d3f8a);
         --dp-glow: light-dark(#fff1ea, #3c6ee0);
+    }
+}
+
+/* orchard: Sage and deep green with marigold. Calm; suits shops, florists and local services.
+   Each color is light-dark(light, dark). The first block is for browsers
+   from before May 2024, which get the light colors only. */
+[data-dp-theme="orchard"] {
+    --dp-ground: #dcebdd;
+    --dp-raised: #f1f8f0;
+    --dp-sunken: #c6dcc9;
+    --dp-deep: #0f3a2a;
+    --dp-on-deep: #eef8ee;
+    --dp-on-deep-muted: #b5d3be;
+    --dp-ink: #0c2a1f;
+    --dp-muted: #3d5c4b;
+    --dp-line: #5b7f6b;
+    --dp-action: #0f3a2a;
+    --dp-action-hover: #1c5a3e;
+    --dp-on-action: #f1f8f0;
+    --dp-spark: #f5c63c;
+    --dp-on-spark: #0c2a1f;
+    --dp-link: #1c5a3e;
+    --dp-danger: #a3222a;
+    --dp-ok: #14603a;
+    --dp-wash-from: #d3e8dc;
+    --dp-wash-to: #f4eaa6;
+    --dp-glow: #fffbe0;
+}
+
+@supports (color: light-dark(#fff, #000)) {
+    [data-dp-theme="orchard"] {
+        --dp-ground: light-dark(#dcebdd, #0c1a14);
+        --dp-raised: light-dark(#f1f8f0, #14281f);
+        --dp-sunken: light-dark(#c6dcc9, #1d3a2d);
+        --dp-deep: light-dark(#0f3a2a, #1a4a36);
+        --dp-on-deep: light-dark(#eef8ee, #eef8ee);
+        --dp-on-deep-muted: light-dark(#b5d3be, #b5d3be);
+        --dp-ink: light-dark(#0c2a1f, #e9f5ea);
+        --dp-muted: light-dark(#3d5c4b, #a9c6b2);
+        --dp-line: light-dark(#5b7f6b, #5f8a73);
+        --dp-action: light-dark(#0f3a2a, #f5c63c);
+        --dp-action-hover: light-dark(#1c5a3e, #ffdb74);
+        --dp-on-action: light-dark(#f1f8f0, #0c2a1f);
+        --dp-spark: light-dark(#f5c63c, #f5c63c);
+        --dp-on-spark: light-dark(#0c2a1f, #0c2a1f);
+        --dp-link: light-dark(#1c5a3e, #f7d469);
+        --dp-danger: light-dark(#a3222a, #ffb8ae);
+        --dp-ok: light-dark(#14603a, #a3e2b5);
+        --dp-wash-from: light-dark(#d3e8dc, #0c1a14);
+        --dp-wash-to: light-dark(#f4eaa6, #1a5340);
+        --dp-glow: light-dark(#fffbe0, #4f9a5f);
     }
 }
 }
@@ -349,14 +349,14 @@
 
 .dp-section { padding-block: var(--dp-space-8); }
 
-.dp-section__head {
+.dp-section-head {
     display: grid;
     gap: var(--dp-space-3);
     max-inline-size: 42rem;
     margin-block-end: var(--dp-space-6);
 }
 
-.dp-section__text { color: var(--dp-muted); }
+.dp-section-text { color: var(--dp-muted); }
 
 /* Buttons and links side by side */
 .dp-actions {
@@ -554,7 +554,7 @@
     .dp-button { border-color: ButtonText; }
 }
 
-/* Card. Slots: __media, __title, __text, __meta, __action. Every slot is
+/* Card. Slots: -media, -title, -text, -meta, -action. Every slot is
    optional; leave out what you don't have. */
 .dp-card {
     position: relative;
@@ -568,7 +568,7 @@
     border-radius: var(--dp-radius-l);
 }
 
-.dp-card__media {
+.dp-card-media {
     position: relative;
     aspect-ratio: 4 / 3;
     margin: calc(-1 * var(--dp-space-5)) calc(-1 * var(--dp-space-5)) var(--dp-space-3);
@@ -583,21 +583,21 @@
     }
 }
 
-.dp-card__media--contain img {
+.dp-card-media--contain img {
     padding: var(--dp-space-4);
     object-fit: contain;
 }
 
-.dp-card__title { overflow-wrap: anywhere; }
-.dp-card__text { color: var(--dp-muted); }
+.dp-card-title { overflow-wrap: anywhere; }
+.dp-card-text { color: var(--dp-muted); }
 
-.dp-card__meta {
+.dp-card-meta {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 
 /* Stays at the bottom, so actions line up across a row of cards */
-.dp-card__action {
+.dp-card-action {
     margin-block-start: auto;
     padding-block-start: var(--dp-space-2);
 }
@@ -653,7 +653,7 @@
 }
 
 /* List: clear rows for a menu, a price list, opening hours or links.
-   Slots in each row: __title, __text, __end (a price, a time). */
+   Slots in each row: -title, -text, -end (a price, a time). */
 .dp-list {
     margin: 0;
     padding: 0;
@@ -661,7 +661,7 @@
     border-block-start: 1px solid var(--dp-hair);
 }
 
-.dp-list__item {
+.dp-list-item {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--dp-space-1) var(--dp-space-5);
@@ -670,7 +670,7 @@
     border-block-end: 1px solid var(--dp-hair);
 }
 
-.dp-list__title {
+.dp-list-title {
     font-size: var(--dp-step-1);
     font-weight: 600;
     line-height: 1.3;
@@ -679,12 +679,12 @@
     overflow-wrap: anywhere;
 }
 
-.dp-list__text {
+.dp-list-text {
     grid-column: 1;
     color: var(--dp-muted);
 }
 
-.dp-list__end {
+.dp-list-end {
     grid-area: 1 / 2;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -725,7 +725,7 @@
     list-style: none;
 }
 
-.dp-gallery__item {
+.dp-gallery-item {
     position: relative;
     aspect-ratio: 1;
     margin: 0;
@@ -740,7 +740,7 @@
     }
 }
 
-/* Navigation. Slots: __brand, and in __menu the __links and one .dp-button.
+/* Navigation. Slots: -brand, and in -menu the -links and one .dp-button.
    On phones the links open in a sheet. The sheet is a popover, so the menu
    button works without JavaScript, closes with Escape and gives focus back on
    its own. For one or two short links leave the popover attribute out, and
@@ -766,7 +766,7 @@
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
 }
 
-.dp-nav__brand {
+.dp-nav-brand {
     display: flex;
     align-items: center;
     min-block-size: var(--dp-target);
@@ -777,7 +777,7 @@
     text-decoration: none;
 }
 
-.dp-nav__menu {
+.dp-nav-menu {
     display: flex;
     align-items: center;
     gap: var(--dp-space-2);
@@ -793,7 +793,7 @@
     border: 0;
 }
 
-.dp-nav__links {
+.dp-nav-links {
     display: flex;
     flex-wrap: wrap;
     margin: 0;
@@ -820,7 +820,7 @@
     }
 }
 
-.dp-nav__menu .dp-button {
+.dp-nav-menu .dp-button {
     color: var(--dp-deep);
     background: var(--dp-on-deep);
 
@@ -830,13 +830,13 @@
     }
 }
 
-.dp-nav__toggle,
-.dp-nav__close { display: none; }
+.dp-nav-toggle,
+.dp-nav-close { display: none; }
 
 @supports selector(:popover-open) {
     @media (max-width: 47.99rem) {
-        .dp-nav__toggle,
-        .dp-nav__close {
+        .dp-nav-toggle,
+        .dp-nav-close {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -851,9 +851,9 @@
             cursor: pointer;
         }
 
-        .dp-nav__close { justify-self: end; }
+        .dp-nav-close { justify-self: end; }
 
-        .dp-nav__menu[popover] {
+        .dp-nav-menu[popover] {
             position: fixed;
             inset: var(--dp-space-3) var(--dp-space-3) auto;
             max-block-size: calc(100dvh - 1.5rem);
@@ -886,7 +886,7 @@
             }
         }
 
-        .dp-nav__menu[popover] .dp-nav__links {
+        .dp-nav-menu[popover] .dp-nav-links {
             flex-direction: column;
 
             & a {
@@ -898,18 +898,18 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-dp-motion="off"]) .dp-nav__menu:popover-open { animation: dp-sheet 0.25s var(--dp-ease); }
+    :root:not([data-dp-motion="off"]) .dp-nav-menu:popover-open { animation: dp-sheet 0.25s var(--dp-ease); }
 }
 
 @keyframes dp-sheet { from { opacity: 0.3; translate: 0 -0.75rem; } }
 
 @media (forced-colors: active) {
-    .dp-nav, .dp-nav__menu:popover-open { border: 1px solid CanvasText; }
-    .dp-nav__links a[aria-current] { outline: 2px solid Highlight; }
+    .dp-nav, .dp-nav-menu:popover-open { border: 1px solid CanvasText; }
+    .dp-nav-links a[aria-current] { outline: 2px solid Highlight; }
 }
 
-/* Hero. Slots: __title, __text, actions, __stage (a picture or an object) and
-   __note (a small card on the stage). Without a stage the text takes over. */
+/* Hero. Slots: -title, -text, actions, -stage (a picture or an object) and
+   -note (a small card on the stage). Without a stage the text takes over. */
 .dp-hero {
     display: grid;
     gap: var(--dp-space-6);
@@ -917,32 +917,32 @@
     padding-block: var(--dp-space-7);
 
     @media (min-width: 56rem) {
-        &:has(.dp-hero__stage) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+        &:has(.dp-hero-stage) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
     }
 }
 
-.dp-hero__copy {
+.dp-hero-copy {
     display: grid;
     gap: var(--dp-space-5);
     justify-items: start;
     min-inline-size: 0;
 }
 
-.dp-hero__title {
+.dp-hero-title {
     max-inline-size: 16ch;
     font-size: var(--dp-step-4);
     line-height: 1.02;
     overflow-wrap: anywhere;
 }
 
-.dp-hero__text {
+.dp-hero-text {
     max-inline-size: 36rem;
     font-size: var(--dp-step-1);
     line-height: 1.5;
     color: var(--dp-muted);
 }
 
-.dp-hero__stage {
+.dp-hero-stage {
     position: relative;
     display: grid;
     place-items: center;
@@ -955,7 +955,7 @@
     & > img { border-radius: var(--dp-radius-l); }
 }
 
-.dp-hero__note {
+.dp-hero-note {
     display: grid;
     gap: var(--dp-space-1);
     inline-size: 100%;
@@ -964,11 +964,11 @@
     border-radius: var(--dp-radius);
 }
 
-.dp-hero__note-title { font: 600 var(--dp-step-0) / 1.35 var(--dp-font-text); }
-.dp-hero__note-text { color: var(--dp-muted); }
+.dp-hero-note-title { font: 600 var(--dp-step-0) / 1.35 var(--dp-font-text); }
+.dp-hero-note-text { color: var(--dp-muted); }
 
 @media (forced-colors: active) {
-    .dp-hero__note { border: 1px solid CanvasText; }
+    .dp-hero-note { border: 1px solid CanvasText; }
 }
 
 /* Object: a square that holds its size while the picture loads. First a plain
@@ -1005,7 +1005,7 @@
     gap: var(--dp-space-5);
 }
 
-.dp-form__row {
+.dp-form-row {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
     gap: var(--dp-space-5);
@@ -1021,12 +1021,12 @@
     border: 0;
 }
 
-.dp-field__label {
+.dp-field-label {
     padding: 0;
     font-weight: 600;
 }
 
-.dp-field__hint { font-size: var(--dp-step-s); color: var(--dp-muted); }
+.dp-field-hint { font-size: var(--dp-step-s); color: var(--dp-muted); }
 
 .dp-input {
     inline-size: 100%;
@@ -1055,7 +1055,7 @@ textarea.dp-input {
 
 /* The space for an error is not kept free, so the form is not full of gaps;
    the message appears under its own field only. */
-.dp-field__error {
+.dp-field-error {
     display: flex;
     gap: 0.5em;
     font-size: var(--dp-step-s);
@@ -1136,7 +1136,7 @@ textarea.dp-input {
 }
 
 /* What happened after sending */
-.dp-form__status {
+.dp-form-status {
     padding: var(--dp-space-4);
     font-weight: 600;
     background: var(--dp-sunken);
@@ -1238,7 +1238,7 @@ textarea.dp-input {
 }
 
 /* Stays in view on a short screen, so Close is always in reach */
-.dp-panel__head {
+.dp-panel-head {
     position: sticky;
     inset-block-start: calc(-1 * var(--dp-space-5));
     z-index: 1;
@@ -1251,7 +1251,7 @@ textarea.dp-input {
     gap: var(--dp-space-4);
 }
 
-.dp-panel__title { font-size: var(--dp-step-1); }
+.dp-panel-title { font-size: var(--dp-step-1); }
 
 .dp-switch {
     display: flex;
@@ -1314,16 +1314,16 @@ textarea.dp-input {
 [data-dp-content] { container: dp-region / inline-size; }
 
 [data-dp-state="loading"] {
-    & :where(.dp-hero__title, .dp-hero__text, .dp-card__text) { --dp-lines: 2; }
+    & :where(.dp-hero-title, .dp-hero-text, .dp-card-text) { --dp-lines: 2; }
 
     @container dp-region (inline-size < 30rem) {
-        & :where(.dp-hero__title, .dp-hero__text) { --dp-lines: 3; }
+        & :where(.dp-hero-title, .dp-hero-text) { --dp-lines: 3; }
     }
 
     @container dp-region (inline-size < 18rem) {
-        & :where(.dp-hero__title, .dp-hero__text) { --dp-lines: 4; }
-        & :where(.dp-card__text) { --dp-lines: 3; }
-        & :where(.dp-list__text) { --dp-lines: 2; }
+        & :where(.dp-hero-title, .dp-hero-text) { --dp-lines: 4; }
+        & :where(.dp-card-text) { --dp-lines: 3; }
+        & :where(.dp-list-text) { --dp-lines: 2; }
     }
 }
 
@@ -1339,10 +1339,10 @@ textarea.dp-input {
 @media (scripting: enabled) {
     /* Every slot that can wait, and those that can wait on their own. (:where
        keeps this rule weaker than the one for text below.) */
-    [data-dp-state="loading"] :is([data-dp-lines], [data-dp-shape], .dp-card__title, .dp-card__text, .dp-card__meta, .dp-card__media,
-        .dp-list__title, .dp-list__text, .dp-list__end, .dp-gallery__item, .dp-hero__title, .dp-hero__text, .dp-hero__note-title,
-        .dp-hero__note-text, .dp-object, .dp-button, .dp-link, .dp-field__label, .dp-choice, .dp-nav__brand, :where(.dp-nav__links) a),
-    :is([data-dp-lines], [data-dp-shape], .dp-card__media, .dp-gallery__item, .dp-object, .dp-button)[data-dp-state="loading"] {
+    [data-dp-state="loading"] :is([data-dp-lines], [data-dp-shape], .dp-card-title, .dp-card-text, .dp-card-meta, .dp-card-media,
+        .dp-list-title, .dp-list-text, .dp-list-end, .dp-gallery-item, .dp-hero-title, .dp-hero-text, .dp-hero-note-title,
+        .dp-hero-note-text, .dp-object, .dp-button, .dp-link, .dp-field-label, .dp-choice, .dp-nav-brand, :where(.dp-nav-links) a),
+    :is([data-dp-lines], [data-dp-shape], .dp-card-media, .dp-gallery-item, .dp-object, .dp-button)[data-dp-state="loading"] {
         position: relative;
         visibility: hidden;
 
@@ -1372,8 +1372,8 @@ textarea.dp-input {
 
     /* Text: one rounded bar for each line, the last one shorter. ::before
        draws all lines but the last, ::after the last. */
-    [data-dp-state="loading"] :is([data-dp-lines], .dp-card__title, .dp-card__text, .dp-card__meta, .dp-list__title, .dp-list__text,
-        .dp-list__end, .dp-hero__title, .dp-hero__text, .dp-hero__note-title, .dp-hero__note-text, .dp-link, .dp-field__label, .dp-nav__brand),
+    [data-dp-state="loading"] :is([data-dp-lines], .dp-card-title, .dp-card-text, .dp-card-meta, .dp-list-title, .dp-list-text,
+        .dp-list-end, .dp-hero-title, .dp-hero-text, .dp-hero-note-title, .dp-hero-note-text, .dp-link, .dp-field-label, .dp-nav-brand),
     [data-dp-lines][data-dp-state="loading"] {
         --bar: 0.31em;   /* half the height of a bar */
         min-block-size: calc(var(--dp-lines, 1) * 1lh);
@@ -1399,16 +1399,16 @@ textarea.dp-input {
 
     /* Widths for slots that have no content to give them one */
     [data-dp-state="loading"] {
-        & :is(.dp-hero__title, .dp-hero__text) { inline-size: 100%; }
-        & :is(.dp-list__end, .dp-card__meta) { --dp-last-line: 100%; min-inline-size: 2.75rem; }
-        & .dp-nav__brand { --dp-last-line: 100%; inline-size: 9rem; min-block-size: 1lh; }
+        & :is(.dp-hero-title, .dp-hero-text) { inline-size: 100%; }
+        & :is(.dp-list-end, .dp-card-meta) { --dp-last-line: 100%; min-inline-size: 2.75rem; }
+        & .dp-nav-brand { --dp-last-line: 100%; inline-size: 9rem; min-block-size: 1lh; }
         & .dp-link { --dp-last-line: 100%; inline-size: 7rem; min-block-size: var(--dp-target); }
         & .dp-link::after { inset: calc(50% - 0.5lh) auto auto 0; }
-        & .dp-field__label { inline-size: 8rem; }
+        & .dp-field-label { inline-size: 8rem; }
         & .dp-button { min-inline-size: 8.5rem; background: none; border-color: transparent; }
-        & .dp-nav__links a { min-inline-size: 5.5rem; margin-inline: var(--dp-space-1); }
+        & .dp-nav-links a { min-inline-size: 5.5rem; margin-inline: var(--dp-space-1); }
         & .dp-choice { min-inline-size: 6rem; min-block-size: var(--dp-target); border-radius: var(--dp-radius-button); }
-        & .dp-card__media { background: none; }
+        & .dp-card-media { background: none; }
     }
 
     /* Inputs can't hold a ::before, so they are painted directly */
@@ -1445,12 +1445,12 @@ textarea.dp-input {
 }
 
 .dp-state[hidden] { display: none; }
-.dp-state__title { font: 600 var(--dp-step-1) / 1.3 var(--dp-font-text); letter-spacing: 0; }
-.dp-state__text { color: var(--dp-muted); }
+.dp-state-title { font: 600 var(--dp-step-1) / 1.3 var(--dp-font-text); letter-spacing: 0; }
+.dp-state-text { color: var(--dp-muted); }
 
 /* High contrast mode drops backgrounds, so the shapes get an outline */
 @media (forced-colors: active) {
-    [data-dp-state="loading"] :is(.dp-card__media, .dp-gallery__item, .dp-object, .dp-button, .dp-input)::before,
+    [data-dp-state="loading"] :is(.dp-card-media, .dp-gallery-item, .dp-object, .dp-button, .dp-input)::before,
     [data-dp-state="loading"] .dp-input { outline: 1px solid GrayText; outline-offset: -1px; }
 }
 }

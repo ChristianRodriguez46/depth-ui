@@ -13,6 +13,13 @@ First the general CSS and JavaScript, then the examples with Blender renders. Ea
 | 5. Builder | A page to mix and match colors and fonts, see them on real parts and copy the code | Needs steps 2 to 4 |
 | 6. npm | Imports split by part, and a `.d.ts` type file made from the JSDoc for TypeScript users | Packages what is built |
 
+## Which stacks, in which order
+
+1. Static sites: HTML with the CDN links or the downloaded folder. This is what the library is now.
+2. Node, through npm (step 6).
+3. Python, such as Django and Flask templates.
+4. PHP later. It stays untested, and unlisted as supported, until a GitHub Actions job covers it.
+
 ## Phase 2: examples
 
 Whole pages for one idea each, such as a soda brand or a game style, built only from Phase 1 parts, with new Blender renders. A user copies the code to get the same result.
