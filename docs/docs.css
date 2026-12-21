@@ -114,6 +114,23 @@ ul.doc-prose, ol.doc-prose { padding-inline-start: 1.25rem; }
 }
 
 /* ---------- The bar: theme, version, light or dark ---------- */
+/* ---------- On this page ---------- */
+.doc-toc { max-inline-size: 44rem; }
+.doc-toc-title { font-size: var(--dp-step-s); font-weight: 600; color: var(--dp-muted); }
+.doc-toc ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--dp-space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.doc-toc a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+}
+
 .doc-bar {
     display: flex;
     flex-wrap: wrap;
@@ -217,6 +234,11 @@ ul.doc-prose, ol.doc-prose { padding-inline-start: 1.25rem; }
     padding: var(--dp-space-4);
     max-block-size: 30rem;
     overflow: auto;
+    /* A soft edge at the bottom shows there is more to scroll to. It goes at the end. */
+    background:
+        linear-gradient(var(--dp-deep), var(--dp-deep)) bottom / 100% 2.5rem local no-repeat,
+        linear-gradient(transparent, color-mix(in srgb, var(--dp-on-deep) 26%, transparent)) bottom / 100% 2.5rem scroll no-repeat,
+        var(--dp-deep);
     font-size: 0.875rem;
     line-height: 1.65;
     tab-size: 4;
