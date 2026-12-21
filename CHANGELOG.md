@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+Security: `dp.fetchHtml` removes base, meta, link, style, frames, object and embed, keeps only http(s) and relative addresses, and drops off-site form actions. `dp.fetchJson` and `dp.fetchHtml` read addresses against the page, and a redirect of a file of this site to another site fails. Skeletons and glass no longer need `unsafe-inline` in `style-src`. The sample page ignores `?version`, `?theme` and `?look` values the library does not accept.
+
 ## 0.2.0 (2026-12-21)
 
 Simpler class names. The parts of a component now use one hyphen instead of two underscores; versions keep two hyphens.
