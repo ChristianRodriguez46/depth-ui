@@ -141,7 +141,8 @@ export const prefersReducedMotion = () => !noPage() && (get('motion') === 'off' 
  * @param {string} address
  * @returns {string}
  */
-export const themed = (address) => address.replace('{theme}', isTheme(get('theme')) ? get('theme') : 'fig').replace('{look}', isDark() ? 'dark' : 'light');
+export const themed = (address) =>
+    address.replaceAll('{theme}', isTheme(get('theme')) ? get('theme') : 'fig').replaceAll('{look}', isDark() ? 'dark' : 'light');
 
 /* Pictures with one version for each theme:
    <img data-dp-themed="cup/{theme}-{look}.webp" src="..."> */

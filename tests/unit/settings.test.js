@@ -100,6 +100,11 @@ test('themed fills the theme and the look in an address', () => {
     assert.equal(settings.themed(''), '');
 });
 
+test('themed fills every {theme} and {look}, not just the first', () => {
+    settings.set({ theme: 'harbor', look: 'dark' });
+    assert.equal(settings.themed('{theme}/{look}/cup-{theme}-{look}.webp'), 'harbor/dark/cup-harbor-dark.webp');
+});
+
 /* Saved values that are not on the lists, from a broken save or one edited by hand */
 const BAD = [
     ['wrong types', { theme: 42, look: true, text: 150, motion: null, version: ['rendered'], contrast: { value: 'more' } }],
