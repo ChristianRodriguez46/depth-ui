@@ -115,6 +115,14 @@ def themes(browser):
         check(f"broken saved settings are ignored: {text}", found == ["fig", None, None, "rendered"] and not page.problems, (found, page.problems[:2]))
         page.context.close()
 
+    # The docs site reads the portfolio's saved colors; odd ones fall back to gold
+    for text in ['{"vision":"constructor","look":"constructor"}', '{"scheme":"x\\" y","look":"noon"}', '{"scheme":{"a":1}}', '7', '"gold"', '{']:
+        page = open_page(browser, "index.html", before=lambda p: p.add_init_script(f"localStorage.setItem('display', {text!r})"))
+        page.wait_for_timeout(300)
+        found = page.evaluate("[document.documentElement.dataset.site, document.documentElement.dataset.dpLook]")
+        check(f"docs site ignores odd saved colors: {text}", found == ["gold", None] and not page.problems, (found, page.problems[:2]))
+        page.context.close()
+
 
 SHIFT = """new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) { window.shift = (window.shift || 0) + entry.value; }
@@ -332,6 +340,22 @@ def keyboard(browser):
     page.evaluate("document.querySelector('.dp-panel').scrollTop = 9999")
     page.wait_for_timeout(300)
     check("panel: Close stays in view on a short screen", 0 <= page.locator(".dp-panel-head button").bounding_box()["y"] < 330)
+    page.context.close()
+
+    # Your own themes: names that settings would refuse are left out, and names show as text
+    page = open_page(browser, SHOP)
+    page.wait_for_timeout(300)
+    offered = page.evaluate("""async () => {
+        const dp = await import('../../dist/js/depth-ui.js');
+        document.querySelectorAll('#dp-panel, .dp-panel-button, .dp-panel-line').forEach((e) => e.remove());
+        const warn = console.warn;
+        console.warn = () => {};
+        dp.addSettingsPanel({ button: false, themes: { fig: 'Fig', 'night-sky': 'Salt & <b>pepper</b>', My_Theme: 'Mine', '3d': 'Odd' } });
+        console.warn = warn;
+        return [...document.querySelectorAll('#dp-panel input[name="dp-theme"]')].map((i) => [i.value, i.nextElementSibling.innerHTML]);
+    }""")
+    check("panel: only themes that can be saved are offered, names as text",
+          offered == [["fig", "Fig"], ["night-sky", "Salt &amp; &lt;b&gt;pepper&lt;/b&gt;"]], offered)
     page.context.close()
 
 

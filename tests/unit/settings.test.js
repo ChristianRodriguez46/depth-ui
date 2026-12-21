@@ -100,6 +100,35 @@ test('themed fills the theme and the look in an address', () => {
     assert.equal(settings.themed(''), '');
 });
 
+test('set and reset work before startSettings and keep what the page says', async () => {
+    const early = await import('../../src/js/settings.js?not-started');
+    assert.doesNotThrow(() => early.set({ look: 'dark' }));
+    assert.equal(root.getAttribute('data-dp-look'), 'dark');
+    assert.equal(root.getAttribute('data-dp-theme'), 'fig');
+    assert.doesNotThrow(() => early.reset());
+    assert.equal(root.getAttribute('data-dp-look'), null);
+    assert.equal(root.getAttribute('data-dp-theme'), 'fig');
+});
+
+test('set and reset do nothing on a server, with no page', () => {
+    const page = { window: globalThis.window, document: globalThis.document };
+    delete globalThis.window;
+    delete globalThis.document;
+    try {
+        assert.doesNotThrow(() => settings.set({ look: 'dark' }));
+        assert.doesNotThrow(() => settings.reset());
+    } finally {
+        Object.assign(globalThis, page);
+    }
+    assert.equal(root.getAttribute('data-dp-look'), null);
+    assert.equal(storage.getItem('depth-ui'), '{}');
+});
+
+test('themed fills every {theme} and {look}, not just the first', () => {
+    settings.set({ theme: 'harbor', look: 'dark' });
+    assert.equal(settings.themed('{theme}/{look}/cup-{theme}-{look}.webp'), 'harbor/dark/cup-harbor-dark.webp');
+});
+
 /* Saved values that are not on the lists, from a broken save or one edited by hand */
 const BAD = [
     ['wrong types', { theme: 42, look: true, text: 150, motion: null, version: ['rendered'], contrast: { value: 'more' } }],

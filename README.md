@@ -129,7 +129,7 @@ dp.start();
 | Name | What it does |
 |---|---|
 | `dp.start(options)` | Starts everything on the page once: saved settings, navigation, forms with `data-dp-form`, 3D objects, the accessibility panel, Rendered. `{ panel: false }` leaves the panel out. |
-| `dp.refresh(part)` | Sets up content added later, inside `part`. Safe to call again: nothing is set up twice. |
+| `dp.refresh(part)` | Sets up content added later, inside `part`. Safe to call again: nothing is set up twice. It also stops the effects of parts you took off the page. |
 | `dp.fill(element, { name, source, skeleton, render, isEmpty, count })` | Loads content into a region, with a skeleton, the empty state and the error state. |
 | `dp.showState(element, state)` | Sets a region to `'loading'`, `'ready'`, `'empty'` or `'error'` by hand. |
 | `dp.fetchJson(url, signal)` | Gets a JSON file, and fails clearly on a server error. |

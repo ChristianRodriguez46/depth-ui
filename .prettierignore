@@ -12,3 +12,5 @@ render-kit/
 # The docs pages and Markdown are written by hand, with long lines and tables
 *.html
 *.md
+# Local editor and tool folders, such as extra work copies
+.claude/

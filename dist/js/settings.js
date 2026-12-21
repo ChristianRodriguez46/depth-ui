@@ -25,7 +25,8 @@ export const NAMES = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 
    your own with a plain name, which can't change a path or break out of an
    attribute. head.js has the same lists: change both together. */
 const PLAIN = /^[a-z][a-z0-9-]{0,31}$/;
-const isTheme = (value) => THEMES.includes(value) || PLAIN.test(value);
+/** Whether set() would keep this theme name. The panel offers only these. */
+export const isTheme = (value) => THEMES.includes(value) || PLAIN.test(value);
 const VALUES = {
     look: ['light', 'dark'],
     version: ['basic', 'rendered'],
@@ -46,6 +47,7 @@ const known = (choices) =>
 const attribute = (name) => `data-dp-${name}`;
 /** @type {Record<string, string> | null} */
 let defaults = null; // what the page's own HTML says
+let started = false;
 
 function read() {
     try {
@@ -65,9 +67,13 @@ function write(saved) {
 
 const notify = () => document.dispatchEvent(new CustomEvent('dp:settings'));
 
+/* Read once, the first time it's needed, so set() works before startSettings().
+   head.js runs earlier and may have changed <html>; it keeps the originals. */
+const pageDefaults = () => (defaults ??= window.depthDefaults || Object.fromEntries(NAMES.map((name) => [name, get(name)])));
+
 function apply(saved) {
     for (const name of NAMES) {
-        const value = saved[name] ?? defaults[name];
+        const value = saved[name] ?? pageDefaults()[name];
         if (value) {
             document.documentElement.setAttribute(attribute(name), value);
         } else {
@@ -93,11 +99,15 @@ export function get(name) {
 /**
  * Changes settings, saves them in this browser and tells the page.
  * Unknown settings and values, such as text: '200', are ignored.
+ * Works before dp.start(), and does nothing on a server.
  * @example dp.settings.set({ theme: 'orchard', look: 'dark' })
  * @param {Record<string, string>} choices - Settings to change. An empty string means "nothing chosen".
  * @returns {void}
  */
 export function set(choices) {
+    if (noPage()) {
+        return; // nothing to change on a server
+    }
     const saved = { ...read(), ...known(choices) };
     write(saved);
     apply(saved);
@@ -105,10 +115,14 @@ export function set(choices) {
 
 /**
  * Forgets the visitor's choices and goes back to what the page's HTML says.
+ * Works before dp.start(), and does nothing on a server.
  * @example dp.settings.reset()
  * @returns {void}
  */
 export function reset() {
+    if (noPage()) {
+        return;
+    }
     write({});
     apply({});
 }
@@ -141,7 +155,8 @@ export const prefersReducedMotion = () => !noPage() && (get('motion') === 'off' 
  * @param {string} address
  * @returns {string}
  */
-export const themed = (address) => address.replace('{theme}', isTheme(get('theme')) ? get('theme') : 'fig').replace('{look}', isDark() ? 'dark' : 'light');
+export const themed = (address) =>
+    address.replaceAll('{theme}', isTheme(get('theme')) ? get('theme') : 'fig').replaceAll('{look}', isDark() ? 'dark' : 'light');
 
 /* Pictures with one version for each theme:
    <img data-dp-themed="cup/{theme}-{look}.webp" src="..."> */
@@ -160,11 +175,11 @@ function swapPictures() {
  * @returns {void}
  */
 export function startSettings() {
-    if (defaults) {
+    if (started) {
         return;
     }
-    // head.js runs earlier and may have changed <html>; it keeps the originals
-    defaults = window.depthDefaults || Object.fromEntries(NAMES.map((name) => [name, get(name)]));
+    started = true;
+    pageDefaults();
     document.addEventListener('dp:settings', swapPictures);
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', notify);
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', notify);
