@@ -356,6 +356,25 @@ def keyboard(browser):
     check("panel: Close stays in view on a short screen", 0 <= page.locator(".dp-panel-head button").bounding_box()["y"] < 330)
     page.context.close()
 
+    # A bar inside content is part of that content; the page's own bar keeps its job
+    page = open_page(browser, SHOP, 375)
+    page.wait_for_timeout(300)
+    found = page.evaluate("""async () => {
+        const dp = await import('../../dist/js/depth-ui.js');
+        const space = getComputedStyle(document.documentElement).getPropertyValue('--dp-nav-space');
+        const article = document.createElement('article');
+        article.innerHTML = '<header class="dp-nav"><a class="dp-nav-brand" href="#">Inside</a></header><p>Text</p>';
+        document.querySelector('main').prepend(article);
+        dp.refresh(article);
+        await new Promise((r) => setTimeout(r, 200));
+        const inner = article.querySelector('.dp-nav');
+        return [getComputedStyle(inner).position, inner.getBoundingClientRect().width <= article.getBoundingClientRect().width + 0.5,
+                getComputedStyle(document.documentElement).getPropertyValue('--dp-nav-space') === space,
+                !!document.querySelector('body > header.dp-nav .dp-panel-line')];
+    }""")
+    check("nav: a bar inside an article scrolls with it and leaves the page bar alone", found == ["relative", True, True, True], found)
+    page.context.close()
+
     # Your own themes: names that settings would refuse are left out, and names show as text
     page = open_page(browser, SHOP)
     page.wait_for_timeout(300)

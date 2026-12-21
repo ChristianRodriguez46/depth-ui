@@ -766,6 +766,17 @@
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
 }
 
+/* A bar inside content (an article, a sidebar, a card) belongs to that
+   content: it fills its box and scrolls with it instead of sticking to the
+   window. Only a bar outside those is the page's own bar. */
+:where(main, article, aside, dialog, .dp-card, .dp-hero) .dp-nav {
+    position: relative;
+    inset-block-start: auto;
+    z-index: auto;
+    inline-size: 100%;
+    margin: 0;
+}
+
 .dp-nav-brand {
     display: flex;
     align-items: center;

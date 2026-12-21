@@ -3,13 +3,23 @@
    and closes without this file. */
 import { closeWhenLeft } from './popover.js';
 
+const IN_CONTENT = 'main, article, aside, dialog, .dp-card, .dp-hero'; // nav.css has the same list
+
+/**
+ * The page's own bar: the first .dp-nav that isn't inside content such as a
+ * card or an article. A bar in content is part of that content.
+ * @returns {HTMLElement | null}
+ */
+export const pageBar = () =>
+    /** @type {HTMLElement | null} */ ([...document.querySelectorAll('.dp-nav')].find((nav) => !nav.parentElement?.closest(IN_CONTENT)) ?? null);
+
 /**
  * Starts the navigation bar: closes the phone menu after a choice and marks the
  * link of the section in view. Runs once for each bar.
- * @param {HTMLElement | null} [nav] - The .dp-nav element. The first one on the page if left out.
+ * @param {HTMLElement | null} [nav] - The .dp-nav element. The page's own bar if left out.
  * @returns {void}
  */
-export function startNav(nav = document.querySelector('.dp-nav')) {
+export function startNav(nav = pageBar() ?? document.querySelector('.dp-nav')) {
     if (!nav || 'dpReady' in nav.dataset) {
         return;
     }
@@ -26,9 +36,9 @@ export function startNav(nav = document.querySelector('.dp-nav')) {
     }
 
     // How much of the window the bar covers, so nothing you jump to hides under it.
-    // Only the page's first bar counts, as a bar inside the content doesn't cover anything.
+    // Only the page's own bar counts, as a bar inside the content doesn't cover anything.
     new ResizeObserver(() => {
-        if (nav !== document.querySelector('.dp-nav')) {
+        if (nav !== pageBar()) {
             return;
         }
         const sticky = getComputedStyle(nav).position === 'sticky';
