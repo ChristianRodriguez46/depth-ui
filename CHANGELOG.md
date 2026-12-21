@@ -2,6 +2,16 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+Fixes:
+
+- Themed picture addresses fill every `{theme}` and `{look}`, not only the first.
+- `dp.settings.set()` and `reset()` work before `dp.start()`, and do nothing on a server.
+- The panel leaves out theme names that can't be saved, such as `My_Theme`, and says so in the console. Theme labels show as text.
+- `dp.refresh()` stops the 3D effects of parts taken off the page, and starts them again if they come back.
+- One effect failing to stop no longer blocks the others.
+
 ## 0.2.0 (2026-12-21)
 
 Simpler class names. The parts of a component now use one hyphen instead of two underscores; versions keep two hyphens.
