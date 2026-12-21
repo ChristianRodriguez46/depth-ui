@@ -48,7 +48,7 @@ export function startNav(nav = document.querySelector('.dp-nav')) {
             for (const entry of entries) {
                 const link = sections.get(entry.target);
                 if (entry.isIntersecting) {
-                    link.setAttribute('aria-current', 'true');
+                    link.setAttribute('aria-current', 'location'); // a place on this page
                 } else {
                     link.removeAttribute('aria-current');
                 }
