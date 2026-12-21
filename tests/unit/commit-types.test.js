@@ -82,6 +82,7 @@ test('the workflow skips the commit check for Dependabot and nobody else', () =>
         "github.event_name == 'pull_request'",
         "github.head_ref != 'main'",
         "github.head_ref != 'testing'",
+        "github.head_ref != 'development'",
         "github.actor != 'dependabot[bot]'"
     ]);
     assert.doesNotMatch(condition, /\|\|/);

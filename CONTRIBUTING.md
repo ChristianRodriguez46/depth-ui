@@ -133,7 +133,7 @@ git commit -m "fix(loading): reject fetchHtml addresses from other sites" -m "- 
 - Adds tests for bad addresses and attack markup"
 ```
 
-On every pull request, a check reads each of its commits and fails when a first line doesn't follow this form ([commitlint](https://commitlint.js.org), set up in `commitlint.config.js`). Merge commits and Dependabot's pull requests are skipped. `npm run check:commits` runs the same check on your branch before you push.
+On every pull request, a check reads each of its commits and fails when a first line doesn't follow this form ([commitlint](https://commitlint.js.org), set up in `commitlint.config.js`). Merge commits, Dependabot's pull requests and those between `development`, `testing` and `main` are skipped. `npm run check:commits` runs the same check on your branch before you push.
 
 ## Tests
 

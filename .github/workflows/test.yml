@@ -49,13 +49,14 @@ jobs:
           npm run check:types
 
       # Only the pull request's own commits; merge commits are skipped. Pull
-      # requests from main or testing bring down older commits, written before
-      # this check, so they are skipped too. So are Dependabot's: it writes its
-      # own first lines, and a long package name takes them past 72 characters.
+      # requests from main, testing or development carry older commits, written
+      # before this check, and newer ones it has already read, so they are
+      # skipped too. So are Dependabot's: it writes its own first lines, and a
+      # long package name takes them past 72 characters.
       - name: Commit messages
         if: >-
           github.event_name == 'pull_request' && github.head_ref != 'main' && github.head_ref != 'testing'
-          && github.actor != 'dependabot[bot]'
+          && github.head_ref != 'development' && github.actor != 'dependabot[bot]'
         env:
           FROM: ${{ github.event.pull_request.base.sha }}
           TO: ${{ github.event.pull_request.head.sha }}
