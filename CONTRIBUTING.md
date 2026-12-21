@@ -17,7 +17,7 @@ You need [Node.js](https://nodejs.org) (the LTS version) and [Python](https://ww
 
 ```sh
 npm ci                     # once: installs the type checker
-python tools/build.py      # makes dist/ from src/
+npm run build             # makes dist/ from src/, with the type files
 npm run check:types        # the JavaScript matches its JSDoc
 npm run format:check       # the code is formatted (npm run format fixes it)
 npm run check:unused       # no unused files, exports or packages (knip)

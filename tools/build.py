@@ -4,6 +4,8 @@
     python tools/build.py --zip      also makes release/depth-ui-<version>.zip
 
 Joins the style files into two and copies the scripts and fonts as they are.
+It writes the editor help files from src/editor-help.json. The type files
+(dist/js/*.d.ts) are made by npm run build:types, which needs Node.
 It also finds the themes in the CSS and writes their names into
 src/js/themes.js and src/js/head.js, so adding a theme means only its CSS,
 and writes the version from package.json into the docs and src/js/version.js.
@@ -81,6 +83,49 @@ export const THEMES = [{listed}];
     update(head, new)
 
 
+def write_editor_data(version):
+    """Writes the files that give editors hover help and autocomplete, from src/editor-help.json."""
+    help_ = json.loads((SRC / "editor-help.json").read_text(encoding="utf-8"))
+    classes, attributes, tokens = help_["classes"], help_["attributes"], help_["tokens"]
+
+    def with_values(entry):
+        values = entry.get("values", {})
+        return entry["description"] + (" Values: " + ", ".join(values) + "." if values else "")
+
+    def dump(name, data):
+        write(name, json.dumps(data, indent=2, ensure_ascii=False))
+
+    dump("depth-ui.web-types.json", {
+        "$schema": "https://json.schemastore.org/web-types",
+        "name": "depth-ui",
+        "version": version,
+        "description-markup": "markdown",
+        "contributions": {
+            "html": {"attributes": [
+                {"name": name, "description": with_values(entry), "value": {"kind": "plain", "type": "string"}}
+                for name, entry in attributes.items()]},
+            "css": {
+                "classes": [{"name": name, "description": text} for name, text in classes.items()],
+                "properties": [{"name": name, "description": text} for name, text in tokens.items()],
+            },
+        },
+    })
+    dump("vscode.html-data.json", {
+        "version": 1.1,
+        "globalAttributes": [
+            {"name": "class", "description": "Depth UI classes start with dp-.",
+             "values": [{"name": name, "description": text} for name, text in classes.items()]},
+            *[{"name": name, "description": entry["description"],
+               **({"values": [{"name": value, "description": text} for value, text in entry["values"].items()]} if "values" in entry else {})}
+              for name, entry in attributes.items()],
+        ],
+    })
+    dump("vscode.css-data.json", {
+        "version": 1.1,
+        "properties": [{"name": name, "description": text} for name, text in tokens.items()],
+    })
+
+
 def main():
     try:
         first = ["tokens.css", *THEME_FILES]
@@ -112,6 +157,7 @@ def main():
     shutil.copytree(SRC / "js", DIST / "js")
     shutil.copytree(SRC / "fonts", DIST / "fonts")
     shutil.copy(ROOT / "LICENSE", DIST / "LICENSE")
+    write_editor_data(VERSION)
 
     print(f"themes: {', '.join(themes)}")
     for file in sorted(DIST.glob("*.css")):
