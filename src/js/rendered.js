@@ -21,7 +21,11 @@ async function turnOn(part) {
     for (const [key, stop] of running) {
         if (key instanceof Element && !key.isConnected) {
             running.delete(key);
-            stop();
+            try {
+                stop();
+            } catch (error) {
+                console.error('[depth-ui] An effect did not stop cleanly.', error); // the others still start
+            }
         }
     }
     /** @param {string} selector @returns {Element[]} */

@@ -49,8 +49,9 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
         return null;
     }
     // A theme set() would refuse can't be chosen, so it isn't shown
-    const offered = Object.entries(themes).filter(([value]) => isTheme(value));
-    const refused = Object.keys(themes).filter((value) => !isTheme(value));
+    const given = themes && typeof themes === 'object' ? themes : {};
+    const offered = Object.entries(given).filter(([value]) => isTheme(value));
+    const refused = Object.keys(given).filter((value) => !isTheme(value));
     if (refused.length) {
         console.warn(`Depth UI: these themes are left out of the panel; use lowercase letters, numbers and dashes: ${refused.join(', ')}`);
     }
