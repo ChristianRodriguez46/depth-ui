@@ -17,6 +17,13 @@ let glassed = new WeakSet(); // the parts the glass effect already covers
 async function turnOn(part) {
     const now = round;
     const jobs = [];
+    // Stop the effects of parts taken off the page, so they don't keep running or stay in memory
+    for (const [key, stop] of running) {
+        if (key instanceof Element && !key.isConnected) {
+            running.delete(key);
+            stop();
+        }
+    }
     /** @param {string} selector @returns {Element[]} */
     const all = (selector) =>
         [...(part instanceof Element && part.matches(selector) ? [part] : []), ...part.querySelectorAll(selector)].filter((element) => element.isConnected); // effects need the page around them

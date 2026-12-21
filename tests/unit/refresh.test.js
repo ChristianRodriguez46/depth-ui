@@ -173,11 +173,19 @@ test('in Rendered, start and refresh start each effect once, and only on the pag
     await settle();
     assert.equal(document.made.canvas, 2);
 
+    // A knot taken off the page is let go at the next refresh, so it starts again if it comes back
+    later.remove();
+    dp.refresh();
+    await settle();
+    document.body.append(later);
+    dp.refresh(later);
+    await until(() => document.made.canvas === 3, 'the knot started again once back on the page');
+
     // Basic stops everything; Rendered again starts what is on the page
     dp.settings.set({ version: 'basic' });
     dp.refresh();
     await settle();
-    assert.equal(document.made.canvas, 2, 'nothing starts in Basic');
+    assert.equal(document.made.canvas, 3, 'nothing starts in Basic');
     dp.settings.set({ version: 'rendered' });
-    await until(() => document.made.canvas === 4, 'both knots started again');
+    await until(() => document.made.canvas === 5, 'both knots started again');
 });
