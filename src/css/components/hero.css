@@ -1,5 +1,5 @@
-/* Hero. Slots: __title, __text, actions, __stage (a picture or an object) and
-   __note (a small card on the stage). Without a stage the text takes over. */
+/* Hero. Slots: -title, -text, actions, -stage (a picture or an object) and
+   -note (a small card on the stage). Without a stage the text takes over. */
 .dp-hero {
     display: grid;
     gap: var(--dp-space-6);
@@ -7,32 +7,32 @@
     padding-block: var(--dp-space-7);
 
     @media (min-width: 56rem) {
-        &:has(.dp-hero__stage) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+        &:has(.dp-hero-stage) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
     }
 }
 
-.dp-hero__copy {
+.dp-hero-copy {
     display: grid;
     gap: var(--dp-space-5);
     justify-items: start;
     min-inline-size: 0;
 }
 
-.dp-hero__title {
+.dp-hero-title {
     max-inline-size: 16ch;
     font-size: var(--dp-step-4);
     line-height: 1.02;
     overflow-wrap: anywhere;
 }
 
-.dp-hero__text {
+.dp-hero-text {
     max-inline-size: 36rem;
     font-size: var(--dp-step-1);
     line-height: 1.5;
     color: var(--dp-muted);
 }
 
-.dp-hero__stage {
+.dp-hero-stage {
     position: relative;
     display: grid;
     place-items: center;
@@ -45,7 +45,7 @@
     & > img { border-radius: var(--dp-radius-l); }
 }
 
-.dp-hero__note {
+.dp-hero-note {
     display: grid;
     gap: var(--dp-space-1);
     inline-size: 100%;
@@ -54,11 +54,11 @@
     border-radius: var(--dp-radius);
 }
 
-.dp-hero__note-title { font: 600 var(--dp-step-0) / 1.35 var(--dp-font-text); }
-.dp-hero__note-text { color: var(--dp-muted); }
+.dp-hero-note-title { font: 600 var(--dp-step-0) / 1.35 var(--dp-font-text); }
+.dp-hero-note-text { color: var(--dp-muted); }
 
 @media (forced-colors: active) {
-    .dp-hero__note { border: 1px solid CanvasText; }
+    .dp-hero-note { border: 1px solid CanvasText; }
 }
 
 /* Object: a square that holds its size while the picture loads. First a plain

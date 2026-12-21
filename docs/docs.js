@@ -4,9 +4,7 @@
    3. wires the Copy buttons;
    4. wires the bar for theme, version and light or dark;
    5. runs the demos on the loading page. */
-import { start, set, get, load, getJson, skeletons, form, say } from '../dist/js/depth-ui.js';
-import { startNav } from '../dist/js/nav.js';
-import { watchPicture } from '../dist/js/effects/object.js';
+import * as dp from '../dist/js/depth-ui.js';
 
 /* ---------- Code from markup ---------- */
 const EMPTY = /\s(required|hidden|disabled|checked|popover|novalidate|selected|open|autofocus|readonly|multiple|data-[a-z-]+)=""/g;
@@ -61,12 +59,12 @@ for (const { element, preview, source } of examples) {
 }
 
 /* ---------- Start the library ---------- */
-start({ panel: { versions: true } });
+dp.start({ panel: { versions: true } });
 
 /* ---------- Copy ---------- */
-const say2 = (text) => {
-    say('');
-    setTimeout(() => say(text), 60);
+const announceAgain = (text) => {
+    dp.announce('');
+    setTimeout(() => dp.announce(text), 60);
 };
 
 async function copy(text) {
@@ -83,7 +81,9 @@ async function copy(text) {
         let done = false;
         try {
             done = document.execCommand('copy');
-        } catch { /* falls through */ }
+        } catch {
+            /* falls through */
+        }
         area.remove();
         return done;
     }
@@ -96,40 +96,72 @@ document.querySelectorAll('[data-doc-copy]').forEach((button) => {
         const label = button.dataset.label || (button.dataset.label = button.textContent);
         if (await copy(pre.textContent)) {
             button.textContent = 'Copied';
-            say2('Copied');
+            announceAgain('Copied');
         } else {
             getSelection().selectAllChildren(pre);
             button.textContent = 'Selected';
-            say2('Could not copy. The code is selected, press Control and C.');
+            announceAgain('Could not copy. The code is selected, press Control and C.');
         }
         clearTimeout(button.timer);
-        button.timer = setTimeout(() => { button.textContent = label; }, 2000);
+        button.timer = setTimeout(() => {
+            button.textContent = label;
+        }, 2000);
     });
 });
 
 /* ---------- States ---------- */
 const LABELS = {
-    normal: 'Normal', long: 'Very long text', short: 'Very short text', image: 'Missing picture', one: 'One item',
-    many: 'Many items', loading: 'Loading', busy: 'Working', error: 'Error', sending: 'Sending', sent: 'Sent',
-    failed: 'Failed', still: 'Still picture', placeholder: 'Placeholder', open: 'Open'
+    normal: 'Normal',
+    long: 'Very long text',
+    short: 'Very short text',
+    image: 'Missing picture',
+    one: 'One item',
+    many: 'Many items',
+    loading: 'Loading',
+    busy: 'Working',
+    error: 'Error',
+    sending: 'Sending',
+    sent: 'Sent',
+    failed: 'Failed',
+    still: 'Still picture',
+    placeholder: 'Placeholder',
+    open: 'Open'
 };
 
 const TEXT = [
-    '.dp-card__title', '.dp-card__text', '.dp-card__meta', '.dp-list__title', '.dp-list__text', '.dp-list__end',
-    '.dp-hero__title', '.dp-hero__text', '.dp-hero__note-title', '.dp-hero__note-text', '.dp-button', '.dp-link',
-    '.dp-nav__brand', '.dp-nav__links a', '.dp-field__label', '.dp-field__hint', '.dp-choice span', '.dp-state__title',
-    '.dp-state__text', '.dp-table td', '.dp-table th'
+    '.dp-card-title',
+    '.dp-card-text',
+    '.dp-card-meta',
+    '.dp-list-title',
+    '.dp-list-text',
+    '.dp-list-end',
+    '.dp-hero-title',
+    '.dp-hero-text',
+    '.dp-hero-note-title',
+    '.dp-hero-note-text',
+    '.dp-button',
+    '.dp-link',
+    '.dp-nav-brand',
+    '.dp-nav-links a',
+    '.dp-field-label',
+    '.dp-field-hint',
+    '.dp-choice span',
+    '.dp-state-title',
+    '.dp-state-text',
+    '.dp-table td',
+    '.dp-table th'
 ].join(',');
-const TITLES = '.dp-card__title, .dp-list__title, .dp-hero__title, .dp-nav__brand';
+const TITLES = '.dp-card-title, .dp-list-title, .dp-hero-title, .dp-nav-brand';
 const LONG = 'and a lot more sample words that run on, so the text has to wrap over many lines.';
 const WORD = 'Averyveryveryverylongunbrokensampleword';
 
 const leaves = (root) => [...root.querySelectorAll(TEXT)].filter((el) => !el.children.length && el.textContent.trim());
 const items = (root) => root.querySelector('[data-doc-items]');
-const noMotion = (root) => root.querySelectorAll('[data-dp-sway], [data-dp-knot]').forEach((el) => {
-    el.removeAttribute('data-dp-sway');
-    el.removeAttribute('data-dp-knot');
-});
+const noMotion = (root) =>
+    root.querySelectorAll('[data-dp-sway], [data-dp-knot]').forEach((el) => {
+        el.removeAttribute('data-dp-sway');
+        el.removeAttribute('data-dp-knot');
+    });
 
 const STATES = {
     long(root) {
@@ -192,17 +224,18 @@ const STATES = {
     }
 };
 
-const wait = (ms, signal) => new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener('abort', () => {
-        clearTimeout(timer);
-        reject(new DOMException('Stopped', 'AbortError'));
+const wait = (ms, signal) =>
+    new Promise((resolve, reject) => {
+        const timer = setTimeout(resolve, ms);
+        signal?.addEventListener('abort', () => {
+            clearTimeout(timer);
+            reject(new DOMException('Stopped', 'AbortError'));
+        });
     });
-});
 
 const FORM_STATES = ['error', 'sending', 'sent', 'failed'];
 
-function fill(element) {
+function answerAll(element) {
     for (const control of element.elements) {
         if (!control.willValidate || ['submit', 'button'].includes(control.type)) {
             continue;
@@ -231,13 +264,15 @@ function setUpForm(root, mode) {
         error: () => wait(700),
         sending: () => new Promise(() => {}),
         sent: async () => {},
-        failed: async () => { throw new Error('Sample failure, made by the docs on purpose'); }
+        failed: async () => {
+            throw new Error('Sample failure, made by the docs on purpose');
+        }
     }[mode];
-    form(element, { send, sent: 'This is a sample form, so nothing was sent.' });
+    dp.enhanceForm(element, { send, sent: 'This is a sample form, so nothing was sent.' });
     if (FORM_STATES.includes(mode)) {
         const had = document.activeElement;
         if (mode !== 'error') {
-            fill(element);
+            answerAll(element);
         }
         element.requestSubmit();
         if (had?.closest('.doc-states')) {
@@ -246,32 +281,23 @@ function setUpForm(root, mode) {
     }
 }
 
-
-function prepare(example, fresh) {
-    const { preview } = example;
-    if (fresh) {
-        preview.querySelectorAll('.dp-object').forEach(watchPicture);
-    }
-    preview.querySelectorAll('.dp-nav').forEach((nav) => startNav(nav));
-}
-
 function render(example, name) {
     const { preview } = example;
     // In Rendered, live objects are stopped before their element goes, and start again after
-    const flip = get('version') === 'rendered' && /data-dp-(sway|knot)/.test(example.source);
+    const flip = dp.settings.get('version') === 'rendered' && /data-dp-(sway|knot)/.test(example.source);
     if (flip) {
-        set({ version: 'basic' });
+        dp.settings.set({ version: 'basic' });
     }
     preview.removeAttribute('data-dp-state');
     preview.removeAttribute('aria-busy');
     preview.inert = false;
     preview.innerHTML = example.source;
-    prepare(example, true);
+    dp.refresh(preview); // the new navigation and 3D objects
     setUpForm(preview, name);
     STATES[name]?.(preview, example);
-    document.dispatchEvent(new CustomEvent('dp:settings'));   // themed pictures
+    document.dispatchEvent(new CustomEvent('dp:settings')); // themed pictures
     if (flip) {
-        set({ version: 'rendered' });
+        dp.settings.set({ version: 'rendered' });
     }
 }
 
@@ -280,7 +306,6 @@ for (const example of examples) {
     if (!preview) {
         continue;
     }
-    prepare(example, false);
     setUpForm(preview, 'normal');
     // Links in a preview are only for show
     preview.addEventListener('click', (event) => {
@@ -293,13 +318,17 @@ for (const example of examples) {
         continue;
     }
     const names = ['normal', ...states];
-    holder.innerHTML = `<fieldset><legend>See each state</legend><div class="dp-choices">${names.map((name, i) => `
-        <label class="dp-choice"><input type="radio" name="doc-state-${id}" value="${name}"${i ? '' : ' checked'}><span>${LABELS[name]}</span></label>`).join('')}
+    holder.innerHTML = `<fieldset><legend>See each state</legend><div class="dp-choices">${names
+        .map(
+            (name, i) => `
+        <label class="dp-choice"><input type="radio" name="doc-state-${id}" value="${name}"${i ? '' : ' checked'}><span>${LABELS[name]}</span></label>`
+        )
+        .join('')}
     </div></fieldset>`;
     holder.hidden = false;
     holder.addEventListener('change', ({ target }) => {
         render(example, target.value);
-        say(`Showing: ${LABELS[target.value]}`);
+        dp.announce(`Showing: ${LABELS[target.value]}`);
     });
 }
 
@@ -311,10 +340,10 @@ if (bar) {
     const sync = () => {
         for (const input of bar.querySelectorAll('input')) {
             const name = input.name.slice(4);
-            input.checked = (get(name) || usual[name]) === input.value;
+            input.checked = (dp.settings.get(name) || usual[name]) === input.value;
         }
     };
-    bar.addEventListener('change', ({ target }) => set({ [target.name.slice(4)]: target.value }));
+    bar.addEventListener('change', ({ target }) => dp.settings.set({ [target.name.slice(4)]: target.value }));
     document.addEventListener('dp:settings', sync);
     sync();
 }
@@ -324,9 +353,9 @@ const frames = document.querySelectorAll('iframe[data-doc-frame]');
 if (frames.length) {
     const update = () => {
         for (const frame of frames) {
-            const query = new URLSearchParams({ version: frame.dataset.docFrame, theme: get('theme') || 'fig' });
-            if (get('look')) {
-                query.set('look', get('look'));
+            const query = new URLSearchParams({ version: frame.dataset.docFrame, theme: dp.settings.get('theme') || 'fig' });
+            if (dp.settings.get('look')) {
+                query.set('look', dp.settings.get('look'));
             }
             const address = `sample.html?${query}`;
             if (frame.getAttribute('src') !== address) {
@@ -343,8 +372,12 @@ const region = document.getElementById('demo-region');
 if (region) {
     const row = (item) => {
         const li = document.createElement('li');
-        li.className = 'dp-list__item';
-        for (const [tag, className, text] of [['h3', 'dp-list__title', item.name], ['p', 'dp-list__text', item.note], ['p', 'dp-list__end', item.price]]) {
+        li.className = 'dp-list-item';
+        for (const [tag, className, text] of [
+            ['h3', 'dp-list-title', item.name],
+            ['p', 'dp-list-text', item.note],
+            ['p', 'dp-list-end', item.price]
+        ]) {
             const part = document.createElement(tag);
             part.className = className;
             part.textContent = text;
@@ -353,31 +386,32 @@ if (region) {
         return li;
     };
     const modes = {
-        normal: (signal) => getJson('menu.json', signal),
+        normal: (signal) => dp.fetchJson('menu.json', signal),
         slow: async (signal) => {
-            await wait(2500, signal);   // added by this demo, not by Depth UI
-            return getJson('menu.json', signal);
+            await wait(2500, signal); // added by this demo, not by Depth UI
+            return dp.fetchJson('menu.json', signal);
         },
         empty: async (signal) => {
-            await getJson('menu.json', signal);
-            return [];   // the demo pretends the answer was an empty list
+            await dp.fetchJson('menu.json', signal);
+            return []; // the demo pretends the answer was an empty list
         },
         error: async (signal) => {
-            await getJson('menu.json', signal);
+            await dp.fetchJson('menu.json', signal);
             throw new Error('The demo makes this request fail on purpose');
         }
     };
-    const run = (mode) => load(region, {
-        name: 'the sample menu',
-        fetch: modes[mode],
-        skeleton: () => skeletons.list(4),
-        render: (data) => {
-            const list = document.createElement('ul');
-            list.className = 'dp-list';
-            list.append(...data.map(row));
-            return list;
-        }
-    });
+    const run = (mode) =>
+        dp.fill(region, {
+            name: 'the sample menu',
+            source: modes[mode],
+            skeleton: () => dp.skeletons.list(4),
+            render: (data) => {
+                const list = document.createElement('ul');
+                list.className = 'dp-list';
+                list.append(...data.map(row));
+                return list;
+            }
+        });
     document.querySelectorAll('[data-doc-mode]').forEach((button) => {
         button.disabled = false;
         button.addEventListener('click', () => run(button.dataset.docMode));
@@ -388,19 +422,20 @@ if (region) {
 const stage = document.querySelector('[data-doc-skeleton-stage]');
 if (stage) {
     const KINDS = {
-        hero: ['skeletons.hero()', () => skeletons.hero()],
-        cards: ['skeletons.cards(3)', () => skeletons.cards(3)],
-        list: ['skeletons.list(4)', () => skeletons.list(4)],
-        table: ['skeletons.table(4, 3)', () => skeletons.table(4, 3)],
-        form: ['skeletons.form(3)', () => skeletons.form(3)],
-        nav: ['skeletons.nav(4)', () => skeletons.nav(4)],
-        gallery: ['skeletons.gallery(6)', () => skeletons.gallery(6)]
+        hero: ['dp.skeletons.hero()', () => dp.skeletons.hero()],
+        cards: ['dp.skeletons.cards(3)', () => dp.skeletons.cards(3)],
+        list: ['dp.skeletons.list(4)', () => dp.skeletons.list(4)],
+        table: ['dp.skeletons.table(4, 3)', () => dp.skeletons.table(4, 3)],
+        form: ['dp.skeletons.form(3)', () => dp.skeletons.form(3)],
+        nav: ['dp.skeletons.nav(4)', () => dp.skeletons.nav(4)],
+        gallery: ['dp.skeletons.gallery(6)', () => dp.skeletons.gallery(6)]
     };
     const show = (kind) => {
         const [call, make] = KINDS[kind];
         const node = make();
         stage.replaceChildren(node);
-        document.getElementById('doc-skeleton-call').textContent = `import { load, skeletons } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.1/dist/js/depth-ui.js';\n\nload(region, {\n    fetch: (signal) => getJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
+        document.getElementById('doc-skeleton-call').textContent =
+            `import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';\n\ndp.fill(region, {\n    source: (signal) => dp.fetchJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
         document.getElementById('doc-skeleton-html').textContent = pretty(node);
     };
     const chooser = document.querySelector('[data-doc-skeleton-choice]');

@@ -1,17 +1,23 @@
-# Runs the checks on every pull request and every push to main. A pull request
-# can only be merged when this passes, once "Require status checks to pass" is
-# on in the repo's ruleset for main.
+# Runs the checks on every pull request, and on every push to main, testing
+# and development. Once "Require status checks to pass" is on in the repo's
+# ruleset, a pull request can only be merged when this passes.
 #
 #   1. Nothing private in the files (tests/clean.py).
 #   2. The JavaScript matches its JSDoc (npm run check:types).
-#   3. dist/ was rebuilt from src/.
-#   4. Every page in Chrome: layout, themes, keyboard, loading, forms,
+#   3. On pull requests: each commit message is type(scope): what changed
+#      (commitlint, with the types in commitlint.config.js).
+#   4. The code is formatted with Prettier (npm run format:check).
+#   5. No unused files, exports or packages (npm run check:unused, knip),
+#      and no code written twice (npm run check:duplicates, jscpd).
+#   6. The unit tests, in Node (npm run test:unit).
+#   7. dist/ and the theme list in src/js were rebuilt from src/.
+#   8. Every page in Chrome: layout, themes, keyboard, loading, forms,
 #      pictures, fallbacks and an accessibility scan (tests/check.py).
 name: test
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, testing, development]
 permissions:
   contents: read
 concurrency:
@@ -21,14 +27,16 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the commit check reads the pull request's commits
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
           cache: npm
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
 
@@ -40,17 +48,44 @@ jobs:
           npm ci
           npm run check:types
 
+      # Only the pull request's own commits; merge commits are skipped. Pull
+      # requests from main, testing or development carry older commits, written
+      # before this check, and newer ones it has already read, so they are
+      # skipped too. So are Dependabot's: it writes its own first lines, and a
+      # long package name takes them past 72 characters.
+      - name: Commit messages
+        if: >-
+          github.event_name == 'pull_request' && github.head_ref != 'main' && github.head_ref != 'testing'
+          && github.head_ref != 'development' && github.actor != 'dependabot[bot]'
+        env:
+          FROM: ${{ github.event.pull_request.base.sha }}
+          TO: ${{ github.event.pull_request.head.sha }}
+        run: npx commitlint --from "$FROM" --to "$TO" --verbose
+
+      - name: Formatting
+        run: npm run format:check
+
+      - name: Unused files, exports and packages
+        run: npm run check:unused
+
+      - name: Duplicate code
+        run: npm run check:duplicates
+
+      - name: Unit tests
+        run: npm run test:unit
+
       - name: dist matches src
         run: |
           python tools/build.py
-          if [ -n "$(git status --porcelain -- dist docs)" ]; then
-            git status --short -- dist docs
+          # The build also writes the theme list into src/js, from the CSS
+          if [ -n "$(git status --porcelain -- dist docs src)" ]; then
+            git status --short -- dist docs src
             echo "::error::Run tools/build.py and commit what it changes."
             exit 1
           fi
 
       - name: Browser tests
         run: |
-          python -m pip install --quiet playwright axe-playwright-python
+          python -m pip install --quiet --require-hashes -r tests/requirements.txt
           python -m playwright install --with-deps chrome
           python tests/check.py

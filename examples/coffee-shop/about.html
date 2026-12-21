@@ -22,11 +22,11 @@
     <a class="dp-skip" href="#main">Skip to the page</a>
 
     <header class="dp-nav">
-        <a class="dp-nav__brand" href="../../index.html">Depth UI</a>
-        <button type="button" class="dp-nav__toggle" popovertarget="menu-sheet">Menu</button>
-        <nav class="dp-nav__menu" id="menu-sheet" popover aria-label="Main">
-            <button type="button" class="dp-nav__close" popovertarget="menu-sheet" popovertargetaction="hide">Close</button>
-            <ul class="dp-nav__links">
+        <a class="dp-nav-brand" href="../../index.html">Depth UI</a>
+        <button type="button" class="dp-nav-toggle" popovertarget="menu-sheet">Menu</button>
+        <nav class="dp-nav-menu" id="menu-sheet" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="menu-sheet" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
                 <li><a href="../../index.html">All examples</a></li>
                 <li><a href="../../docs/index.html">Docs</a></li>
                 <li><a href="https://github.com/ChristianRodriguez46/depth-ui">Code</a></li>
@@ -37,9 +37,9 @@
 
     <main id="main" tabindex="-1">
         <section class="dp-hero dp-wrap" id="top">
-            <div class="dp-hero__copy">
-                <h1 class="dp-hero__title">A coffee shop, flat or full of depth</h1>
-                <p class="dp-hero__text">The first example made with Depth UI: a made-up coffee shop with a menu that loads, opening hours and an order form. Pick a version and colors, then open it.</p>
+            <div class="dp-hero-copy">
+                <h1 class="dp-hero-title">A coffee shop, flat or full of depth</h1>
+                <p class="dp-hero-text">The first example made with Depth UI: a made-up coffee shop with a menu that loads, opening hours and an order form. Pick a version and colors, then open it.</p>
                 <!-- Shown by the script below; without JavaScript there is nothing to switch -->
                 <div class="front-choices" hidden>
                     <fieldset>
@@ -63,7 +63,7 @@
                     <a class="dp-button dp-button--plain" href="../../index.html">Back to Depth UI</a>
                 </div>
             </div>
-            <div class="dp-hero__stage">
+            <div class="dp-hero-stage">
                 <div class="dp-object dp-steam" data-dp-sway="../../assets/objects/latte/{theme}-{look}-sway.webp">
                     <picture>
                         <source srcset="../../assets/objects/latte/fig-dark.webp" media="(prefers-color-scheme: dark)">
@@ -75,9 +75,9 @@
 
         <section class="dp-section" aria-labelledby="start-title">
             <div class="dp-wrap">
-                <div class="dp-section__head">
+                <div class="dp-section-head">
                     <h2 id="start-title">Use it in a project</h2>
-                    <p class="dp-section__text">Two style files and one script. There is nothing to install and nothing to build.</p>
+                    <p class="dp-section-text">Two style files and one script. There is nothing to install and nothing to build.</p>
                 </div>
             </div>
             <div class="dp-has-backdrop">
@@ -85,19 +85,19 @@
                 <div class="dp-wrap">
                     <ol class="dp-cards">
                         <li class="dp-card">
-                            <h3 class="dp-card__title">1. Download it</h3>
-                            <p class="dp-card__text">Unzip the latest release into your site as a folder called depth-ui.</p>
-                            <p class="dp-card__action"><a class="dp-link" href="https://github.com/ChristianRodriguez46/depth-ui/releases/latest">Latest release</a></p>
+                            <h3 class="dp-card-title">1. Download it</h3>
+                            <p class="dp-card-text">Unzip the latest release into your site as a folder called depth-ui.</p>
+                            <p class="dp-card-action"><a class="dp-link" href="https://github.com/ChristianRodriguez46/depth-ui/releases/latest">Latest release</a></p>
                         </li>
                         <li class="dp-card">
-                            <h3 class="dp-card__title">2. Add the files</h3>
-                            <p class="dp-card__text">Copy the starter page. It already links the styles, the script and a theme.</p>
-                            <p class="dp-card__action"><a class="dp-link" href="https://github.com/ChristianRodriguez46/depth-ui#add-it-to-a-website">Starter page</a></p>
+                            <h3 class="dp-card-title">2. Add the files</h3>
+                            <p class="dp-card-text">Copy the starter page. It already links the styles, the script and a theme.</p>
+                            <p class="dp-card-action"><a class="dp-link" href="https://github.com/ChristianRodriguez46/depth-ui#add-it-to-a-website">Starter page</a></p>
                         </li>
                         <li class="dp-card">
-                            <h3 class="dp-card__title">3. Copy the parts</h3>
-                            <p class="dp-card__text">Menus, cards, forms, loading states and more, each shown live with its code.</p>
-                            <p class="dp-card__action"><a class="dp-link" href="../../docs/index.html">All the parts</a></p>
+                            <h3 class="dp-card-title">3. Copy the parts</h3>
+                            <p class="dp-card-text">Menus, cards, forms, loading states and more, each shown live with its code.</p>
+                            <p class="dp-card-action"><a class="dp-link" href="../../docs/index.html">All the parts</a></p>
                         </li>
                     </ol>
                 </div>
@@ -112,14 +112,14 @@
     </footer>
 
     <script type="module">
-        import { start, get, set } from '../../dist/js/depth-ui.js';
-        start({ panel: { versions: true } });
+        import * as dp from '../../dist/js/depth-ui.js';
+        dp.start({ panel: { versions: true } });
 
         // The switches next to the title and the ones in the panel follow each other
         const box = document.querySelector('.front-choices');
         const inputs = box.querySelectorAll('input');
-        const show = () => inputs.forEach((input) => { input.checked = get(input.name) === input.value; });
-        box.addEventListener('change', ({ target }) => set({ [target.name]: target.value }));
+        const show = () => inputs.forEach((input) => { input.checked = dp.settings.get(input.name) === input.value; });
+        box.addEventListener('change', ({ target }) => dp.settings.set({ [target.name]: target.value }));
         document.addEventListener('dp:settings', show);
         show();
         box.hidden = false;
