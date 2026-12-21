@@ -25,7 +25,8 @@ export declare function start(options?: {
  * Sets up Depth UI in content added after start(): navigation, forms with
  * data-dp-form, 3D objects and the Rendered effects. Safe to call as often as
  * you like: what is set up already is left as it is. Call it once the
- * content is on the page; effects skip content that is not.
+ * content is on the page; effects skip content that is not. It also stops
+ * the effects of parts you took off the page.
  * @example list.append(newCards); dp.refresh(list);
  * @param {Document | Element | DocumentFragment} [part] - Where the new content is. The whole page if left out.
  * @returns {void}
