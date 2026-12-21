@@ -46,6 +46,7 @@ const known = (choices) =>
 const attribute = (name) => `data-dp-${name}`;
 /** @type {Record<string, string> | null} */
 let defaults = null; // what the page's own HTML says
+let started = false;
 
 function read() {
     try {
@@ -65,9 +66,13 @@ function write(saved) {
 
 const notify = () => document.dispatchEvent(new CustomEvent('dp:settings'));
 
+/* Read once, the first time it's needed, so set() works before startSettings().
+   head.js runs earlier and may have changed <html>; it keeps the originals. */
+const pageDefaults = () => (defaults ??= window.depthDefaults || Object.fromEntries(NAMES.map((name) => [name, get(name)])));
+
 function apply(saved) {
     for (const name of NAMES) {
-        const value = saved[name] ?? defaults[name];
+        const value = saved[name] ?? pageDefaults()[name];
         if (value) {
             document.documentElement.setAttribute(attribute(name), value);
         } else {
@@ -161,11 +166,11 @@ function swapPictures() {
  * @returns {void}
  */
 export function startSettings() {
-    if (defaults) {
+    if (started) {
         return;
     }
-    // head.js runs earlier and may have changed <html>; it keeps the originals
-    defaults = window.depthDefaults || Object.fromEntries(NAMES.map((name) => [name, get(name)]));
+    started = true;
+    pageDefaults();
     document.addEventListener('dp:settings', swapPictures);
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', notify);
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', notify);

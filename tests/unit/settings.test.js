@@ -100,6 +100,16 @@ test('themed fills the theme and the look in an address', () => {
     assert.equal(settings.themed(''), '');
 });
 
+test('set and reset work before startSettings and keep what the page says', async () => {
+    const early = await import('../../src/js/settings.js?not-started');
+    assert.doesNotThrow(() => early.set({ look: 'dark' }));
+    assert.equal(root.getAttribute('data-dp-look'), 'dark');
+    assert.equal(root.getAttribute('data-dp-theme'), 'fig');
+    assert.doesNotThrow(() => early.reset());
+    assert.equal(root.getAttribute('data-dp-look'), null);
+    assert.equal(root.getAttribute('data-dp-theme'), 'fig');
+});
+
 test('themed fills every {theme} and {look}, not just the first', () => {
     settings.set({ theme: 'harbor', look: 'dark' });
     assert.equal(settings.themed('{theme}/{look}/cup-{theme}-{look}.webp'), 'harbor/dark/cup-harbor-dark.webp');
