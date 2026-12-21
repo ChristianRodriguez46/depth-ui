@@ -457,7 +457,26 @@ def columns(browser):
         page.context.close()
 
 
-PARTS = dict(loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+def docs_usability(browser):
+    """Docs: named copy buttons, labelled code regions, page list, state legends"""
+    page = open_page(browser, "docs/button.html")
+    page.wait_for_timeout(500)
+    names = page.evaluate("[...document.querySelectorAll('[data-doc-copy]')].map((b) => b.getAttribute('aria-label'))")
+    check("docs: each copy button names its block", names and all(n and n.startswith("Copy ") and n != "Copy" for n in names) and len(set(names)) == len(names), names)
+    check("docs: code blocks are labelled regions", page.evaluate("[...document.querySelectorAll('pre[data-doc-code]')].every((p) => p.getAttribute('role') === 'region' && p.getAttribute('aria-label'))"))
+    check("docs: state choices say which example", page.evaluate("[...document.querySelectorAll('.doc-states legend')].every((l) => /^States of .+/.test(l.textContent))"))
+    check("docs: page list links to every h2", page.evaluate("document.querySelectorAll('.doc-toc a').length === document.querySelectorAll('.doc-main h2[id]').length && !!document.querySelector('.doc-toc a')"))
+    check("docs: top bar says Match my device", "Match my device" in page.locator("[data-doc-bar]").inner_text())
+    page.context.close()
+    for path in DOCS:
+        page = open_page(browser, path)
+        page.wait_for_timeout(300)
+        labels = page.evaluate("[...document.querySelectorAll('pre[role=region]')].map((p) => p.getAttribute('aria-label'))")
+        check(f"docs: code block names are unique: {path}", len(labels) == len(set(labels)), labels)
+        page.context.close()
+
+
+PARTS = dict(docs_usability=docs_usability, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
 with sync_playwright() as p:
     chrome = p.chromium.launch(channel="chrome")
     for part_name, part in PARTS.items():

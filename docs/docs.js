@@ -1,6 +1,6 @@
 /* Shared script for the help pages. It does five things:
    1. writes each code block from the preview next to it, so they cannot differ;
-   2. gives each example its buttons for states (long text, one item, loading ...);
+   2. gives each example its choices for states (long text, one item, loading ...);
    3. wires the Copy buttons;
    4. wires the bar for theme, version and light or dark;
    5. runs the demos on the loading page. */
@@ -89,22 +89,44 @@ async function copy(text) {
     }
 }
 
+/* Two blocks with the same name get the heading they sit under, so each name is unique */
+const blocks = [...document.querySelectorAll('pre[data-doc-code], .doc-code pre')];
+for (const pre of blocks) {
+    const name = pre.getAttribute('aria-label');
+    if (name && blocks.filter((other) => other.getAttribute('aria-label') === name).length > 1) {
+        const heading = [...document.querySelectorAll('.doc-main h2, .doc-main h3')]
+            .filter((h) => h.compareDocumentPosition(pre) & Node.DOCUMENT_POSITION_FOLLOWING)
+            .pop();
+        if (heading) {
+            pre.setAttribute('aria-label', `${name} under ${heading.textContent.trim()}`);
+        }
+    }
+}
+
+/** The name of a code block, such as "HTML code for Buttons" */
+const blockName = (pre) => pre.getAttribute('aria-label') || 'code';
+
 document.querySelectorAll('[data-doc-copy]').forEach((button) => {
+    const pre = button.closest('.doc-code').querySelector('pre');
+    const name = blockName(pre);
     button.hidden = false;
+    button.setAttribute('aria-label', `Copy ${name}`);
     button.addEventListener('click', async () => {
-        const pre = button.closest('.doc-code').querySelector('pre');
         const label = button.dataset.label || (button.dataset.label = button.textContent);
         if (await copy(pre.textContent)) {
             button.textContent = 'Copied';
-            announceAgain('Copied');
+            button.setAttribute('aria-label', `Copied ${name}`);
+            announceAgain(`Copied ${name}`);
         } else {
             getSelection().selectAllChildren(pre);
             button.textContent = 'Selected';
-            announceAgain('Could not copy. The code is selected, press Control and C.');
+            button.setAttribute('aria-label', `Selected ${name}`);
+            announceAgain(`Could not copy ${name}. It is selected, press Ctrl+C or Command+C.`);
         }
         clearTimeout(button.timer);
         button.timer = setTimeout(() => {
             button.textContent = label;
+            button.setAttribute('aria-label', `Copy ${name}`);
         }, 2000);
     });
 });
@@ -318,7 +340,8 @@ for (const example of examples) {
         continue;
     }
     const names = ['normal', ...states];
-    holder.innerHTML = `<fieldset><legend>See each state</legend><div class="dp-choices">${names
+    const title = element.querySelector('h3')?.textContent.trim() || 'this example';
+    holder.innerHTML = `<fieldset><legend>States of ${title}</legend><div class="dp-choices">${names
         .map(
             (name, i) => `
         <label class="dp-choice"><input type="radio" name="doc-state-${id}" value="${name}"${i ? '' : ' checked'}><span>${LABELS[name]}</span></label>`
@@ -328,8 +351,32 @@ for (const example of examples) {
     holder.hidden = false;
     holder.addEventListener('change', ({ target }) => {
         render(example, target.value);
-        dp.announce(`Showing: ${LABELS[target.value]}`);
+        dp.announce(`Showing: ${LABELS[target.value]}${target.value === 'loading' ? ' (preview paused)' : ''}`);
     });
+}
+
+/* ---------- On this page ---------- */
+const headings = [...document.querySelectorAll('.doc-main h2[id]')];
+const intro = document.querySelector('.doc-main > .doc-head');
+if (intro && headings.length >= 3) {
+    const nav = document.createElement('nav');
+    nav.className = 'doc-toc';
+    nav.setAttribute('aria-labelledby', 'doc-toc-title');
+    const title = document.createElement('p');
+    title.className = 'doc-toc-title';
+    title.id = 'doc-toc-title';
+    title.textContent = 'On this page';
+    const list = document.createElement('ul');
+    for (const h of headings) {
+        const link = document.createElement('a');
+        link.href = `#${h.id}`;
+        link.textContent = h.textContent.trim();
+        const item = document.createElement('li');
+        item.append(link);
+        list.append(item);
+    }
+    nav.append(title, list);
+    intro.after(nav);
 }
 
 /* ---------- The bar ---------- */
