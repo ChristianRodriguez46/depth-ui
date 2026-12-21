@@ -99,11 +99,15 @@ export function get(name) {
 /**
  * Changes settings, saves them in this browser and tells the page.
  * Unknown settings and values, such as text: '200', are ignored.
+ * Works before dp.start(), and does nothing on a server.
  * @example dp.settings.set({ theme: 'orchard', look: 'dark' })
  * @param {Record<string, string>} choices - Settings to change. An empty string means "nothing chosen".
  * @returns {void}
  */
 export function set(choices) {
+    if (noPage()) {
+        return; // nothing to change on a server
+    }
     const saved = { ...read(), ...known(choices) };
     write(saved);
     apply(saved);
@@ -111,10 +115,14 @@ export function set(choices) {
 
 /**
  * Forgets the visitor's choices and goes back to what the page's HTML says.
+ * Works before dp.start(), and does nothing on a server.
  * @example dp.settings.reset()
  * @returns {void}
  */
 export function reset() {
+    if (noPage()) {
+        return;
+    }
     write({});
     apply({});
 }

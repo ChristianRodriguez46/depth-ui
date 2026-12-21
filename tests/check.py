@@ -116,7 +116,7 @@ def themes(browser):
         page.context.close()
 
     # The docs site reads the portfolio's saved colors; odd ones fall back to gold
-    for text in ['{"scheme":"x\\" y","look":"noon"}', '{"scheme":{"a":1}}', '7', '"gold"', '{']:
+    for text in ['{"vision":"constructor","look":"constructor"}', '{"scheme":"x\\" y","look":"noon"}', '{"scheme":{"a":1}}', '7', '"gold"', '{']:
         page = open_page(browser, "index.html", before=lambda p: p.add_init_script(f"localStorage.setItem('display', {text!r})"))
         page.wait_for_timeout(300)
         found = page.evaluate("[document.documentElement.dataset.site, document.documentElement.dataset.dpLook]")

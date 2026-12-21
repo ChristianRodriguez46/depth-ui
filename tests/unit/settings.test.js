@@ -110,6 +110,20 @@ test('set and reset work before startSettings and keep what the page says', asyn
     assert.equal(root.getAttribute('data-dp-theme'), 'fig');
 });
 
+test('set and reset do nothing on a server, with no page', () => {
+    const page = { window: globalThis.window, document: globalThis.document };
+    delete globalThis.window;
+    delete globalThis.document;
+    try {
+        assert.doesNotThrow(() => settings.set({ look: 'dark' }));
+        assert.doesNotThrow(() => settings.reset());
+    } finally {
+        Object.assign(globalThis, page);
+    }
+    assert.equal(root.getAttribute('data-dp-look'), null);
+    assert.equal(storage.getItem('depth-ui'), '{}');
+});
+
 test('themed fills every {theme} and {look}, not just the first', () => {
     settings.set({ theme: 'harbor', look: 'dark' });
     assert.equal(settings.themed('{theme}/{look}/cup-{theme}-{look}.webp'), 'harbor/dark/cup-harbor-dark.webp');
