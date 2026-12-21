@@ -126,7 +126,8 @@
 :root[data-dp-text="130"] { font-size: 130%; }
 :root[data-dp-text="150"] { font-size: 150%; }
 
-[data-dp-links="underline"] :where(main, footer) a:not(.dp-button) { text-decoration: underline; }
+/* Every text link, in the header, menu, page, footer and panel; buttons keep their look */
+[data-dp-links="underline"] a:not(.dp-button) { text-decoration: underline !important; }   /* !important so the components, a later layer, cannot take it off */
 
 /* The spacing WCAG 1.4.12 asks every page to withstand */
 [data-dp-spacing="wide"] body {

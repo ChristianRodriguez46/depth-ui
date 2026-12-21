@@ -476,7 +476,63 @@ def docs_usability(browser):
         page.context.close()
 
 
-PARTS = dict(docs_usability=docs_usability, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+def usability_css(browser):
+    """Panel button room, switch words, underlined links, error text size and contrast"""
+    for width, height in ((375, 812), (1280, 800)):
+        page = open_page(browser, SHOP, width, height, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+        page.wait_for_timeout(200)
+        hit = page.evaluate("""() => {
+            const b = document.querySelector('.dp-panel-button');
+            if (!b || getComputedStyle(b).display === 'none') return 'hidden';
+            const o = b.getBoundingClientRect();
+            return [...document.querySelectorAll('main a, main button, main input, main select, main textarea, footer a')].filter((e) => {
+                const r = e.getBoundingClientRect();
+                return r.width && r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top;
+            }).map((e) => e.outerHTML.slice(0, 60));
+        }""")
+        check(f"panel button covers no control at {width}px", hit == "hidden" or hit == [], hit)
+        page.context.close()
+
+    page = open_page(browser, SHOP, 1280, saved={"links": "underline"}, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    bare = page.evaluate("""() => [...document.querySelectorAll('header a, footer a, .dp-nav-links a')]
+        .filter((a) => !a.matches('.dp-button') && a.getBoundingClientRect().width && !getComputedStyle(a).textDecorationLine.includes('underline'))
+        .map((a) => a.outerHTML.slice(0, 60))""")
+    check("links=underline: every text link in header and footer", not bare, bare)
+    page.click(".dp-panel-button")
+    words = page.evaluate("[...document.querySelectorAll('.dp-switch')].map((s) => getComputedStyle(s, '::after').content)")
+    check("panel switches say On or Off", words and all(w in ('"On"', '"Off"') for w in words), words)
+    page.context.close()
+
+    for theme in ("fig", "orchard", "harbor", None):
+        for look in ("light", "dark"):
+            page = open_page(browser, "docs/form.html", saved={"theme": theme} if theme else None, color_scheme=look, reduced_motion="reduce")
+            page.wait_for_timeout(400)
+            result = page.evaluate("""() => {
+                const field = document.querySelector('.dp-field');
+                const error = document.createElement('p');
+                error.className = 'dp-field-error';
+                error.textContent = 'Sample error';
+                field.append(error);
+                const hint = document.querySelector('.dp-field-hint');
+                const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+                const rgb = (c) => { probe.fillStyle = '#000'; probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); return [...probe.getImageData(0, 0, 1, 1).data].slice(0, 3) };
+                const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) };
+                const input = field.querySelector('.dp-input') || field;
+                const fg = lum(rgb(getComputedStyle(error).color));
+                const bg = lum(rgb(getComputedStyle(input).backgroundColor));
+                const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+                return { ratio: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05), errorRem: parseFloat(getComputedStyle(error).fontSize) / rem, hintRem: hint ? parseFloat(getComputedStyle(hint).fontSize) / rem : 1 };
+            }""")
+            name = f"{theme or 'default'} {look}"
+            check(f"error contrast >= 4.5: {name}", result["ratio"] >= 4.5, result)
+            check(f"error and hint text >= 1rem: {name}", result["errorRem"] >= 1 and result["hintRem"] >= 1, result)
+            page.context.close()
+
+
+PARTS = dict(docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
 with sync_playwright() as p:
     chrome = p.chromium.launch(channel="chrome")
     for part_name, part in PARTS.items():

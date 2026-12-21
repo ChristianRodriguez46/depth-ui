@@ -1,8 +1,15 @@
 /* Accessibility panel. Built by panel.js; a popover, so it closes with Escape
    or a click outside it. */
-.dp-panel-button {
+/* The button and the panel share the bottom corner, clear of a phone's notch and home bar */
+.dp-panel-button,
+.dp-panel {
     position: fixed;
-    inset: auto var(--dp-space-4) var(--dp-space-4) auto;
+    inset: auto;
+    inset-inline-end: max(var(--dp-space-4), env(safe-area-inset-right));
+    inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom));
+}
+
+.dp-panel-button {
     z-index: 60;
     display: grid;
     place-items: center;
@@ -16,6 +23,23 @@
     cursor: pointer;
 
     &:hover { border-color: var(--dp-ink); }
+}
+
+/* The button floats over the page, so the page keeps room under its last line.
+   On phones it is a line in the menu instead, and the room is only kept when
+   there is no menu. */
+:root:has(.dp-panel-button) {
+    scroll-padding-block-end: 6rem;
+
+    & body { padding-block-end: calc(5.5rem + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 47.99rem) {
+    :root:has(.dp-panel-button[data-dp-in-menu]) {
+        scroll-padding-block-end: 0;
+
+        & body { padding-block-end: 0; }
+    }
 }
 
 /* On phones the same button is a line in the menu, so it covers nothing */
@@ -40,8 +64,6 @@
 }
 
 .dp-panel {
-    position: fixed;
-    inset: auto var(--dp-space-4) var(--dp-space-4) auto;
     inline-size: min(25rem, 100vw - 2rem);
     max-block-size: calc(100dvh - 2rem);
     margin: 0;
@@ -119,6 +141,25 @@
         cursor: pointer;
 
         &:checked { background: radial-gradient(circle at 2.125rem 50%, var(--dp-on-action) 0.56rem, transparent 0.6rem), var(--dp-action); }
+    }
+
+    /* The state in words, so it does not rest on position or color alone */
+    & input { order: 2; }
+
+    &::after {
+        content: "Off";
+        order: 1;
+        inline-size: 2rem;
+        margin-inline-start: auto;
+        font-size: var(--dp-step-s);
+        font-weight: 600;
+        text-align: end;
+        color: var(--dp-muted);
+    }
+
+    &:has(input:checked)::after {
+        content: "On";
+        color: var(--dp-ink);
     }
 }
 
