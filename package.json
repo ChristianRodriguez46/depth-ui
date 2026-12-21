@@ -1,9 +1,26 @@
 {
   "name": "depth-ui",
   "version": "0.2.0",
-  "private": true,
   "description": "Website parts in two versions from the same HTML: Basic is flat and light, Rendered adds glass, depth and 3D objects.",
   "license": "MIT",
+  "author": "Christian Rodriguez",
+  "homepage": "https://christianrodriguez46.github.io/depth-ui/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ChristianRodriguez46/depth-ui.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ChristianRodriguez46/depth-ui/issues"
+  },
+  "keywords": [
+    "css",
+    "ui",
+    "components",
+    "design-system",
+    "accessibility",
+    "glassmorphism",
+    "3d"
+  ],
   "type": "module",
   "sideEffects": [
     "*.css",
