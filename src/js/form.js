@@ -125,6 +125,12 @@ export function enhanceForm(
         if (wrong.length) {
             event.preventDefault();
             element.dataset.dpState = 'invalid';
+            // With more than one problem, say how many, so nobody stops after fixing the first
+            const questions = new Set(wrong.map((control) => fieldOf(control) ?? control)).size; // a group of choices is one question
+            if (questions > 1) {
+                status.textContent = `Please check the ${questions} marked answers.`;
+                announce(status.textContent);
+            }
             wrong[0].focus();
             return;
         }

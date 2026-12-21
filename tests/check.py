@@ -272,6 +272,9 @@ def forms(browser):
     page = open_page(browser, SHOP, 375)
     page.click("#group-form [type=submit]")
     check("form: focus goes to the first problem", page.evaluate("document.activeElement.id") == "name")
+    wrong = len([t for t in page.locator("#group-form .dp-field-error").all_inner_texts() if t])
+    check("form: says how many answers need a look", page.locator("#group-form .dp-form-status").inner_text() == f"Please check the {wrong} marked answers." and wrong > 1,
+          (wrong, page.locator("#group-form .dp-form-status").inner_text()))
     check("form: problem is linked to the field", page.evaluate("""() => { const n = document.getElementById('name');
         return n.getAttribute('aria-invalid') === 'true' && document.getElementById(n.getAttribute('aria-describedby')).textContent }""") == "Tell us whose order it is.")
     check("form: keeps the hint too", "phone-hint" in page.get_attribute("#phone", "aria-describedby"))
