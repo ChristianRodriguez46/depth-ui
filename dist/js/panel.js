@@ -136,7 +136,13 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
         opener.title = title;
         opener.setAttribute('aria-label', title);
         opener.setAttribute('popovertarget', 'dp-panel');
-        box.before(opener);
+        // Early in the Tab order, right after the skip link, so nobody walks the whole page to reach it
+        const skip = document.querySelector('.dp-skip');
+        if (skip) {
+            skip.after(opener);
+        } else {
+            document.body.prepend(opener);
+        }
 
         // The page's own bar gets the line, not a bar inside some content
         const menu = /** @type {HTMLElement | null} */ (pageBar()?.querySelector('.dp-nav-menu[popover]'));

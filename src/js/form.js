@@ -29,6 +29,14 @@ function problem(control) {
     return control.validity.valueMissing ? wording || 'Please fill this in.' : control.dataset.dpWrong || control.validationMessage;
 }
 
+/** The question a control belongs to, in the words the visitor sees: the label, or the legend of a group.
+    @param {Control} control @returns {string} */
+function questionName(control) {
+    const field = fieldOf(control);
+    const text = field?.matches('fieldset') ? field.querySelector('legend') : field?.querySelector('.dp-field-label');
+    return (text?.textContent || control.labels?.[0]?.textContent || control.name || 'a question').replace(/\s+/g, ' ').trim();
+}
+
 /* Writes or clears the message for one control, and links the two together */
 /** @param {Control} control @returns {string} */
 function check(control) {
@@ -111,6 +119,16 @@ export function enhanceForm(
         const target = /** @type {Control} */ (event.target);
         if (fieldOf(target)?.querySelector('.dp-field-error')?.textContent) {
             check(target);
+            // Once nothing is marked any more, the summary goes too
+            const summary = element.querySelector('.dp-form-status');
+            if (
+                summary?.textContent &&
+                element.dataset.dpState === 'invalid' &&
+                ![...element.querySelectorAll('.dp-field-error')].some((line) => line.textContent)
+            ) {
+                summary.textContent = '';
+                delete element.dataset.dpState;
+            }
         }
     });
 
@@ -126,9 +144,11 @@ export function enhanceForm(
             event.preventDefault();
             element.dataset.dpState = 'invalid';
             // With more than one problem, say how many, so nobody stops after fixing the first
-            const questions = new Set(wrong.map((control) => fieldOf(control) ?? control)).size; // a group of choices is one question
-            if (questions > 1) {
-                status.textContent = `Please check the ${questions} marked answers.`;
+            const asked = new Map(wrong.map((control) => [fieldOf(control) ?? control, questionName(control)])); // a group of choices is one question
+            if (asked.size > 1) {
+                const names = [...asked.values()];
+                const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ');
+                status.textContent = `${asked.size} answers need a look: ${shown}.`;
                 announce(status.textContent);
             }
             wrong[0].focus();
