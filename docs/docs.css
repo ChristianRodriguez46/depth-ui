@@ -248,14 +248,15 @@ ul.doc-prose, ol.doc-prose { padding-inline-start: 1.25rem; }
 .doc-code pre:focus-visible { outline-offset: -3px; }
 
 /* ---------- Slots and options ---------- */
-.doc-slots { min-inline-size: 0; }
+/* The table answers to its own width in rem, so bigger text stacks it too */
+.doc-slots { min-inline-size: 0; container: doc-slots / inline-size; }
 .doc-slots table { max-inline-size: 60rem; }
 .doc-slots th { font-weight: 600; }
 .doc-slots td:last-child, .doc-slots th:last-child { padding-inline-end: 0; }
 .doc-slots tbody th { font-weight: 400; }
 .doc-slots tbody th code { white-space: normal; }
 
-@media (max-width: 40rem) {
+@container doc-slots (max-width: 34rem) {
     .doc-slots thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 
     .doc-slots :is(table, tbody, tr, th, td) { display: block; }
