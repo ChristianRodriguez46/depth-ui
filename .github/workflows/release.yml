@@ -26,6 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false # nothing here pushes with git
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -59,9 +60,11 @@ jobs:
           fi
           python3 tools/build.py --zip
           # The type files (dist/js/*.d.ts) come from TypeScript. The zip is made first and is without them.
+          # The packages run without the job's token and without install scripts, so a
+          # bad package can't use the token, which may change the repo
           if jq -e '.scripts["build:types"]' package.json > /dev/null; then
-            npm ci
-            npm run build:types
+            env -u GH_TOKEN npm ci --ignore-scripts
+            env -u GH_TOKEN npm run build:types
           fi
           if [ -n "$(git status --porcelain dist)" ]; then
             git status --short dist
