@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 0.2.0 (2026-12-21)
 
 Simpler class names. The parts of a component now use one hyphen instead of two underscores; versions keep two hyphens.
 
