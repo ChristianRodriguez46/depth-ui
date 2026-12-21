@@ -16,7 +16,7 @@ First the general CSS and JavaScript, then the examples with Blender renders. Ea
 ## Which stacks, in which order
 
 1. Static sites: HTML with the CDN links or the downloaded folder. This is what the library is now.
-2. Node, through npm (step 6).
+2. Node, through npm (step 6). The package is published as `depth-ui` since 0.2.0.
 3. Python, such as Django and Flask templates.
 4. PHP later. It stays untested, and unlisted as supported, until a GitHub Actions job covers it.
 
@@ -92,7 +92,7 @@ Separate files, the way Bootstrap does it, so a page downloads only what it uses
 
 The scripts are already standard modules that do nothing until called, so a server can load them.
 
-1. Publish to npm: take `"private"` out of `package.json`.
+1. Publish to npm. Done in 0.2.0: `"private"` is out of `package.json` and `depth-ui` is on npm.
 2. A guide and a small test project each for Astro, React, Next.js and Svelte.
 3. Thin wrappers only where a framework needs them.
 
