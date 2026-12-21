@@ -120,7 +120,8 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
     };
     box.addEventListener('change', (event) => {
         const target = /** @type {HTMLInputElement} */ (event.target);
-        set({ [target.name.slice(3)]: target.type === 'checkbox' && !target.checked ? '' : target.value });
+        // The inputs carry only values the panel offers; set() checks them again anyway
+        set(/** @type {import('./settings.js').Choices} */ ({ [target.name.slice(3)]: target.type === 'checkbox' && !target.checked ? '' : target.value }));
     });
     box.querySelector('[data-dp-reset]').addEventListener('click', reset);
     document.addEventListener('dp:settings', sync);

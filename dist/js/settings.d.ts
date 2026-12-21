@@ -17,15 +17,63 @@ export declare const isTheme: (value: string) => boolean;
  * @returns {string} Its value, or '' when nothing is set or there is no page.
  */
 export declare function get(name: string): string;
+export type Choices = {
+    /**
+     * - 'fig', 'orchard', 'harbor', or your own theme with a plain name such as 'ocean'.
+     */
+    theme?: string;
+    /**
+     * - Light or dark. '' follows the visitor's device.
+     */
+    look?: '' | 'light' | 'dark';
+    /**
+     * - Basic is flat; Rendered adds glass, depth and 3D objects.
+     */
+    version?: '' | 'basic' | 'rendered';
+    /**
+     * - Text size in percent. '' is the normal size.
+     */
+    text?: '' | '115' | '130' | '150';
+    /**
+     * - 'off' stops motion. '' follows the device.
+     */
+    motion?: '' | 'off';
+    /**
+     * - 'more' gives stronger contrast.
+     */
+    contrast?: '' | 'more';
+    /**
+     * - 'underline' underlines every text link.
+     */
+    links?: '' | 'underline';
+    /**
+     * - 'wide' adds space between letters, words and lines.
+     */
+    spacing?: '' | 'wide';
+};
+/**
+ * The settings you can change, each with the values it takes. An empty string
+ * means "nothing chosen", so the page's own HTML decides.
+ * @typedef {object} Choices
+ * @property {string} [theme] - 'fig', 'orchard', 'harbor', or your own theme with a plain name such as 'ocean'.
+ * @property {'' | 'light' | 'dark'} [look] - Light or dark. '' follows the visitor's device.
+ * @property {'' | 'basic' | 'rendered'} [version] - Basic is flat; Rendered adds glass, depth and 3D objects.
+ * @property {'' | '115' | '130' | '150'} [text] - Text size in percent. '' is the normal size.
+ * @property {'' | 'off'} [motion] - 'off' stops motion. '' follows the device.
+ * @property {'' | 'more'} [contrast] - 'more' gives stronger contrast.
+ * @property {'' | 'underline'} [links] - 'underline' underlines every text link.
+ * @property {'' | 'wide'} [spacing] - 'wide' adds space between letters, words and lines.
+ */
 /**
  * Changes settings, saves them in this browser and tells the page.
  * Unknown settings and values, such as text: '200', are ignored.
  * Works before dp.start(), and does nothing on a server.
  * @example dp.settings.set({ theme: 'orchard', look: 'dark' })
- * @param {Record<string, string>} choices - Settings to change. Allowed values: theme 'fig', 'orchard', 'harbor' or your own plain name; look 'light' or 'dark'; version 'basic' or 'rendered'; text '115', '130' or '150'; motion 'off'; contrast 'more'; links 'underline'; spacing 'wide'. An empty string means "nothing chosen", so the page's own HTML decides.
+ * @param {Choices} choices - The settings to change. Your editor lists each one and its values.
+ * In plain JavaScript a wrong value, such as text: '200', is ignored rather than breaking the page.
  * @returns {void}
  */
-export declare function set(choices: Record<string, string>): void;
+export declare function set(choices: Choices): void;
 /**
  * Forgets the visitor's choices and goes back to what the page's HTML says.
  * Works before dp.start(), and does nothing on a server.
