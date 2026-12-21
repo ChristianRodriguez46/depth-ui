@@ -25,7 +25,8 @@ export const NAMES = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 
    your own with a plain name, which can't change a path or break out of an
    attribute. head.js has the same lists: change both together. */
 const PLAIN = /^[a-z][a-z0-9-]{0,31}$/;
-const isTheme = (value) => THEMES.includes(value) || PLAIN.test(value);
+/** Whether set() would keep this theme name. The panel offers only these. */
+export const isTheme = (value) => THEMES.includes(value) || PLAIN.test(value);
 const VALUES = {
     look: ['light', 'dark'],
     version: ['basic', 'rendered'],

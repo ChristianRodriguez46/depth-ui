@@ -4,7 +4,7 @@
      addSettingsPanel({ themes: { fig: 'Fig', orchard: 'Orchard' }, versions: false });
 
    Any other button can open it too: <button popovertarget="dp-panel">. */
-import { get, set, reset } from './settings.js';
+import { get, set, reset, isTheme } from './settings.js';
 import { closeWhenLeft } from './popover.js';
 import { THEMES } from './themes.js';
 
@@ -19,9 +19,12 @@ const SWITCHES = [
     ['spacing', 'wide', 'Wider text spacing']
 ];
 
+// Theme names can come from the page, so they go in as text, never as HTML
+const asText = (text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
 const group = ([name, label, options]) =>
     `<fieldset><legend>${label}</legend><div class="dp-choices">${options
-        .map(([value, text]) => `<label class="dp-choice"><input type="radio" name="dp-${name}" value="${value}"><span>${text}</span></label>`)
+        .map(([value, text]) => `<label class="dp-choice"><input type="radio" name="dp-${name}" value="${value}"><span>${asText(text)}</span></label>`)
         .join('')}</div></fieldset>`;
 const toggle = ([name, value, label]) =>
     `<label class="dp-switch"><span>${label}</span><input type="checkbox" role="switch" name="dp-${name}" value="${value}"></label>`;
@@ -29,7 +32,7 @@ const toggle = ([name, value, label]) =>
 /**
  * @typedef {object} PanelOptions
  * @property {string} [title] - The panel's heading and the button's name. 'Accessibility and colors' if left out.
- * @property {Record<string, string>} [themes] - Themes to offer, as value and name, such as { fig: 'Fig' }. One or none hides the choice.
+ * @property {Record<string, string>} [themes] - Themes to offer, as value and name, such as { fig: 'Fig' }. Values are lowercase letters, numbers and dashes; others are left out. One or none hides the choice.
  * @property {boolean} [versions] - Also offer Basic and Rendered.
  * @property {boolean} [button] - Add the round button, and a line in the phone menu. Without it, open the panel with popovertarget="dp-panel".
  */
@@ -45,8 +48,14 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
     if (document.getElementById('dp-panel') || !('popover' in HTMLElement.prototype)) {
         return null;
     }
+    // A theme set() would refuse can't be chosen, so it isn't shown
+    const offered = Object.entries(themes).filter(([value]) => isTheme(value));
+    const refused = Object.keys(themes).filter((value) => !isTheme(value));
+    if (refused.length) {
+        console.warn(`Depth UI: these themes are left out of the panel; use lowercase letters, numbers and dashes: ${refused.join(', ')}`);
+    }
     const groups = [
-        Object.keys(themes).length > 1 && ['theme', 'Colors', Object.entries(themes)],
+        offered.length > 1 && ['theme', 'Colors', offered],
         versions && [
             'version',
             'Version',

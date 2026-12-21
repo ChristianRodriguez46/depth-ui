@@ -334,6 +334,22 @@ def keyboard(browser):
     check("panel: Close stays in view on a short screen", 0 <= page.locator(".dp-panel-head button").bounding_box()["y"] < 330)
     page.context.close()
 
+    # Your own themes: names that settings would refuse are left out, and names show as text
+    page = open_page(browser, SHOP)
+    page.wait_for_timeout(300)
+    offered = page.evaluate("""async () => {
+        const dp = await import('../../dist/js/depth-ui.js');
+        document.querySelectorAll('#dp-panel, .dp-panel-button, .dp-panel-line').forEach((e) => e.remove());
+        const warn = console.warn;
+        console.warn = () => {};
+        dp.addSettingsPanel({ button: false, themes: { fig: 'Fig', 'night-sky': 'Salt & <b>pepper</b>', My_Theme: 'Mine', '3d': 'Odd' } });
+        console.warn = warn;
+        return [...document.querySelectorAll('#dp-panel input[name="dp-theme"]')].map((i) => [i.value, i.nextElementSibling.innerHTML]);
+    }""")
+    check("panel: only themes that can be saved are offered, names as text",
+          offered == [["fig", "Fig"], ["night-sky", "Salt &amp; &lt;b&gt;pepper&lt;/b&gt;"]], offered)
+    page.context.close()
+
 
 def fallbacks(browser):
     waits["menu.html"] = 1.2
