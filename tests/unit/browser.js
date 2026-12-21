@@ -9,6 +9,9 @@ export class FakeElement extends EventTarget {
         this.tagName = tag.toUpperCase();
         /** @type {Map<string, string>} */
         this.attributeMap = new Map();
+        if (this.tagName === 'TEMPLATE') {
+            this.content = new FakeFragment();
+        }
     }
 
     getAttribute(name) {
@@ -59,6 +62,18 @@ export class FakeElement extends EventTarget {
     }
 }
 
+/** What a <template> holds: elements, but no tag or attributes of its own. */
+class FakeFragment extends FakeElement {
+    constructor() {
+        super('');
+        this.tagName = undefined;
+    }
+
+    get attributes() {
+        return undefined;
+    }
+}
+
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", Tab: '\t', NewLine: '\n', colon: ':' };
 const decode = (text) =>
     text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, code) => {
@@ -74,12 +89,19 @@ function copy(element) {
     for (const { name, value } of element.attributes) {
         twin.setAttribute(name, value);
     }
-    for (const child of element.children) {
-        const childTwin = copy(child);
-        childTwin.parent = twin;
-        twin.children.push(childTwin);
+    copyChildren(element, twin);
+    if (element.content) {
+        copyChildren(element.content, twin.content);
     }
     return twin;
+}
+
+function copyChildren(from, to) {
+    for (const child of from.children) {
+        const twin = copy(child);
+        twin.parent = to;
+        to.children.push(twin);
+    }
 }
 
 /**
@@ -104,7 +126,7 @@ function parseHtml(html) {
         for (const [, name, , double, single, bare] of rest.matchAll(/([^\s=/]+)(\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) {
             element.setAttribute(name.toLowerCase(), decode(double ?? single ?? bare ?? ''));
         }
-        const parent = open.at(-1);
+        const parent = open.at(-1).content ?? open.at(-1);
         element.parent = parent;
         parent.children.push(element);
         if (!selfClosing && !VOID.has(tag.toLowerCase())) {

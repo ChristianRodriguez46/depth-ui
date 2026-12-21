@@ -47,7 +47,7 @@ To update a site's scripts: rename the calls with the table above, rename `fetch
 
 Safer by default:
 
-- `dp.fetchHtml()` (was `getPart()`) reads only pages of the same site, and takes scripts, inline event handlers and `javascript:` links out of the part. An address on another site, or one that isn't text, is refused.
+- `dp.fetchHtml()` (was `getPart()`) reads only pages of the same site, and takes scripts, inline event handlers and `javascript:` links out of the part, also inside a `<template>`. An address on another site, or one that isn't text, is refused, and so is a page that a redirect took to another site.
 - Saved settings are checked when a page opens: values Depth UI doesn't know, such as a text size of 200 or a theme with a `/` in it, are ignored. `dp.settings.set()` ignores them too. A theme can still be one of your own, with a plain name such as `ocean`.
 - Each release page lists a SHA-384 hash for every file, so a CDN link to an exact version can use `integrity`. The Installation page says how.
 
