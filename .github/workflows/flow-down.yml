@@ -1,8 +1,14 @@
 # Brings changes down to the branches below, so a fix made higher up is never
 # lost and every branch stays up to date with main.
 #
-#   main     changes  ->  pull requests from main into testing and into development
 #   testing  changes  ->  a pull request from testing into development
+#   main     changes  ->  a release: nothing, because testing already brings it down
+#                         an urgent fix made on main: pull requests from main into
+#                         testing and into development, so both have it at once
+#
+# A release is when main has no commit that testing lacks. When an urgent fix is
+# brought from main into testing, testing changes too, but the open pull request
+# from main into development already brings it, so no second one is opened.
 #
 # It only opens the pull request; a person merges it, so a conflict shows up
 # there instead of breaking a branch. It does nothing when the lower branch
@@ -52,6 +58,27 @@ jobs:
             fi
             git fetch --quiet origin "$INTO"
 
+            # main into development is only for a fix made on main. A release came
+            # from testing, and testing brings it into development itself.
+            if [ "$FROM" = main ] && [ "$INTO" = development ]; then
+              git fetch --quiet origin testing
+              if [ -z "$(git rev-list --no-merges origin/testing..origin/main)" ]; then
+                echo "main has nothing that testing lacks, as after a release. testing brings it into development. Skipped."
+                continue
+              fi
+            fi
+
+            # An open pull request from main into development may already bring it
+            if [ "$FROM" = testing ] && [ "$INTO" = development ]; then
+              git fetch --quiet origin main
+              from_main=$(gh pr list --base development --head main --state open --json number --jq 'length')
+              if [ "$from_main" != "0" ] \
+                && [ -z "$(git rev-list --no-merges origin/development..origin/testing ^origin/main)" ]; then
+                echo "The open pull request from main into development already brings everything testing has. Skipped."
+                continue
+              fi
+            fi
+
             # Usually the case: the branch below already has every commit from above
             if git merge-base --is-ancestor "origin/$FROM" "origin/$INTO"; then
               echo "$INTO already has everything from $FROM. Skipped."
@@ -59,6 +86,10 @@ jobs:
             fi
             if git diff --quiet "origin/$INTO" "origin/$FROM"; then
               echo "$INTO already has the same files as $FROM. Skipped."
+              continue
+            fi
+            if [ -z "$(git rev-list --no-merges "origin/$INTO..origin/$FROM")" ]; then
+              echo "$INTO already has every change from $FROM; only merge commits are missing. Skipped."
               continue
             fi
 
