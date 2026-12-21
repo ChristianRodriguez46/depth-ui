@@ -27,6 +27,7 @@
     "./dist/js/auto.js",
     "./dist/js/head.js"
   ],
+  "web-types": "./dist/depth-ui.web-types.json",
   "exports": {
     ".": "./dist/js/depth-ui.js",
     "./auto": "./dist/js/auto.js",
