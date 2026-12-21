@@ -94,7 +94,7 @@ export async function fetchJson(address, signal) {
     return response.json();
 }
 
-/* Attributes that hold an address. to, from and values are where SVG
+/* Attributes that hold an address. to, from, by and values are where SVG
    animations can put one. The others are old or rare, and cost nothing to check. */
 const LINKS = [
     'href',
@@ -116,6 +116,7 @@ const LINKS = [
     'dynsrc',
     'to',
     'from',
+    'by',
     'values'
 ];
 /* Attributes that only ever read an address of this site (a form sends what the visitor typed). */

@@ -158,7 +158,7 @@ const ATTACK = `<ul id="items" class="dp-list" onclick="steal()" data-note="java
     <script>alert(1)</script>
     <li><script src="https://evil.example/steal.js"></script></li>
     <form action="javascript:alert(1)"><button formaction="javascript:alert(1)">Order</button></form>
-    <svg><a xlink:href="javascript:alert(1)"><text>x</text></a><animate attributeName="href" to="javascript:alert(1)" values="javascript:alert(1)"/></svg>
+    <svg><a xlink:href="javascript:alert(1)"><text>x</text></a><animate attributeName="href" to="javascript:alert(1)" values="javascript:alert(1)"/><animate attributeName="href" by="javascript:alert(1)"/></svg>
     <iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>
     <iframe src="javascript:alert(1)"></iframe>
     <object data="javascript:alert(1)"></object>
