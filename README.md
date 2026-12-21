@@ -7,7 +7,7 @@ Website parts that come in two versions from the same HTML.
 
 You switch between them with one word. Nothing in your page has to be rewritten, and a browser that can't show the effects gets Basic by itself.
 
-It is plain CSS and small JavaScript files. There is nothing to install and nothing to build.
+It is plain CSS and small JavaScript files. You can link it from a CDN, unzip it into your site, or install it from npm. There is nothing to build.
 
 ## What it does, and what you add
 
@@ -21,7 +21,7 @@ It is a styling library. A form looks right and checks that fields are filled in
 
 ## Add it to a website
 
-Put this in your page. It links the library from [jsDelivr](https://www.jsdelivr.com), a free CDN that serves the files straight from this repo, so there is nothing to copy:
+Pick one of three ways: the CDN (below), the zip, or npm. They all give you the same files. This is the CDN way. It links the library from [jsDelivr](https://www.jsdelivr.com), a free CDN that serves the files straight from this repo, so there is nothing to copy:
 
 ```html
 <!DOCTYPE html>
@@ -52,7 +52,26 @@ Put this in your page. It links the library from [jsDelivr](https://www.jsdelivr
 
 The version is after `@`. `@0.2` takes the newest 0.2 release, so you get fixes but nothing that could break your page. `@0.2.0` stays on exactly that release.
 
-**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest) and unzip it into your site as a folder called `depth-ui`. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
+**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest). Make a folder named `depth-ui` in your site and unzip into it. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
+
+**Using npm?** Install the package:
+
+```sh
+npm install depth-ui
+```
+
+Then import it in your code. Your bundler (Vite, webpack, Parcel and so on) picks the files up:
+
+```js
+import 'depth-ui/css';                // Basic styles
+import 'depth-ui/rendered.css';       // add this line for Rendered
+import * as dp from 'depth-ui';       // the functions, if you want to call them yourself
+import 'depth-ui/auto';               // or: switch everything on by itself
+```
+
+The colors-without-flashing script is a plain file, so link it in the `head` of your HTML: `node_modules/depth-ui/dist/js/head.js`, or copy it to your public folder. The package marks its CSS and its `auto` and `head` scripts as having side effects, so a bundler keeps them even when nothing is imported by name.
+
+The package holds only `dist`, the same as the zip. The finished pictures in `assets/` are not in it. Take them from the CDN, for example `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/assets/objects/` and `.../assets/backdrops/`, or copy the folders from this repo.
 
 ## Choose the version
 
@@ -85,7 +104,7 @@ The library sits in CSS layers, and anything outside a layer beats it. That also
 
 ## The parts
 
-Button, card, tiles, list, table, gallery, navigation, hero, form, skeletons, accessibility panel, 3D object and backdrops. Each has a page in [docs](docs/index.html) with a live preview, code to copy and every state. To see the docs, run this in the repo and open `http://localhost:8000/docs/`:
+Button, card, tiles, list, table, gallery, navigation, hero, form, skeletons, accessibility panel, 3D object and backdrops. Each has a page in the [docs](https://christianrodriguez46.github.io/depth-ui/docs/) with a live preview, code to copy and every state. To see the docs, run this in the repo and open `http://localhost:8000/docs/`:
 
 ```
 python -m http.server
@@ -153,7 +172,7 @@ dp.start();
 | `assets/objects/` | `cup`, `latte`, `can`: a still picture, and a sheet of frames that makes the object turn |
 | `assets/backdrops/` | `folds`, `hills`: one wide picture to put behind a row of cards |
 
-The [3D object page](docs/object.html) has the HTML. To make your own, see [render-kit](render-kit/README.md).
+The [3D object page](https://christianrodriguez46.github.io/depth-ui/docs/object.html) has the HTML. To make your own, see [render-kit](render-kit/README.md).
 
 ## Use a release, not a loose copy
 

@@ -51,3 +51,27 @@ test('fetchJson accepts JSON that is null or a number', async () => {
     fakeFetch(() => json('1e308'));
     assert.equal(await fetchJson('menu.json'), 1e308);
 });
+
+test('fetchJson reads the address against the page, not against a base the page has', async () => {
+    const { document } = fakeBrowser({ origin: 'https://shop.example', path: '/menu/index.html' });
+    document.baseURI = 'https://evil.example/';
+    const asked = fakeFetch(() => json('[]'));
+    await fetchJson('menu.json');
+    await fetchJson('/api/menu.json');
+    assert.deepEqual(asked, ['https://shop.example/menu/menu.json', 'https://shop.example/api/menu.json']);
+});
+
+test('fetchJson fails when a file of this site was redirected to another site', async () => {
+    for (const url of ['https://evil.example/menu.json', 'http://shop.example/menu.json', 'data:application/json,[]']) {
+        fakeFetch(() => Object.defineProperty(json('[]'), 'url', { value: url }));
+        await assert.rejects(fetchJson('menu.json'), /only reads pages of this site/, url);
+    }
+});
+
+test('fetchJson follows a redirect inside the site and leaves other sites alone', async () => {
+    fakeFetch(() => Object.defineProperty(json('[1]'), 'url', { value: 'https://shop.example/v2/menu.json' }));
+    assert.deepEqual(await fetchJson('menu.json'), [1]);
+    const asked = fakeFetch(() => Object.defineProperty(json('[2]'), 'url', { value: 'https://cdn.example/other.json' }));
+    assert.deepEqual(await fetchJson('https://api.example/menu.json'), [2]);
+    assert.deepEqual(asked, ['https://api.example/menu.json']);
+});
