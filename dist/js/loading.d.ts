@@ -65,7 +65,7 @@ export type FillOptions<T = any> = {
      */
     source: (signal: AbortSignal) => Promise<T>;
     /**
-     * - What is loading, for screen readers: 'the menu'. 'content' if left out.
+     * - What is loading, for screen readers: 'the menu'. 'this part' if left out.
      */
     name?: string;
     /**
@@ -94,7 +94,7 @@ export type FillOptions<T = any> = {
  * @template [T=any] What source gives back, such as a list of menu items.
  * @typedef {object} FillOptions
  * @property {(signal: AbortSignal) => Promise<T>} source - Gets the data, such as (signal) => dp.fetchJson('menu.json', signal). The signal stops the request when a newer fill() starts.
- * @property {string} [name] - What is loading, for screen readers: 'the menu'. 'content' if left out.
+ * @property {string} [name] - What is loading, for screen readers: 'the menu'. 'this part' if left out.
  * @property {() => Made} [skeleton] - Shapes to show while waiting, such as () => dp.skeletons.list(8).
  * @property {(data: T) => Made} [render] - Turns the data into what is shown. Text is shown as text; HTML only as { html: '...' }. Shows the data as it is if left out.
  * @property {(data: T) => boolean} [isEmpty] - Whether there is nothing to show. Empty lists and null count as nothing if left out.

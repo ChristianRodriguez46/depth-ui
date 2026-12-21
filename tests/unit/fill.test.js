@@ -23,6 +23,11 @@ function makeRegion() {
 }
 
 const status = () => document.getElementById('dp-status')?.textContent;
+/** What screen readers hear: announce() may wait a moment before it speaks */
+const spoken = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    return status();
+};
 const give = (data) => async () => data;
 
 beforeEach(() => {
@@ -60,7 +65,7 @@ for (const key of ['skeleton', 'render', 'isEmpty', 'count']) {
     });
 }
 
-test('fill uses "content" when the name is not usable text', async () => {
+test('fill uses "this part" when the name is not usable text', async () => {
     const { region } = makeRegion();
     for (const name of [42, {}, '   ', '']) {
         await fill(region, {
@@ -69,7 +74,7 @@ test('fill uses "content" when the name is not usable text', async () => {
                 throw new Error('down');
             }
         });
-        assert.equal(status(), 'Loading content failed');
+        assert.equal(await spoken(), "Couldn't load this part. Use the Try again button.");
     }
 });
 
@@ -150,7 +155,7 @@ for (const [label, value] of [
         const { region, box } = makeRegion();
         await fill(region, { name: 'the menu', source: give([1]), render: () => value });
         assert.equal(region.dataset.dpRegion, 'error');
-        assert.equal(status(), 'Loading the menu failed');
+        assert.equal(await spoken(), "Couldn't load the menu. Use the Try again button.");
         assert.equal(errors.length, 1, 'the reason is in the console');
         assert.doesNotMatch(box.textContent, /\[object/);
     });
@@ -259,4 +264,16 @@ test('showState works on a region that is not on the page yet', () => {
     region.remove();
     showState(region, 'empty');
     assert.equal(region.dataset.dpRegion, 'empty');
+});
+
+test('a failed load without a Try again button still says what happened', async () => {
+    const region = build(document, ['section', { 'data-dp-region': '' }, ['div', { 'data-dp-content': '' }]]);
+    document.body.append(region);
+    await fill(region, {
+        name: 'the menu',
+        source: async () => {
+            throw new Error('down');
+        }
+    });
+    assert.equal(await spoken(), "Couldn't load the menu.");
 });

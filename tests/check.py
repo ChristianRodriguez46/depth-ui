@@ -189,7 +189,7 @@ def loading(browser):
     # Error, then "Try again" from the keyboard
     page = open_page(browser, SHOP, expect_errors=True, before=lambda p: p.route("**/menu.html", lambda r: r.abort()))
     page.wait_for_selector("[data-dp-when=error]:not([hidden])")
-    check("error is read out", page.locator("#dp-status").inner_text() == "Loading the menu failed")
+    check("error is read out", page.locator("#dp-status").inner_text() == "Couldn't load the menu. Use the Try again button.")
     page.unroute("**/menu.html")
     page.locator("[data-dp-retry]").focus()
     page.keyboard.press("Enter")
@@ -283,6 +283,9 @@ def forms(browser):
     page = open_page(browser, SHOP, 375)
     page.click("#group-form [type=submit]")
     check("form: focus goes to the first problem", page.evaluate("document.activeElement.id") == "name")
+    wrong = len([t for t in page.locator("#group-form .dp-field-error").all_inner_texts() if t])
+    check("form: says how many answers need a look", page.locator("#group-form .dp-form-status").inner_text() == f"Please check the {wrong} marked answers." and wrong > 1,
+          (wrong, page.locator("#group-form .dp-form-status").inner_text()))
     check("form: problem is linked to the field", page.evaluate("""() => { const n = document.getElementById('name');
         return n.getAttribute('aria-invalid') === 'true' && document.getElementById(n.getAttribute('aria-describedby')).textContent }""") == "Tell us whose order it is.")
     check("form: keeps the hint too", "phone-hint" in page.get_attribute("#phone", "aria-describedby"))
@@ -351,6 +354,25 @@ def keyboard(browser):
     page.evaluate("document.querySelector('.dp-panel').scrollTop = 9999")
     page.wait_for_timeout(300)
     check("panel: Close stays in view on a short screen", 0 <= page.locator(".dp-panel-head button").bounding_box()["y"] < 330)
+    page.context.close()
+
+    # A bar inside content is part of that content; the page's own bar keeps its job
+    page = open_page(browser, SHOP, 375)
+    page.wait_for_timeout(300)
+    found = page.evaluate("""async () => {
+        const dp = await import('../../dist/js/depth-ui.js');
+        const space = getComputedStyle(document.documentElement).getPropertyValue('--dp-nav-space');
+        const article = document.createElement('article');
+        article.innerHTML = '<header class="dp-nav"><a class="dp-nav-brand" href="#">Inside</a></header><p>Text</p>';
+        document.querySelector('main').prepend(article);
+        dp.refresh(article);
+        await new Promise((r) => setTimeout(r, 200));
+        const inner = article.querySelector('.dp-nav');
+        return [getComputedStyle(inner).position, inner.getBoundingClientRect().width <= article.getBoundingClientRect().width + 0.5,
+                getComputedStyle(document.documentElement).getPropertyValue('--dp-nav-space') === space,
+                !!document.querySelector('body > header.dp-nav .dp-panel-line')];
+    }""")
+    check("nav: a bar inside an article scrolls with it and leaves the page bar alone", found == ["relative", True, True, True], found)
     page.context.close()
 
     # Your own themes: names that settings would refuse are left out, and names show as text

@@ -6,6 +6,7 @@
    Any other button can open it too: <button popovertarget="dp-panel">. */
 import { get, set, reset, isTheme } from './settings.js';
 import { closeWhenLeft } from './popover.js';
+import { pageBar } from './nav.js';
 import { THEMES } from './themes.js';
 
 const ICON = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -69,7 +70,7 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
             'look',
             'Light or dark',
             [
-                ['', 'Device'],
+                ['', 'Match my device'],
                 ['light', 'Light'],
                 ['dark', 'Dark']
             ]
@@ -78,7 +79,7 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
             'text',
             'Text size',
             [
-                ['', '100%'],
+                ['', 'Normal'],
                 ['115', '115%'],
                 ['130', '130%'],
                 ['150', '150%']
@@ -88,8 +89,8 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
             'motion',
             'Motion',
             [
-                ['', 'Device'],
-                ['off', 'None']
+                ['', 'Match my device'],
+                ['off', 'Stop motion']
             ]
         ]
     ].filter(Boolean);
@@ -137,7 +138,8 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
         opener.setAttribute('popovertarget', 'dp-panel');
         box.before(opener);
 
-        const menu = /** @type {HTMLElement | null} */ (document.querySelector('.dp-nav-menu[popover]'));
+        // The page's own bar gets the line, not a bar inside some content
+        const menu = /** @type {HTMLElement | null} */ (pageBar()?.querySelector('.dp-nav-menu[popover]'));
         if (menu) {
             opener.dataset.dpInMenu = '';
             const line = document.createElement('button');
