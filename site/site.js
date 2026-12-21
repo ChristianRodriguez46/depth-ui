@@ -16,7 +16,9 @@
         }
     };
     var display = read('display');
-    var scheme = { redgreen: 'electric', blueyellow: 'ember' }[display.vision] || display.scheme || 'gold';
+    // Only the portfolio's own schemes; anything else in the save falls back to gold
+    var schemes = ['gold', 'ember', 'aurora', 'electric'];
+    var scheme = { redgreen: 'electric', blueyellow: 'ember' }[display.vision] || (schemes.indexOf(display.scheme) > -1 ? display.scheme : 'gold');
     var look = { day: 'light', night: 'dark' }[display.look];
     if (look) {
         root.setAttribute('data-dp-look', look); // a default: a look chosen in Depth UI still wins

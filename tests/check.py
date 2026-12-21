@@ -115,6 +115,14 @@ def themes(browser):
         check(f"broken saved settings are ignored: {text}", found == ["fig", None, None, "rendered"] and not page.problems, (found, page.problems[:2]))
         page.context.close()
 
+    # The docs site reads the portfolio's saved colors; odd ones fall back to gold
+    for text in ['{"scheme":"x\\" y","look":"noon"}', '{"scheme":{"a":1}}', '7', '"gold"', '{']:
+        page = open_page(browser, "index.html", before=lambda p: p.add_init_script(f"localStorage.setItem('display', {text!r})"))
+        page.wait_for_timeout(300)
+        found = page.evaluate("[document.documentElement.dataset.site, document.documentElement.dataset.dpLook]")
+        check(f"docs site ignores odd saved colors: {text}", found == ["gold", None] and not page.problems, (found, page.problems[:2]))
+        page.context.close()
+
 
 SHIFT = """new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) { window.shift = (window.shift || 0) + entry.value; }
