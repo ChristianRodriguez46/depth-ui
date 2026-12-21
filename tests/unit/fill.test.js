@@ -23,6 +23,11 @@ function makeRegion() {
 }
 
 const status = () => document.getElementById('dp-status')?.textContent;
+/** What screen readers hear: announce() may wait a moment before it speaks */
+const spoken = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    return status();
+};
 const give = (data) => async () => data;
 
 beforeEach(() => {
@@ -69,7 +74,7 @@ test('fill uses "content" when the name is not usable text', async () => {
                 throw new Error('down');
             }
         });
-        assert.equal(status(), 'Loading content failed');
+        assert.equal(await spoken(), 'Loading content failed');
     }
 });
 
@@ -150,7 +155,7 @@ for (const [label, value] of [
         const { region, box } = makeRegion();
         await fill(region, { name: 'the menu', source: give([1]), render: () => value });
         assert.equal(region.dataset.dpRegion, 'error');
-        assert.equal(status(), 'Loading the menu failed');
+        assert.equal(await spoken(), 'Loading the menu failed');
         assert.equal(errors.length, 1, 'the reason is in the console');
         assert.doesNotMatch(box.textContent, /\[object/);
     });
