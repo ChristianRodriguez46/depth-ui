@@ -198,6 +198,14 @@
       "description": "Large corner rounding."
     },
     {
+      "name": "--dp-card-pad",
+      "description": "Space inside a card. A picture in the card bleeds out by the same amount."
+    },
+    {
+      "name": "--dp-card-lone-max",
+      "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
+    },
+    {
       "name": "--dp-radius-button",
       "description": "Corner rounding of buttons."
     },

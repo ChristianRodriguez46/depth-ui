@@ -555,14 +555,15 @@
 }
 
 /* Card. Slots: -media, -title, -text, -meta, -action. Every slot is
-   optional; leave out what you don't have. */
+   optional; leave out what you don't have. Padding comes from --dp-card-pad
+   (default --dp-space-5); the picture bleeds by the same amount. */
 .dp-card {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--dp-space-2);
     min-inline-size: 0;
-    padding: var(--dp-space-5);
+    padding: var(--dp-card-pad, var(--dp-space-5));
     color: var(--dp-ink);
     background: var(--dp-raised);
     border-radius: var(--dp-radius-l);
@@ -571,16 +572,31 @@
 .dp-card-media {
     position: relative;
     aspect-ratio: 4 / 3;
-    margin: calc(-1 * var(--dp-space-5)) calc(-1 * var(--dp-space-5)) var(--dp-space-3);
+    margin-block: 0 var(--dp-space-3);
+    margin-inline: calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
     overflow: hidden;
     background: var(--dp-sunken);
-    border-radius: var(--dp-radius-l) var(--dp-radius-l) 0 0;
 
     & img {
         inline-size: 100%;
         block-size: 100%;
         object-fit: cover;
     }
+
+    /* The picture reaches the card's edge on the sides it touches */
+    &:first-child {
+        margin-block-start: calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+        border-start-start-radius: var(--dp-radius-l);
+        border-start-end-radius: var(--dp-radius-l);
+    }
+
+    &:last-child {
+        margin-block: 0 calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+        border-end-start-radius: var(--dp-radius-l);
+        border-end-end-radius: var(--dp-radius-l);
+    }
+
+    &:only-child { margin-block: calc(-1 * var(--dp-card-pad, var(--dp-space-5))); }
 }
 
 .dp-card-media--contain img {
@@ -602,6 +618,29 @@
     padding-block-start: var(--dp-space-2);
 }
 
+/* A card inside a card: a calmer well, with less padding */
+:where(.dp-card) .dp-card {
+    --dp-card-pad: var(--dp-space-4);
+    background: var(--dp-sunken);
+    border-radius: var(--dp-radius);
+}
+
+/* Tighter padding, or none: with flush the picture and text run to the edge
+   and the text keeps its own side padding */
+.dp-card--compact { --dp-card-pad: var(--dp-space-3); }
+
+.dp-card--flush {
+    --dp-card-pad: 0px;
+    gap: 0;
+    overflow: hidden;
+
+    & > :not(.dp-card-media) { padding-inline: var(--dp-space-5); }
+    & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-space-5); }
+    & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-space-5); }
+    & > .dp-card-media { margin-block-end: var(--dp-space-3); }
+    & > .dp-card-media:last-child { margin-block-end: 0; }
+}
+
 /* Flat color blocks */
 .dp-card--deep {
     --dp-ink: var(--dp-on-deep);
@@ -619,7 +658,8 @@
     background: var(--dp-spark);
 }
 
-/* One card or many: as many columns as fit */
+/* One card or many: as many columns as fit. A lone card stops at
+   --dp-card-lone-max (28rem; set it to none to let it fill the row). */
 .dp-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
@@ -628,24 +668,36 @@
     padding: 0;
     list-style: none;
 
-    & > :only-child { max-inline-size: 28rem; }
+    & > :only-child { max-inline-size: var(--dp-card-lone-max, 28rem); }
     & > li { display: grid; min-inline-size: 0; }
 }
 
-/* Tiles of different sizes: the size says what matters most */
+/* Tiles of different sizes: the size says what matters most. The grid
+   answers to its own width, not the screen's: one column when narrow, two
+   across in the middle, a six-part grid when wide. Browsers without
+   container queries keep the one column. */
 .dp-tiles {
+    container: dp-tiles / inline-size;
     display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: var(--dp-space-4);
+    inline-size: 100%;
 
-    @media (min-width: 48rem) {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+    & > * { grid-column: 1 / -1; min-inline-size: 0; }
+}
 
-        & > * { grid-column: span 2; }
-        & > .dp-tile--half { grid-column: span 3; }
-        & > .dp-tile--wide { grid-column: span 4; }
-        & > .dp-tile--full { grid-column: 1 / -1; }
-        & > .dp-tile--fit { align-self: start; }
-    }
+@container dp-tiles (min-width: 26rem) {
+    .dp-tiles > * { grid-column: span 3; }
+    .dp-tiles > .dp-tile--wide,
+    .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
+    .dp-tiles > .dp-tile--fit { align-self: start; }
+}
+
+@container dp-tiles (min-width: 40rem) {
+    .dp-tiles > * { grid-column: span 2; }
+    .dp-tiles > .dp-tile--half { grid-column: span 3; }
+    .dp-tiles > .dp-tile--wide { grid-column: span 4; }
+    .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
 }
 
 @media (forced-colors: active) {
@@ -653,7 +705,8 @@
 }
 
 /* List: clear rows for a menu, a price list, opening hours or links.
-   Slots in each row: -title, -text, -end (a price, a time). */
+   Slots in each row: -title, -text, -end (a price, a time). In a narrow
+   space the end value drops under the title. */
 .dp-list {
     margin: 0;
     padding: 0;
@@ -663,8 +716,9 @@
 
 .dp-list-item {
     display: grid;
+    container: dp-list-item / inline-size;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--dp-space-1) var(--dp-space-5);
+    gap: var(--dp-space-1) 0;
     align-items: baseline;
     padding-block: var(--dp-space-4);
     border-block-end: 1px solid var(--dp-hair);
@@ -686,27 +740,35 @@
 
 .dp-list-end {
     grid-area: 1 / 2;
+    padding-inline-start: var(--dp-space-5);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: end;
 }
 
-/* Two columns where there is room */
-.dp-list--columns {
-    @media (min-width: 56rem) {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: var(--dp-space-7);
+@container dp-list-item (max-width: 22rem) {
+    .dp-list-end {
+        grid-area: auto / 1;
+        padding-inline-start: 0;
+        text-align: start;
     }
 }
 
-/* A plain table. Wrap it in .dp-table-scroll with tabindex="0" if it is wide. */
+/* More columns as the list gets wider, each at least 24rem */
+.dp-list--columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    column-gap: var(--dp-space-7);
+}
+
+/* A plain table. Wrap it in .dp-table-scroll with tabindex="0" (and a label) if it can be wider than its space. */
 .dp-table {
     inline-size: 100%;
     border-collapse: collapse;
 
     & :is(th, td) {
-        padding: var(--dp-space-3) var(--dp-space-4) var(--dp-space-3) 0;
+        padding-block: var(--dp-space-3);
+        padding-inline: 0 var(--dp-space-4);
         text-align: start;
         vertical-align: baseline;
         border-block-end: 1px solid var(--dp-hair);
@@ -737,6 +799,18 @@
         inline-size: 100%;
         block-size: 100%;
         object-fit: cover;
+    }
+}
+
+/* Pictures keep their own shape instead of squares */
+.dp-gallery--natural {
+    align-items: start;
+
+    & .dp-gallery-item { aspect-ratio: auto; }
+
+    & .dp-gallery-item img {
+        block-size: auto;
+        object-fit: initial;
     }
 }
 
@@ -909,16 +983,26 @@
 }
 
 /* Hero. Slots: -title, -text, actions, -stage (a picture or an object) and
-   -note (a small card on the stage). Without a stage the text takes over. */
+   -note (a small card on the stage). Without a stage the text takes over.
+   The hero answers to its own width: text above the stage when narrow, side
+   by side when wide. Browsers without container queries keep it stacked. */
 .dp-hero {
+    container: dp-hero / inline-size;
     display: grid;
     gap: var(--dp-space-6);
     align-items: center;
+    inline-size: 100%;
     padding-block: var(--dp-space-7);
 
-    @media (min-width: 56rem) {
-        &:has(.dp-hero-stage) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+    &:has(.dp-hero-stage) {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+
+        & > * { grid-column: 1 / -1; }
     }
+}
+
+@container dp-hero (min-width: 46rem) {
+    .dp-hero:has(.dp-hero-stage) > * { grid-column: auto; }
 }
 
 .dp-hero-copy {

@@ -255,6 +255,14 @@
           "description": "A card in the dark, deep color of the theme. Use with dp-card."
         },
         {
+          "name": "dp-card--compact",
+          "description": "A tighter card, with less padding. Handy in sidebars and lists. Use with dp-card."
+        },
+        {
+          "name": "dp-card--flush",
+          "description": "A card with no padding, so a picture or a table fills it edge to edge. Use with dp-card."
+        },
+        {
           "name": "dp-card--spark",
           "description": "A card in the bright accent color of the theme. Use with dp-card."
         },
@@ -341,6 +349,10 @@
         {
           "name": "dp-gallery",
           "description": "A grid of pictures."
+        },
+        {
+          "name": "dp-gallery--natural",
+          "description": "A gallery that keeps each picture's own shape instead of cropping it square."
         },
         {
           "name": "dp-gallery-item",
@@ -699,6 +711,14 @@
         {
           "name": "--dp-radius-l",
           "description": "Large corner rounding."
+        },
+        {
+          "name": "--dp-card-pad",
+          "description": "Space inside a card. A picture in the card bleeds out by the same amount."
+        },
+        {
+          "name": "--dp-card-lone-max",
+          "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
         },
         {
           "name": "--dp-radius-button",

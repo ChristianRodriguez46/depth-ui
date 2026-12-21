@@ -405,7 +405,59 @@ def fallbacks(browser):
         page.context.close()
 
 
-PARTS = dict(loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, layout=layout)
+def columns(browser):
+    """Tiles, a hero, a list and a card with the picture last answer to their column, not the screen"""
+    fixture = """
+    <div id="col" style="inline-size: WIDTH; margin: 0 auto">
+      <div class="dp-tiles"><article class="dp-card">One</article><article class="dp-card">Two</article>
+        <article class="dp-card dp-tile--wide">Three</article><article class="dp-card dp-tile--half">Four</article></div>
+      <section class="dp-hero"><div class="dp-hero-copy"><h1 class="dp-hero-title">A long headline for a narrow column</h1><p class="dp-hero-text">Some text.</p></div>
+        <div class="dp-hero-stage"><div class="dp-object"></div><div class="dp-hero-note"><p class="dp-hero-note-title">Note</p></div></div></section>
+      <ul class="dp-list dp-list--columns"><li class="dp-list-item"><span class="dp-list-title">Flat white</span><span class="dp-list-end">$4.50</span></li>
+        <li class="dp-list-item"><span class="dp-list-title">Cortado</span><span class="dp-list-end">$4.00</span></li></ul>
+      <article class="dp-card"><h3 class="dp-card-title">Media last</h3><p class="dp-card-text">Text.</p>
+        <div class="dp-card-media"><img src="docs/img/sample-1.svg" width="640" height="480" alt=""></div></article>
+      <div class="dp-gallery dp-gallery--natural"><figure class="dp-gallery-item"><img src="docs/img/sample-1.svg" width="640" height="480" alt=""></figure></div>
+    </div>"""
+    for width, wide in (("20rem", False), ("70rem", True)):
+        page = open_page(browser, "index.html", 1280, saved={"version": "basic"})
+        page.evaluate("(h) => { document.body.innerHTML = h }", fixture.replace("WIDTH", width))
+        page.wait_for_timeout(300)
+        name = f"column {width}"
+        found = page.evaluate("""() => {
+            const box = document.querySelector("#col").getBoundingClientRect();
+            const wide = (sel) => [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect());
+            const tiles = wide(".dp-tiles > *"), end = document.querySelector(".dp-list-end").getBoundingClientRect();
+            const title = document.querySelector(".dp-list-title").getBoundingClientRect();
+            const hero = document.querySelector(".dp-hero-copy").getBoundingClientRect();
+            const stage = document.querySelector(".dp-hero-stage").getBoundingClientRect();
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            const media = document.querySelector(".dp-card-media"), card = media.parentElement.getBoundingClientRect();
+            const mediaBox = media.getBoundingClientRect(), radius = getComputedStyle(media);
+            const wider = [...document.querySelectorAll("#col *")].filter((e) => e.getBoundingClientRect().width > box.width + 1).length;
+            return {
+                wider, scroll: document.documentElement.scrollWidth - innerWidth,
+                tileMin: Math.min(...tiles.map((t) => t.width)) / rem, tileTops: new Set(tiles.map((t) => Math.round(t.top))).size,
+                endUnder: end.top >= title.bottom - 1, endBeside: end.left >= title.right - 1,
+                heroSide: stage.left >= hero.right - 1,
+                mediaFlush: Math.abs(mediaBox.left - card.left) < 1 && Math.abs(mediaBox.bottom - card.bottom) < 1,
+                bottomRound: radius.borderBottomLeftRadius !== "0px", topRound: radius.borderTopLeftRadius !== "0px",
+                galleryTall: document.querySelector(".dp-gallery-item").getBoundingClientRect().height,
+                galleryWide: document.querySelector(".dp-gallery-item").getBoundingClientRect().width,
+            };
+        }""")
+        check(f"{name}: nothing wider than its column", found["wider"] == 0, found["wider"])
+        check(f"{name}: no sideways scroll", found["scroll"] <= 0, found["scroll"])
+        check(f"{name}: tiles stay wide enough", found["tileMin"] > 8, found["tileMin"])
+        check(f"{name}: tiles {'sit side by side' if wide else 'stack'}", (found["tileTops"] < 4) == wide, found["tileTops"])
+        check(f"{name}: hero {'is side by side' if wide else 'stacks'}", found["heroSide"] == wide, found["heroSide"])
+        check(f"{name}: list end value {'beside' if wide else 'under'} the title", (found["endBeside"] if wide else found["endUnder"]), found)
+        check(f"{name}: picture last reaches the card's bottom corners", found["mediaFlush"] and found["bottomRound"] and not found["topRound"], found)
+        check(f"{name}: natural gallery keeps the picture's shape", abs(found["galleryWide"] / found["galleryTall"] - 4 / 3) < 0.05, found)
+        page.context.close()
+
+
+PARTS = dict(loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
 with sync_playwright() as p:
     chrome = p.chromium.launch(channel="chrome")
     for part_name, part in PARTS.items():
