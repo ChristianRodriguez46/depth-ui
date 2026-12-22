@@ -27,7 +27,8 @@ export const NAMES = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 
    ignored, so a broken or edited save can't put odd values on the page. A
    theme is one of Depth UI's (tools/build.py finds them in the CSS) or one of
    your own with a plain name, which can't change a path or break out of an
-   attribute. head.js has the same lists: change both together. */
+   attribute. head.js and the Choices type below have the same lists: change
+   all three together (tests/unit/settings-types.test.js checks the type). */
 const PLAIN = /^[a-z][a-z0-9-]{0,31}$/;
 /**
  * Whether set() would keep this theme name. The panel offers only these.

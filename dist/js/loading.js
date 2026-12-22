@@ -105,7 +105,6 @@ const LINKS = [
     'src',
     'srcset',
     'action',
-    'formaction',
     'xlink:href',
     'data',
     'poster',
@@ -123,8 +122,9 @@ const LINKS = [
     'by',
     'values'
 ];
-/* Attributes that only ever read an address of this site (a form sends what the visitor typed). */
-const OWN_SITE_ONLY = ['action', 'formaction'];
+/* A form's action may only be an address of this site (a form sends what the visitor typed).
+   formaction isn't here: REACHES_OUT drops it on every button. */
+const OWN_SITE_ONLY = ['action'];
 /* Links may also open the mail or phone app. */
 const MAY_CONTACT = ['href', 'xlink:href'];
 /* Attributes that reach past the part: style can lay an invisible button over
