@@ -335,6 +335,9 @@ const WIDTHS = {
 };
 // Examples whose part is fixed to the window, where a narrower box shows nothing new
 const FIXED = new Set(['panel']);
+// Examples whose order means something (a week of opening hours) or can't be seen
+// (nav links sit in the closed Menu sheet when the box is narrow), so no Shuffle
+const ORDERED = new Set(['table', 'nav']);
 
 /** A group of radio choices. @param {string} legend @param {string} title @param {string} name @param {[string, string][]} options */
 const choiceGroup = (legend, title, name, options) =>
@@ -410,7 +413,7 @@ for (const example of examples) {
             )
         );
     }
-    if (sizable && items(preview)?.children.length > 1) {
+    if (sizable && !ORDERED.has(id) && items(preview)?.children.length > 1) {
         groups.push(
             `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${title}</span></button></div>`
         );
@@ -420,35 +423,38 @@ for (const example of examples) {
     example.content = 'normal';
     example.readout = holder.querySelector('[data-doc-readout]');
 
+    const shuffler = holder.querySelector('[data-doc-shuffle]');
+    // One item can't change order, so Shuffle waits until there are more
+    const updateShuffler = () => shuffler && (shuffler.disabled = !(items(preview)?.children.length > 1));
+
     holder.addEventListener('change', ({ target }) => {
         if (target.name === `doc-state-${id}`) {
             example.content = target.value;
             render(example, target.value);
+            updateShuffler();
             dp.announce(`Showing: ${LABELS[target.value]}${target.value === 'loading' ? ' (preview paused)' : ''}`);
         } else if (target.name === `doc-width-${id}`) {
+            // A drag leaves its own width behind, so clear it before the preset applies.
+            // The radio says its own label, so nothing is announced here.
+            preview.style.width = '';
             preview.style.inlineSize = WIDTHS[target.value].size;
-            dp.announce(`Box width: ${WIDTHS[target.value].label}`);
         }
         describe(example);
     });
-    holder.querySelector('[data-doc-shuffle]')?.addEventListener('click', () => {
-        const box = items(preview);
-        if (box) {
-            shuffle(box);
-            dp.announce('The items are in a new order');
-        }
+    shuffler?.addEventListener('click', () => {
+        shuffle(items(preview));
+        dp.announce('The items are in a new order');
     });
 
     if (sizable) {
         preview.dataset.docSizable = '';
-        new ResizeObserver(() => describe(example)).observe(preview);
-        // Dragging the corner makes a width of its own, so no preset stays picked
-        preview.addEventListener('pointerdown', (event) => {
-            const box = preview.getBoundingClientRect();
-            if (box.right - event.clientX < 24 && box.bottom - event.clientY < 24) {
+        new ResizeObserver(() => {
+            // Dragging the corner writes a width of its own, so no preset stays picked
+            if (preview.style.width) {
                 holder.querySelectorAll(`[name="doc-width-${id}"]`).forEach((input) => (input.checked = false));
             }
-        });
+            describe(example);
+        }).observe(preview);
     }
 }
 
