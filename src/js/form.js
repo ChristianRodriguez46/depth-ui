@@ -17,6 +17,14 @@ const forms = new WeakMap(); // form -> its newest options; the listeners go on 
 /** @param {Control} control @returns {HTMLElement | null} */
 const fieldOf = (control) => control.closest('.dp-field');
 
+/**
+ * The controls of a form that the browser checks, without its submit button.
+ * @param {HTMLFormElement} form
+ * @param {Element | null} button - The submit button.
+ * @returns {Control[]}
+ */
+const controlsOf = (form, button) => /** @type {Control[]} */ ([...form.elements]).filter((control) => control.willValidate && control !== button);
+
 /** @param {Control} control @returns {string} The message, or '' when the answer is fine. */
 function problem(control) {
     if (control.validity.valid) {
@@ -119,16 +127,12 @@ export function enhanceForm(
         const target = /** @type {Control} */ (event.target);
         if (fieldOf(target)?.querySelector('.dp-field-error')?.textContent) {
             check(target);
-            // Once nothing is marked any more, the summary goes too
-            const summary = element.querySelector('.dp-form-status');
-            if (
-                summary?.textContent &&
-                element.dataset.dpState === 'invalid' &&
-                ![...element.querySelectorAll('.dp-field-error')].some((line) => line.textContent)
-            ) {
-                summary.textContent = '';
-                delete element.dataset.dpState;
-            }
+        }
+        // Once every answer is right, the form stops being invalid and the summary goes.
+        // This asks the controls, not the error lines: a control outside .dp-field has no line.
+        if (element.dataset.dpState === 'invalid' && controlsOf(element, button).every((control) => control.validity.valid)) {
+            status.textContent = '';
+            delete element.dataset.dpState;
         }
     });
 
@@ -138,12 +142,11 @@ export function enhanceForm(
             return;
         }
         status.textContent = '';
-        const controls = /** @type {Control[]} */ ([...element.elements]).filter((control) => control.willValidate && control !== button);
-        const wrong = controls.filter(check);
+        const wrong = controlsOf(element, button).filter(check);
         if (wrong.length) {
             event.preventDefault();
             element.dataset.dpState = 'invalid';
-            // With more than one problem, say how many, so nobody stops after fixing the first
+            // With more than one problem, name them, so nobody stops after fixing the first
             const asked = new Map(wrong.map((control) => [fieldOf(control) ?? control, questionName(control)])); // a group of choices is one question
             if (asked.size > 1) {
                 const names = [...asked.values()];
