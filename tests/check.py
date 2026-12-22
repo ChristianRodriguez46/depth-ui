@@ -539,6 +539,20 @@ def docs_usability(browser):
     tiles.locator("[data-doc-shuffle]").click()
     after = names()
     check("docs: Shuffle puts the same tiles in a new order", sorted(before) == sorted(after) and before != after, [before, after])
+    # In any order, every row of tiles reaches the right edge: no half-empty rows
+    tiles.locator('[value="full"]').check(force=True)
+    for turn in range(6):
+        gaps = page.evaluate("""() => {
+            const box = document.querySelector('[data-doc-example="tiles"] [data-doc-items]').getBoundingClientRect();
+            const rows = new Map();
+            for (const tile of document.querySelectorAll('[data-doc-example="tiles"] [data-doc-items] > *')) {
+                const r = tile.getBoundingClientRect();
+                rows.set(Math.round(r.top), Math.max(rows.get(Math.round(r.top)) ?? 0, r.right));
+            }
+            return [...rows.values()].map((right) => Math.round(box.right - right));
+        }""")
+        check(f"docs: tiles fill every row, order {turn + 1}", all(gap <= 1 for gap in gaps), gaps)
+        tiles.locator("[data-doc-shuffle]").click()
     page.context.close()
     for path in DOCS:
         page = open_page(browser, path)

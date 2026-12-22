@@ -721,6 +721,10 @@
           "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
         },
         {
+          "name": "--dp-tiles-gap",
+          "description": "Space between tiles. Set it on dp-tiles."
+        },
+        {
           "name": "--dp-radius-button",
           "description": "Corner rounding of buttons."
         },

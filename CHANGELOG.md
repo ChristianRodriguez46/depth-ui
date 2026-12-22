@@ -12,6 +12,8 @@ Tiles, the hero and list rows now look at the width of their own box, not the wh
 
 Cards got more flexible too. `--dp-card-pad` sets the space inside, and a picture bleeds out by the same amount wherever it sits in the card, first, last or alone. There's `dp-card--compact` for tight spots and `dp-card--flush` for a picture or table that should fill the card edge to edge. A card inside a card gets a little less padding and a sunken background instead of doubling up. If you relied on a single card stopping at 28rem, that's now `--dp-card-lone-max`.
 
+Tiles fill their rows in any order. Each tile asks for its share of the row (a third, a half, two thirds or all of it) and grows into what's left, so putting a small tile before a full-width one no longer leaves a hole beside it. The space between tiles is `--dp-tiles-gap`.
+
 A nav bar can sit inside an article, a sidebar or a card now. It fills that box and scrolls with it, and your page's own bar at the top keeps doing its job. `dp-gallery--natural` keeps each picture's own shape instead of cropping it square, and table cells use logical padding, so right-to-left pages line up.
 
 ### Help in your editor
