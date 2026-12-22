@@ -121,6 +121,12 @@
 
 .dp-panel-title { font-size: var(--dp-step-1); }
 
+/* Choices fill the row evenly, so a lone last one doesn't stretch across on a phone */
+.dp-panel .dp-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+}
+
 .dp-switch {
     display: flex;
     align-items: center;
@@ -136,7 +142,8 @@
         block-size: 1.75rem;
         margin: 0;
         appearance: none;
-        background: radial-gradient(circle at 0.875rem 50%, var(--dp-raised) 0.56rem, transparent 0.6rem), var(--dp-muted);
+        /* Off is a pale track with a dark knob, so it looks different from On in every look */
+        background: radial-gradient(circle at 0.875rem 50%, var(--dp-ink) 0.56rem, transparent 0.6rem), var(--dp-line);
         border-radius: 1rem;
         cursor: pointer;
 

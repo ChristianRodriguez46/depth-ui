@@ -82,6 +82,8 @@
     & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-space-5); }
     & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-space-5); }
     & > .dp-card-media { margin-block-end: var(--dp-space-3); }
+    /* No gap, so the picture meets the edge; the text still needs air between its lines */
+    & > :not(.dp-card-media) + :not(.dp-card-media) { margin-block-start: var(--dp-space-2); }
     & > .dp-card-media:last-child { margin-block-end: 0; }
 }
 

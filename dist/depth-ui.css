@@ -639,6 +639,8 @@
     & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-space-5); }
     & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-space-5); }
     & > .dp-card-media { margin-block-end: var(--dp-space-3); }
+    /* No gap, so the picture meets the edge; the text still needs air between its lines */
+    & > :not(.dp-card-media) + :not(.dp-card-media) { margin-block-start: var(--dp-space-2); }
     & > .dp-card-media:last-child { margin-block-end: 0; }
 }
 
@@ -1371,6 +1373,12 @@ textarea.dp-input {
 
 .dp-panel-title { font-size: var(--dp-step-1); }
 
+/* Choices fill the row evenly, so a lone last one doesn't stretch across on a phone */
+.dp-panel .dp-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+}
+
 .dp-switch {
     display: flex;
     align-items: center;
@@ -1386,7 +1394,8 @@ textarea.dp-input {
         block-size: 1.75rem;
         margin: 0;
         appearance: none;
-        background: radial-gradient(circle at 0.875rem 50%, var(--dp-raised) 0.56rem, transparent 0.6rem), var(--dp-muted);
+        /* Off is a pale track with a dark knob, so it looks different from On in every look */
+        background: radial-gradient(circle at 0.875rem 50%, var(--dp-ink) 0.56rem, transparent 0.6rem), var(--dp-line);
         border-radius: 1rem;
         cursor: pointer;
 
