@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- data-dp-version is "basic" or "rendered". Rendered also needs the depth-ui-rendered.css link below. -->
 <html lang="en" data-dp-theme="fig" data-dp-version="rendered">
 <head>
     <meta charset="utf-8">
@@ -43,6 +44,8 @@
                 </div>
             </div>
             <div class="dp-hero-stage">
+                <!-- To swap the picture, change the src on the img and the srcset on the source, then change data-dp-themed (or delete it).
+                     data-dp-themed picks a picture for each theme and look and overrides src. data-dp-sway only moves the picture, in Rendered. -->
                 <div class="dp-object dp-steam" data-dp-sway="../../assets/objects/cup/{theme}-{look}-sway.webp">
                     <picture>
                         <source srcset="../../assets/objects/cup/fig-dark.webp" media="(prefers-color-scheme: dark)">
@@ -61,6 +64,7 @@
                 <h2 id="food-title">On the counter today</h2>
                 <p class="dp-section-text">Any coffee can be made with oat milk. Ask us what is in something before you order if you have an allergy.</p>
             </div>
+            <!-- The menu itself lives in menu.html. Edit it there; this region loads it. -->
             <div data-dp-region id="food-region">
                 <div data-dp-content>
                     <p><a class="dp-button" href="menu.html">Open the menu</a></p>

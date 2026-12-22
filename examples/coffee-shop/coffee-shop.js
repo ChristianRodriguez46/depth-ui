@@ -1,7 +1,8 @@
 // The sample coffee shop. Everything here is all a page like this needs.
 import * as dp from '../../dist/js/depth-ui.js';
 
-// "versions" adds the Basic / Rendered choice to the panel; a real shop leaves it out
+// versions: true puts a Basic / Rendered switch in the accessibility panel so you can compare them here.
+// A real shop picks one with data-dp-version on <html> and leaves this out.
 dp.start({ panel: { versions: true } });
 
 dp.fill(document.getElementById('food-region'), {

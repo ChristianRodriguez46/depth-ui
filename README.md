@@ -50,6 +50,8 @@ Pick one of three ways: the CDN (below), the zip, or npm. They all give you the 
 </html>
 ```
 
+`auto.js` already calls `dp.start()` for you and adds the accessibility panel, so don't call `start()` again. Use `depth-ui.js` instead, and call `dp.start()` yourself, when you want options such as `{ panel: false }` or the Basic / Rendered choice in the panel, or when you want to call the other functions.
+
 The version is after `@`. `@0.2` takes the newest 0.2 release, so you get fixes but nothing that could break your page. `@0.2.0` stays on exactly that release.
 
 **Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest). Make a folder named `depth-ui` in your site and unzip into it. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
@@ -69,13 +71,15 @@ import * as dp from 'depth-ui';       // the functions, if you want to call them
 import 'depth-ui/auto';               // or: switch everything on by itself
 ```
 
+With TypeScript, `import 'depth-ui/css'` can show an error outside Vite, because TypeScript does not know what a CSS import is. Vite's client types (`vite/client`) already cover it. Otherwise add this to a `.d.ts` file in your project: `declare module 'depth-ui/css';` (or `declare module '*.css';`, which also covers `depth-ui/rendered.css`).
+
 The colors-without-flashing script is a plain file, so link it in the `head` of your HTML: `node_modules/depth-ui/dist/js/head.js`, or copy it to your public folder. The package marks its CSS and its `auto` and `head` scripts as having side effects, so a bundler keeps them even when nothing is imported by name.
 
 The package holds only `dist`, the same as the zip. The finished pictures in `assets/` are not in it. Take them from the CDN, for example `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/assets/objects/` and `.../assets/backdrops/`, or copy the folders from this repo.
 
 ## Help in your editor
 
-With npm, your editor shows what each function does when you hover over it, and it checks your calls. This works by itself in VS Code, WebStorm and other editors that read TypeScript types, even in plain JavaScript.
+With npm, your editor shows what each function does when you hover over it, and it checks your calls. This works by itself in VS Code, WebStorm and other editors that read TypeScript types, even in plain JavaScript. In TypeScript, `dp.settings.set` and the other typed functions list the values they accept, so a typo gets a red underline.
 
 For the styling, WebStorm and the other JetBrains editors give hover and autocomplete for the `dp-` classes, `data-dp-` attributes and `--dp-` tokens by themselves. In VS Code, add two lines to `.vscode/settings.json`. You then get autocomplete, with a short description of each name, for the classes, the attributes and the tokens:
 
@@ -110,10 +114,24 @@ To use your own colors, set them in your own stylesheet. Yours always win:
 
 ```css
 :root {
-    --dp-spark: #e86a4a;
+    --dp-action: #1b4d3e;
+    --dp-action-hover: #2a6b57;
     --dp-radius-l: 0.5rem;
 }
 ```
+
+These are the ones people reach for first:
+
+| Token | What it changes |
+|---|---|
+| `--dp-action` | The color of buttons and other main actions. This is the "accent" most people mean |
+| `--dp-action-hover` | The same color while the pointer is over it |
+| `--dp-on-action` | The text on top of `--dp-action`. Keep it readable against it |
+| `--dp-spark` | The small highlight: the current page in the menu, a focus accent, some decorations. It does not color buttons |
+| `--dp-link` | The color of text links |
+| `--dp-radius-l` | How round big things like cards and the hero are |
+
+The full list is in [`src/css/tokens.css`](src/css/tokens.css) and the three files in `src/css/themes/`. The [Themes page](https://christianrodriguez46.github.io/depth-ui/docs/themes.html) shows each one.
 
 The library sits in CSS layers, and anything outside a layer beats it. That also goes for a reset such as `* { margin: 0 }`, so put a reset in a layer of its own, before the library: `@layer reset { ... }`.
 
