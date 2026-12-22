@@ -543,6 +543,10 @@
     }
 
     &:hover::after { translate: 0.2em 0; }
+
+    /* Right to left: the arrow points the way the text reads */
+    &:dir(rtl)::after { rotate: -135deg; }
+    &:dir(rtl):hover::after { translate: -0.2em 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
