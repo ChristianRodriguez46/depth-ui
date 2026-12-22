@@ -31,6 +31,10 @@ If you install from npm, your editor now shows what each function does, its opti
 
 ### Security
 
+**Breaking: `{ html }` is gone, use `dp.html()`.** In 0.2, if `render` (or the default, which shows the data as it is) gave back `{ html: '...' }`, that went in as HTML. The trouble is that JSON from a server can have exactly that shape, so a menu file someone tampered with could run code on your page. Now you mark your own HTML with `dp.html('<p>...</p>')`. The mark is a symbol, which JSON can't carry. A plain `{ html }` shows the error state and the console tells you what to use instead.
+
+Fetched parts also lose `style`, `form` and the `form…` attributes on buttons, `popovertarget`, `commandfor` and `rel="opener"`. With those, a part could lay an invisible button over the whole page, or reach a login form or the settings panel on the page around it by id. Use classes in the part instead.
+
 `dp.fetchHtml` is stricter about what it lets in. A fetched part loses `base`, `meta`, `link`, `style`, frames, `object` and `embed`, because a piece of a page has no business changing your base address, redirecting or loading styles. Style the part with your own stylesheet instead. Addresses in the part have to be http(s) or relative (`mailto:` and `tel:` still work on links), and a form in it can only send to your own site.
 
 `dp.fetchJson` and `dp.fetchHtml` now read addresses against the page itself, so an injected `<base>` tag can't send your requests somewhere else, and a file on your site that redirects to another site fails instead of being read. Skeletons and the glass effect no longer need `unsafe-inline` in a Content Security Policy.
