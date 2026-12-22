@@ -207,7 +207,7 @@
     },
     {
       "name": "--dp-tiles-gap",
-      "description": "Space between tiles. Set it on dp-tiles."
+      "description": "Space between tiles. Set it on dp-tiles, as a length such as 1rem or 0px: a bare 0 breaks the tile sizes."
     },
     {
       "name": "--dp-radius-button",

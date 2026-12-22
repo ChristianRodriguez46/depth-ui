@@ -196,7 +196,7 @@
         "--dp-radius-l": "Large corner rounding.",
         "--dp-card-pad": "Space inside a card. A picture in the card bleeds out by the same amount.",
         "--dp-card-lone-max": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it.",
-        "--dp-tiles-gap": "Space between tiles. Set it on dp-tiles.",
+        "--dp-tiles-gap": "Space between tiles. Set it on dp-tiles, as a length such as 1rem or 0px: a bare 0 breaks the tile sizes.",
         "--dp-radius-button": "Corner rounding of buttons.",
         "--dp-content": "The widest the page content gets.",
         "--dp-gutter": "The space at the sides of the page.",

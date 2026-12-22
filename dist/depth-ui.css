@@ -687,7 +687,7 @@
    keep one tile a row. The bases leave a pixel of slack, so rounding can't
    push a tile that fits onto the next row. */
 .dp-tiles {
-    --dp-tiles-gap: var(--dp-space-4);
+    --dp-tiles-gap: var(--dp-space-4); /* a length: a bare 0 would break the calc() below */
     container: dp-tiles / inline-size;
     display: flex;
     flex-wrap: wrap;
