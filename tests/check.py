@@ -429,6 +429,20 @@ def fallbacks(browser):
 
 def columns(browser):
     """Tiles, a hero, a list and a card with the picture last answer to their column, not the screen"""
+    # A hero or tiles with dp-wrap keep the page's side margins
+    for width in (375, 1280):
+        page = open_page(browser, "index.html", width, saved={"version": "basic"})
+        page.wait_for_timeout(300)
+        found = page.evaluate("""() => {
+            const hero = document.querySelector(".dp-hero.dp-wrap").getBoundingClientRect();
+            const probe = document.body.appendChild(document.createElement("div"));
+            probe.style.inlineSize = "var(--dp-gutter)";
+            const gutter = probe.getBoundingClientRect().width;
+            probe.remove();
+            return [Math.round(hero.left), Math.round(innerWidth - hero.right), Math.round(gutter)];
+        }""")
+        check(f"page margins: the front page hero keeps its side space at {width}px", found[0] >= found[2] - 1 and found[1] >= found[2] - 1, found)
+        page.context.close()
     fixture = """
     <div id="col" style="inline-size: WIDTH; margin: 0 auto">
       <div class="dp-tiles"><article class="dp-card">One</article><article class="dp-card">Two</article>

@@ -684,7 +684,7 @@
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: var(--dp-space-4);
-    inline-size: 100%;
+    min-inline-size: min(100%, 20rem); /* as in hero.css: no inline-size, so dp-wrap keeps its margins */
 
     & > * { grid-column: 1 / -1; min-inline-size: 0; }
 }
@@ -1005,7 +1005,10 @@
     display: grid;
     gap: var(--dp-space-6);
     align-items: center;
-    inline-size: 100%;
+    /* A box that answers to its own width can't take its width from its content,
+       so it keeps at least this much in a flex row. Don't set inline-size here:
+       it would beat dp-wrap, which gives the page its side margins. */
+    min-inline-size: min(100%, 20rem);
     padding-block: var(--dp-space-7);
 
     &:has(.dp-hero-stage) {
