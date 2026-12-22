@@ -284,8 +284,11 @@ def forms(browser):
     page.click("#group-form [type=submit]")
     check("form: focus goes to the first problem", page.evaluate("document.activeElement.id") == "name")
     wrong = len([t for t in page.locator("#group-form .dp-field-error").all_inner_texts() if t])
-    check("form: says how many answers need a look", page.locator("#group-form .dp-form-status").inner_text() == f"Please check the {wrong} marked answers." and wrong > 1,
+    check("form: says how many answers need a look", page.locator("#group-form .dp-form-status").inner_text().startswith(f"{wrong} answers need a look: ") and wrong > 1,
           (wrong, page.locator("#group-form .dp-form-status").inner_text()))
+    summary = page.locator("#group-form .dp-form-status").inner_text()
+    labels = page.evaluate("[...document.querySelectorAll('#group-form .dp-field-label, #group-form legend')].map((e) => e.textContent.trim())")
+    check("form: the summary names the questions", labels[0] in summary and summary.endswith("."), (summary, labels))
     check("form: problem is linked to the field", page.evaluate("""() => { const n = document.getElementById('name');
         return n.getAttribute('aria-invalid') === 'true' && document.getElementById(n.getAttribute('aria-describedby')).textContent }""") == "Tell us whose order it is.")
     check("form: keeps the hint too", "phone-hint" in page.get_attribute("#phone", "aria-describedby"))
@@ -297,6 +300,7 @@ def forms(browser):
     page.fill("#phone", "555 0100")
     page.locator("input[name=people]").first.focus()
     page.keyboard.press("Space")
+    check("form: the summary goes once everything is fixed", page.locator("#group-form .dp-form-status").inner_text() == "")
     page.click("#group-form [type=submit]")
     page.wait_for_selector("#group-form[data-dp-state=sent]")
     check("form: says what happened", "nothing was sent" in page.locator(".dp-form-status").inner_text())
@@ -304,6 +308,15 @@ def forms(browser):
 
 
 def keyboard(browser):
+    page = open_page(browser, SHOP, 1280)
+    page.wait_for_timeout(500)
+    reached = False
+    for _ in range(3):
+        page.keyboard.press("Tab")
+        reached = reached or "dp-panel-button" in page.evaluate("document.activeElement.className")
+    check("keyboard: the panel button is within the first 3 Tabs", reached)
+    page.context.close()
+
     page = open_page(browser, SHOP, 375)
     page.keyboard.press("Tab")
     check("keyboard: skip link is first and visible", page.evaluate("document.activeElement.className") == "dp-skip" and page.locator(".dp-skip").bounding_box()["y"] >= 0)
