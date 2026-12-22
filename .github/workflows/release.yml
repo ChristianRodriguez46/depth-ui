@@ -3,8 +3,10 @@
 # To make one: change the version in package.json, add its part to CHANGELOG.md, run
 # npm run build and the tests, commit, and push to main. This does the rest:
 #   1. Stops here if that version already has a release.
-#   2. Checks that dist/ was rebuilt from src/, type files included.
-#   3. Makes the zip and the text, and publishes both. The tag is made too, if it isn't there yet.
+#   2. Checks that dist/ was rebuilt from src/, type files included. This job runs npm,
+#      so it gets a read-only token: package code never runs next to the token that publishes.
+#   3. In a fresh job that runs no npm, makes the zip and the text, and publishes both.
+#      The tag is made too, if it isn't there yet.
 #      The text ends with a SHA-384 hash of every file in dist/, for CDN links with integrity.
 #
 # If it fails, the line in red says why. Fix it, push again, and it starts over.
@@ -14,23 +16,21 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: release
 jobs:
-  release:
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      new: ${{ steps.version.outputs.new }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-          persist-credentials: false # nothing here pushes with git
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: lts/*
+          persist-credentials: false
 
       - name: Is this version new?
         id: version
@@ -47,30 +47,64 @@ jobs:
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Make the zip and publish
-        if: steps.version.outputs.new == 'true'
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
+  # npm runs here, with a read-only token and no install scripts
+  check:
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+
+      - name: Is dist/ rebuilt from src/?
         run: |
-          python3 tools/notes.py "$VERSION" > "$RUNNER_TEMP/notes.md"
-          cp tools/hashes.py "$RUNNER_TEMP/hashes.py"   # an older tag may not have it
           # A tag that is already there says which files belong to this version
           if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
             git checkout -q "v$VERSION"
           fi
-          python3 tools/build.py --zip
-          # The type files (dist/js/*.d.ts) come from TypeScript. The zip is made first and is without them.
-          # The packages run without the job's token and without install scripts, so a
-          # bad package can't use the token, which may change the repo
+          python3 tools/build.py
           if jq -e '.scripts["build:types"]' package.json > /dev/null; then
-            env -u GH_TOKEN npm ci --ignore-scripts
-            env -u GH_TOKEN npm run build:types
+            npm ci --ignore-scripts
+            npm run build:types
           fi
           if [ -n "$(git status --porcelain dist)" ]; then
             git status --short dist
             echo "::error::dist/ doesn't match src/. Run npm run build and commit the result."
             exit 1
           fi
+
+  # The only job that can write. It starts from a fresh checkout and runs no npm.
+  release:
+    needs: [version, check]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false # nothing here pushes with git
+
+      - name: Make the zip and publish
+        run: |
+          python3 tools/notes.py "$VERSION" > "$RUNNER_TEMP/notes.md"
+          cp tools/hashes.py "$RUNNER_TEMP/hashes.py"   # an older tag may not have it
+          if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+            git checkout -q "v$VERSION"
+          fi
+          # The check job proved dist/ matches src/. The zip is made without the type files.
+          python3 tools/build.py --zip
           # The hashes of the files as released, which are the files the CDN serves
           { echo; python3 "$RUNNER_TEMP/hashes.py" "$VERSION"; } >> "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" "release/depth-ui-$VERSION.zip" \
