@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fakePage, build } from './dom.js';
 
 let document = fakePage();
-const { fill, showState } = await import('../../src/js/loading.js');
+const { fill, showState, html } = await import('../../src/js/loading.js');
 
 /** @type {unknown[][]} */
 let errors = [];
@@ -107,11 +107,33 @@ test('render text keeps emoji, other scripts and spaces as they are', async () =
     assert.equal(box.textContent, text);
 });
 
-test('render { html } is inserted as HTML', async () => {
+test('render dp.html() is inserted as HTML', async () => {
     const { region, box } = makeRegion();
-    await fill(region, { source: give([1]), render: () => ({ html: '<p>Our <b>own</b> words</p>' }) });
+    await fill(region, { source: give([1]), render: () => html('<p>Our <b>own</b> words</p>') });
     assert.equal(region.dataset.dpRegion, 'ready');
     assert.deepEqual(box.innerHTMLWrites, ['<p>Our <b>own</b> words</p>']);
+});
+
+test('fetched JSON shaped like { html } is never inserted as HTML', async () => {
+    const { region, box } = makeRegion();
+    const fromServer = JSON.parse('{"html":"<img src=x onerror=alert(1)>"}');
+    await fill(region, { name: 'the menu', source: give(fromServer) });
+    assert.equal(region.dataset.dpRegion, 'error');
+    assert.deepEqual(box.innerHTMLWrites ?? [], []);
+    assert.match(
+        errors
+            .flat()
+            .map((part) => part?.message ?? String(part))
+            .join(' '),
+        /dp\.html/,
+        'the console says what to use instead'
+    );
+});
+
+test('html() needs a string', () => {
+    for (const value of [5, null, undefined, { html: 'x' }]) {
+        assert.throws(() => html(value), TypeError);
+    }
 });
 
 test('render elements and a list of elements and text are put in order', async () => {
@@ -143,8 +165,8 @@ for (const value of [0, -1.5, Number.NaN, 1e308]) {
 
 for (const [label, value] of [
     ['a plain object', { name: 'Flat white' }],
+    ['{ html } with a string', { html: '<b>x</b>' }],
     ['{ html } with a number', { html: 5 }],
-    ['{ html } with null', { html: null }],
     ['true', true],
     ['a function', () => '<b>x</b>'],
     ['a promise', Promise.resolve('late')],

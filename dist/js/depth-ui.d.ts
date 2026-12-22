@@ -1,5 +1,5 @@
 export * as skeletons from './skeletons.js';
-export { fill, showState, fetchJson, fetchHtml } from './loading.js';
+export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
 export { enhanceForm } from './form.js';
 export { addSettingsPanel } from './panel.js';
 export { announce } from './status.js';

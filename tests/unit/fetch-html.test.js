@@ -315,7 +315,40 @@ test('fetchHtml drops a form action that points to another site and keeps the re
         <form><button>e</button></form></div>`;
     fakeFetch(() => page(body));
     const actions = left(await fetchHtml('menu.html', '#items')).filter((entry) => / (action|formaction)=/.test(entry));
-    assert.deepEqual(actions, ['FORM action=/order', 'BUTTON formaction=order.html?x=1', 'FORM action=https://shop.example/order']);
+    assert.deepEqual(actions, ['FORM action=/order', 'FORM action=https://shop.example/order'], 'formaction never stays, even on this site');
+});
+
+test('fetchHtml drops attributes that reach the page around the part', async () => {
+    const body = `<div id="items">
+        <button form="login" formaction="/login" formmethod="post" formtarget="_top" formenctype="text/plain" formnovalidate style="position:fixed;inset:0;opacity:0">Win</button>
+        <button popovertarget="dp-panel" popovertargetaction="show" commandfor="dp-panel" command="show-modal">Open</button>
+        <a href="/tea.html" target="_blank" rel="noreferrer OPENER">tea</a>
+        <a href="/cake.html" target="_blank" rel="noopener">cake</a>
+        <p class="note" id="note" title="kept">Text</p></div>`;
+    fakeFetch(() => page(body));
+    const part = await fetchHtml('menu.html', '#items');
+    for (const name of [
+        'style',
+        'form',
+        'formaction',
+        'formmethod',
+        'formtarget',
+        'formenctype',
+        'formnovalidate',
+        'popovertarget',
+        'popovertargetaction',
+        'commandfor',
+        'command'
+    ]) {
+        assert.equal(part.querySelectorAll(`[${name}]`).length, 0, name);
+    }
+    const rels = part.querySelectorAll('a').map((link) => link.getAttribute('rel'));
+    assert.deepEqual(rels, [null, 'noopener'], 'rel with opener goes, other rel stays');
+    const note = part.querySelector('p');
+    assert.deepEqual(
+        ['class', 'id', 'title'].map((name) => note.getAttribute(name)),
+        ['note', 'note', 'kept']
+    );
 });
 
 test('fetchHtml reads the address against the page, not against a base the page has', async () => {

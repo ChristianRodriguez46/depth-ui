@@ -127,6 +127,22 @@ const LINKS = [
 const OWN_SITE_ONLY = ['action', 'formaction'];
 /* Links may also open the mail or phone app. */
 const MAY_CONTACT = ['href', 'xlink:href'];
+/* Attributes that reach past the part: style can lay an invisible button over
+   the whole page, and these others point at a form, popover or button of the
+   page around it by id. A part gets classes instead. */
+const REACHES_OUT = new Set([
+    'style',
+    'form',
+    'formaction',
+    'formmethod',
+    'formenctype',
+    'formtarget',
+    'formnovalidate',
+    'popovertarget',
+    'popovertargetaction',
+    'commandfor',
+    'command'
+]);
 
 /* Elements that act outside the part they sit in, or run or load something
    as soon as they are on the page. A part is a piece of a page: it has no
@@ -215,7 +231,8 @@ function cameFromOwnSite(response, address) {
 
 /* Takes out what would run or act as soon as the part is on the page:
    scripts, inline handlers such as onerror, srcdoc frames, the elements in
-   OUTSIDE, and addresses that are not http(s) or relative. This happens in
+   OUTSIDE, the attributes in REACHES_OUT, rel="opener", and addresses that
+   are not http(s) or relative. This happens in
    the parsed page, which runs and loads nothing, before the part is copied
    into this one. What a <template> holds is cleaned too: it is kept apart,
    where querySelectorAll doesn't look, until a script uses it. */
@@ -229,7 +246,14 @@ function defuse(part) {
         const tag = (element.localName ?? element.tagName ?? '').toLowerCase();
         for (const { name, value } of [...(element.attributes ?? [])]) {
             const lower = name.toLowerCase();
-            if (lower.startsWith('on') || lower === 'srcdoc' || (LINKS.includes(lower) && !isSafeValue(lower, value, tag))) {
+            const opener = lower === 'rel' && /(^|\s)opener(\s|$)/i.test(value);
+            if (
+                lower.startsWith('on') ||
+                lower === 'srcdoc' ||
+                REACHES_OUT.has(lower) ||
+                opener ||
+                (LINKS.includes(lower) && !isSafeValue(lower, value, tag))
+            ) {
                 element.removeAttribute(name);
             }
         }
@@ -256,7 +280,9 @@ function defuse(part) {
  * - addresses (href, src, srcset, poster, xlink:href and the like) that are not
  *   http(s) or relative: javascript:, data:, vbscript: and blob: links are dropped.
  *   mailto: and tel: stay on links only.
- * - a form action or formaction that points to another site
+ * - a form action that points to another site
+ * - style, form and the form... attributes on buttons, popovertarget, commandfor
+ *   and rel="opener", which reach the page around the part. Use classes instead.
  *
  * Text, images, links, forms, video, audio and SVG shapes are kept.
  * @example const list = await dp.fetchHtml('menu.html', '#items')
@@ -282,25 +308,49 @@ export async function fetchHtml(url, selector, signal) {
     return document.importNode(defuse(part), true);
 }
 
+/* The mark dp.html() puts on HTML you wrote. It is a symbol, so JSON from a
+   server can't carry it: { "html": "..." } in fetched data stays data. */
+/** @type {unique symbol} */
+const OWN_HTML = Symbol.for('depth-ui.own-html');
+
+/**
+ * Marks HTML you wrote yourself, so fill() puts it in as HTML. Use it only
+ * for your own markup: never for text or data from a visitor or a server,
+ * because the HTML runs as it is. Everything else render() gives back is
+ * shown as text.
+ * @example dp.fill(region, { source: async () => 'Hello', render: () => dp.html('<p>My own <b>HTML</b></p>') })
+ * @param {string} markup - Your own HTML.
+ * @returns {OwnHtml} Something to give back from render() or skeleton().
+ * @throws {TypeError} If markup isn't a string.
+ */
+export function html(markup) {
+    if (typeof markup !== 'string') {
+        throw new TypeError(`[depth-ui] html() needs a string, and got ${kind(markup)}.`);
+    }
+    return Object.freeze({ [OWN_HTML]: markup });
+}
+
 /* "made" is what render() or skeleton() gave back. Text goes in as text, so
-   words from a visitor can never turn into HTML. HTML has to be asked for
-   with { html }, and only for HTML you wrote yourself. */
+   words from a visitor can never turn into HTML. HTML has to be marked with
+   dp.html(), and only for HTML you wrote yourself. */
 function put(box, made) {
     if (made == null) {
         box.replaceChildren();
         return;
     }
-    if (typeof made === 'object' && !(made instanceof Node) && !Array.isArray(made) && 'html' in made) {
-        if (typeof made.html !== 'string') {
-            throw new TypeError(`[depth-ui] { html } needs a string, and got ${kind(made.html)}.`);
-        }
-        box.innerHTML = made.html;
+    if (typeof made === 'object' && OWN_HTML in made) {
+        box.innerHTML = made[OWN_HTML];
         return;
+    }
+    if (typeof made === 'object' && !(made instanceof Node) && !Array.isArray(made) && 'html' in made) {
+        throw new TypeError(
+            "[depth-ui] render() gave back { html }, which isn't read any more: data from a server could use it to run code. Wrap HTML you wrote yourself in dp.html('...')."
+        );
     }
     const items = Array.isArray(made) ? made : [made];
     for (const item of items) {
         if (!(item instanceof Node) && typeof item !== 'string' && typeof item !== 'number') {
-            throw new TypeError(`[depth-ui] render() gave back ${kind(item)}. Give back text, elements, or { html: '...' }.`);
+            throw new TypeError(`[depth-ui] render() gave back ${kind(item)}. Give back text, elements, or dp.html('...') for your own HTML.`);
         }
     }
     box.replaceChildren(...items.map((item) => (typeof item === 'number' ? String(item) : item)));
@@ -328,9 +378,14 @@ function hold(box, height) {
 }
 
 /**
+ * HTML you wrote yourself, marked by dp.html(). Make it only with dp.html().
+ * @typedef {{ readonly [OWN_HTML]: string }} OwnHtml
+ */
+
+/**
  * What render() and skeleton() give back: an element, text, a list of them,
- * or { html } for HTML you wrote yourself. null shows nothing.
- * @typedef {Node | string | number | (Node | string | number)[] | { html: string } | null | undefined} Made
+ * or dp.html('...') for HTML you wrote yourself. null shows nothing.
+ * @typedef {Node | string | number | (Node | string | number)[] | OwnHtml | null | undefined} Made
  */
 
 /**
@@ -339,7 +394,7 @@ function hold(box, height) {
  * @property {(signal: AbortSignal) => Promise<T>} source - Gets the data, such as (signal) => dp.fetchJson('menu.json', signal). The signal stops the request when a newer fill() starts.
  * @property {string} [name] - What is loading, for screen readers: 'the menu'. 'this part' if left out.
  * @property {() => Made} [skeleton] - Shapes to show while waiting, such as () => dp.skeletons.list(8).
- * @property {(data: T) => Made} [render] - Turns the data into what is shown. Text is shown as text; HTML only as { html: '...' }. Shows the data as it is if left out.
+ * @property {(data: T) => Made} [render] - Turns the data into what is shown. Text is shown as text; HTML only through dp.html('...'). Shows the data as it is if left out.
  * @property {(data: T) => boolean} [isEmpty] - Whether there is nothing to show. Empty lists and null count as nothing if left out.
  * @property {(data: T) => number} [count] - How many items arrived, for screen readers. The length of a list if left out.
  */
@@ -350,7 +405,7 @@ function hold(box, height) {
  * A newer call on the same region cancels the older one.
  * @template [T=any] What source gives back.
  * @example dp.fill(region, { name: 'the menu', source: (signal) => dp.fetchJson('menu.json', signal), skeleton: () => dp.skeletons.list(8), render: (items) => items.map((item) => item.name) })
- * @example dp.fill(region, { source: async () => 'Hello', render: (text) => ({ html: '<p>My own <b>HTML</b></p>' }) })
+ * @example dp.fill(region, { source: async () => 'Hello', render: () => dp.html('<p>My own <b>HTML</b></p>') })
  * @param {HTMLElement} region - An element with data-dp-region.
  * @param {FillOptions<T>} options - What to load and how to show it. Only source is needed.
  * @returns {Promise<void>} Done when the content, the empty state or the error state is showing. A failed load doesn't reject: the region shows its error state, with Try again.
