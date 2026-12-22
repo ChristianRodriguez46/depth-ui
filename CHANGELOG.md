@@ -18,15 +18,21 @@ A nav bar can sit inside an article, a sidebar or a card now. It fills that box 
 
 If you install from npm, your editor now shows what each function does, its options and their allowed values as you type. The package ships type files made from the JSDoc, and the JSDoc itself got a lot more complete, with an example on everything. JetBrains editors also pick up the `dp-*` classes, `data-dp-*` attributes and `--dp-*` tokens on their own. In VS Code you add two lines to your settings; the install page shows them.
 
+With TypeScript, `dp.settings.set()` lists every setting and the values it takes, so `look: 'darkk'` gets a red underline instead of being quietly ignored.
+
 ### Kinder to the people using your site
 
 - The panel speaks plainly: "Match my device" instead of "Device", "Stop motion" instead of "None", "Normal" instead of "100%". Its switches say On or Off, so they don't rely on position and color alone.
 - The round panel button keeps room under itself, so it no longer covers your last button or field, and it moves to the left on right-to-left pages.
 - "Underline links" now underlines text links everywhere, header and footer included.
 - Hints and error lines are at least 1rem, and the error red is checked against the field in every theme, light and dark.
-- When a form has more than one problem, it says how many, so nobody fixes the first one and thinks they're done.
+- When a form has more than one problem, it names them ("3 answers need a look: Name, Phone, Group size."), so nobody fixes the first one and thinks they're done. The line clears once everything is fixed.
 - A failed load tells people what to do next ("Use the Try again button"), using your button's own words.
 - Screen readers now hear every message, including the very first one and the same message twice in a row.
+- The round panel button now comes right after the skip link in Tab order, so keyboard users reach it early instead of after the whole page.
+- The nav bar looks at its own width, so at 150% text it switches to the Menu button instead of wrapping onto two rows and covering the page.
+- Stronger contrast makes the Rendered glass solid, so nothing shows through behind text.
+- On right-to-left pages the card link arrow points the way the text reads.
 - The link for the section in view gets `aria-current="location"`, which is the right value for a place on the same page.
 
 ### Security
@@ -48,7 +54,7 @@ Fetched parts also lose `style`, `form` and the `form…` attributes on buttons,
 
 ### The docs site
 
-Every docs page with three or more sections has an "On this page" list. Copy buttons say which code they copy, tall code blocks fade at the bottom so you can tell they scroll, and npm sits next to the CDN and the zip on the install page.
+Every docs page with three or more sections has an "On this page" list. Copy buttons say which code they copy, tall code blocks fade at the bottom so you can tell they scroll, and npm sits next to the CDN and the zip on the install page. The parts tables stack when their column is narrow, also at bigger text sizes, so no docs page scrolls sideways. The README and install page say plainly that `auto.js` already calls `dp.start()`, which tokens to change for your own colors, and how to type `import 'depth-ui/css'` outside Vite. The coffee shop example has comments on the parts you'd edit.
 
 ## 0.2.0 (2026-12-21)
 

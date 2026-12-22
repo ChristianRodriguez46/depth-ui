@@ -127,7 +127,7 @@ These are the ones people reach for first:
 | `--dp-action` | The color of buttons and other main actions. This is the "accent" most people mean |
 | `--dp-action-hover` | The same color while the pointer is over it |
 | `--dp-on-action` | The text on top of `--dp-action`. Keep it readable against it |
-| `--dp-spark` | The small highlight: the current page in the menu, a focus accent, some decorations. It does not color buttons |
+| `--dp-spark` | The small highlight: the current page in the menu, a focus accent, some decorations. It doesn't color buttons, apart from the nav bar's button while hovered |
 | `--dp-link` | The color of text links |
 | `--dp-radius-l` | How round big things like cards and the hero are |
 
