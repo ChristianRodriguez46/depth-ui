@@ -414,7 +414,8 @@
 :root[data-dp-text="130"] { font-size: 130%; }
 :root[data-dp-text="150"] { font-size: 150%; }
 
-[data-dp-links="underline"] :where(main, footer) a:not(.dp-button) { text-decoration: underline; }
+/* Every text link, in the header, menu, page, footer and panel; buttons keep their look */
+[data-dp-links="underline"] a:not(.dp-button) { text-decoration: underline !important; }   /* !important so the components, a later layer, cannot take it off */
 
 /* The spacing WCAG 1.4.12 asks every page to withstand */
 [data-dp-spacing="wide"] body {
@@ -542,6 +543,10 @@
     }
 
     &:hover::after { translate: 0.2em 0; }
+
+    /* Right to left: the arrow points the way the text reads */
+    &:dir(rtl)::after { rotate: -135deg; }
+    &:dir(rtl):hover::after { translate: -0.2em 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -555,14 +560,15 @@
 }
 
 /* Card. Slots: -media, -title, -text, -meta, -action. Every slot is
-   optional; leave out what you don't have. */
+   optional; leave out what you don't have. Padding comes from --dp-card-pad
+   (default --dp-space-5); the picture bleeds by the same amount. */
 .dp-card {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--dp-space-2);
     min-inline-size: 0;
-    padding: var(--dp-space-5);
+    padding: var(--dp-card-pad, var(--dp-space-5));
     color: var(--dp-ink);
     background: var(--dp-raised);
     border-radius: var(--dp-radius-l);
@@ -571,16 +577,31 @@
 .dp-card-media {
     position: relative;
     aspect-ratio: 4 / 3;
-    margin: calc(-1 * var(--dp-space-5)) calc(-1 * var(--dp-space-5)) var(--dp-space-3);
+    margin-block: 0 var(--dp-space-3);
+    margin-inline: calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
     overflow: hidden;
     background: var(--dp-sunken);
-    border-radius: var(--dp-radius-l) var(--dp-radius-l) 0 0;
 
     & img {
         inline-size: 100%;
         block-size: 100%;
         object-fit: cover;
     }
+
+    /* The picture reaches the card's edge on the sides it touches */
+    &:first-child {
+        margin-block-start: calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+        border-start-start-radius: var(--dp-radius-l);
+        border-start-end-radius: var(--dp-radius-l);
+    }
+
+    &:last-child {
+        margin-block: 0 calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+        border-end-start-radius: var(--dp-radius-l);
+        border-end-end-radius: var(--dp-radius-l);
+    }
+
+    &:only-child { margin-block: calc(-1 * var(--dp-card-pad, var(--dp-space-5))); }
 }
 
 .dp-card-media--contain img {
@@ -602,6 +623,31 @@
     padding-block-start: var(--dp-space-2);
 }
 
+/* A card inside a card: a calmer well, with less padding */
+:where(.dp-card) .dp-card {
+    --dp-card-pad: var(--dp-space-4);
+    background: var(--dp-sunken);
+    border-radius: var(--dp-radius);
+}
+
+/* Tighter padding, or none: with flush the picture and text run to the edge
+   and the text keeps its own side padding */
+.dp-card--compact { --dp-card-pad: var(--dp-space-3); }
+
+.dp-card--flush {
+    --dp-card-pad: 0px;
+    gap: 0;
+    overflow: hidden;
+
+    & > :not(.dp-card-media) { padding-inline: var(--dp-space-5); }
+    & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-space-5); }
+    & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-space-5); }
+    & > .dp-card-media { margin-block-end: var(--dp-space-3); }
+    /* No gap, so the picture meets the edge; the text still needs air between its lines */
+    & > :not(.dp-card-media) + :not(.dp-card-media) { margin-block-start: var(--dp-space-2); }
+    & > .dp-card-media:last-child { margin-block-end: 0; }
+}
+
 /* Flat color blocks */
 .dp-card--deep {
     --dp-ink: var(--dp-on-deep);
@@ -619,7 +665,8 @@
     background: var(--dp-spark);
 }
 
-/* One card or many: as many columns as fit */
+/* One card or many: as many columns as fit. A lone card stops at
+   --dp-card-lone-max (28rem; set it to none to let it fill the row). */
 .dp-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
@@ -628,24 +675,36 @@
     padding: 0;
     list-style: none;
 
-    & > :only-child { max-inline-size: 28rem; }
+    & > :only-child { max-inline-size: var(--dp-card-lone-max, 28rem); }
     & > li { display: grid; min-inline-size: 0; }
 }
 
-/* Tiles of different sizes: the size says what matters most */
+/* Tiles of different sizes: the size says what matters most. The grid
+   answers to its own width, not the screen's: one column when narrow, two
+   across in the middle, a six-part grid when wide. Browsers without
+   container queries keep the one column. */
 .dp-tiles {
+    container: dp-tiles / inline-size;
     display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: var(--dp-space-4);
+    min-inline-size: min(100%, 20rem); /* as in hero.css: no inline-size, so dp-wrap keeps its margins */
 
-    @media (min-width: 48rem) {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+    & > * { grid-column: 1 / -1; min-inline-size: 0; }
+}
 
-        & > * { grid-column: span 2; }
-        & > .dp-tile--half { grid-column: span 3; }
-        & > .dp-tile--wide { grid-column: span 4; }
-        & > .dp-tile--full { grid-column: 1 / -1; }
-        & > .dp-tile--fit { align-self: start; }
-    }
+@container dp-tiles (min-width: 26rem) {
+    .dp-tiles > * { grid-column: span 3; }
+    .dp-tiles > .dp-tile--wide,
+    .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
+    .dp-tiles > .dp-tile--fit { align-self: start; }
+}
+
+@container dp-tiles (min-width: 40rem) {
+    .dp-tiles > * { grid-column: span 2; }
+    .dp-tiles > .dp-tile--half { grid-column: span 3; }
+    .dp-tiles > .dp-tile--wide { grid-column: span 4; }
+    .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
 }
 
 @media (forced-colors: active) {
@@ -653,7 +712,8 @@
 }
 
 /* List: clear rows for a menu, a price list, opening hours or links.
-   Slots in each row: -title, -text, -end (a price, a time). */
+   Slots in each row: -title, -text, -end (a price, a time). In a narrow
+   space the end value drops under the title. */
 .dp-list {
     margin: 0;
     padding: 0;
@@ -663,8 +723,9 @@
 
 .dp-list-item {
     display: grid;
+    container: dp-list-item / inline-size;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--dp-space-1) var(--dp-space-5);
+    gap: var(--dp-space-1) 0;
     align-items: baseline;
     padding-block: var(--dp-space-4);
     border-block-end: 1px solid var(--dp-hair);
@@ -686,27 +747,35 @@
 
 .dp-list-end {
     grid-area: 1 / 2;
+    padding-inline-start: var(--dp-space-5);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: end;
 }
 
-/* Two columns where there is room */
-.dp-list--columns {
-    @media (min-width: 56rem) {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: var(--dp-space-7);
+@container dp-list-item (max-width: 22rem) {
+    .dp-list-end {
+        grid-area: auto / 1;
+        padding-inline-start: 0;
+        text-align: start;
     }
 }
 
-/* A plain table. Wrap it in .dp-table-scroll with tabindex="0" if it is wide. */
+/* More columns as the list gets wider, each at least 24rem */
+.dp-list--columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    column-gap: var(--dp-space-7);
+}
+
+/* A plain table. Wrap it in .dp-table-scroll with tabindex="0" (and a label) if it can be wider than its space. */
 .dp-table {
     inline-size: 100%;
     border-collapse: collapse;
 
     & :is(th, td) {
-        padding: var(--dp-space-3) var(--dp-space-4) var(--dp-space-3) 0;
+        padding-block: var(--dp-space-3);
+        padding-inline: 0 var(--dp-space-4);
         text-align: start;
         vertical-align: baseline;
         border-block-end: 1px solid var(--dp-hair);
@@ -740,12 +809,27 @@
     }
 }
 
+/* Pictures keep their own shape instead of squares */
+.dp-gallery--natural {
+    align-items: start;
+
+    & .dp-gallery-item { aspect-ratio: auto; }
+
+    & .dp-gallery-item img {
+        block-size: auto;
+        object-fit: initial;
+    }
+}
+
 /* Navigation. Slots: -brand, and in -menu the -links and one .dp-button.
    On phones the links open in a sheet. The sheet is a popover, so the menu
    button works without JavaScript, closes with Escape and gives focus back on
    its own. For one or two short links leave the popover attribute out, and
    they stay in the bar. */
 .dp-nav {
+    /* The bar answers to its own width, in rem, so bigger text or a narrow
+       column turns the links into the Menu sheet, not just a small screen */
+    container: dp-nav / inline-size;
     position: sticky;
     inset-block-start: var(--dp-space-3);
     z-index: 50;
@@ -764,6 +848,17 @@
 
     /* On a short screen, or zoomed in far, the bar would cover the page */
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
+}
+
+/* A bar inside content (an article, a sidebar, a card) belongs to that
+   content: it fills its box and scrolls with it instead of sticking to the
+   window. Only a bar outside those is the page's own bar. */
+:where(main, article, aside, dialog, .dp-card, .dp-hero) .dp-nav {
+    position: relative;
+    inset-block-start: auto;
+    z-index: auto;
+    inline-size: 100%;
+    margin: 0;
 }
 
 .dp-nav-brand {
@@ -833,8 +928,9 @@
 .dp-nav-toggle,
 .dp-nav-close { display: none; }
 
+/* Every browser with popovers also has container queries */
 @supports selector(:popover-open) {
-    @media (max-width: 47.99rem) {
+    @container dp-nav (max-width: 44rem) {
         .dp-nav-toggle,
         .dp-nav-close {
             display: inline-flex;
@@ -909,16 +1005,29 @@
 }
 
 /* Hero. Slots: -title, -text, actions, -stage (a picture or an object) and
-   -note (a small card on the stage). Without a stage the text takes over. */
+   -note (a small card on the stage). Without a stage the text takes over.
+   The hero answers to its own width: text above the stage when narrow, side
+   by side when wide. Browsers without container queries keep it stacked. */
 .dp-hero {
+    container: dp-hero / inline-size;
     display: grid;
     gap: var(--dp-space-6);
     align-items: center;
+    /* A box that answers to its own width can't take its width from its content,
+       so it keeps at least this much in a flex row. Don't set inline-size here:
+       it would beat dp-wrap, which gives the page its side margins. */
+    min-inline-size: min(100%, 20rem);
     padding-block: var(--dp-space-7);
 
-    @media (min-width: 56rem) {
-        &:has(.dp-hero-stage) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+    &:has(.dp-hero-stage) {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+
+        & > * { grid-column: 1 / -1; }
     }
+}
+
+@container dp-hero (min-width: 46rem) {
+    .dp-hero:has(.dp-hero-stage) > * { grid-column: auto; }
 }
 
 .dp-hero-copy {
@@ -1026,7 +1135,7 @@
     font-weight: 600;
 }
 
-.dp-field-hint { font-size: var(--dp-step-s); color: var(--dp-muted); }
+.dp-field-hint { font-size: max(1rem, var(--dp-step-s)); color: var(--dp-muted); }
 
 .dp-input {
     inline-size: 100%;
@@ -1058,7 +1167,7 @@ textarea.dp-input {
 .dp-field-error {
     display: flex;
     gap: 0.5em;
-    font-size: var(--dp-step-s);
+    font-size: max(1rem, var(--dp-step-s));
     font-weight: 600;
     color: var(--dp-danger);
 
@@ -1154,9 +1263,16 @@ textarea.dp-input {
 
 /* Accessibility panel. Built by panel.js; a popover, so it closes with Escape
    or a click outside it. */
-.dp-panel-button {
+/* The button and the panel share the bottom corner, clear of a phone's notch and home bar */
+.dp-panel-button,
+.dp-panel {
     position: fixed;
-    inset: auto var(--dp-space-4) var(--dp-space-4) auto;
+    inset: auto;
+    inset-inline-end: max(var(--dp-space-4), env(safe-area-inset-right));
+    inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom));
+}
+
+.dp-panel-button {
     z-index: 60;
     display: grid;
     place-items: center;
@@ -1172,12 +1288,35 @@ textarea.dp-input {
     &:hover { border-color: var(--dp-ink); }
 }
 
-/* On phones the same button is a line in the menu, so it covers nothing */
+/* The button floats over the page, so the page keeps room under its last line.
+   On a phone-sized screen it is only a line in the menu, so the room is kept
+   only when there is no menu. */
+:root:has(.dp-panel-button) {
+    scroll-padding-block-end: 6rem;
+
+    & body { padding-block-end: calc(5.5rem + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 47.99rem) {
+    :root:has(.dp-panel-button[data-dp-in-menu]) {
+        scroll-padding-block-end: 0;
+
+        & body { padding-block-end: 0; }
+    }
+}
+
+/* A line in the menu opens the panel too. It shows whenever the bar has its
+   Menu button, which follows the bar's own width (nav.css, 44rem). The round
+   button goes only on a phone-sized screen (47.99rem, the room rule above):
+   with big text on a wider screen the bar can be a Menu button while the
+   round button stays, and both open the panel. */
 .dp-panel-line { display: none; }
 
 @media (max-width: 47.99rem) {
     .dp-panel-button[data-dp-in-menu] { display: none; }
+}
 
+@container dp-nav (max-width: 44rem) {
     .dp-panel-line {
         display: flex;
         align-items: center;
@@ -1194,8 +1333,6 @@ textarea.dp-input {
 }
 
 .dp-panel {
-    position: fixed;
-    inset: auto var(--dp-space-4) var(--dp-space-4) auto;
     inline-size: min(25rem, 100vw - 2rem);
     max-block-size: calc(100dvh - 2rem);
     margin: 0;
@@ -1226,8 +1363,6 @@ textarea.dp-input {
         font-weight: 600;
     }
 
-    & .dp-choice { flex: 1 0 auto; }
-
     @media (max-width: 47.99rem) {
         inset: auto 0 0;
         inline-size: auto;
@@ -1253,6 +1388,12 @@ textarea.dp-input {
 
 .dp-panel-title { font-size: var(--dp-step-1); }
 
+/* Choices fill the row evenly, so a lone last one doesn't stretch across on a phone */
+.dp-panel .dp-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+}
+
 .dp-switch {
     display: flex;
     align-items: center;
@@ -1268,11 +1409,31 @@ textarea.dp-input {
         block-size: 1.75rem;
         margin: 0;
         appearance: none;
-        background: radial-gradient(circle at 0.875rem 50%, var(--dp-raised) 0.56rem, transparent 0.6rem), var(--dp-muted);
+        /* Off is a pale track with a dark knob, so it looks different from On in every look */
+        background: radial-gradient(circle at 0.875rem 50%, var(--dp-ink) 0.56rem, transparent 0.6rem), var(--dp-line);
         border-radius: 1rem;
         cursor: pointer;
 
         &:checked { background: radial-gradient(circle at 2.125rem 50%, var(--dp-on-action) 0.56rem, transparent 0.6rem), var(--dp-action); }
+    }
+
+    /* The state in words, so it does not rest on position or color alone */
+    & input { order: 2; }
+
+    &::after {
+        content: "Off";
+        order: 1;
+        inline-size: 2rem;
+        margin-inline-start: auto;
+        font-size: var(--dp-step-s);
+        font-weight: 600;
+        text-align: end;
+        color: var(--dp-muted);
+    }
+
+    &:has(input:checked)::after {
+        content: "On";
+        color: var(--dp-ink);
     }
 }
 

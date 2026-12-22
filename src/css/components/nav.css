@@ -4,6 +4,9 @@
    its own. For one or two short links leave the popover attribute out, and
    they stay in the bar. */
 .dp-nav {
+    /* The bar answers to its own width, in rem, so bigger text or a narrow
+       column turns the links into the Menu sheet, not just a small screen */
+    container: dp-nav / inline-size;
     position: sticky;
     inset-block-start: var(--dp-space-3);
     z-index: 50;
@@ -22,6 +25,17 @@
 
     /* On a short screen, or zoomed in far, the bar would cover the page */
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
+}
+
+/* A bar inside content (an article, a sidebar, a card) belongs to that
+   content: it fills its box and scrolls with it instead of sticking to the
+   window. Only a bar outside those is the page's own bar. */
+:where(main, article, aside, dialog, .dp-card, .dp-hero) .dp-nav {
+    position: relative;
+    inset-block-start: auto;
+    z-index: auto;
+    inline-size: 100%;
+    margin: 0;
 }
 
 .dp-nav-brand {
@@ -91,8 +105,9 @@
 .dp-nav-toggle,
 .dp-nav-close { display: none; }
 
+/* Every browser with popovers also has container queries */
 @supports selector(:popover-open) {
-    @media (max-width: 47.99rem) {
+    @container dp-nav (max-width: 44rem) {
         .dp-nav-toggle,
         .dp-nav-close {
             display: inline-flex;

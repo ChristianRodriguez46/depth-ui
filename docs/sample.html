@@ -11,8 +11,15 @@
         (function () {
             var query = new URLSearchParams(location.search);
             var root = document.documentElement;
-            ['version', 'theme', 'look'].forEach(function (name) {
-                if (query.get(name)) { root.setAttribute('data-dp-' + name, query.get(name)); }
+            /* Only values the library itself accepts: nothing else from the address reaches the page */
+            var allowed = {
+                version: /^(basic|rendered)$/,
+                look: /^(light|dark)$/,
+                theme: /^[a-z][a-z0-9-]{0,31}$/
+            };
+            Object.keys(allowed).forEach(function (name) {
+                var value = query.get(name);
+                if (value && allowed[name].test(value)) { root.setAttribute('data-dp-' + name, value); }
             });
         }());
     </script>

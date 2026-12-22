@@ -16,7 +16,7 @@ import { startForm } from './form.js';
 import { addSettingsPanel } from './panel.js';
 
 export * as skeletons from './skeletons.js';
-export { fill, showState, fetchJson, fetchHtml } from './loading.js';
+export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
 export { enhanceForm } from './form.js';
 export { addSettingsPanel } from './panel.js';
 export { announce } from './status.js';
@@ -44,8 +44,8 @@ function setUp(part) {
  * @example dp.start()
  * @example dp.start({ panel: false })            // no accessibility panel
  * @example dp.start({ panel: { versions: true } }) // the panel also offers Basic and Rendered
- * @param {object} [options]
- * @param {false | import('./panel.js').PanelOptions} [options.panel] - Settings for the panel, or false to leave it out.
+ * @param {object} [options] - All optional.
+ * @param {false | import('./panel.js').PanelOptions} [options.panel] - Settings for the accessibility and colors panel, or false to leave it out. The panel is on if left out.
  * @returns {void}
  */
 export function start(options = {}) {
@@ -66,7 +66,8 @@ export function start(options = {}) {
  * Sets up Depth UI in content added after start(): navigation, forms with
  * data-dp-form, 3D objects and the Rendered effects. Safe to call as often as
  * you like: what is set up already is left as it is. Call it once the
- * content is on the page; effects skip content that is not.
+ * content is on the page; effects skip content that is not. It also stops
+ * the effects of parts you took off the page.
  * @example list.append(newCards); dp.refresh(list);
  * @param {Document | Element | DocumentFragment} [part] - Where the new content is. The whole page if left out.
  * @returns {void}

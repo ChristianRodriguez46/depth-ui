@@ -2,6 +2,60 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.
+
+### Use the parts in any layout
+
+Tiles, the hero and list rows now look at the width of their own box, not the whole window. Put tiles in a 20rem sidebar and they stack; give them a wide column and they spread out again, on the same page. You don't need a wrapper for this. Browsers without container queries keep the stacked layout, which still reads fine.
+
+Cards got more flexible too. `--dp-card-pad` sets the space inside, and a picture bleeds out by the same amount wherever it sits in the card, first, last or alone. There's `dp-card--compact` for tight spots and `dp-card--flush` for a picture or table that should fill the card edge to edge. A card inside a card gets a little less padding and a sunken background instead of doubling up. If you relied on a single card stopping at 28rem, that's now `--dp-card-lone-max`.
+
+A nav bar can sit inside an article, a sidebar or a card now. It fills that box and scrolls with it, and your page's own bar at the top keeps doing its job. `dp-gallery--natural` keeps each picture's own shape instead of cropping it square, and table cells use logical padding, so right-to-left pages line up.
+
+### Help in your editor
+
+If you install from npm, your editor now shows what each function does, its options and their allowed values as you type. The package ships type files made from the JSDoc, and the JSDoc itself got a lot more complete, with an example on everything. JetBrains editors also pick up the `dp-*` classes, `data-dp-*` attributes and `--dp-*` tokens on their own. In VS Code you add two lines to your settings; the install page shows them.
+
+With TypeScript, `dp.settings.set()` lists every setting and the values it takes, so `look: 'darkk'` gets a red underline instead of being quietly ignored.
+
+### Kinder to the people using your site
+
+- The panel speaks plainly: "Match my device" instead of "Device", "Stop motion" instead of "None", "Normal" instead of "100%". Its switches say On or Off, so they don't rely on position and color alone.
+- The round panel button keeps room under itself, so it no longer covers your last button or field, and it moves to the left on right-to-left pages.
+- "Underline links" now underlines text links everywhere, header and footer included.
+- Hints and error lines are at least 1rem, and the error red is checked against the field in every theme, light and dark.
+- When a form has more than one problem, it names them ("3 answers need a look: Name, Phone, Group size."), so nobody fixes the first one and thinks they're done. The line clears once everything is fixed.
+- A failed load tells people what to do next ("Use the Try again button"), using your button's own words.
+- Screen readers now hear every message, including the very first one and the same message twice in a row.
+- The round panel button now comes right after the skip link in Tab order, so keyboard users reach it early instead of after the whole page.
+- The nav bar looks at its own width, so at 150% text it switches to the Menu button instead of wrapping onto two rows and covering the page.
+- Stronger contrast makes the Rendered glass solid, so nothing shows through behind text.
+- On right-to-left pages the card link arrow points the way the text reads.
+- The link for the section in view gets `aria-current="location"`, which is the right value for a place on the same page.
+
+### Security
+
+**Breaking: `{ html }` is gone, use `dp.html()`.** In 0.2, if `render` (or the default, which shows the data as it is) gave back `{ html: '...' }`, that went in as HTML. The trouble is that JSON from a server can have exactly that shape, so a menu file someone tampered with could run code on your page. Now you mark your own HTML with `dp.html('<p>...</p>')`. The mark is a symbol, which JSON can't carry. A plain `{ html }` shows the error state and the console tells you what to use instead.
+
+Fetched parts also lose `style`, `form` and the `form…` attributes on buttons, `popovertarget`, `commandfor` and `rel="opener"`. With those, a part could lay an invisible button over the whole page, or reach a login form or the settings panel on the page around it by id. Use classes in the part instead.
+
+`dp.fetchHtml` is stricter about what it lets in. A fetched part loses `base`, `meta`, `link`, `style`, frames, `object` and `embed`, because a piece of a page has no business changing your base address, redirecting or loading styles. Style the part with your own stylesheet instead. Addresses in the part have to be http(s) or relative (`mailto:` and `tel:` still work on links), and a form in it can only send to your own site.
+
+`dp.fetchJson` and `dp.fetchHtml` now read addresses against the page itself, so an injected `<base>` tag can't send your requests somewhere else, and a file on your site that redirects to another site fails instead of being read. Skeletons and the glass effect no longer need `unsafe-inline` in a Content Security Policy.
+
+### Fixes
+
+- Themed picture addresses fill every `{theme}` and `{look}`, not only the first.
+- `dp.settings.set()` and `reset()` work before `dp.start()`, and quietly do nothing on a server.
+- The panel leaves out theme names that can't be saved, like `My_Theme`, and tells you in the console. Theme labels are shown as text.
+- `dp.refresh()` stops the 3D effects of parts you took off the page, and starts them again if the parts come back. One effect failing to stop no longer blocks the rest.
+
+### The docs site
+
+Every docs page with three or more sections has an "On this page" list. Copy buttons say which code they copy, tall code blocks fade at the bottom so you can tell they scroll, and npm sits next to the CDN and the zip on the install page. The parts tables stack when their column is narrow, also at bigger text sizes, so no docs page scrolls sideways. The README and install page say plainly that `auto.js` already calls `dp.start()`, which tokens to change for your own colors, and how to type `import 'depth-ui/css'` outside Vite. The coffee shop example has comments on the parts you'd edit.
+
 ## 0.2.0 (2026-12-21)
 
 Simpler class names. The parts of a component now use one hyphen instead of two underscores; versions keep two hyphens.

@@ -63,7 +63,8 @@ export function glass() {
     if (!supported()) {
         return () => {};
     }
-    const defs = make('svg', { width: 0, height: 0, 'aria-hidden': 'true', style: 'position:absolute' }, document.body);
+    const defs = make('svg', { width: 0, height: 0, 'aria-hidden': 'true' }, document.body);
+    defs.style.position = 'absolute'; // set on the object: a style attribute would need 'unsafe-inline'
     const sizes = new Map();
 
     const build = (part, id) => {

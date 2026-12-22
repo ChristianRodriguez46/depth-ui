@@ -1,0 +1,253 @@
+{
+  "version": 1.1,
+  "properties": [
+    {
+      "name": "--dp-ink",
+      "description": "The main text color."
+    },
+    {
+      "name": "--dp-muted",
+      "description": "A softer text color for small and secondary text."
+    },
+    {
+      "name": "--dp-ground",
+      "description": "The page background color."
+    },
+    {
+      "name": "--dp-raised",
+      "description": "The background of things that stand above the page, such as cards."
+    },
+    {
+      "name": "--dp-sunken",
+      "description": "The background of things set into the page, such as inputs."
+    },
+    {
+      "name": "--dp-line",
+      "description": "The color of borders and dividers."
+    },
+    {
+      "name": "--dp-hair",
+      "description": "A very thin line color, worked out from the text color."
+    },
+    {
+      "name": "--dp-tint",
+      "description": "A faint wash of the text color, for hover and selected backgrounds."
+    },
+    {
+      "name": "--dp-action",
+      "description": "The main button color."
+    },
+    {
+      "name": "--dp-action-hover",
+      "description": "The main button color when the pointer is over it."
+    },
+    {
+      "name": "--dp-on-action",
+      "description": "The text color on a main button."
+    },
+    {
+      "name": "--dp-link",
+      "description": "The color of links and focus rings."
+    },
+    {
+      "name": "--dp-nav-ink",
+      "description": "The text color of the navigation bar."
+    },
+    {
+      "name": "--dp-deep",
+      "description": "The dark, deep color used by dp-card--deep."
+    },
+    {
+      "name": "--dp-on-deep",
+      "description": "The text color on the deep color."
+    },
+    {
+      "name": "--dp-on-deep-muted",
+      "description": "The softer text color on the deep color."
+    },
+    {
+      "name": "--dp-spark",
+      "description": "The bright accent color used by dp-card--spark."
+    },
+    {
+      "name": "--dp-on-spark",
+      "description": "The text color on the accent color."
+    },
+    {
+      "name": "--dp-danger",
+      "description": "The color for errors."
+    },
+    {
+      "name": "--dp-ok",
+      "description": "The color for success."
+    },
+    {
+      "name": "--dp-glow",
+      "description": "The soft light color behind glass in Rendered."
+    },
+    {
+      "name": "--dp-glass",
+      "description": "The background of glass in Rendered."
+    },
+    {
+      "name": "--dp-glass-edge",
+      "description": "The edge color of glass in Rendered."
+    },
+    {
+      "name": "--dp-glass-rim",
+      "description": "The bright rim of glass in Rendered."
+    },
+    {
+      "name": "--dp-bend",
+      "description": "The filter that bends what is behind glass in Rendered."
+    },
+    {
+      "name": "--dp-shadow",
+      "description": "The shadow under raised things."
+    },
+    {
+      "name": "--dp-wash-from",
+      "description": "The start color of the soft color wash behind the page."
+    },
+    {
+      "name": "--dp-wash-to",
+      "description": "The end color of the soft color wash behind the page."
+    },
+    {
+      "name": "--dp-font-title",
+      "description": "The font for titles."
+    },
+    {
+      "name": "--dp-font-text",
+      "description": "The font for text."
+    },
+    {
+      "name": "--dp-title-weight",
+      "description": "How bold titles are."
+    },
+    {
+      "name": "--dp-title-spacing",
+      "description": "The letter spacing of titles."
+    },
+    {
+      "name": "--dp-step-s",
+      "description": "The small text size."
+    },
+    {
+      "name": "--dp-step-0",
+      "description": "The normal text size."
+    },
+    {
+      "name": "--dp-step-1",
+      "description": "A slightly larger text size."
+    },
+    {
+      "name": "--dp-step-2",
+      "description": "The size of small titles. It grows with the screen."
+    },
+    {
+      "name": "--dp-step-3",
+      "description": "The size of medium titles. It grows with the screen."
+    },
+    {
+      "name": "--dp-step-4",
+      "description": "The size of the biggest titles. It grows with the screen."
+    },
+    {
+      "name": "--dp-space-1",
+      "description": "The smallest space, 0.25rem."
+    },
+    {
+      "name": "--dp-space-2",
+      "description": "A small space, 0.5rem."
+    },
+    {
+      "name": "--dp-space-3",
+      "description": "A space of 0.75rem."
+    },
+    {
+      "name": "--dp-space-4",
+      "description": "A normal space, 1rem."
+    },
+    {
+      "name": "--dp-space-5",
+      "description": "A space of 1.5rem."
+    },
+    {
+      "name": "--dp-space-6",
+      "description": "A space of 2.25rem."
+    },
+    {
+      "name": "--dp-space-7",
+      "description": "A large space, 3.5rem."
+    },
+    {
+      "name": "--dp-space-8",
+      "description": "The space between page sections. It grows with the screen."
+    },
+    {
+      "name": "--dp-radius-s",
+      "description": "Small corner rounding."
+    },
+    {
+      "name": "--dp-radius",
+      "description": "Normal corner rounding."
+    },
+    {
+      "name": "--dp-radius-l",
+      "description": "Large corner rounding."
+    },
+    {
+      "name": "--dp-card-pad",
+      "description": "Space inside a card. A picture in the card bleeds out by the same amount."
+    },
+    {
+      "name": "--dp-card-lone-max",
+      "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
+    },
+    {
+      "name": "--dp-radius-button",
+      "description": "Corner rounding of buttons."
+    },
+    {
+      "name": "--dp-content",
+      "description": "The widest the page content gets."
+    },
+    {
+      "name": "--dp-gutter",
+      "description": "The space at the sides of the page."
+    },
+    {
+      "name": "--dp-target",
+      "description": "The smallest size of anything you tap: 44px."
+    },
+    {
+      "name": "--dp-ease",
+      "description": "The easing curve of movements."
+    },
+    {
+      "name": "--dp-fast",
+      "description": "The length of quick movements."
+    },
+    {
+      "name": "--dp-slow",
+      "description": "The length of slower movements."
+    },
+    {
+      "name": "--dp-skeleton",
+      "description": "The color of skeleton shapes."
+    },
+    {
+      "name": "--dp-skeleton-light",
+      "description": "The color of the light that passes over skeletons."
+    },
+    {
+      "name": "--dp-skeleton-delay",
+      "description": "How long a load takes before skeletons show. Fast loads show none."
+    },
+    {
+      "name": "--dp-skeleton-speed",
+      "description": "How long the light takes to cross a skeleton."
+    }
+  ]
+}

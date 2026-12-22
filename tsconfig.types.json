@@ -1,0 +1,16 @@
+{
+    "//": "Writes the type files in dist/js, from the JSDoc in src/js. Run npm run build:types after tools/build.py.",
+    "compilerOptions": {
+        "allowJs": true,
+        "declaration": true,
+        "emitDeclarationOnly": true,
+        "rootDir": "src/js",
+        "outDir": "dist/js",
+        "target": "es2022",
+        "module": "es2022",
+        "moduleResolution": "bundler",
+        "lib": ["es2022", "dom", "dom.iterable"],
+        "skipLibCheck": true
+    },
+    "files": ["src/js/depth-ui.js", "src/js/auto.js", "types/globals.d.ts"]
+}

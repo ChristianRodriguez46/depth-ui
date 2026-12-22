@@ -11,6 +11,7 @@ const NAMES = [
     'fetchHtml',
     'fetchJson',
     'fill',
+    'html',
     'isDark',
     'prefersReducedMotion',
     'refresh',

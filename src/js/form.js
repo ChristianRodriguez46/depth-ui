@@ -17,6 +17,14 @@ const forms = new WeakMap(); // form -> its newest options; the listeners go on 
 /** @param {Control} control @returns {HTMLElement | null} */
 const fieldOf = (control) => control.closest('.dp-field');
 
+/**
+ * The controls of a form that the browser checks, without its submit button.
+ * @param {HTMLFormElement} form
+ * @param {Element | null} button - The submit button.
+ * @returns {Control[]}
+ */
+const controlsOf = (form, button) => /** @type {Control[]} */ ([...form.elements]).filter((control) => control.willValidate && control !== button);
+
 /** @param {Control} control @returns {string} The message, or '' when the answer is fine. */
 function problem(control) {
     if (control.validity.valid) {
@@ -27,6 +35,14 @@ function problem(control) {
         control.dataset.dpMissing ||
         /** @type {HTMLElement | null | undefined} */ (control.closest('fieldset.dp-field')?.querySelector('[data-dp-missing]'))?.dataset.dpMissing;
     return control.validity.valueMissing ? wording || 'Please fill this in.' : control.dataset.dpWrong || control.validationMessage;
+}
+
+/** The question a control belongs to, in the words the visitor sees: the label, or the legend of a group.
+    @param {Control} control @returns {string} */
+function questionName(control) {
+    const field = fieldOf(control);
+    const text = field?.matches('fieldset') ? field.querySelector('legend') : field?.querySelector('.dp-field-label');
+    return (text?.textContent || control.labels?.[0]?.textContent || control.name || 'a question').replace(/\s+/g, ' ').trim();
 }
 
 /* Writes or clears the message for one control, and links the two together */
@@ -112,6 +128,12 @@ export function enhanceForm(
         if (fieldOf(target)?.querySelector('.dp-field-error')?.textContent) {
             check(target);
         }
+        // Once every answer is right, the form stops being invalid and the summary goes.
+        // This asks the controls, not the error lines: a control outside .dp-field has no line.
+        if (element.dataset.dpState === 'invalid' && controlsOf(element, button).every((control) => control.validity.valid)) {
+            status.textContent = '';
+            delete element.dataset.dpState;
+        }
     });
 
     element.addEventListener('submit', async (event) => {
@@ -120,11 +142,18 @@ export function enhanceForm(
             return;
         }
         status.textContent = '';
-        const controls = /** @type {Control[]} */ ([...element.elements]).filter((control) => control.willValidate && control !== button);
-        const wrong = controls.filter(check);
+        const wrong = controlsOf(element, button).filter(check);
         if (wrong.length) {
             event.preventDefault();
             element.dataset.dpState = 'invalid';
+            // With more than one problem, name them, so nobody stops after fixing the first
+            const asked = new Map(wrong.map((control) => [fieldOf(control) ?? control, questionName(control)])); // a group of choices is one question
+            if (asked.size > 1) {
+                const names = [...asked.values()];
+                const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ');
+                status.textContent = `${asked.size} answers need a look: ${shown}.`;
+                announce(status.textContent);
+            }
             wrong[0].focus();
             return;
         }
