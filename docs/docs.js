@@ -323,6 +323,54 @@ function render(example, name) {
     }
 }
 
+/* ---------- Try it: content, box width and order ----------
+   Each example gets a row of choices above its preview. The parts answer to
+   the width of their own box, so changing the box shows what a sidebar or a
+   phone column would do, without resizing the window. */
+const WIDTHS = {
+    full: { label: 'Full', size: '' },
+    column: { label: 'Column', size: '36rem' },
+    phone: { label: 'Phone', size: '23rem' },
+    sidebar: { label: 'Sidebar', size: '16rem' }
+};
+// Examples whose part is fixed to the window, where a narrower box shows nothing new
+const FIXED = new Set(['panel']);
+
+/** A group of radio choices. @param {string} legend @param {string} title @param {string} name @param {[string, string][]} options */
+const choiceGroup = (legend, title, name, options) =>
+    `<fieldset><legend>${legend}<span class="dp-hidden"> of ${title}</span></legend><div class="dp-choices">${options
+        .map(
+            ([value, label], i) =>
+                `<label class="dp-choice"><input type="radio" name="${name}" value="${value}"${i ? '' : ' checked'}><span>${label}</span></label>`
+        )
+        .join('')}</div></fieldset>`;
+
+/** Shuffles the items in place, so the same parts sit in a new order. @param {Element} box */
+function shuffle(box) {
+    const children = [...box.children];
+    for (let i = children.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [children[i], children[j]] = [children[j], children[i]];
+    }
+    // A shuffle that changes nothing would look broken, so move the first one along
+    if (children.every((child, i) => child === box.children[i]) && children.length > 1) {
+        children.push(children.shift());
+    }
+    box.append(...children);
+}
+
+/** The line under the choices: what is showing, in a box how wide. */
+function describe(example) {
+    const { preview, readout, content, states } = example;
+    if (!readout) {
+        return;
+    }
+    const px = Math.round(preview.getBoundingClientRect().width);
+    const rem = (px / parseFloat(getComputedStyle(document.documentElement).fontSize)).toFixed(1);
+    const box = `Box: ${px} px (${rem}rem) wide.`;
+    readout.textContent = states.length ? `Content: ${LABELS[content]}. ${box}` : box;
+}
+
 for (const example of examples) {
     const { element, preview, states, id } = example;
     if (!preview) {
@@ -336,23 +384,72 @@ for (const example of examples) {
         }
     });
     const holder = element.querySelector('.doc-states');
-    if (!holder || !states.length) {
+    const sizable = !FIXED.has(id);
+    if (!holder || (!states.length && !sizable)) {
         continue;
     }
-    const names = ['normal', ...states];
     const title = element.querySelector('h3')?.textContent.trim() || 'this example';
-    holder.innerHTML = `<fieldset><legend>States of ${title}</legend><div class="dp-choices">${names
-        .map(
-            (name, i) => `
-        <label class="dp-choice"><input type="radio" name="doc-state-${id}" value="${name}"${i ? '' : ' checked'}><span>${LABELS[name]}</span></label>`
-        )
-        .join('')}
-    </div></fieldset>`;
+    const groups = [];
+    if (states.length) {
+        groups.push(
+            choiceGroup(
+                'Content',
+                title,
+                `doc-state-${id}`,
+                ['normal', ...states].map((name) => [name, LABELS[name]])
+            )
+        );
+    }
+    if (sizable) {
+        groups.push(
+            choiceGroup(
+                'Box width',
+                title,
+                `doc-width-${id}`,
+                Object.entries(WIDTHS).map(([value, { label }]) => [value, label])
+            )
+        );
+    }
+    if (sizable && items(preview)?.children.length > 1) {
+        groups.push(
+            `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${title}</span></button></div>`
+        );
+    }
+    holder.innerHTML = `<div class="doc-tools">${groups.join('')}</div>${sizable ? '<p class="doc-readout" data-doc-readout></p>' : ''}`;
     holder.hidden = false;
+    example.content = 'normal';
+    example.readout = holder.querySelector('[data-doc-readout]');
+
     holder.addEventListener('change', ({ target }) => {
-        render(example, target.value);
-        dp.announce(`Showing: ${LABELS[target.value]}${target.value === 'loading' ? ' (preview paused)' : ''}`);
+        if (target.name === `doc-state-${id}`) {
+            example.content = target.value;
+            render(example, target.value);
+            dp.announce(`Showing: ${LABELS[target.value]}${target.value === 'loading' ? ' (preview paused)' : ''}`);
+        } else if (target.name === `doc-width-${id}`) {
+            preview.style.inlineSize = WIDTHS[target.value].size;
+            dp.announce(`Box width: ${WIDTHS[target.value].label}`);
+        }
+        describe(example);
     });
+    holder.querySelector('[data-doc-shuffle]')?.addEventListener('click', () => {
+        const box = items(preview);
+        if (box) {
+            shuffle(box);
+            dp.announce('The items are in a new order');
+        }
+    });
+
+    if (sizable) {
+        preview.dataset.docSizable = '';
+        new ResizeObserver(() => describe(example)).observe(preview);
+        // Dragging the corner makes a width of its own, so no preset stays picked
+        preview.addEventListener('pointerdown', (event) => {
+            const box = preview.getBoundingClientRect();
+            if (box.right - event.clientX < 24 && box.bottom - event.clientY < 24) {
+                holder.querySelectorAll(`[name="doc-width-${id}"]`).forEach((input) => (input.checked = false));
+            }
+        });
+    }
 }
 
 /* ---------- On this page ---------- */

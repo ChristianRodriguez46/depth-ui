@@ -177,7 +177,38 @@ ul.doc-prose, ol.doc-prose { padding-inline-start: 1.25rem; }
     border-radius: var(--dp-radius-l);
 }
 
-:root[data-dp-version="rendered"] .doc-preview { background: transparent; }
+:root[data-dp-version="rendered"] .doc-preview { background-color: transparent; }
+
+/* The choices above a preview: content, box width, order */
+.doc-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--dp-space-4) var(--dp-space-6);
+}
+
+.doc-order { display: grid; gap: var(--dp-space-2); }
+.doc-order-label { font-size: var(--dp-step-s); font-weight: 600; color: var(--dp-muted); }
+
+.doc-readout {
+    margin: var(--dp-space-3) 0 0;
+    font-size: var(--dp-step-s);
+    color: var(--dp-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* A preview you can make narrower, by a preset or by dragging its corner.
+   The grip lines show where to drag; touch screens use the presets. */
+.doc-preview[data-doc-sizable] {
+    resize: horizontal;
+    overflow: auto;
+    min-inline-size: min(100%, 12rem);
+    max-inline-size: 100%;
+    background-image: linear-gradient(135deg, transparent 0 55%, var(--dp-muted) 55% 60%, transparent 60% 72%, var(--dp-muted) 72% 77%, transparent 77%);
+    background-position: right 3px bottom 3px;
+    background-size: 0.9rem 0.9rem;
+    background-repeat: no-repeat;
+}
 
 .doc-preview .dp-nav { position: static; inline-size: 100%; margin: 0; }
 .doc-preview .dp-hero { padding-block: var(--dp-space-4); }
