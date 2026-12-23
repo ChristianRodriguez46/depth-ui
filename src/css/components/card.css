@@ -129,6 +129,8 @@
     gap: var(--dp-space-4);
     min-inline-size: min(100%, 20rem); /* as in hero.css: no inline-size, so dp-wrap keeps its margins */
 
+    &.dp-wrap { min-inline-size: 0; } /* as in hero.css */
+
     & > * { grid-column: 1 / -1; min-inline-size: 0; }
 }
 

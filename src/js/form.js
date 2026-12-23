@@ -42,7 +42,22 @@ function problem(control) {
 function questionName(control) {
     const field = fieldOf(control);
     const text = field?.matches('fieldset') ? field.querySelector('legend') : field?.querySelector('.dp-field-label');
-    return (text?.textContent || control.labels?.[0]?.textContent || control.name || 'a question').replace(/\s+/g, ' ').trim();
+    return (text?.textContent || control.labels?.[0]?.textContent || control.name || 'a question')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/[.:?!]+$/, ''); // it goes in a list that ends with its own full stop
+}
+
+/**
+ * The summary line for the questions still wrong, such as "3 answers need a look: Name, Phone, Group size."
+ * A group of choices is one question.
+ * @param {Control[]} wrong
+ * @returns {{ count: number, text: string }}
+ */
+function summary(wrong) {
+    const names = [...new Map(wrong.map((control) => [fieldOf(control) ?? control, questionName(control)])).values()];
+    const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ');
+    return { count: names.length, text: `${names.length} ${names.length === 1 ? 'answer needs' : 'answers need'} a look: ${shown}.` };
 }
 
 /* Writes or clears the message for one control, and links the two together */
@@ -128,11 +143,17 @@ export function enhanceForm(
         if (fieldOf(target)?.querySelector('.dp-field-error')?.textContent) {
             check(target);
         }
-        // Once every answer is right, the form stops being invalid and the summary goes.
-        // This asks the controls, not the error lines: a control outside .dp-field has no line.
-        if (element.dataset.dpState === 'invalid' && controlsOf(element, button).every((control) => control.validity.valid)) {
+        if (element.dataset.dpState !== 'invalid') {
+            return;
+        }
+        // This asks the controls, not the error lines: a control outside .dp-field has no line
+        const wrong = controlsOf(element, button).filter((control) => !control.validity.valid);
+        if (!wrong.length) {
+            // Every answer is right, so the form stops being invalid and the summary goes
             status.textContent = '';
             delete element.dataset.dpState;
+        } else if (status.textContent) {
+            status.textContent = summary(wrong).text; // kept true as answers get fixed, without speaking each time
         }
     });
 
@@ -147,11 +168,9 @@ export function enhanceForm(
             event.preventDefault();
             element.dataset.dpState = 'invalid';
             // With more than one problem, name them, so nobody stops after fixing the first
-            const asked = new Map(wrong.map((control) => [fieldOf(control) ?? control, questionName(control)])); // a group of choices is one question
-            if (asked.size > 1) {
-                const names = [...asked.values()];
-                const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ');
-                status.textContent = `${asked.size} answers need a look: ${shown}.`;
+            const asked = summary(wrong);
+            if (asked.count > 1) {
+                status.textContent = asked.text;
                 announce(status.textContent);
             }
             wrong[0].focus();

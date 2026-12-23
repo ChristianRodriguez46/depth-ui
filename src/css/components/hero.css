@@ -13,6 +13,10 @@
     min-inline-size: min(100%, 20rem);
     padding-block: var(--dp-space-7);
 
+    /* dp-wrap already gives a width. On a narrow screen or with big text the
+       minimum would be wider than that and push the hero into the margins. */
+    &.dp-wrap { min-inline-size: 0; }
+
     &:has(.dp-hero-stage) {
         grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
 

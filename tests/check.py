@@ -298,6 +298,9 @@ def forms(browser):
     check("axe: form with problems", not found, [(v["id"], [n["target"] for n in v["nodes"]]) for v in found])
     page.keyboard.type("Sample Person")
     check("form: message goes when the answer is right", page.locator("#name ~ .dp-field-error").inner_text() == "")
+    after = page.locator("#group-form .dp-form-status").inner_text()
+    check("form: the summary counts down as answers get fixed", after.startswith(f"{wrong - 1} answer") and "Your name" not in after, after)
+    check("form: no doubled marks such as ?. in the summary", "?." not in summary and "?." not in after, (summary, after))
     page.fill("#phone", "555 0100")
     page.locator("input[name=people]").first.focus()
     page.keyboard.press("Space")
@@ -444,8 +447,8 @@ def fallbacks(browser):
 def columns(browser):
     """Tiles, a hero, a list and a card with the picture last answer to their column, not the screen"""
     # A hero with dp-wrap keeps the page's side margins (tiles share the rule, see card.css)
-    for width in (375, 1280):
-        page = open_page(browser, "index.html", width, saved={"version": "basic"})
+    for width, text in ((320, ""), (375, ""), (375, "150"), (1280, "")):
+        page = open_page(browser, "index.html", width, saved={"version": "basic", "text": text})
         page.wait_for_timeout(300)
         found = page.evaluate("""() => {
             const hero = document.querySelector(".dp-hero.dp-wrap").getBoundingClientRect();
@@ -455,7 +458,7 @@ def columns(browser):
             probe.remove();
             return [Math.round(hero.left), Math.round(innerWidth - hero.right), Math.round(gutter)];
         }""")
-        check(f"page margins: the front page hero keeps its side space at {width}px", found[0] >= found[2] - 1 and found[1] >= found[2] - 1, found)
+        check(f"page margins: the front page hero keeps its side space at {width}px, text {text or 'normal'}", found[0] >= found[2] - 1 and found[1] >= found[2] - 1, found)
         page.context.close()
     fixture = """
     <div id="col" style="inline-size: WIDTH; margin: 0 auto">

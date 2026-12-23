@@ -690,6 +690,8 @@
     gap: var(--dp-space-4);
     min-inline-size: min(100%, 20rem); /* as in hero.css: no inline-size, so dp-wrap keeps its margins */
 
+    &.dp-wrap { min-inline-size: 0; } /* as in hero.css */
+
     & > * { grid-column: 1 / -1; min-inline-size: 0; }
 }
 
@@ -834,6 +836,7 @@
     inset-block-start: var(--dp-space-3);
     z-index: 50;
     display: flex;
+    flex-wrap: wrap; /* if even the name's longest word and the menu can't share a row */
     align-items: center;
     gap: var(--dp-space-4);
     inline-size: min(var(--dp-content), 100% - 2 * var(--dp-gutter));
@@ -862,10 +865,13 @@
 }
 
 .dp-nav-brand {
+    /* Takes the room the menu leaves and wraps its words in it, but never gets
+       narrower than its longest word, so it can't run into the links */
+    flex: 1 1 0;
     display: flex;
     align-items: center;
     min-block-size: var(--dp-target);
-    min-inline-size: 0;
+    min-inline-size: min-content;
     margin-inline-end: auto;
     font: var(--dp-title-weight) 1.25rem / 1.15 var(--dp-font-title);
     color: inherit;
@@ -930,7 +936,8 @@
 
 /* Every browser with popovers also has container queries */
 @supports selector(:popover-open) {
-    @container dp-nav (max-width: 44rem) {
+    /* 52rem fits a name, three links and a button even at 150% text */
+    @container dp-nav (max-width: 52rem) {
         .dp-nav-toggle,
         .dp-nav-close {
             display: inline-flex;
@@ -1018,6 +1025,10 @@
        it would beat dp-wrap, which gives the page its side margins. */
     min-inline-size: min(100%, 20rem);
     padding-block: var(--dp-space-7);
+
+    /* dp-wrap already gives a width. On a narrow screen or with big text the
+       minimum would be wider than that and push the hero into the margins. */
+    &.dp-wrap { min-inline-size: 0; }
 
     &:has(.dp-hero-stage) {
         grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -1306,7 +1317,7 @@ textarea.dp-input {
 }
 
 /* A line in the menu opens the panel too. It shows whenever the bar has its
-   Menu button, which follows the bar's own width (nav.css, 44rem). The round
+   Menu button, which follows the bar's own width (nav.css, 52rem). The round
    button goes only on a phone-sized screen (47.99rem, the room rule above):
    with big text on a wider screen the bar can be a Menu button while the
    round button stays, and both open the panel. */
@@ -1316,7 +1327,7 @@ textarea.dp-input {
     .dp-panel-button[data-dp-in-menu] { display: none; }
 }
 
-@container dp-nav (max-width: 44rem) {
+@container dp-nav (max-width: 52rem) {
     .dp-panel-line {
         display: flex;
         align-items: center;
