@@ -248,6 +248,18 @@
     {
       "name": "--dp-skeleton-speed",
       "description": "How long the light takes to cross a skeleton."
+    },
+    {
+      "name": "--dp-menu-in",
+      "description": "How long a dropdown menu takes to open."
+    },
+    {
+      "name": "--dp-menu-out",
+      "description": "How long a dropdown menu takes to close."
+    },
+    {
+      "name": "--dp-ease-out",
+      "description": "The speed curve of things that leave the page."
     }
   ]
 }

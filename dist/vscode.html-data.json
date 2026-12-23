@@ -324,6 +324,38 @@
         {
           "name": "dp-backdrop",
           "description": "A wide picture behind a row of cards. Shown in Rendered only."
+        },
+        {
+          "name": "dp-menu",
+          "description": "A dropdown menu. Give it popover, role=\"menu\" and a name, and point a button at it with popovertarget."
+        },
+        {
+          "name": "dp-menu--end",
+          "description": "Lines the menu up with the end edge of its button. Use with dp-menu."
+        },
+        {
+          "name": "dp-menu--above",
+          "description": "Opens the menu above its button. Use with dp-menu."
+        },
+        {
+          "name": "dp-menu-item",
+          "description": "One choice in a dp-menu: a button or a link with role=\"menuitem\", \"menuitemcheckbox\" or \"menuitemradio\"."
+        },
+        {
+          "name": "dp-menu-item--danger",
+          "description": "A choice that removes or ends something. Use with dp-menu-item."
+        },
+        {
+          "name": "dp-menu-label",
+          "description": "The name shown above a group of menu items."
+        },
+        {
+          "name": "dp-menu-line",
+          "description": "A line between groups of menu items. Use an hr."
+        },
+        {
+          "name": "dp-menu-key",
+          "description": "A keyboard shortcut shown at the end of a menu item. Use a kbd."
         }
       ]
     },

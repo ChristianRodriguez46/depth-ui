@@ -3,7 +3,18 @@
     "internal": {
         "classes": [],
         "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready"],
-        "tokens": ["--dp-tilt-x", "--dp-tilt-y", "--dp-last-line", "--dp-lines", "--dp-shimmer", "--dp-nav-space"]
+        "tokens": [
+            "--dp-tilt-x",
+            "--dp-tilt-y",
+            "--dp-last-line",
+            "--dp-lines",
+            "--dp-shimmer",
+            "--dp-nav-space",
+            "--dp-menu-surface",
+            "--dp-menu-danger",
+            "--dp-menu-side",
+            "--dp-menu-align"
+        ]
     },
     "classes": {
         "dp-wrap": "Centers the page content and gives it the standard width and side space.",
@@ -85,7 +96,15 @@
         "dp-tilt": "Makes a dp-card tilt towards the pointer. Rendered only.",
         "dp-bend": "Makes glass bend what is behind it, in browsers that can. Rendered only.",
         "dp-has-backdrop": "Marks a part that has a dp-backdrop picture behind its content.",
-        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only."
+        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only.",
+        "dp-menu": "A dropdown menu. Give it popover, role=\"menu\" and a name, and point a button at it with popovertarget.",
+        "dp-menu--end": "Lines the menu up with the end edge of its button. Use with dp-menu.",
+        "dp-menu--above": "Opens the menu above its button. Use with dp-menu.",
+        "dp-menu-item": "One choice in a dp-menu: a button or a link with role=\"menuitem\", \"menuitemcheckbox\" or \"menuitemradio\".",
+        "dp-menu-item--danger": "A choice that removes or ends something. Use with dp-menu-item.",
+        "dp-menu-label": "The name shown above a group of menu items.",
+        "dp-menu-line": "A line between groups of menu items. Use an hr.",
+        "dp-menu-key": "A keyboard shortcut shown at the end of a menu item. Use a kbd."
     },
     "attributes": {
         "data-dp-theme": {
@@ -206,6 +225,9 @@
         "--dp-skeleton": "The color of skeleton shapes.",
         "--dp-skeleton-light": "The color of the light that passes over skeletons.",
         "--dp-skeleton-delay": "How long a load takes before skeletons show. Fast loads show none.",
-        "--dp-skeleton-speed": "How long the light takes to cross a skeleton."
+        "--dp-skeleton-speed": "How long the light takes to cross a skeleton.",
+        "--dp-menu-in": "How long a dropdown menu takes to open.",
+        "--dp-menu-out": "How long a dropdown menu takes to close.",
+        "--dp-ease-out": "The speed curve of things that leave the page."
     }
 }

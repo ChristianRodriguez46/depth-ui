@@ -10,6 +10,7 @@
 import { startSettings } from './settings.js';
 import { startStatus } from './status.js';
 import { startNav } from './nav.js';
+import { startMenu } from './menu.js';
 import { startRendered, refreshRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
 import { startForm } from './form.js';
@@ -59,6 +60,7 @@ export function start(options = {}) {
     started = true;
     startSettings();
     startStatus();
+    startMenu();
     setUp(document);
     if (options.panel !== false) {
         addSettingsPanel(options.panel || {});
