@@ -170,6 +170,7 @@
                movement too, so it waits for both the device and the panel. */
             @media (prefers-reduced-motion: no-preference) {
                 &:not([data-dp-motion="off"]) .dp-card.dp-tilt {
+                    /* motion exception (property): rising toward you is translateZ, which only transform has */
                     & :is(.dp-card-title, .dp-card-text, .dp-card-meta, .dp-card-action) { transition: transform var(--dp-slow) var(--dp-ease); }
 
                     &:is(:hover, :has(:focus-visible)) {
@@ -203,6 +204,7 @@
     }
 }
 
+/* motion exception (property): a wisp skews as it rises, which needs transform */
 @keyframes dp-steam {
     0% { opacity: 0; transform: translateY(22%) scaleX(0.7); }
     35% { opacity: 0.75; }

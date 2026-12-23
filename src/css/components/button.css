@@ -16,7 +16,6 @@
     border: 1.5px solid transparent;
     border-radius: var(--dp-radius-button);
     cursor: pointer;
-    transition: background-color var(--dp-fast) var(--dp-ease), border-color var(--dp-fast) var(--dp-ease);
 
     &:hover { background: var(--dp-action-hover); }
     &:active { translate: 0 1px; }
@@ -85,7 +84,6 @@
         border: solid currentColor;
         border-width: 0.13em 0.13em 0 0;
         rotate: 45deg;
-        transition: translate var(--dp-fast) var(--dp-ease);
     }
 
     &:hover::after { translate: 0.2em 0; }
@@ -95,8 +93,13 @@
     &:dir(rtl):hover::after { translate: -0.2em 0; }
 }
 
+/* Every movement waits for both the device setting and the panel's Stop motion */
 @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-dp-motion="off"]) .dp-button[data-dp-busy]::before { animation: dp-turn 0.8s linear infinite; }
+    :root:not([data-dp-motion="off"]) {
+        & .dp-button { transition: background-color var(--dp-fast) var(--dp-ease), border-color var(--dp-fast) var(--dp-ease); }
+        & .dp-link::after { transition: translate var(--dp-fast) var(--dp-ease); }
+        & .dp-button[data-dp-busy]::before { animation: dp-turn 0.8s linear infinite; }
+    }
 }
 
 @keyframes dp-turn { to { rotate: 360deg; } }

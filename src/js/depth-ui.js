@@ -20,6 +20,7 @@ export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
 export { enhanceForm } from './form.js';
 export { addSettingsPanel } from './panel.js';
 export { announce } from './status.js';
+export { settled, hide } from './motion.js';
 export * as settings from './settings-api.js';
 export { isDark, prefersReducedMotion } from './settings.js';
 export { version } from './version.js';

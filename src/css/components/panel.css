@@ -10,7 +10,7 @@
 }
 
 .dp-panel-button {
-    z-index: 60;
+    z-index: var(--dp-layer-panel);
     display: grid;
     place-items: center;
     inline-size: 3.25rem;
@@ -113,7 +113,7 @@
 .dp-panel-head {
     position: sticky;
     inset-block-start: calc(-1 * var(--dp-space-5));
-    z-index: 1;
+    z-index: var(--dp-layer-lift);
     margin-block-start: calc(-1 * var(--dp-space-3));
     padding-block: var(--dp-space-3);
     background: var(--dp-raised);
