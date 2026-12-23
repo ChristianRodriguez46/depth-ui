@@ -94,8 +94,9 @@ const blocks = [...document.querySelectorAll('pre[data-doc-code], .doc-code pre'
 for (const pre of blocks) {
     const name = pre.getAttribute('aria-label');
     if (name && blocks.filter((other) => other.getAttribute('aria-label') === name).length > 1) {
+        // Headings inside a preview belong to the sample, not to the docs
         const heading = [...document.querySelectorAll('.doc-main h2, .doc-main h3')]
-            .filter((h) => h.compareDocumentPosition(pre) & Node.DOCUMENT_POSITION_FOLLOWING)
+            .filter((h) => !h.closest('[data-doc-preview], [data-dp-region]') && h.compareDocumentPosition(pre) & Node.DOCUMENT_POSITION_FOLLOWING)
             .pop();
         if (heading) {
             pre.setAttribute('aria-label', `${name} under ${heading.textContent.trim()}`);
