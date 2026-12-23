@@ -24,6 +24,7 @@ failures = []
 
 
 waits = {}   # part of an address -> seconds the server holds it back
+moves = {}   # part of an address -> where the server redirects it (302)
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -34,6 +35,12 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         for part, seconds in waits.items():
             if part in self.path:
                 time.sleep(seconds)
+        for part, address in moves.items():
+            if part in self.path:
+                self.send_response(302)
+                self.send_header("Location", address)
+                self.end_headers()
+                return
         super().do_GET()
 
 
@@ -85,14 +92,15 @@ def layout(browser):
     for path in ["index.html", SHOP, "examples/coffee-shop/about.html", "examples/coffee-shop/menu.html", *DOCS]:
         for version in ("basic", "rendered"):
             for look in ("light", "dark"):
-                for width, text in ((1280, ""), (375, ""), (320, "150")):
-                    name = f"{path} {version} {look} {width}px {text}"
-                    page = open_page(browser, path, width, saved={"version": version, "text": text}, color_scheme=look, reduced_motion="reduce")
+                for width, text, contrast in ((1280, "", ""), (375, "", ""), (320, "150", ""), (1280, "", "more")):
+                    name = f"{path} {version} {look} {width}px {text}{' more contrast' if contrast else ''}"
+                    saved = {"version": version, "text": text, "contrast": contrast}
+                    page = open_page(browser, path, width, saved=saved, color_scheme=look, reduced_motion="reduce")
                     page.wait_for_timeout(450)
                     over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
                     check(f"no sideways scroll: {name}", over <= 0, f"{over}px")
                     check(f"no errors: {name}", not page.problems, page.problems[:2])
-                    if width == 1280 or text:
+                    if width == 1280 or text:  # the axe scan: wide, large text, and stronger contrast
                         found = Axe().run(page).response["violations"]
                         check(f"axe: {name}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
                     page.context.close()
@@ -280,10 +288,10 @@ def loading(browser):
 
     # A redirect within the site, such as a folder getting its slash, is
     # followed. One to another site is refused, even when that site allows it
+    # (made by the test server, since WebKit can't fake a redirect in a route)
     page = open_page(browser, SHOP)
     away = f"http://127.0.0.1:{elsewhere.server_port}/examples/coffee-shop/menu.html"
-    page.route("**/moved-away.html", lambda r: r.fulfill(status=302, headers={"Location": away}))
-    page.route("**/moved-here.html", lambda r: r.fulfill(status=302, headers={"Location": BASE + "examples/coffee-shop/menu.html"}))
+    moves.update({"moved-away.html": away, "moved-here.html": BASE + "examples/coffee-shop/menu.html"})
     moved = page.evaluate("""async () => {
         const { fetchHtml } = await import('/dist/js/depth-ui.js');
         const read = (address) => fetchHtml(address, '#items').then((part) => part ? 'read' : 'none', (e) => e.message);
@@ -292,6 +300,7 @@ def loading(browser):
     }""")
     check("fetchHtml follows a redirect within the site", moved[0] == "read", moved)
     check("fetchHtml refuses a redirect to another site", "only reads pages of this site" in moved[1] and moved[2] == away, moved)
+    moves.clear()
     page.context.close()
 
 
@@ -367,10 +376,15 @@ def keyboard(browser):
     page.context.close()
 
     page = open_page(browser, SHOP, 375)
-    page.keyboard.press("Tab")
-    check("keyboard: skip link is first and visible", page.evaluate("document.activeElement.className") == "dp-skip" and page.locator(".dp-skip").bounding_box()["y"] >= 0)
-    page.keyboard.press("Tab")
-    page.keyboard.press("Tab")
+    if ENGINE == "webkit":
+        # Safari's Tab skips links unless the visitor turns on "Press Tab to
+        # highlight each item", and Playwright's WebKit can't: start at Menu
+        page.locator(".dp-nav-toggle").focus()
+    else:
+        page.keyboard.press("Tab")
+        check("keyboard: skip link is first and visible", page.evaluate("document.activeElement.className") == "dp-skip" and page.locator(".dp-skip").bounding_box()["y"] >= 0)
+        page.keyboard.press("Tab")
+        page.keyboard.press("Tab")
     page.keyboard.press("Enter")
     check("keyboard: phone menu opens", page.locator(".dp-nav-menu").is_visible())
     page.keyboard.press("Tab")
@@ -390,6 +404,7 @@ def keyboard(browser):
     check("panel: opens with focus on its title", page.evaluate("document.activeElement.id") == "dp-panel-title")
     page.locator("input[name=dp-text][value='150']").check(force=True)
     page.locator("input[name=dp-look][value=dark]").check(force=True)
+    page.locator("input[name=dp-look][value=dark]").focus()  # where a keyboard user is; Safari doesn't focus a clicked radio
     page.keyboard.press("Escape")
     check("panel: Escape closes it, focus returns", "toggle" in page.evaluate("document.activeElement.className"))
     page.reload()
@@ -626,6 +641,18 @@ def docs_usability(browser):
     example.click()
     page.wait_for_timeout(200)
     check("docs: a link in an example goes nowhere", page.evaluate("[location.href, scrollY]") == before, before)
+    # The example bar's sheet works from the keyboard, like the page's own
+    toggle = page.locator("[data-doc-preview] .dp-nav-toggle").first
+    check("docs: the example bar shows its Menu button in the narrow box", toggle.is_visible())
+    if toggle.is_visible():
+        toggle.focus()
+        page.keyboard.press("Enter")
+        page.keyboard.press("Tab")
+        inside = page.evaluate("document.activeElement.closest('[data-doc-preview] .dp-nav-menu:popover-open') !== null")
+        check("docs keyboard: the example sheet opens and the next stop is inside it", inside)
+        page.keyboard.press("Escape")
+        back = page.evaluate("[document.querySelector('[data-doc-preview] .dp-nav-menu').matches(':popover-open'), document.activeElement.matches('.dp-nav-toggle')]")
+        check("docs keyboard: Escape closes the example sheet, focus returns to Menu", back == [False, True], back)
     page.context.close()
     # The playground: a preset narrows the box, the readout says so, the parts follow, Shuffle reorders
     page = open_page(browser, "docs/card.html", 1280)
@@ -838,14 +865,48 @@ def contrast(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+SHOTS = ROOT / "tests" / "shots"
+
+
+def shots(browser):
+    """Pictures to look at by eye, with no pass or fail. CI keeps them as an artifact.
+    Chrome's forced-colors emulation flips the media query (so Rendered steps back
+    to Basic) but doesn't repaint in system colors: check those on a real device."""
+    if ENGINE != "chrome":
+        return  # one engine for the pictures, so they compare from run to run
+    SHOTS.mkdir(exist_ok=True)
+    for old in SHOTS.glob("*.png"):
+        old.unlink()
+    wanted = []
+    for version in ("basic", "rendered"):
+        for look in ("light", "dark"):
+            wanted.append((f"front-{version}-{look}", "index.html", 1280, {"version": version}, {"color_scheme": look}))
+            wanted.append((f"cards-{version}-{look}", "docs/card.html", 1280, {"version": version}, {"color_scheme": look}))
+    wanted.append(("shop-forced-colors", SHOP, 1280, None, {"forced_colors": "active"}))
+    wanted.append(("shop-320px", SHOP, 320, {"version": "rendered"}, {}))
+    wanted.append(("shop-more-contrast-dark", SHOP, 1280, {"version": "rendered", "contrast": "more"}, {"color_scheme": "dark"}))
+    for name, path, width, saved, options in wanted:
+        page = open_page(browser, path, width, 900, saved=saved, reduced_motion="reduce", **options)
+        page.wait_for_timeout(800)
+        page.screenshot(path=str(SHOTS / f"{name}.png"), full_page=True)
+        page.context.close()
+    missing = [name for name, *_ in wanted if not (SHOTS / f"{name}.png").exists()]
+    check(f"shots: {len(wanted)} pictures saved in tests/shots", not missing, missing)
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+# python tests/check.py [part ...] [-v] [--browser=firefox|webkit]
+# Chrome by default. Firefox and WebKit are Playwright's own builds
+# (python -m playwright install firefox webkit).
+ENGINE = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--browser=")), "chrome")
+asked = [a for a in sys.argv[1:] if not a.startswith("-")]
 with sync_playwright() as p:
-    chrome = p.chromium.launch(channel="chrome")
+    browser = p.chromium.launch(channel="chrome") if ENGINE == "chrome" else getattr(p, ENGINE).launch()
     for part_name, part in PARTS.items():
-        if not [a for a in sys.argv[1:] if a != "-v"] or part_name in sys.argv:
-            print(f"-- {part_name}")
-            part(chrome)
-    chrome.close()
+        if not asked or part_name in asked:
+            print(f"-- {part_name} ({ENGINE})")
+            part(browser)
+    browser.close()
 
 print(f"\n{len(failures)} failed" if failures else "\nAll checks passed")
 sys.exit(bool(failures))

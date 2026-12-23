@@ -13,6 +13,10 @@
 #   7. dist/ (type files too) and the theme list in src/js were rebuilt from src/.
 #   8. Every page in Chrome: layout, themes, keyboard, loading, forms,
 #      pictures, fallbacks and an accessibility scan (tests/check.py).
+#      Its screenshots are kept as an artifact, to look at by eye.
+#
+# The browsers job runs the same page checks in Firefox and WebKit (Safari's
+# engine), each in its own run.
 #
 # The package job checks the npm package the way someone installs it: npm pack,
 # then the tarball in a small Vite and TypeScript project (examples/vite-ts),
@@ -96,6 +100,38 @@ jobs:
           python -m pip install --quiet --require-hashes -r tests/requirements.txt
           python -m playwright install --with-deps chrome
           python tests/check.py
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: tests/shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+  browsers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Every page in ${{ matrix.engine }}
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          python -m pip install --quiet --require-hashes -r tests/requirements.txt
+          python -m playwright install --with-deps "$ENGINE"
+          python tests/check.py --browser="$ENGINE"
 
   package:
     runs-on: ubuntu-latest
