@@ -22,6 +22,8 @@ Where everything is.
 | The front page of the website | `index.html`, and `site/` for the colors of the portfolio around it |
 | The list of examples on the front page | `examples/examples.json` |
 | Help pages with live examples | `docs/` |
+| The docs pages by kind, for every sidebar and the docs home | `docs/pages.json` (`tools/build.py` writes the sidebars from it) |
+| The playground controls on an example | a `data-doc-play` block next to its preview, read by `docs/docs.js` |
 | A whole sample site | `examples/coffee-shop/` |
 | Depth UI from npm in a Vite and TypeScript project | `examples/vite-ts/` |
 | Browser tests | `tests/check.py`, with its tools pinned in `tests/requirements.txt` |

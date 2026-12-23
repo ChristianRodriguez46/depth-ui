@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+- Badges: `dp-badge` with tones, subtle and outline styles, a round shape and a dot.
+- A spinner (`dp-spinner`): a ring or a growing dot in the text color, which holds still when motion is off.
+
 ## 0.3.1 (2026-12-22)
 
 ### Fixes
