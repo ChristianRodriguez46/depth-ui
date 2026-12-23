@@ -14,6 +14,7 @@ import { startRendered, refreshRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
 import { startForm } from './form.js';
 import { addSettingsPanel } from './panel.js';
+import { startSidebar } from './sidebar.js';
 
 export * as skeletons from './skeletons.js';
 export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
@@ -59,6 +60,7 @@ export function start(options = {}) {
     started = true;
     startSettings();
     startStatus();
+    startSidebar();
     setUp(document);
     if (options.panel !== false) {
         addSettingsPanel(options.panel || {});

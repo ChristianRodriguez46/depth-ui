@@ -933,7 +933,130 @@ def shots(browser):
     check(f"shots: {len(wanted)} pictures saved in tests/shots", not missing, missing)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+def sidebar(browser):
+    """Beside or above its content, collapsing, the rail, sticky, RTL, big text, forced colors and no script"""
+    page_path = "docs/sidebar.html"
+    box = """(width) => { const layout = document.querySelector('[data-doc-example="collapsible"] .dp-sidebar-layout');
+        layout.style.inlineSize = width;
+        const side = layout.querySelector('.dp-sidebar').getBoundingClientRect();
+        const main = layout.querySelector('.dp-sidebar ~ *').getBoundingClientRect();
+        const nav = layout.querySelector('.dp-sidebar-nav');
+        const edge = nav.getBoundingClientRect().right;
+        return { beside: side.right <= main.left, after: side.left >= main.right, above: side.bottom <= main.top,
+            scrolls: nav.scrollWidth > nav.clientWidth,
+            peeks: [...nav.querySelectorAll('a')].some((a) => a.getBoundingClientRect().left < edge && a.getBoundingClientRect().right > edge),
+            small: [...nav.querySelectorAll('a')].filter((a) => a.offsetHeight < 44 || a.offsetWidth < 44).length }; }"""
+
+    page = open_page(browser, page_path, reduced_motion="reduce")
+    wide, narrow = page.evaluate(box, "56rem"), page.evaluate(box, "20rem")
+    check("sidebar: beside the content in a wide box", wide["beside"] and not wide["small"], wide)
+    check("sidebar: a row above the content in a 20rem box, the next link peeking", narrow["above"] and narrow["scrolls"] and narrow["peeks"] and not narrow["small"], narrow)
+    page.evaluate(box, "")
+
+    playground = page.locator('[data-doc-example="basic"]')
+    for choice in ("Rail", "Yes", "End"):
+        playground.get_by_role("radio", name=choice, exact=True).check()
+    tried = playground.locator(".dp-sidebar")
+    check("sidebar: the playground changes the preview and its code",
+          "dp-sidebar--rail dp-sidebar--end" in tried.get_attribute("class") and tried.get_attribute("data-dp-collapsed") == ""
+          and "data-dp-collapsed" in playground.locator("[data-doc-code]").inner_text(), tried.get_attribute("class"))
+
+    example = page.locator('[data-doc-example="collapsible"]')
+    side, button = example.locator(".dp-sidebar"), example.get_by_role("button", name="Sidebar", exact=True)
+    check("sidebar: the nav has a name and the current page is marked",
+          example.get_by_role("navigation", name="Project pages").count() == 1 and example.locator('[aria-current="page"]').count() == 1)
+    full = side.bounding_box()["width"]
+    button.press("Enter")
+    rail = side.bounding_box()["width"]
+    check("sidebar: the button collapses it and says so", button.get_attribute("aria-expanded") == "false" and rail < 80 < full, (full, rail))
+    check("sidebar: a collapsed link keeps its name", example.get_by_role("link", name="Calendar", exact=True).count() == 1)
+    check("sidebar: a count keeps what it counts", example.get_by_role("link", name="Inbox 3 unread").count() == 1)
+    chevron = "(el) => getComputedStyle(el, '::before').rotate"
+    folded = button.evaluate(chevron)
+    page.evaluate("document.documentElement.dir = 'rtl'")
+    check("sidebar: the chevron points to the end when folded, mirrored in RTL", (folded, button.evaluate(chevron)) == ("135deg", "-135deg"), (folded, button.evaluate(chevron)))
+    page.evaluate("document.documentElement.dir = 'ltr'")
+    button.press("Enter")
+    check("sidebar: the button expands it again", button.get_attribute("aria-expanded") == "true" and side.bounding_box()["width"] == full)
+
+    duration = "(el) => getComputedStyle(el).transitionDuration"
+    check("sidebar: no width motion when the device asks for less", side.evaluate(duration) == "0s", side.evaluate(duration))
+    page.context.close()
+
+    page = open_page(browser, page_path)
+    side = page.locator('[data-doc-example="collapsible"] .dp-sidebar')
+    check("sidebar: the width moves when motion is allowed", side.evaluate("(el) => getComputedStyle(el).transitionProperty") == "inline-size")
+    heights = "(el) => [...el.querySelectorAll('a')].map((a) => a.offsetHeight).join()"
+    before = side.evaluate(heights)
+    side.locator(".dp-sidebar-toggle").click()
+    side.locator(".dp-sidebar-toggle").click()
+    during = side.evaluate(heights)
+    check("sidebar: no row changes height while it expands", before == during, (before, during))
+    cut = """(width) => { const layout = document.querySelector('[data-doc-example="collapsible"] .dp-sidebar-layout');
+        layout.style.inlineSize = width;
+        const edge = layout.querySelector('.dp-sidebar').getBoundingClientRect().right;
+        return [...layout.querySelectorAll('.dp-sidebar > *')].filter((part) => part.getBoundingClientRect().right > edge).length; }"""
+    spilled = page.evaluate(cut, "14rem")
+    check("sidebar: with motion allowed, nothing is cut off in a box narrower than the sidebar", not spilled, spilled)
+    page.evaluate(cut, "")
+    page.evaluate("document.documentElement.dataset.dpMotion = 'off'")
+    check("sidebar: no width motion with motion turned off", side.evaluate("(el) => getComputedStyle(el).transitionDuration") == "0s")
+
+    page.evaluate("""() => { const example = document.querySelector('[data-doc-example="scene"]');
+        example.querySelector('.dp-sidebar').classList.add('dp-sidebar--sticky');
+        example.querySelector('.dp-sidebar ~ *').style.minBlockSize = '200vh';
+        const layout = example.querySelector('.dp-sidebar-layout');
+        document.querySelector('.doc-main').append(layout); // a preview scrolls by itself, a page does not
+        layout.scrollIntoView();
+        scrollBy(0, 400); }""")
+    page.wait_for_timeout(900)
+    top, bar = page.evaluate("""[document.querySelector('.dp-sidebar--sticky').getBoundingClientRect().top,
+        document.querySelector('body > .dp-nav').getBoundingClientRect().bottom]""")
+    check("sidebar: sticky stays in view, clear of the navigation bar", bar <= top < bar + 60, (bar, top))
+    page.context.close()
+
+    page = open_page(browser, page_path, reduced_motion="reduce")
+    page.evaluate("document.documentElement.dir = 'rtl'")
+    mirrored = page.evaluate(box, "56rem")
+    page.evaluate("""document.querySelector('[data-doc-example="collapsible"] .dp-sidebar').classList.add('dp-sidebar--end')""")
+    ended = page.evaluate(box, "56rem")
+    check("sidebar: right to left puts it on the right, and --end on the left", mirrored["after"] and ended["beside"], (mirrored, ended))
+    page.context.close()
+
+    page = open_page(browser, page_path, 320, saved={"text": "150"}, reduced_motion="reduce")
+    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    check("sidebar: 320px at 150% text has no sideways scroll", over <= 0, f"{over}px")
+    small = page.evaluate(box, "")
+    row = page.locator('[data-doc-example="collapsible"] .dp-sidebar')
+    row.evaluate("(el) => el.toggleAttribute('data-dp-collapsed')")
+    label = row.locator(".dp-sidebar-link .dp-sidebar-label").first.bounding_box()["width"]
+    check("sidebar: in a row a collapsed sidebar still shows its words, with no button", label > 20 and not row.locator(".dp-sidebar-toggle").is_visible(), label)
+    check("sidebar: 320px at 150% text keeps the row and its targets", small["above"] and not small["small"], small)
+    page.context.close()
+
+    page = open_page(browser, page_path, forced_colors="active", reduced_motion="reduce")
+    ring = page.locator('[data-doc-example="basic"] [aria-current="page"]').evaluate("(el) => getComputedStyle(el).outlineStyle")
+    check("sidebar: the current page has an outline in forced colors", ring == "solid", ring)
+    page.context.close()
+
+    page = open_page(browser, page_path, java_script_enabled=False)
+    example = page.locator('[data-doc-example="collapsible"]')
+    check("sidebar: without scripts the links show and the button does not",
+          example.locator(".dp-sidebar-link").first.is_visible() and not example.locator(".dp-sidebar-toggle").is_visible())
+    page.context.close()
+
+    folder = SHOTS / "sidebar"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in VERSIONS:
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, page_path, saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(500)
+                page.locator('[data-doc-example="scene"] [data-doc-preview]').screenshot(path=str(folder / f"{version}-{theme}-{look}.png"))
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, sidebar=sidebar)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

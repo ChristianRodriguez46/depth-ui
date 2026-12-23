@@ -34,6 +34,11 @@
                     "file": "list.html",
                     "title": "List, table, gallery",
                     "about": "Rows for menus and prices, plain tables and grids of pictures."
+                },
+                {
+                    "file": "sidebar.html",
+                    "title": "Sidebar",
+                    "about": "Grouped links beside the content, with rail and collapsed versions."
                 }
             ]
         },

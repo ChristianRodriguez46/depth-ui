@@ -85,9 +85,26 @@
         "dp-tilt": "Makes a dp-card tilt towards the pointer. Rendered only.",
         "dp-bend": "Makes glass bend what is behind it, in browsers that can. Rendered only.",
         "dp-has-backdrop": "Marks a part that has a dp-backdrop picture behind its content.",
-        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only."
+        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only.",
+        "dp-sidebar-layout": "Puts a dp-sidebar beside one content element. In a narrow layout the links become a row above it.",
+        "dp-sidebar": "A column of grouped links. Use an aside element with a labelled nav inside.",
+        "dp-sidebar--rail": "Shows icons only. The labels are still read out. Use with dp-sidebar.",
+        "dp-sidebar--end": "Puts the sidebar at the end side of a dp-sidebar-layout. Use with dp-sidebar.",
+        "dp-sidebar--sticky": "Keeps the sidebar in view under the navigation bar while the page scrolls. Use with dp-sidebar.",
+        "dp-sidebar-top": "Any content above the links, such as a name or a search field.",
+        "dp-sidebar-toggle": "The button that collapses and expands the sidebar. Use with data-dp-sidebar-toggle.",
+        "dp-sidebar-nav": "The nav element that holds the groups of links.",
+        "dp-sidebar-group": "One group of links with its title.",
+        "dp-sidebar-title": "The title of a group of links.",
+        "dp-sidebar-list": "The list of links in a group.",
+        "dp-sidebar-link": "A link in a sidebar. Mark the page you are on with aria-current.",
+        "dp-sidebar-label": "The words of a sidebar link. In a rail they are read out but not shown.",
+        "dp-sidebar-wide": "Content left out while the sidebar shows icons only, such as a search field.",
+        "dp-sidebar-bottom": "Any content at the foot of the sidebar, such as the person signed in."
     },
     "attributes": {
+        "data-dp-sidebar-toggle": { "description": "On a button inside a dp-sidebar: collapses it to icons and expands it again." },
+        "data-dp-collapsed": { "description": "On a dp-sidebar: shows icons only. The collapse button sets it; you can set it too." },
         "data-dp-theme": {
             "description": "The color theme. Put it on the html element.",
             "values": {
@@ -206,6 +223,7 @@
         "--dp-skeleton": "The color of skeleton shapes.",
         "--dp-skeleton-light": "The color of the light that passes over skeletons.",
         "--dp-skeleton-delay": "How long a load takes before skeletons show. Fast loads show none.",
-        "--dp-skeleton-speed": "How long the light takes to cross a skeleton."
+        "--dp-skeleton-speed": "How long the light takes to cross a skeleton.",
+        "--dp-sidebar-width": "How wide a sidebar is when expanded. 16rem unless you change it."
     }
 }

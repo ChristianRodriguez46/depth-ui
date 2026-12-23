@@ -248,6 +248,10 @@
     {
       "name": "--dp-skeleton-speed",
       "description": "How long the light takes to cross a skeleton."
+    },
+    {
+      "name": "--dp-sidebar-width",
+      "description": "How wide a sidebar is when expanded. 16rem unless you change it."
     }
   ]
 }
