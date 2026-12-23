@@ -6,6 +6,7 @@
    In Basic, without motion or without WebGL it is a still drawing or nothing;
    give the holder an <img> if something should always show. */
 import { isDark, prefersReducedMotion } from '../settings.js';
+import { behindModal, watchModals } from './modal.js';
 
 const SEGMENTS = 260; // along the knot
 const SIDES = 32; // around the tube
@@ -180,7 +181,7 @@ export function knot(holder) {
     }
 
     function run() {
-        if (!request && onScreen && !prefersReducedMotion() && !document.hidden) {
+        if (!request && onScreen && !prefersReducedMotion() && !document.hidden && !behindModal(holder)) {
             request = requestAnimationFrame(step);
         }
     }
@@ -207,9 +208,11 @@ export function knot(holder) {
     watcher.observe(holder);
     document.addEventListener('dp:settings', changed);
     document.addEventListener('visibilitychange', run);
+    const unwatch = watchModals(run); // rests behind an open dialog, goes on when it closes
 
     return () => {
         cancelAnimationFrame(request);
+        unwatch();
         size.disconnect();
         watcher.disconnect();
         document.removeEventListener('dp:settings', changed);

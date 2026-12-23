@@ -478,6 +478,36 @@ def fallbacks(browser):
         check(f"tilt slots rise only with motion on: {label}", moved == (label == "normal motion"), page.evaluate(lift))
         page.context.close()
 
+    # Behind an open modal dialog the loops rest, and go on when it closes
+    page = open_page(browser, SHOP)
+    page.wait_for_timeout(2500)  # the swaying picture's frames load when the browser is idle
+    found = page.evaluate("""async () => {
+        const frames = async () => {
+            let count = 0;
+            const real = window.requestAnimationFrame;
+            window.requestAnimationFrame = (step) => { count += 1; return real(step); };
+            await new Promise((done) => setTimeout(done, 600));
+            window.requestAnimationFrame = real;
+            return count;
+        };
+        const css = () => document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity && a.playState === 'running').length;
+        const sample = async () => ({ frames: await frames(), css: css() });
+        const before = await sample();
+        const dialog = document.createElement('dialog');
+        dialog.innerHTML = '<button type="button">Close</button>';
+        document.body.append(dialog);
+        dialog.showModal();
+        await new Promise((done) => setTimeout(done, 300));
+        const open = await sample();
+        dialog.close();
+        await new Promise((done) => setTimeout(done, 300));
+        return { before, open, after: await sample() };
+    }""")
+    check("loops run before a dialog opens (the test sees them)", found["before"]["frames"] > 5 and found["before"]["css"] > 0, found)
+    check("loops rest behind an open modal dialog", found["open"]["frames"] == 0 and found["open"]["css"] == 0, found)
+    check("loops go on when the dialog closes", found["after"]["frames"] > 5 and found["after"]["css"] > 0, found)
+    page.context.close()
+
     # The lens glass is for mouse and trackpad only; phones keep the frosted glass
     page = open_page(browser, SHOP, 390, 844, is_mobile=True, has_touch=True)
     page.wait_for_timeout(800)

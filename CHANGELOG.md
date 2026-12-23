@@ -28,6 +28,8 @@ Stronger contrast now does its whole job. It follows the visitor's device settin
 
 When a form with `data-dp-form` has problems, focus goes to the first wrong field that can be seen, so a field in a closed fold or a hidden panel no longer leaves focus nowhere.
 
+The decorative loops (the steam, the light across the hero button, the swaying picture and the 3D knot) rest while a modal dialog is open, and go on when it closes. The page behind a dialog is inert and dimmed, so moving it only cost battery. A loop inside the dialog keeps going.
+
 ## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.

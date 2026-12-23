@@ -197,6 +197,11 @@
                     animation: dp-shine 6s 1.5s ease-in-out infinite;
                 }
             }
+
+            /* Behind an open modal dialog the loops rest; inside it they go on.
+               !important: the loops' own rules are more specific, and nothing
+               else sets the play state. */
+            &:has(dialog:modal) :is(.dp-steam, .dp-hero .dp-button):not(dialog *)::after { animation-play-state: paused !important; }
         }
     }
 }
