@@ -41,8 +41,12 @@ export function startNav(nav = pageBar() ?? document.querySelector('.dp-nav')) {
         if (nav !== pageBar()) {
             return;
         }
-        const sticky = getComputedStyle(nav).position === 'sticky';
-        document.documentElement.style.setProperty('--dp-nav-space', `${sticky ? nav.offsetHeight + 32 : 16}px`);
+        // Where the stuck bar ends (the gap above it plus its height), and room under
+        // it that grows with the text. Safari lines up a focused field by its text,
+        // not its edge, so the field's own padding has to fit in that room too.
+        const style = getComputedStyle(nav);
+        const end = (parseFloat(style.top) || 0) + nav.offsetHeight;
+        document.documentElement.style.setProperty('--dp-nav-space', style.position === 'sticky' ? `calc(${end}px + 2rem)` : '1rem');
     }).observe(nav);
 
     /** @type {Map<Element, HTMLAnchorElement>} */
