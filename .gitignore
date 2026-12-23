@@ -4,3 +4,4 @@ __pycache__/
 node_modules/
 tests/shots/
 .DS_Store
+examples/vite-ts/dist/

@@ -27,9 +27,10 @@ python tests/clean.py      # nothing private in the files
 python -m pip install --require-hashes -r tests/requirements.txt
 python -m playwright install chrome
 python tests/check.py      # every page in Chrome
+python tests/package.py    # the npm package in a Vite and TypeScript project
 ```
 
-`python tests/check.py layout keyboard` runs only some parts: loading, pictures, forms, keyboard, fallbacks, themes and layout.
+`python tests/check.py layout keyboard` runs only some parts: contrast, docs_usability, usability_css, loading, pictures, forms, keyboard, fallbacks, themes, columns and layout.
 
 `knip.json` lists the files a site or a page loads first. A file the library loads with `import()` goes there too, since knip can't follow it. When two copies are needed on purpose, put `jscpd:ignore-start` and `jscpd:ignore-end` comments around one of them and say why.
 

@@ -218,9 +218,10 @@ Each release has a number, and [CHANGELOG.md](CHANGELOG.md) says what changed. W
 
 | Task | Command |
 |---|---|
-| Rebuild `dist` after changing `src` | `python tools/build.py` |
+| Rebuild `dist` after changing `src` | `npm run build` (the CSS and scripts, then the type files) |
 | Run the unit tests, in Node | `npm run test:unit` |
 | Run the browser tests | `uv run --with playwright --with axe-playwright-python python tests/check.py` |
+| Check the npm package in a Vite project | `uv run --with playwright python tests/package.py` |
 | Make the zip for a release | `python tools/build.py --zip` |
 
 [MAP.md](MAP.md) says where everything is. [ROADMAP.md](ROADMAP.md) says what comes next.
