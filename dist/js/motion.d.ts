@@ -1,0 +1,33 @@
+/**
+ * Waits until the transitions and animations running on an element end. It
+ * settles at once when nothing runs: motion is off, the tab is hidden, or
+ * nothing changed. Loops (a spinner, the skeleton shimmer) and scroll-driven
+ * animations never end on their own, so they are not waited for.
+ * @example await dp.settled(sheet); // its closing motion is over
+ * @example await dp.settled(card, { subtree: true }); // the card's parts too
+ * @param {Element} element - The element whose motion to wait for.
+ * @param {object} [options] - All optional.
+ * @param {boolean} [options.subtree] - Also wait for the elements inside it and for its ::before, ::after and ::backdrop. Off if left out.
+ * @returns {Promise<void>} Settles when the motion is over. Never rejects, also when a motion is cancelled.
+ * @throws {TypeError} When element is not an element.
+ */
+export declare function settled(element: Element, { subtree }?: {
+    subtree?: boolean;
+}): Promise<void>;
+/**
+ * Hides an element with its leaving motion, then sets hidden. While it
+ * leaves it carries data-dp-leaving, for your CSS to move it out, and it is
+ * inert, so nothing in it can be clicked or focused. If focus was inside it,
+ * focus moves to a spot where the element was, so the next Tab goes on from
+ * there. The element stays in the page: remove hidden to show it again.
+ * @example await dp.hide(notice);
+ * @example await dp.hide(notice, { said: 'Message dismissed' });
+ * @param {HTMLElement} element - What to hide.
+ * @param {object} [options] - All optional.
+ * @param {string} [options.said] - What a screen reader says when focus lands on that spot. Nothing if left out. Always used as text, never as HTML.
+ * @returns {Promise<void>} Settles once the element is hidden.
+ * @throws {TypeError} When element is not an element.
+ */
+export declare function hide(element: HTMLElement, { said }?: {
+    said?: string;
+}): Promise<void>;

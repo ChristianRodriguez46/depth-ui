@@ -52,6 +52,14 @@ class FakeNode extends EventTarget {
         this.append(...items);
     }
 
+    /* Puts the items right after this node, under the same parent */
+    after(...items) {
+        const parent = this.parentNode;
+        const rest = parent.childNodes.splice(parent.childNodes.indexOf(this) + 1);
+        rest.forEach((node) => (node.parentNode = null)); // already out of the list
+        parent.append(...items, ...rest);
+    }
+
     remove() {
         if (this.parentNode) {
             const siblings = this.parentNode.childNodes;
@@ -169,6 +177,8 @@ class FakeElement extends FakeNode {
         };
         this.offsetHeight = 0;
         this.inert = false;
+        /** What getAnimations() gives back; a test fills it in */
+        this.animations = [];
         this.innerHTMLWrites = [];
         const element = this;
         this.dataset = new Proxy(
@@ -279,6 +289,10 @@ class FakeElement extends FakeNode {
         this.ownerDocument.activeElement = this;
     }
 
+    getAnimations() {
+        return this.animations;
+    }
+
     /* A dialog: open it as a modal, or close it. Like the browser, toggle and
        close don't bubble, so they are sent to the page for capture listeners. */
     showModal() {
@@ -315,6 +329,7 @@ class FakeDocument extends FakeNode {
         this.activeElement = this.body;
         this.baseURI = 'https://shop.example/';
         this.hidden = false;
+        this.timeline = {};
     }
 
     createElement(tag) {

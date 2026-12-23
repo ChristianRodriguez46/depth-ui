@@ -242,6 +242,50 @@
       "description": "The easing curve of movements."
     },
     {
+      "name": "--dp-ease-out",
+      "description": "The easing curve of things leaving, which go sooner than they came."
+    },
+    {
+      "name": "--dp-menu-in",
+      "description": "How long a menu takes to open."
+    },
+    {
+      "name": "--dp-menu-out",
+      "description": "How long a menu takes to close."
+    },
+    {
+      "name": "--dp-tooltip-in",
+      "description": "How long a tooltip takes to show."
+    },
+    {
+      "name": "--dp-tooltip-out",
+      "description": "How long a tooltip takes to go."
+    },
+    {
+      "name": "--dp-dialog-in",
+      "description": "How long a dialog takes to open."
+    },
+    {
+      "name": "--dp-dialog-out",
+      "description": "How long a dialog takes to close."
+    },
+    {
+      "name": "--dp-drawer-in",
+      "description": "How long a drawer takes to slide in."
+    },
+    {
+      "name": "--dp-drawer-out",
+      "description": "How long a drawer takes to slide out."
+    },
+    {
+      "name": "--dp-toast-in",
+      "description": "How long a toast takes to come in."
+    },
+    {
+      "name": "--dp-toast-out",
+      "description": "How long a toast takes to go."
+    },
+    {
       "name": "--dp-fast",
       "description": "The length of quick movements."
     },

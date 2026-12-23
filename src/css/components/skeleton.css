@@ -67,6 +67,7 @@
             translate: none;
             border: 0;
             background: linear-gradient(100deg, var(--dp-skeleton) 42%, var(--dp-skeleton-light) 50%, var(--dp-skeleton) 58%) fixed 0 0 / 200vw 100vh;
+            /* motion exception: dp-appear only waits before showing the shapes; the shimmer is gated through --dp-shimmer */
             animation: dp-appear 1ms var(--dp-skeleton-delay) both, var(--dp-shimmer);
         }
 
@@ -129,6 +130,7 @@
         appearance: none;
         background: linear-gradient(100deg, var(--dp-skeleton) 42%, var(--dp-skeleton-light) 50%, var(--dp-skeleton) 58%) fixed 0 0 / 200vw 100vh;
         border-color: transparent;
+        /* motion exception: dp-appear only waits before showing the shapes; the shimmer is gated through --dp-shimmer */
         animation: dp-appear 1ms var(--dp-skeleton-delay) both, var(--dp-shimmer);
 
         &::placeholder { color: transparent; }
@@ -141,6 +143,7 @@
 
 @keyframes dp-still { to { opacity: 1; } }
 @keyframes dp-appear { from { opacity: 0; } }
+/* motion exception: the light sweeps across the shapes by moving their background */
 @keyframes dp-shimmer { from { background-position: -110vw 0; } to { background-position: 90vw 0; } }
 
 /* Parts that show in one state of a region only (loading.js) */

@@ -911,7 +911,41 @@ def shots(browser):
     check(f"shots: {len(wanted)} pictures saved in tests/shots", not missing, missing)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+def motion(browser):
+    """settled() waits for a real transition only where motion is allowed; hide() keeps focus where the part was"""
+    for name, reduce, saved in (("motion on", "no-preference", None), ("reduced motion", "reduce", None), ("Stop motion", "no-preference", {"motion": "off"})):
+        page = open_page(browser, "docs/button.html", saved=saved, reduced_motion=reduce)
+        page.wait_for_timeout(300)
+        running, left = page.evaluate("""async () => {
+            const dp = await import(new URL('../dist/js/depth-ui.js', location.href).href);
+            const button = document.querySelector('.doc-main .dp-button:not(.dp-button--plain)');
+            button.style.backgroundColor = 'rgb(200, 0, 0)';
+            const running = button.getAnimations().length;
+            await dp.settled(button);
+            return [running, button.getAnimations().length];
+        }""")
+        expected = 1 if name == "motion on" else 0
+        check(f"motion: {name} gives {expected} transition to wait for", running == expected and left == 0, (running, left))
+        page.context.close()
+
+    page = open_page(browser, "docs/button.html", reduced_motion="reduce")
+    gone = page.evaluate("""async () => {
+        const dp = await import(new URL('../dist/js/depth-ui.js', location.href).href);
+        const notice = document.createElement('div');
+        notice.innerHTML = '<p>Saved.</p><button type="button">Close</button>';
+        document.querySelector('.doc-main').prepend(notice);
+        notice.querySelector('button').focus();
+        await dp.hide(notice, { said: 'Message dismissed' });
+        const spot = document.activeElement;
+        return { hidden: notice.hidden, said: spot.textContent, after: notice.nextElementSibling === spot, leaving: notice.hasAttribute('data-dp-leaving') };
+    }""")
+    check("motion: hide() hides the part and keeps focus where it was", gone == {"hidden": True, "said": "Message dismissed", "after": True, "leaving": False}, gone)
+    page.keyboard.press("Tab")
+    check("motion: the focus spot goes once focus moves on", page.evaluate("!document.querySelector('.doc-main > span.dp-hidden[tabindex]')"))
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
