@@ -1765,7 +1765,207 @@ def fields(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields)
+# The WCAG contrast ratio of two CSS colors, to one decimal
+CONTRAST = """(one, two) => {
+    const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const light = (color) => {
+        paint.clearRect(0, 0, 1, 1);
+        paint.fillStyle = color;
+        paint.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [low, high] = [light(one), light(two)].sort((a, b) => a - b);
+    return Math.round(((high + 0.05) / (low + 0.05)) * 10) / 10;
+}"""
+
+# Each filled button on a colored card against the card, and a disabled one's label against its fill
+FILLED_ON_CARDS = """() => {
+    const ratio = """ + CONTRAST + """;
+    return [...document.querySelectorAll('.dp-card .dp-button')].map((button) => {
+        const card = button.closest('.dp-card');
+        const own = getComputedStyle(button);
+        const against = button.disabled ? own.color : getComputedStyle(card).backgroundColor;
+        return [card.classList[1], button.textContent, ratio(own.backgroundColor, against)];
+    });
+}"""
+
+
+def button_on_cards(browser):
+    """On a deep or spark card, filled buttons stand apart and a disabled label stays readable"""
+    cards = "".join(f"""<div class="dp-card dp-card--{kind}"><a class="dp-button" href="#order">Link</a><button class="dp-button">Solid</button>
+        <button class="dp-button" aria-pressed="true">On</button><button class="dp-button" disabled>Disabled</button></div>""" for kind in ("deep", "spark"))
+    for version in VERSIONS:
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, SHOP, saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(300)
+                page.evaluate("(html) => { document.body.innerHTML = html; }", cards)
+                found = page.evaluate(FILLED_ON_CARDS)
+                check(f"button: filled buttons stand apart on deep and spark cards, {theme} {version} {look}",
+                      len(found) == 8 and all(ratio >= 3 for *_, ratio in found), [f for f in found if f[2] < 3])
+                page.context.close()
+
+
+# What a busy button shows: its label's color, and the two colors of its ring
+BUSY_LOOK = """(button) => {
+    const ring = getComputedStyle(button, '::before');
+    const own = getComputedStyle(button);
+    return { label: own.color, fill: own.backgroundColor, ring: ring.borderTopColor, gap: ring.borderInlineEndColor, turns: ring.content };
+}"""
+
+
+def button(browser):
+    """A busy button hides its label under a ring with a visible gap, in forced colors too"""
+    button_on_cards(browser)
+    markup = """<button class="dp-button">Solid</button><button class="dp-button dp-button--plain">Plain</button>
+        <button class="dp-button" aria-pressed="true">On</button><button class="dp-button" aria-pressed="false">Off</button>
+        <button class="dp-button" aria-pressed="false" disabled>Unavailable</button>
+        <div class="dp-buttons" role="group" aria-label="Joined"><button class="dp-button">Joined</button>
+        <button class="dp-button" aria-pressed="false">Joined off</button><button class="dp-button" aria-pressed="true">Joined on</button></div>"""
+    for forced in ("none", "active"):
+        for look in ("light", "dark"):
+            page = open_page(browser, "docs/button.html", forced_colors=forced, color_scheme=look, reduced_motion="reduce")
+            page.wait_for_timeout(300)
+            page.evaluate("(html) => { document.body.innerHTML = html; document.querySelectorAll('.dp-button').forEach((b) => b.setAttribute('data-dp-busy', '')); }", markup)
+            buttons = page.locator(".dp-button")
+            for i in range(buttons.count()):
+                found = buttons.nth(i).evaluate(BUSY_LOOK)
+                name = f"button {buttons.nth(i).text_content()}, {look}{', forced colors' if forced == 'active' else ''}"
+                check(f"{name}: busy hides the label and leaves a gap in the ring",
+                      found["label"] == "rgba(0, 0, 0, 0)" and found["turns"] != "none" and found["ring"] not in (found["gap"], found["fill"]), found)
+            # A disabled button takes no focus, so only the joined, usable ones are tried
+            joined = page.locator(".dp-buttons .dp-button")
+            for i in range(joined.count()):
+                joined.nth(i).focus()
+                ring, fill = joined.nth(i).evaluate("(b) => [getComputedStyle(b).outlineColor, getComputedStyle(b).backgroundColor]")
+                check(f"button {joined.nth(i).text_content()}, {look}, forced colors {forced}: a busy button in a group keeps a focus ring",
+                      ring not in ("rgba(0, 0, 0, 0)", fill), (ring, fill))
+            page.context.close()
+
+
+# The contrast between a chosen toggle's fill and what surrounds its group
+CHOSEN_CONTRAST = """() => {
+    const ratio = """ + CONTRAST + """;
+    return [...document.querySelectorAll('.doc-main .dp-buttons')].flatMap((group) => {
+        const chosen = group.querySelector('[aria-pressed="true"], label:has(input:checked)');
+        if (!chosen) return [];
+        let around = group.parentElement;
+        while (getComputedStyle(around).backgroundColor === 'rgba(0, 0, 0, 0)') around = around.parentElement;
+        return [[group.getAttribute('aria-label'), ratio(getComputedStyle(chosen).backgroundColor, getComputedStyle(around).backgroundColor)]];
+    });
+}"""
+
+GROUP_BOXES = """() => [...document.querySelectorAll('#col .dp-buttons')].map((group) => {
+    const box = group.getBoundingClientRect(), items = [...group.children].map((item) => item.getBoundingClientRect());
+    return {
+        rows: new Set(items.map((r) => Math.round(r.top))).size,
+        outside: items.filter((r) => r.left < box.left - 0.5 || r.right > box.right + 0.5).length,
+        small: items.filter((r) => r.height < 43.5 || r.width < 43.5).length,
+        firstIsRight: items[0].left > items[items.length - 1].left,
+        radius: getComputedStyle(group).borderTopLeftRadius,
+        clip: getComputedStyle(group).overflow,
+    };
+})"""
+
+
+def button_group(browser):
+    """Joined buttons and toggles: wrapping, right to left, keyboard, names, chosen state and forced colors"""
+    path = "docs/button-group.html"
+    fixture = """<div id="col" style="inline-size: WIDTH">
+      <div class="dp-buttons" role="group" aria-label="Actions"><button class="dp-button">Save the draft</button>
+        <button class="dp-button">Duplicate</button><button class="dp-button">Move to the archive</button></div>
+      <div class="dp-buttons dp-buttons--vertical" role="group" aria-label="Stacked"><button class="dp-button">One</button><button class="dp-button">Two</button></div>
+    </div>"""
+    for width, direction in (("20rem", "ltr"), ("60rem", "ltr"), ("60rem", "rtl")):
+        page = open_page(browser, path, saved={"version": "basic"}, reduced_motion="reduce")
+        page.wait_for_timeout(300)
+        page.evaluate("([html, dir]) => { document.body.innerHTML = html; document.documentElement.dir = dir; }", [fixture.replace("WIDTH", width), direction])
+        row, stack = page.evaluate(GROUP_BOXES)
+        name = f"button group {width} {direction}"
+        check(f"{name}: buttons stay inside the frame and keep 44px", not any((row["outside"], row["small"], stack["outside"], stack["small"])), (row, stack))
+        check(f"{name}: a narrow box wraps, a wide one is one row", (row["rows"] > 1) == (width == "20rem"), row)
+        check(f"{name}: vertical stacks the buttons", stack["rows"] == 2, stack)
+        check(f"{name}: the first button is at the reading start", row["rows"] > 1 or row["firstIsRight"] == (direction == "rtl"), row)
+        check(f"{name}: the frame rounds and clips the outer corners", row["radius"] != "0px" and row["clip"] == "clip", row)
+        page.context.close()
+
+    page = open_page(browser, path, 320, saved={"text": "150"}, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    check("button group: no sideways scroll at 320px and 150% text", over <= 0, f"{over}px")
+    page.context.close()
+
+    for theme in ("fig", "orchard", "harbor"):
+        for look in ("light", "dark"):
+            page = open_page(browser, path, color_scheme=look, reduced_motion="reduce")
+            page.wait_for_timeout(300)
+            page.check(f"input[name=doc-theme][value={theme}]", force=True)
+            page.wait_for_timeout(100)
+            found = page.evaluate(CHOSEN_CONTRAST)
+            check(f"button group: the chosen fill stands out, {theme} {look}", found and all(ratio >= 3 for _, ratio in found), found)
+            page.context.close()
+
+    page = open_page(browser, path, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    sizes = page.locator('[data-doc-example="choose-one"] [data-doc-preview] [role=radiogroup]')
+    check("button group: the group and its choices have names",
+          sizes.get_attribute("aria-label") == "Size" and page.get_by_role("radio", name="Large", exact=True).count() == 1)
+    page.get_by_role("radio", name="Medium", exact=True).focus()
+    page.keyboard.press("ArrowRight")
+    found = page.evaluate("""() => { const label = document.activeElement.parentElement;
+        return [document.activeElement.value, document.activeElement.checked, getComputedStyle(label).outlineStyle]; }""")
+    check("button group: arrows move the choice and the label shows the focus ring", found == ["large", True, "solid"], found)
+    bold = page.get_by_role("button", name="Bold", exact=True)
+    bold.focus()
+    page.keyboard.press("Space")
+    check("button group: Space flips a toggle, with a focus ring",
+          bold.get_attribute("aria-pressed") == "false" and bold.evaluate("(e) => getComputedStyle(e).outlineStyle") == "solid")
+    page.context.close()
+
+    page = open_page(browser, path, java_script_enabled=False)
+    small = page.locator('[data-doc-preview] label:has(input[value="small"])')
+    small.click()
+    check("button group: a choice works without JavaScript", page.locator('[data-doc-preview] input[value="small"]').is_checked())
+    check("button group: a click draws no focus ring", small.evaluate("(e) => getComputedStyle(e).outlineStyle") == "none")
+    page.locator('[data-doc-preview] label:has(input[value="family"])').click(force=True)
+    check("button group: a disabled choice cannot be chosen", not page.locator('[data-doc-preview] input[value="family"]').is_checked())
+    page.context.close()
+
+    page = open_page(browser, path, 320, saved={"version": "basic"}, reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    found = page.evaluate("""() => {
+        document.body.innerHTML = `<div class="dp-buttons" role="group" aria-label="One"><button class="dp-button">Alone</button></div>
+            <div class="dp-buttons" role="radiogroup" aria-label="Long"><label class="dp-button"><input type="radio" name="x" checked disabled> ${'Unbroken'.repeat(12)}</label>
+            <label class="dp-button"><input type="radio" name="x"> No</label></div>`;
+        const chosen = document.querySelector('label:has(:checked)');
+        return [document.documentElement.scrollWidth - innerWidth, getComputedStyle(chosen).textDecorationLine,
+                document.querySelector('.dp-buttons').getBoundingClientRect().width > 0];
+    }""")
+    check("button group: one button, a long word and a disabled chosen option hold up", found[0] <= 0 and found[1:] == ["underline", True], found)
+    page.context.close()
+
+    page = open_page(browser, path, forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    fill = "(e) => getComputedStyle(e).backgroundColor"
+    on, off = (page.locator(f'[data-doc-preview] label:has(input[value="{value}"])').evaluate(fill) for value in ("medium", "small"))
+    pressed = page.get_by_role("button", name="Bold", exact=True).evaluate(fill), page.get_by_role("button", name="Italic", exact=True).evaluate(fill)
+    check("button group: chosen and pressed survive forced colors", on != off and pressed[0] != pressed[1], (on, off, pressed))
+    page.context.close()
+
+    folder = SHOTS / "button_group"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, path, saved={"version": version}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(300)
+                page.check(f"input[name=doc-theme][value={theme}]", force=True)
+                page.locator(".doc-main").screenshot(path=str(folder / f"{version}-{theme}-{look}.png"))
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

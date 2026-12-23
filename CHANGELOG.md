@@ -20,6 +20,8 @@ Progress bars (`dp-progress`): the browser's own, with a label row, tones, strip
 
 Input groups, a one-time code field, a show password button and a character count.
 
+Button groups: join buttons with `dp-buttons`, and make toggles with `aria-pressed`, radios or checkboxes. The busy ring now has a faint track.
+
 ### Changes
 
 The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".
@@ -28,6 +30,8 @@ The color fade of buttons and the moving arrow of links are now off when motion 
 
 
 Inputs, choices and error messages stay readable on deep and spark cards.
+
+A busy button no longer shows its label under the ring in forced colors, and filled and disabled buttons stay visible on deep and spark cards.
 
 ## 0.3.1 (2026-12-22)
 

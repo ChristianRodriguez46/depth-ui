@@ -52,6 +52,11 @@
                     "about": "A short status, count or tag, sized from the text around it."
                 },
                 {
+                    "file": "button-group.html",
+                    "title": "Button group",
+                    "about": "Joined buttons, and buttons that stay on."
+                },
+                {
                     "file": "card.html",
                     "title": "Card",
                     "about": "A picture, a title, some text and a link. Cards sit in a grid or in tiles."

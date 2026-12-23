@@ -19,6 +19,8 @@
         "dp-button": "A button, or a link that looks like one. Add dp-button--plain for a quieter one.",
         "dp-button--plain": "A quieter button with no filled background. Use with dp-button.",
         "dp-button--small": "A smaller button. Use with dp-button.",
+        "dp-buttons": "Joins buttons into one piece. Add role=\"group\" and aria-label to name it.",
+        "dp-buttons--vertical": "Stacks the buttons in a group. Use with dp-buttons.",
         "dp-card": "A box for one thing, such as a product, a person or a post.",
         "dp-card--deep": "A card in the dark, deep color of the theme. Use with dp-card.",
         "dp-card--compact": "A tighter card, with less padding. Handy in sidebars and lists. Use with dp-card.",
