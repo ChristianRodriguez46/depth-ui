@@ -1054,6 +1054,127 @@ def shots(browser):
     check(f"shots: {len(wanted)} pictures saved in tests/shots", not missing, missing)
 
 
+def breadcrumb(browser):
+    """The trail wraps, mirrors, keeps its marks out of the spoken text and marks the current page"""
+    path = "docs/breadcrumb.html"
+    fixture = """
+    <div id="box" style="inline-size: WIDTH">
+      <nav class="dp-breadcrumb" aria-label="Breadcrumb"><ol class="dp-breadcrumb-list">
+        <li class="dp-breadcrumb-item"><a href="#home">Home</a></li>
+        <li class="dp-breadcrumb-item"><a href="#kitchen">Kitchen and dining</a></li>
+        <li class="dp-breadcrumb-item"><a href="#word">Reclaimedoakwithahandrubbedfinishandaverylongname</a></li>
+        <li class="dp-breadcrumb-item"><a href="#a">A</a></li>
+        <li class="dp-breadcrumb-item"><a href="#oval" aria-current="page">Oval table</a></li>
+      </ol></nav>
+    </div>"""
+    measure = """() => {
+        const box = document.querySelector('#box').getBoundingClientRect();
+        const items = [...document.querySelectorAll('#box .dp-breadcrumb-item')];
+        const links = items.map((item) => item.querySelector('a').getBoundingClientRect());
+        const list = document.querySelector('#box .dp-breadcrumb-list');
+        return {
+            out: links.filter((r) => r.left < box.left - 1 || r.right > box.right + 1).length,
+            small: links.filter((r) => r.width < 23.5 || r.height < 23.5).length,
+            scroll: Math.max(list.scrollWidth - list.clientWidth, document.documentElement.scrollWidth - innerWidth),
+            lines: new Set(links.map((r) => Math.round(r.top))).size,
+            lefts: links.slice(0, 2).map((r) => r.left),
+            flips: items.map((item) => getComputedStyle(item, '::before').scale),
+            marks: items.map((item) => getComputedStyle(item, '::before').content),
+            weights: items.map((item) => getComputedStyle(item.querySelector('a')).fontWeight),
+        };
+    }"""
+
+    def show(width, window=1280, saved=None, rtl=False, **options):
+        page = open_page(browser, path, window, saved=saved, reduced_motion="reduce", **options)
+        page.wait_for_timeout(300)
+        page.evaluate("([html, rtl]) => { document.body.innerHTML = html; if (rtl) document.documentElement.dir = 'rtl'; }",
+                      [fixture.replace("WIDTH", width), rtl])
+        return page
+
+    for width, rtl in (("20rem", False), ("70rem", False), ("20rem", True), ("70rem", True)):
+        page = show(width, rtl=rtl)
+        name = f"breadcrumb {width}{' rtl' if rtl else ''}"
+        found = page.evaluate(measure)
+        check(f"{name}: links stay in the box, no scroll", found["out"] == 0 and found["scroll"] <= 0, found)
+        check(f"{name}: {'wraps onto lines' if width == '20rem' else 'sits on one line'}", (found["lines"] > 1) == (width == "20rem"), found["lines"])
+        check(f"{name}: links are at least 24px", found["small"] == 0, found)
+        check(f"{name}: no mark before the first place", found["marks"][0] == "none" and "none" not in found["marks"][1:], found["marks"])
+        check(f"{name}: marks {'mirror' if rtl else 'point forward'}", set(found["flips"][1:]) == {"-1 1" if rtl else "none"}, found["flips"])
+        if width == "70rem":
+            check(f"{name}: order follows the reading direction", (found["lefts"][0] > found["lefts"][1]) == rtl, found["lefts"])
+        page.context.close()
+
+    for version in ("basic", "rendered"):
+        page = show("auto", 320, saved={"version": version, "text": "150"})
+        found = page.evaluate(measure)
+        check(f"breadcrumb 320px at 150% text, {version}: wraps and never scrolls", found["out"] == 0 and found["scroll"] <= 0 and found["lines"] > 1, found)
+        page.context.close()
+
+    page = show("70rem")
+    spoken = page.locator("#box nav").aria_snapshot()
+    check("breadcrumb: a named landmark with an ordered list of five links",
+          'navigation "Breadcrumb"' in spoken and spoken.count("- listitem") == 5 and spoken.count("- link ") == 5, spoken)
+    check("breadcrumb: the marks are not in the accessible text", "\u203a" not in spoken, spoken)
+    check("breadcrumb: only the last link is the current page", page.evaluate(
+        "[...document.querySelectorAll('#box a')].map((a) => a.getAttribute('aria-current')).join()") == ",,,,page")
+    weights = page.evaluate(measure)["weights"]
+    check("breadcrumb: the current page looks different by weight, not only color", weights[-1] == "600" and set(weights[:-1]) == {"400"}, weights)
+    page.evaluate("document.querySelector('#box nav').style.setProperty('--dp-breadcrumb-mark', \"'/'\")")
+    marks = page.evaluate(measure)["marks"]
+    check("breadcrumb: the mark token changes the mark", all("/" in mark for mark in marks[1:]), marks)
+    # Safari's Tab skips links by default, so there the first link is focused by script
+    if ENGINE == "webkit":
+        page.locator("#box a").first.focus()
+    else:
+        page.keyboard.press("Tab")
+    reached = []
+    for step in range(5):
+        if step:
+            if ENGINE == "webkit":
+                page.locator("#box a").nth(step).focus()
+            else:
+                page.keyboard.press("Tab")
+        reached.append(page.evaluate("[document.activeElement.textContent[0], getComputedStyle(document.activeElement).outlineStyle]"))
+    check("breadcrumb keyboard: every place takes focus with a visible ring", [r[0] for r in reached] == list("HKRAO") and {r[1] for r in reached} == {"solid"}, reached)
+    page.context.close()
+
+    page = show("20rem")
+    looks = page.evaluate("""() => [...document.querySelectorAll('#box .dp-breadcrumb-item')].map((item) => {
+        const link = item.querySelector('a'), style = getComputedStyle(link);
+        return [getComputedStyle(item).alignItems, style.backgroundColor !== 'rgba(0, 0, 0, 0)', parseFloat(style.paddingInlineStart)];
+    })""")
+    check("breadcrumb: the marks sit on the first line, and only the current page has a pill",
+          {l[0] for l in looks} == {"baseline"} and [l[1] for l in looks] == [False] * 4 + [True] and looks[-1][2] > 0, looks)
+    page.context.close()
+
+    page = show("20rem", forced_colors="active")
+    found = page.evaluate(measure)
+    check("breadcrumb forced colors: marks and the current page remain", "none" not in found["marks"][1:] and found["weights"][-1] == "600", found)
+    page.context.close()
+
+    page = open_page(browser, path)
+    missing = page.evaluate("""() => [...document.querySelectorAll('script[data-doc-play]')].flatMap((block) => {
+        const preview = block.closest('[data-doc-example]').querySelector('[data-doc-preview]');
+        return JSON.parse(block.textContent).controls.map((control) => control.on).filter((on) => on && !preview.querySelector(on));
+    })""")
+    check("breadcrumb docs: every playground control finds its element", not missing, missing)
+    page.context.close()
+
+    folder = SHOTS / "breadcrumb"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                name = f"{version}-{theme}-{look}"
+                page = open_page(browser, path, 900, saved={"version": version, "theme": theme, "look": look}, reduced_motion="reduce")
+                page.wait_for_timeout(450)
+                found = Axe().run(page).response["violations"]
+                check(f"axe: breadcrumb {name}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+                page.locator("#examples ~ section").first.scroll_into_view_if_needed()
+                page.screenshot(path=str(folder / f"{name}.png"), full_page=True)
+                page.context.close()
+
+
 def luminance(color):
     """How bright an [r, g, b] color is, as WCAG counts it"""
     linear = [v / 12.92 if v <= 10.31475 else ((v / 255 + 0.055) / 1.055) ** 2.4 * 255 for v in color]
@@ -1411,6 +1532,207 @@ def motion(browser):
     page.context.close()
 
 
+BAR_BOXES = """(names) => names.map((name) => {
+    const bar = document.querySelector(`[data-doc-example="${name}"] .dp-nav`);
+    const box = bar.getBoundingClientRect();
+    const out = [...bar.querySelectorAll('a, button, input')].filter((e) => e.getClientRects().length && !e.closest('[popover]:not(:popover-open)'))
+        .filter((e) => { const r = e.getBoundingClientRect(); return r.left < box.left - 0.5 || r.right > box.right + 0.5 || r.height < 43.5; });
+    return [name, bar.scrollWidth - bar.clientWidth, out.map((e) => e.textContent.trim() || e.type)];
+}).filter(([, over, out]) => over > 0 || out.length)"""
+
+
+def navbar(browser):
+    """The navigation bar's versions: narrow and wide, right to left, large text, forced colors, the tab bar"""
+    names = ["nav", "nav-full", "nav-center", "nav-plain", "nav-bottom", "nav-shop", "nav-app"]
+    for width, text, direction in ((1280, "", "ltr"), (1280, "", "rtl"), (375, "", "ltr"), (320, "150", "ltr"), (320, "150", "rtl")):
+        page = open_page(browser, "docs/navigation.html", width, saved={"text": text}, reduced_motion="reduce")
+        page.wait_for_timeout(400)
+        page.evaluate("(d) => document.querySelectorAll('[data-doc-preview]').forEach((box) => { box.dir = d; })", direction)
+        wrong = page.evaluate(BAR_BOXES, names)
+        check(f"navbar: every control stays inside its bar, 44px high: {width}px {text} {direction}", not wrong, wrong)
+        page.context.close()
+
+    page = open_page(browser, "docs/navigation.html", 1600)  # wide enough that the menu stays in the bar
+    page.wait_for_timeout(400)
+    # The docs column is narrower than a wide bar, so give the preview the room
+    page.add_style_tag(content="[data-doc-example=nav-center] [data-doc-preview] { inline-size: 70rem; max-inline-size: none }")
+    page.wait_for_timeout(200)
+    boxes = """(name) => { const q = (s) => document.querySelector(`[data-doc-example="${name}"] ${s}`)?.getBoundingClientRect();
+        return { bar: q('.dp-nav'), brand: q('.dp-nav-brand'), menu: q('.dp-nav-menu'), actions: q('.dp-nav-actions'), box: q('[data-doc-preview]') }; }"""
+    wide = page.evaluate(boxes, "nav-center")
+    middle = lambda r: r["x"] + r["width"] / 2
+    check("navbar: center has the name in the middle, menu before it, actions after", abs(middle(wide["brand"]) - middle(wide["bar"])) < 2 and wide["menu"]["right"] <= wide["brand"]["left"] < wide["actions"]["left"], wide)
+    page.evaluate("document.querySelector('[data-doc-example=nav-center] [data-doc-preview]').dir = 'rtl'")
+    found = page.evaluate(boxes, "nav-center")
+    check("navbar: center mirrors right to left", found["actions"]["right"] <= found["brand"]["left"] < found["menu"]["left"], found)
+    full = page.evaluate("""() => { const bar = document.querySelector('[data-doc-example=nav-full] .dp-nav'); const style = getComputedStyle(bar);
+        return [bar.offsetWidth === bar.parentElement.clientWidth - parseFloat(getComputedStyle(bar.parentElement).paddingLeft) * 2, style.borderTopLeftRadius, style.marginTop]; }""")
+    check("navbar: full fills its box with square corners and no gap", full == [True, "0px", "0px"], full)
+    plain = page.evaluate("""() => { const bar = document.querySelector('[data-doc-example=nav-plain] .dp-nav'); const style = getComputedStyle(bar);
+        return [style.backgroundColor, getComputedStyle(bar, '::before').display, style.color === getComputedStyle(bar.parentElement).color]; }""")
+    check("navbar: plain has no surface and takes the text color", plain[0] == "rgba(0, 0, 0, 0)" and plain[1] == "none" and plain[2], plain)
+    tabs = page.locator("[data-doc-example=nav-bottom] nav.dp-nav")
+    check("navbar: the tab bar is a named navigation with labeled links and hidden icons",
+          tabs.get_attribute("aria-label") and tabs.locator("a[aria-current=page]").count() == 1
+          and all(link.inner_text().strip() and link.locator("svg[aria-hidden=true]").count() == 1 for link in tabs.locator("a").all()))
+    stacked = page.evaluate("[...document.querySelectorAll('[data-doc-example=nav-bottom] a')].every((a) => a.querySelector('svg').getBoundingClientRect().bottom < a.getBoundingClientRect().bottom - 12)")
+    check("navbar: each tab has its icon above its label", stacked)
+    rows = page.evaluate("new Set([...document.querySelectorAll('[data-doc-example=nav-app] .dp-nav--bottom a')].map((a) => Math.round(a.getBoundingClientRect().top))).size")
+    check("navbar: four tabs share one row on a small phone", rows == 1, rows)
+    check("navbar: no errors", not page.problems, page.problems[:2])
+    page.context.close()
+
+    # A tab bar of its own page: it sticks to the bottom and takes no room from the top
+    page = open_page(browser, "docs/sample.html", 375, 640)
+    page.wait_for_timeout(300)
+    found = page.evaluate("""async () => {
+        const dp = await import('../dist/js/depth-ui.js');
+        document.body.innerHTML = '<main style="block-size: 200rem">Text</main><nav class="dp-nav dp-nav--bottom" aria-label="Main"><ul class="dp-nav-links"><li><a href="#a">Home</a></li></ul></nav>';
+        dp.refresh(document.body);
+        await new Promise((done) => setTimeout(done, 200));
+        const bar = document.querySelector('.dp-nav').getBoundingClientRect();
+        const root = document.documentElement;
+        return { gap: Math.round(innerHeight - bar.bottom), top: root.style.getPropertyValue('--dp-nav-space'), bottom: getComputedStyle(root).scrollPaddingBottom };
+    }""")
+    check("navbar: the tab bar stays at the bottom of the window", 0 <= found["gap"] <= 20, found)
+    check("navbar: a tab bar leaves room at the bottom, not the top", found["top"] in ("", "1rem") and found["bottom"] != "auto", found)
+    page.context.close()
+
+    page = open_page(browser, "docs/navigation.html", 375, forced_colors="active")
+    page.wait_for_timeout(400)
+    found = page.evaluate("""[getComputedStyle(document.querySelector('[data-doc-example=nav-bottom] a[aria-current]')).outlineStyle,
+        getComputedStyle(document.querySelector('[data-doc-example=nav-plain] .dp-nav')).borderTopWidth]""")
+    check("navbar: forced colors mark the current tab and keep plain bare", found == ["solid", "0px"], found)
+    page.context.close()
+
+    page = open_page(browser, "docs/navigation.html", saved={"version": "rendered"})
+    page.wait_for_timeout(400)
+    edge = page.evaluate("getComputedStyle(document.querySelector('[data-doc-example=nav-full] ~ [data-doc-example=nav-center] .dp-nav-actions .dp-button')).borderTopColor")
+    check("navbar: in Rendered, an action button has an edge on the glass", edge != "rgba(0, 0, 0, 0)", edge)
+    page.context.close()
+
+    if ENGINE != "chrome":
+        return
+    folder = SHOTS / "navbar"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, "docs/navigation.html", 1100, saved={"version": version}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(400)
+                page.check(f"input[name=doc-theme][value={theme}]", force=True)
+                page.add_style_tag(content=".doc-code, .doc-states, .doc-side, .dp-panel-button, body > .dp-nav { display: none !important } .doc-layout { display: block }")
+                page.wait_for_timeout(200)
+                examples = page.locator("[data-doc-preview]")
+                first, last = examples.first.bounding_box(), examples.last.bounding_box()
+                page.screenshot(path=str(folder / f"{version}-{theme}-{look}.png"), full_page=True,
+                                clip={"x": first["x"], "y": first["y"], "width": first["width"], "height": last["y"] + last["height"] - first["y"]})
+                page.context.close()
+
+
+# One of each layout in a box of a set width, with the cases that break layouts:
+# a layout inside a layout, a layout on a part, and things that must stay hidden
+LAYOUT_FIXTURE = """
+<div id="box" style="inline-size: WIDTH">
+  <div class="dp-stack" id="stack" style="--dp-gap: 40px">
+    <div class="dp-stack" id="inner"><p>One</p><p>Two</p></div>
+    <div class="dp-split" id="split" style="--dp-side-width: 12rem"><div>Side</div><div>Main</div></div>
+    <div class="dp-split dp-split--end" id="end" style="--dp-side-width: 12rem"><div>Main</div><div>Side</div></div>
+    <div class="dp-split" id="outer" style="--dp-side-width: 12rem"><div>Side</div><div><div class="dp-split" style="--dp-side-width: 5rem"><div>Inner side</div><div>Inner main</div></div></div></div>
+    <div class="dp-split" id="lone"><div>Alone</div></div>
+    <ul class="dp-grid" id="grid" style="--dp-grid-min: 12rem"><li>One</li><li>Two</li><li>Three</li></ul>
+    <ul class="dp-cluster" id="cluster"><li><button type="button" class="dp-button">A button</button></li><li>Anextremelylongwordthatcannotfitonanarrowlineatallandmustbreaksomewhere</li></ul>
+    <article class="dp-card dp-cluster" id="card"><span>One</span><span>Two</span></article>
+    <div class="dp-stack" id="hidden" hidden>Hidden</div>
+    <dialog class="dp-stack" id="dialog">Closed</dialog>
+    <div class="dp-grid" id="popover" popover>Closed</div>
+  </div>
+</div>"""
+
+
+def layouts(browser):
+    """Stack, cluster, split and grid in narrow and wide boxes, both directions, and on the docs page"""
+    for width, wide in (("20rem", False), ("60rem", True)):
+        for direction in ("ltr", "rtl"):
+            page = open_page(browser, "docs/layout.html", saved={"version": "basic"})
+            page.evaluate("([h, d]) => { document.documentElement.dir = d; document.body.innerHTML = h }", [LAYOUT_FIXTURE.replace("WIDTH", width), direction])
+            found = page.evaluate("""() => {
+                const box = (e) => e.getBoundingClientRect();
+                const at = (id) => [...document.querySelector(`#${id}`).children].map(box);
+                const style = (id) => getComputedStyle(document.querySelector(`#${id}`));
+                const whole = box(document.querySelector("#box"));
+                const [side, main] = at("split"), [endMain, endSide] = at("end"), [outerSide] = at("outer");
+                return {
+                    wider: [...document.querySelectorAll("#box *")].filter((e) => box(e).width > whole.width + 1).length,
+                    outside: [...document.querySelectorAll("#box *")].filter((e) => box(e).width && (box(e).left < whole.left - 1 || box(e).right > whole.right + 1)).length,
+                    sideBeside: side.top === main.top, endBeside: endMain.top === endSide.top,
+                    outerSideWidth: outerSide.width, sideWidth: side.width, mainWidth: main.width, endSideWidth: endSide.width,
+                    sideFirst: side.left < main.left, endSideLast: endSide.left > endMain.left,
+                    lone: at("lone")[0].width / whole.width,
+                    columns: new Set(at("grid").map((c) => Math.round(c.left))).size,
+                    outerGap: style("stack").rowGap, innerGap: style("inner").rowGap,
+                    card: [style("card").flexDirection, at("card")[0].top === at("card")[1].top],
+                    closed: ["hidden", "dialog", "popover"].map((id) => style(id).display),
+                    listStyle: style("grid").listStyleType,
+                };
+            }""")
+            name = f"layouts {width} {direction}"
+            check(f"{name}: nothing wider than or outside its box", found["wider"] == 0 and found["outside"] == 0, (found["wider"], found["outside"]))
+            check(f"{name}: splits {'share a row' if wide else 'stack'}", found["sideBeside"] == wide and found["endBeside"] == wide, found)
+            if wide:
+                check(f"{name}: the side keeps its width and the main part takes the rest", abs(found["sideWidth"] - 192) < 2 and abs(found["endSideWidth"] - 192) < 2 and found["mainWidth"] > 500, found)
+                check(f"{name}: a split inside a part leaves the outer side as set", abs(found["outerSideWidth"] - 192) < 2, found["outerSideWidth"])
+                check(f"{name}: the sides follow the reading direction", found["sideFirst"] == (direction == "ltr") and found["endSideLast"] == (direction == "ltr"), found)
+            check(f"{name}: a lone child of a split fills it", found["lone"] > 0.99, found["lone"])
+            check(f"{name}: grid has {'several columns' if wide else 'one column'}", (found["columns"] > 1) == wide, found["columns"])
+            check(f"{name}: an inner stack keeps its own space", found["outerGap"] == "40px" and found["innerGap"] == "16px", (found["outerGap"], found["innerGap"]))
+            check(f"{name}: a cluster on a card is a row", found["card"] == ["row", True], found["card"])
+            check(f"{name}: hidden, a closed dialog and a closed popover stay hidden", found["closed"] == ["none"] * 3, found["closed"])
+            check(f"{name}: a list used as a layout has no bullets", found["listStyle"] == "none", found["listStyle"])
+            check(f"{name}: no errors", not page.problems, page.problems[:2])
+            page.context.close()
+
+    # The docs page: the whole layouts fit a 320px screen at large text and a 20rem box, also in forced colors
+    overflowing = """() => [...document.querySelectorAll("[data-doc-preview]")].filter((p) => p.scrollWidth > p.clientWidth + 1)
+        .map((p) => p.closest("[data-doc-example]").dataset.docExample)"""
+    for label, width, text, direction, options in (("320px 150% text", 320, "150", "", {}), ("20rem box", 1280, "", "", {}),
+                                                  ("20rem box RTL", 1280, "", "rtl", {}), ("320px forced colors", 320, "", "", {"forced_colors": "active"})):
+        page = open_page(browser, "docs/layout.html", width, saved={"version": "basic", "text": text}, **options)
+        if width > 320:
+            page.evaluate("""(dir) => document.querySelectorAll("[data-doc-preview]").forEach((p) => { p.style.inlineSize = "20rem"; p.dir = dir })""", direction)
+        page.wait_for_timeout(300)
+        found = page.evaluate(overflowing)
+        check(f"layouts docs: every example fits, {label}", not found, found)
+        check(f"layouts docs: no sideways scroll, {label}", page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0)
+        page.context.close()
+
+    # Each control changes its layout and the code to copy
+    page = open_page(browser, "docs/layout.html", saved={"version": "basic"})
+    page.evaluate("""() => document.querySelectorAll("details.doc-more").forEach((d) => (d.open = true))""")
+    groups = page.evaluate("""() => [...new Set([...document.querySelectorAll('input[name^="doc-play-"]')].map((i) => i.name))]""")
+    check("layouts docs: the examples have their controls", len(groups) == 12, groups)
+    for group in groups:
+        example = group.removeprefix("doc-play-").rsplit("-", 1)[0]
+        code = page.locator(f'[data-doc-example="{example}"] [data-doc-code]')
+        before = code.inner_text()
+        page.locator(f'input[name="{group}"]').nth(1).check(force=True)
+        check(f"layouts docs: {group} changes the code", code.inner_text() != before)
+    check("layouts docs: no errors from the controls", not page.problems, page.problems[:2])
+    page.context.close()
+
+    if ENGINE != "chrome":
+        return  # one engine for the pictures
+    folder = SHOTS / "layouts"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, "docs/layout.html", saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(500)
+                page.screenshot(path=str(folder / f"{version}-{theme}-{look}.png"), full_page=True)
+                page.context.close()
+
+
 # The colors along the middle of a screenshot: at these fractions of the bar's width
 SAMPLE = """async ([data, at]) => {
     const image = new Image();
@@ -1539,7 +1861,7 @@ def progress(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress)
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, breadcrumb=breadcrumb, motion=motion, navbar=navbar, layouts=layouts, badge=badge, spinner=spinner, progress=progress)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
