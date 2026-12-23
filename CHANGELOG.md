@@ -6,9 +6,21 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### New
 
-- Badges: `dp-badge` with tones, subtle and outline styles, a round shape and a dot.
-- A spinner (`dp-spinner`): a ring or a growing dot in the text color, which holds still when motion is off.
-- Progress bars (`dp-progress`): the browser's own, with a label row, tones, striped and thin versions, and a busy form that holds still with motion off.
+`dp.hide(element)` hides a part after its leaving motion. While it goes it carries `data-dp-leaving`, for your CSS to move it out, and if focus was inside, the keyboard stays where the part was. Dialogs and popovers are closed, so they can be opened again.
+
+`dp.settled(element)` waits for an element's transitions and animations to end.
+
+The stacking order has names: `--dp-layer-lift`, `--dp-layer-nav`, `--dp-layer-panel` and `--dp-layer-skip`.
+
+Badges: `dp-badge` with tones, subtle and outline styles, a round shape and a dot.
+
+A spinner (`dp-spinner`): a ring or a growing dot in the text color, which holds still when motion is off.
+
+Progress bars (`dp-progress`): the browser's own, with a label row, tones, striped and thin versions, and a busy form that holds still with motion off.
+
+### Changes
+
+The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".
 
 ## 0.3.1 (2026-12-22)
 
