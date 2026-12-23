@@ -83,6 +83,11 @@
     --dp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     --dp-fast: 0.18s;
     --dp-slow: 0.45s;
+    --dp-ease-out: cubic-bezier(0.4, 0, 1, 1); /* for what leaves */
+    --dp-toast-in: 260ms;
+    --dp-toast-out: 180ms;
+    --dp-dialog-in: 280ms;
+    --dp-dialog-out: 180ms;
 }
 
 /* Worked out from the theme's colors, again wherever those colors change */
