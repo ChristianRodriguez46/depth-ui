@@ -79,23 +79,10 @@
     --dp-layer-panel: 60;       /* the accessibility panel button */
     --dp-layer-skip: 100;       /* the skip link, above everything */
 
-    /* Motion. Things come in on --dp-ease and leave sooner on --dp-ease-out.
-       Each part that opens and closes has its own time in and out. Nothing
-       here turns motion off: every part moves only inside both motion gates. */
+    /* Motion */
     --dp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-    --dp-ease-out: cubic-bezier(0.4, 0, 1, 1);
     --dp-fast: 0.18s;
     --dp-slow: 0.45s;
-    --dp-menu-in: 140ms;
-    --dp-menu-out: 100ms;
-    --dp-tooltip-in: 120ms;
-    --dp-tooltip-out: 80ms;
-    --dp-dialog-in: 280ms;
-    --dp-dialog-out: 180ms;
-    --dp-drawer-in: 300ms;
-    --dp-drawer-out: 220ms;
-    --dp-toast-in: 260ms;
-    --dp-toast-out: 180ms;
 }
 
 /* Worked out from the theme's colors, again wherever those colors change */
@@ -1597,7 +1584,7 @@ textarea.dp-input {
             translate: none;
             border: 0;
             background: linear-gradient(100deg, var(--dp-skeleton) 42%, var(--dp-skeleton-light) 50%, var(--dp-skeleton) 58%) fixed 0 0 / 200vw 100vh;
-            /* motion exception: dp-appear only waits before showing the shapes; the shimmer is gated through --dp-shimmer */
+            /* motion exception (gate): dp-appear only waits before showing the shapes; the shimmer is gated through --dp-shimmer */
             animation: dp-appear 1ms var(--dp-skeleton-delay) both, var(--dp-shimmer);
         }
 
@@ -1660,7 +1647,7 @@ textarea.dp-input {
         appearance: none;
         background: linear-gradient(100deg, var(--dp-skeleton) 42%, var(--dp-skeleton-light) 50%, var(--dp-skeleton) 58%) fixed 0 0 / 200vw 100vh;
         border-color: transparent;
-        /* motion exception: dp-appear only waits before showing the shapes; the shimmer is gated through --dp-shimmer */
+        /* motion exception (gate): dp-appear only waits before showing the shapes; the shimmer is gated through --dp-shimmer */
         animation: dp-appear 1ms var(--dp-skeleton-delay) both, var(--dp-shimmer);
 
         &::placeholder { color: transparent; }
@@ -1673,7 +1660,7 @@ textarea.dp-input {
 
 @keyframes dp-still { to { opacity: 1; } }
 @keyframes dp-appear { from { opacity: 0; } }
-/* motion exception: the light sweeps across the shapes by moving their background */
+/* motion exception (property): the light sweeps across the shapes by moving their background */
 @keyframes dp-shimmer { from { background-position: -110vw 0; } to { background-position: 90vw 0; } }
 
 /* Parts that show in one state of a region only (loading.js) */

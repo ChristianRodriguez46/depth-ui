@@ -123,15 +123,18 @@ const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 const dashed = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-/* One simple selector: tag, #id, .class, [name], [name="value"], [name^="value"], :modal, :not(simple) */
+/* One simple selector: tag, #id, .class, [name], [name="value"], [name^="value"], :modal, :popover-open, :not(simple) */
 function matchesCompound(element, compound) {
-    const parts = compound.match(/:not\([^)]*\)|:modal|\[[^\]]+\]|[.#]?[\w-]+|\*/g) ?? [];
+    const parts = compound.match(/:not\([^)]*\)|:modal|:popover-open|\[[^\]]+\]|[.#]?[\w-]+|\*/g) ?? [];
     return parts.every((part) => {
         if (part === '*') {
             return true;
         }
         if (part === ':modal') {
             return element.modal === true;
+        }
+        if (part === ':popover-open') {
+            return element.popoverOpen === true;
         }
         if (part.startsWith(':not(')) {
             return !matchesCompound(element, part.slice(5, -1));
@@ -305,6 +308,18 @@ class FakeElement extends FakeNode {
         this.removeAttribute('open');
         this.modal = false;
         this.ownerDocument.dispatchEvent(eventFrom(this, 'close'));
+    }
+
+    get open() {
+        return this.hasAttribute('open');
+    }
+
+    showPopover() {
+        this.popoverOpen = true;
+    }
+
+    hidePopover() {
+        this.popoverOpen = false;
     }
 
     getContext() {

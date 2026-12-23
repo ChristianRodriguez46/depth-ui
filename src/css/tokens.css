@@ -39,23 +39,10 @@
     --dp-layer-panel: 60;       /* the accessibility panel button */
     --dp-layer-skip: 100;       /* the skip link, above everything */
 
-    /* Motion. Things come in on --dp-ease and leave sooner on --dp-ease-out.
-       Each part that opens and closes has its own time in and out. Nothing
-       here turns motion off: every part moves only inside both motion gates. */
+    /* Motion */
     --dp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-    --dp-ease-out: cubic-bezier(0.4, 0, 1, 1);
     --dp-fast: 0.18s;
     --dp-slow: 0.45s;
-    --dp-menu-in: 140ms;
-    --dp-menu-out: 100ms;
-    --dp-tooltip-in: 120ms;
-    --dp-tooltip-out: 80ms;
-    --dp-dialog-in: 280ms;
-    --dp-dialog-out: 180ms;
-    --dp-drawer-in: 300ms;
-    --dp-drawer-out: 220ms;
-    --dp-toast-in: 260ms;
-    --dp-toast-out: 180ms;
 }
 
 /* Worked out from the theme's colors, again wherever those colors change */

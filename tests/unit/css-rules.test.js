@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const folder = new URL('../../src/css/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const folder = fileURLToPath(new URL('../../src/css/', import.meta.url));
 const sheets = readdirSync(folder, { recursive: true })
     .filter((name) => String(name).endsWith('.css'))
     .map((name) => {
@@ -38,10 +39,11 @@ test('every --dp-layer token used is defined in tokens.css', () => {
 });
 
 /* The declarations of a stylesheet, each with the rules and at-rules around
-   it. A "motion exception:" comment right before a declaration or a rule
-   carries over as an exception, with its reason written in the CSS. */
+   it. A "motion exception (property):" comment right before a declaration or a
+   rule waives the list of properties that may move; "motion exception (gate):"
+   waives the two motion gates. Each says its reason in the CSS. */
 function declarations(css) {
-    const text = css.replace(/\/\*\s*motion exception:[\s\S]*?\*\//g, ' @exception ').replace(/\/\*[\s\S]*?\*\//g, '');
+    const text = css.replace(/\/\*\s*motion exception \((property|gate)\):[\s\S]*?\*\//g, ' @exception-$1 ').replace(/\/\*[\s\S]*?\*\//g, '');
     const found = [];
     const around = [];
     let start = 0;
@@ -62,32 +64,49 @@ function declarations(css) {
 const MOVING = ['opacity', 'translate', 'scale', 'rotate'];
 const FADING = ['color', 'background-color', 'border-color', 'outline-color', 'overlay', 'display'];
 const all = sheets.flatMap(({ name, raw }) => declarations(raw).map((found) => ({ name, ...found })));
-const excepted = ({ declaration, around }) => declaration.includes('@exception') || around.some((rule) => rule.includes('@exception'));
-const clean = (declaration) => declaration.replace('@exception', '').trim();
+const unmarked = (text) => text.replace(/@exception-(property|gate)/g, '').trim();
+const isExcepted = (kind, { declaration, around }) => [declaration, ...around].some((text) => text.includes(`@exception-${kind}`));
+const splitList = (text) => text.split(/,(?![^()]*(?:\([^()]*\)[^()]*)*\))/).map((item) => item.trim());
+
+// the gate is on the root (or on the rule around, as &), in every selector of a list
+const STOP_MOTION = /(:root|&)[^\s>+~]*:not\(\[data-dp-motion="off"\]\)/;
+const isStopGate = (rule) => !rule.startsWith('@') && splitList(unmarked(rule)).every((selector) => STOP_MOTION.test(selector));
+const isDeviceGate = (rule) => {
+    const query = unmarked(rule);
+    return (
+        query.startsWith('@media') &&
+        !/\b(not|or)\b/.test(query) &&
+        splitList(query).every((branch) => branch.includes('prefers-reduced-motion: no-preference'))
+    );
+};
+
+/* What starts motion: any transition or animation property (pausing starts
+   none), and a custom property that holds a loop. A loop is never waived. */
+function findUngated(found) {
+    return found.filter((one) => {
+        const declaration = unmarked(one.declaration);
+        const isLoop = /\binfinite\b/.test(declaration);
+        const starts =
+            (/^(-webkit-)?(transition|animation)(-[a-z-]+)?\s*:/.test(declaration) && !/^(-webkit-)?animation-play-state/.test(declaration)) ||
+            (declaration.startsWith('--') && isLoop);
+        if (!starts || /:\s*none$/.test(declaration) || (!isLoop && isExcepted('gate', one))) return false;
+        return !(one.around.some(isDeviceGate) && one.around.some(isStopGate));
+    });
+}
 
 test('every transition and animation waits for both motion gates', () => {
-    const outside = all
-        .filter((found) => /^(transition|animation)(-name|-property)?\s*:/.test(clean(found.declaration)) && !/:\s*none$/.test(found.declaration))
-        .filter((found) => !excepted(found))
-        .filter(
-            ({ around }) =>
-                !(
-                    around.some((rule) => rule.includes('prefers-reduced-motion: no-preference')) &&
-                    around.some((rule) => rule.includes(':not([data-dp-motion="off"])'))
-                )
-        )
-        .map(({ name, declaration }) => `${name}: ${declaration}`);
-    assert.deepEqual(outside, []);
+    assert.deepEqual(
+        findUngated(all).map(({ name, declaration }) => `${name}: ${declaration}`),
+        []
+    );
 });
 
 test('transitions move only opacity, translate, scale and rotate, or fade a color', () => {
     const wrong = all
-        .filter((found) => /^transition(-property)?\s*:/.test(clean(found.declaration)) && !excepted(found))
+        .filter((found) => /^(-webkit-)?transition(-property)?\s*:/.test(unmarked(found.declaration)) && !isExcepted('property', found))
         .flatMap(({ name, declaration }) =>
-            declaration
-                .replace(/^transition(-property)?\s*:/, '')
-                .split(/,(?![^(]*\))/)
-                .map((item) => item.trim().split(/\s+/)[0])
+            splitList(unmarked(declaration).replace(/^[a-z-]+\s*:/, ''))
+                .map((item) => item.split(/\s+/)[0])
                 .filter((property) => property !== 'none' && !MOVING.includes(property) && !FADING.includes(property))
                 .map((property) => `${name}: ${property}`)
         );
@@ -97,17 +116,45 @@ test('transitions move only opacity, translate, scale and rotate, or fade a colo
 test('keyframes move only opacity, translate, scale and rotate', () => {
     const wrong = all
         .filter(({ around }) => around.some((rule) => rule.includes('@keyframes')))
-        .filter((found) => !excepted(found))
-        .map(({ name, declaration }) => [name, declaration.split(':')[0].trim()])
+        .filter((found) => !isExcepted('property', found))
+        .map(({ name, declaration }) => [name, unmarked(declaration).split(':')[0].trim()])
         .filter(([, property]) => !MOVING.includes(property))
         .map(([name, property]) => `${name}: ${property}`);
     assert.deepEqual(wrong, []);
 });
 
-test('the motion test finds what it should', () => {
-    const sample = declarations(
-        '@media (prefers-reduced-motion: no-preference) { :root:not([data-dp-motion="off"]) .a { transition: opacity 1s; } } .b { /* motion exception: why */ animation: x 1s; }'
-    );
-    assert.deepEqual(sample[0].around, ['@media (prefers-reduced-motion: no-preference)', ':root:not([data-dp-motion="off"]) .a']);
-    assert.equal(excepted(sample[1]), true);
+test('every motion exception says which rule it waives', () => {
+    const wrong = sheets
+        .flatMap(({ name, raw }) => [...raw.matchAll(/motion exception[^:]*:/g)].map((match) => `${name}: ${match[0]}`))
+        .filter((found) => !/motion exception \((property|gate)\):$/.test(found));
+    assert.deepEqual(wrong, []);
 });
+
+const DEVICE = '@media (prefers-reduced-motion: no-preference)';
+const STOP = ':root:not([data-dp-motion="off"])';
+
+for (const [what, css] of [
+    ['both gates, nested', `${DEVICE} { ${STOP} { & .a, & .b { transition: opacity 1s } } }`],
+    ['both gates in every selector of a list', `${DEVICE} { ${STOP} .a, ${STOP} :is(.b, .c) { transition: opacity 1s } }`],
+    ['a paused loop', '.a { animation-play-state: paused }'],
+    ['motion taken away', '.a { transition: none }'],
+    ['a waived gate', '.a { /* motion exception (gate): why */ animation: x 1s }']
+]) {
+    test(`the gate check passes ${what}`, () => assert.deepEqual(findUngated(declarations(css)), []));
+}
+
+for (const [what, css] of [
+    ['no device gate', `${STOP} .a { transition: opacity 1s }`],
+    ['no Stop motion gate', `${DEVICE} { .a { transition: opacity 1s } }`],
+    ['one selector of a list ungated', `${DEVICE} { ${STOP} .a, .b { transition: opacity 1s } }`],
+    ['the gate on a part, not the root', `${DEVICE} { .a:not([data-dp-motion="off"]) { transition: opacity 1s } }`],
+    ['a longhand', '.c { transition-duration: 1s }'],
+    ['a prefixed property', '.c { -webkit-transition: opacity 1s }'],
+    ['a negated query', `@media not all and (prefers-reduced-motion: no-preference) { ${STOP} .a { transition: opacity 1s } }`],
+    ['a query with another way in', `@media screen, (prefers-reduced-motion: no-preference) { ${STOP} .a { transition: opacity 1s } }`],
+    ['a loop in a custom property', `${DEVICE} { :root { --x: spin 1s linear infinite } }`],
+    ['a property exception', '.a { /* motion exception (property): why */ transition: transform 1s }'],
+    ['a waived gate around a loop', '.a { /* motion exception (gate): why */ animation: spin 1s infinite }']
+]) {
+    test(`the gate check finds ${what}`, () => assert.equal(findUngated(declarations(css)).length, 1));
+}
