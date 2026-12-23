@@ -3,9 +3,10 @@
 
    The portfolio saves the visitor's choices in localStorage "display". Both
    sites share one address, so this page can read them: the scheme (gold,
-   ember, aurora, electric) and day or night. Until the visitor picks a Depth UI
-   theme, the page wears the portfolio's colors (site.css). The examples don't
-   load this file, so they keep their own. */
+   ember, aurora, electric) and day or night. The pages always wear the
+   portfolio's colors (site.css). A Depth UI theme the visitor picks goes on the
+   examples inside the docs (docs.js), and the examples folder doesn't load this
+   file, so those keep their own. */
 (function () {
     var root = document.documentElement;
     var read = function (key) {
@@ -30,23 +31,8 @@
         root.setAttribute('data-dp-look', look); // a default: a look chosen in Depth UI still wins
     }
 
-    var mark = function () {
-        if (read('depth-ui').theme) {
-            root.removeAttribute('data-site');
-        } else {
-            root.setAttribute('data-site', scheme);
-        }
-        // No Depth UI theme is chosen, so no theme button should look chosen
-        setTimeout(function () {
-            if (root.hasAttribute('data-site')) {
-                document.querySelectorAll('input[type="radio"][name$="theme"]').forEach(function (input) {
-                    input.checked = false;
-                });
-            }
-        });
-    };
-    mark();
-    document.addEventListener('dp:settings', mark);
-    document.addEventListener('toggle', mark, true); // the panel opening
-    addEventListener('load', mark);
+    root.setAttribute('data-site', scheme);
+    // The portfolio's fonts are Depth UI's "flow" pair. On <html> this also keeps
+    // the theme's own fonts off the page; the examples carry the theme and keep theirs.
+    root.setAttribute('data-dp-fonts', 'flow');
 })();

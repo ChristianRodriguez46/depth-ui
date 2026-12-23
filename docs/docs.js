@@ -2,7 +2,7 @@
    1. writes each code block from the preview next to it, so they cannot differ;
    2. gives each example its choices for states (long text, one item, loading ...);
    3. wires the Copy buttons;
-   4. wires the bar for theme, version and light or dark;
+   4. wires the bar for theme, version and light or dark, and puts the theme on the examples;
    5. runs the demos on the loading page. */
 import * as dp from '../dist/js/depth-ui.js';
 
@@ -500,6 +500,19 @@ if (bar) {
     document.addEventListener('dp:settings', sync);
     sync();
 }
+
+/* ---------- The examples wear the theme ----------
+   The pages keep the portfolio's colors (site/site.css). The theme picked in the
+   bar or the panel goes on each example, so only the examples change. */
+const previews = document.querySelectorAll('[data-doc-preview]');
+const dress = () => {
+    const theme = dp.settings.get('theme') || 'fig';
+    for (const preview of previews) {
+        preview.dataset.dpTheme = theme;
+    }
+};
+document.addEventListener('dp:settings', dress);
+dress();
 
 /* ---------- Side by side on the start page ---------- */
 const frames = document.querySelectorAll('iframe[data-doc-frame]');

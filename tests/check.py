@@ -124,6 +124,19 @@ def themes(browser):
         check(f"docs site ignores odd saved colors: {text}", found == ["gold", None] and not page.problems, (found, page.problems[:2]))
         page.context.close()
 
+    # The docs keep the portfolio's colors; a picked theme restyles only the examples
+    page = open_page(browser, "docs/card.html", saved={"theme": "harbor"})
+    page.wait_for_timeout(300)
+    css = "(e, name) => getComputedStyle(e).getPropertyValue(name).trim()"
+    found = page.evaluate(f"""() => {{ const css = {css}; const root = document.documentElement, box = document.querySelector('[data-doc-preview]');
+        return [root.dataset.site, css(root, '--dp-ground'), css(box, '--dp-ground'), box.dataset.dpTheme, css(root, '--dp-font-title')]; }}""")
+    check("docs: the page keeps the portfolio colors with a theme picked", found[0] == "gold" and found[1] != found[2] and found[3] == "harbor" and "Playfair" in found[4], found)
+    page.check("input[name=doc-theme][value=orchard]", force=True)
+    page.wait_for_timeout(100)
+    themes = page.evaluate("[...document.querySelectorAll('[data-doc-preview]')].map((box) => box.dataset.dpTheme)")
+    check("docs: the Example colors choice restyles every example", themes and set(themes) == {"orchard"} and page.evaluate("document.documentElement.dataset.site") == "gold", themes[:3])
+    page.context.close()
+
     # A hostile address on the sample page: nothing odd lands on <html>
     page = open_page(browser, "docs/sample.html?theme=x%22%20onload%3Dalert(1)&look=javascript:1&version=evil")
     page.wait_for_timeout(300)
