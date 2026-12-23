@@ -54,12 +54,16 @@
 ] }
 </script>
     <div class="doc-preview" data-dp-content data-doc-preview>
-<p class="dp-actions">
-    <span class="dp-badge">Draft</span>
+<h4>Sample menu <span class="dp-badge">Draft</span></h4>
+<p>Your sample order is <span class="dp-badge">Ready</span> at the counter.</p>
+<p class="dp-actions" style="margin-block-start: var(--dp-space-3)">
+    <button type="button" class="dp-button dp-button--plain">Orders <span class="dp-badge">3<span class="dp-hidden"> waiting</span></span></button>
 </p>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for One badge" data-doc-code><code>&lt;p class="dp-actions"&gt;
-    &lt;span class="dp-badge"&gt;Draft&lt;/span&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for One badge" data-doc-code><code>&lt;h4&gt;Sample menu &lt;span class="dp-badge"&gt;Draft&lt;/span&gt;&lt;/h4&gt;
+&lt;p&gt;Your sample order is &lt;span class="dp-badge"&gt;Ready&lt;/span&gt; at the counter.&lt;/p&gt;
+&lt;p class="dp-actions" style="margin-block-start: var(--dp-space-3)"&gt;
+    &lt;button type="button" class="dp-button dp-button--plain"&gt;Orders &lt;span class="dp-badge"&gt;3&lt;span class="dp-hidden"&gt; waiting&lt;/span&gt;&lt;/span&gt;&lt;/button&gt;
 &lt;/p&gt;</code></pre></div>
 </section><section class="doc-example" data-doc-example="counter" aria-labelledby="counter-title">
     <h3 id="counter-title">At a shop counter</h3>
@@ -106,7 +110,7 @@
     <p class="doc-prose">Neutral, then ok, danger, spark and deep. A tone adds meaning, so keep the words clear without it.</p>
     <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
-<p class="dp-actions">
+<p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)">
     <span class="dp-badge">Draft</span>
     <span class="dp-badge dp-badge--ok">Open</span>
     <span class="dp-badge dp-badge--danger">Sold out</span>
@@ -114,7 +118,7 @@
     <span class="dp-badge dp-badge--deep">Members</span>
 </p>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tones" data-doc-code><code>&lt;p class="dp-actions"&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tones" data-doc-code><code>&lt;p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)"&gt;
     &lt;span class="dp-badge"&gt;Draft&lt;/span&gt;
     &lt;span class="dp-badge dp-badge--ok"&gt;Open&lt;/span&gt;
     &lt;span class="dp-badge dp-badge--danger"&gt;Sold out&lt;/span&gt;
@@ -127,21 +131,21 @@
     <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <div class="dp-card">
-    <p class="dp-actions">
+    <p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)">
         <span class="dp-badge dp-badge--subtle">Draft</span>
         <span class="dp-badge dp-badge--ok dp-badge--subtle">Open</span>
         <span class="dp-badge dp-badge--danger dp-badge--subtle">Sold out</span>
         <span class="dp-badge dp-badge--spark dp-badge--subtle">New</span>
         <span class="dp-badge dp-badge--deep dp-badge--subtle">Members</span>
     </p>
-    <p class="dp-actions">
+    <p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)">
         <span class="dp-badge dp-badge--outline">Draft</span>
         <span class="dp-badge dp-badge--ok dp-badge--outline">Open</span>
         <span class="dp-badge dp-badge--danger dp-badge--outline">Sold out</span>
         <span class="dp-badge dp-badge--spark dp-badge--outline">New</span>
         <span class="dp-badge dp-badge--deep dp-badge--outline">Members</span>
     </p>
-    <p class="dp-actions">
+    <p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)">
         <span class="dp-badge dp-badge--round">Pill</span>
         <span class="dp-badge dp-badge--spark dp-badge--round">7</span>
         <span class="dp-badge dp-badge--ok dp-badge--subtle dp-badge--round">Ready</span>
@@ -149,21 +153,21 @@
 </div>
     </div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Subtle, outline and round" data-doc-code><code>&lt;div class="dp-card"&gt;
-    &lt;p class="dp-actions"&gt;
+    &lt;p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)"&gt;
         &lt;span class="dp-badge dp-badge--subtle"&gt;Draft&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--ok dp-badge--subtle"&gt;Open&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--danger dp-badge--subtle"&gt;Sold out&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--spark dp-badge--subtle"&gt;New&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--deep dp-badge--subtle"&gt;Members&lt;/span&gt;
     &lt;/p&gt;
-    &lt;p class="dp-actions"&gt;
+    &lt;p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)"&gt;
         &lt;span class="dp-badge dp-badge--outline"&gt;Draft&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--ok dp-badge--outline"&gt;Open&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--danger dp-badge--outline"&gt;Sold out&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--spark dp-badge--outline"&gt;New&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--deep dp-badge--outline"&gt;Members&lt;/span&gt;
     &lt;/p&gt;
-    &lt;p class="dp-actions"&gt;
+    &lt;p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)"&gt;
         &lt;span class="dp-badge dp-badge--round"&gt;Pill&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--spark dp-badge--round"&gt;7&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--ok dp-badge--subtle dp-badge--round"&gt;Ready&lt;/span&gt;
@@ -171,13 +175,13 @@
 &lt;/div&gt;</code></pre></div>
 </section><section class="doc-example" data-doc-example="places" aria-labelledby="places-title">
     <h3 id="places-title">In headings, buttons and rows</h3>
-    <p class="doc-prose">A badge takes its size from the text around it, so there are no size classes. On a colored button or the current nav link, use a solid badge.</p>
+    <p class="doc-prose">A badge takes its size from the text around it, so there are no size classes. On a colored button or the current nav link, use a solid badge. A neutral one flips its colors on a filled button. A tone that matches the button disappears, so keep tones off it.</p>
     <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <div class="dp-card">
     <h4>Sample menu <span class="dp-badge dp-badge--spark">New</span></h4>
     <p class="dp-actions">
-        <button type="button" class="dp-button">Inbox <span class="dp-badge dp-badge--spark dp-badge--round">3<span class="dp-hidden"> unread</span></span></button>
+        <button type="button" class="dp-button">Inbox <span class="dp-badge dp-badge--round">3<span class="dp-hidden"> unread</span></span></button>
         <button type="button" class="dp-button dp-button--plain">Orders <span class="dp-badge dp-badge--round">12<span class="dp-hidden"> waiting</span></span></button>
     </p>
     <ul class="dp-list">
@@ -201,7 +205,7 @@
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for In headings, buttons and rows" data-doc-code><code>&lt;div class="dp-card"&gt;
     &lt;h4&gt;Sample menu &lt;span class="dp-badge dp-badge--spark"&gt;New&lt;/span&gt;&lt;/h4&gt;
     &lt;p class="dp-actions"&gt;
-        &lt;button type="button" class="dp-button"&gt;Inbox &lt;span class="dp-badge dp-badge--spark dp-badge--round"&gt;3&lt;span class="dp-hidden"&gt; unread&lt;/span&gt;&lt;/span&gt;&lt;/button&gt;
+        &lt;button type="button" class="dp-button"&gt;Inbox &lt;span class="dp-badge dp-badge--round"&gt;3&lt;span class="dp-hidden"&gt; unread&lt;/span&gt;&lt;/span&gt;&lt;/button&gt;
         &lt;button type="button" class="dp-button dp-button--plain"&gt;Orders &lt;span class="dp-badge dp-badge--round"&gt;12&lt;span class="dp-hidden"&gt; waiting&lt;/span&gt;&lt;/span&gt;&lt;/button&gt;
     &lt;/p&gt;
     &lt;ul class="dp-list"&gt;
