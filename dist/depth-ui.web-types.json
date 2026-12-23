@@ -271,6 +271,26 @@
           "description": "A link that looks like a link in the theme's link color."
         },
         {
+          "name": "dp-stack",
+          "description": "Layout: puts its children one under another. Set --dp-gap, --dp-align or --dp-justify on it."
+        },
+        {
+          "name": "dp-cluster",
+          "description": "Layout: puts its children side by side and wraps them, for buttons, tags and filters."
+        },
+        {
+          "name": "dp-split",
+          "description": "Layout: a side part and a main part, two children, that stack when the main part gets too narrow."
+        },
+        {
+          "name": "dp-split--end",
+          "description": "Makes the last child of a dp-split the side part."
+        },
+        {
+          "name": "dp-grid",
+          "description": "Layout: as many equal columns as fit, each at least --dp-grid-min wide."
+        },
+        {
           "name": "dp-actions",
           "description": "A row for the buttons under a title or text. It wraps on narrow screens."
         },
@@ -459,6 +479,26 @@
           "description": "The button that closes the phone menu."
         },
         {
+          "name": "dp-nav-actions",
+          "description": "What stays in the navigation bar on a phone, such as a button or a search field."
+        },
+        {
+          "name": "dp-nav--full",
+          "description": "A navigation bar from edge to edge, with no gap around it."
+        },
+        {
+          "name": "dp-nav--center",
+          "description": "A navigation bar with the name in the middle."
+        },
+        {
+          "name": "dp-nav--plain",
+          "description": "A navigation bar with no background, for the top of a hero."
+        },
+        {
+          "name": "dp-nav--bottom",
+          "description": "A tab bar of icons and labels at the bottom of a phone screen."
+        },
+        {
           "name": "dp-hero",
           "description": "The big opening part of a page, with a title, text, buttons and a picture or object."
         },
@@ -591,6 +631,18 @@
           "description": "A wide picture behind a row of cards. Shown in Rendered only."
         },
         {
+          "name": "dp-breadcrumb",
+          "description": "The path to the current page. Use on a nav with a name, such as aria-label Breadcrumb."
+        },
+        {
+          "name": "dp-breadcrumb-list",
+          "description": "The ordered list inside dp-breadcrumb, from the start page to this one."
+        },
+        {
+          "name": "dp-breadcrumb-item",
+          "description": "One place in a breadcrumb trail, holding its link. Give the last link aria-current page."
+        },
+        {
           "name": "dp-badge",
           "description": "A short status, count or tag, sized from the text around it. Solid and neutral unless you add a tone or a style."
         },
@@ -696,6 +748,30 @@
         }
       ],
       "properties": [
+        {
+          "name": "--dp-gap",
+          "description": "Space between the children of a dp-stack, dp-cluster, dp-split or dp-grid. Not inherited."
+        },
+        {
+          "name": "--dp-align",
+          "description": "How the children of a layout line up across it, such as start, center or stretch. Not inherited."
+        },
+        {
+          "name": "--dp-justify",
+          "description": "How a dp-stack or dp-cluster shares spare room, such as center or space-between. Not inherited."
+        },
+        {
+          "name": "--dp-grid-min",
+          "description": "The narrowest a dp-grid column gets. Default 16rem. Not inherited."
+        },
+        {
+          "name": "--dp-side-width",
+          "description": "The width of the side part of a dp-split. Default 16rem. Not inherited."
+        },
+        {
+          "name": "--dp-main-min",
+          "description": "The share of a dp-split the main part needs to stay beside the side part. Default 50%. Not inherited."
+        },
         {
           "name": "--dp-ink",
           "description": "The main text color."
@@ -975,6 +1051,10 @@
         {
           "name": "--dp-skeleton-speed",
           "description": "How long the light takes to cross a skeleton."
+        },
+        {
+          "name": "--dp-breadcrumb-mark",
+          "description": "The mark between two places in a breadcrumb trail, as quoted text. A chevron unless you change it."
         },
         {
           "name": "--dp-badge-color",

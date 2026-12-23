@@ -1,5 +1,5 @@
 /* Depth UI 0.3.1, MIT license. Made by tools/build.py; edit src/ instead. */
-@layer depth.tokens, depth.base, depth.components, depth.rendered;
+@layer depth.tokens, depth.base, depth.components, depth.rendered, depth.utilities;
 /* Fonts. All are under the SIL Open Font License (fonts/OFL.txt). A browser
    downloads only the ones a page really uses. */
 @font-face {
@@ -883,7 +883,9 @@
     }
 }
 
-/* Navigation. Slots: -brand, and in -menu the -links and one .dp-button.
+/* Navigation. Slots: -brand, in -menu the -links and one .dp-button, and
+   -actions for what stays in the bar. Versions: --full, --center, --plain
+   and --bottom, a tab bar for phones.
    On phones the links open in a sheet. The sheet is a popover, so the menu
    button works without JavaScript, closes with Escape and gives focus back on
    its own. For one or two short links leave the popover attribute out, and
@@ -981,7 +983,7 @@
     }
 }
 
-.dp-nav-menu .dp-button {
+:is(.dp-nav-menu, .dp-nav-actions) .dp-button {
     color: var(--dp-deep);
     background: var(--dp-on-deep);
 
@@ -1071,6 +1073,163 @@
 @media (forced-colors: active) {
     .dp-nav, .dp-nav-menu:popover-open { border: 1px solid CanvasText; }
     .dp-nav-links a[aria-current] { outline: 2px solid Highlight; }
+}
+
+/* ---------- Actions: what stays in the bar on a phone, after the menu ---------- */
+.dp-nav-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--dp-space-2);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+
+    /* Rendered sets --dp-nav-ink, and there the light button needs an edge on the glass */
+    & .dp-button { border-color: var(--dp-nav-ink, transparent); }
+
+    & .dp-input {
+        inline-size: 12rem;
+        max-inline-size: 100%;
+        min-inline-size: 0;
+        min-block-size: var(--dp-target);
+    }
+}
+
+/* A search field gets a line of its own rather than squeezing the name */
+@container dp-nav (max-width: 34rem) {
+    .dp-nav-actions:has(.dp-input) {
+        flex: 1 0 100%;
+
+        & .dp-input { flex: 1 1 8rem; }
+    }
+}
+
+/* ---------- Full: edge to edge, with its content in line with the page ---------- */
+.dp-nav--full {
+    inset-block-start: 0;
+    inline-size: 100%;
+    margin: 0;
+    padding-block-start: max(var(--dp-space-2), env(safe-area-inset-top));
+    padding-inline: max(var(--dp-gutter), (100% - var(--dp-content)) / 2);
+    /* !important: Rendered rounds every bar from a later layer */
+    border-radius: 0 !important;
+}
+
+/* ---------- Center: menu at the start, name in the middle, actions at the end ---------- */
+.dp-nav--center {
+    display: grid;
+    grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+    padding-inline: var(--dp-space-2);
+
+    & > * { grid-row: 1; }
+
+    & > .dp-nav-brand {
+        grid-column: 2;
+        justify-content: center;
+        margin-inline: 0;
+        text-align: center;
+    }
+
+    /* No justify-self on the menu: it would shrink the open sheet */
+    & > .dp-nav-menu { grid-column: 1; }
+    & > .dp-nav-toggle { grid-column: 1; justify-self: start; }
+    & > .dp-nav-actions { grid-column: 3; justify-self: end; }
+}
+
+/* Too narrow for three in a row: the name goes on top. A grid can't turn into
+   a flex row here, as a bar can't ask about its own width for itself. */
+@container dp-nav (max-width: 26rem) {
+    .dp-nav--center:has(.dp-nav-actions) {
+        & > .dp-nav-brand { grid-column: 1 / -1; }
+        & > :is(.dp-nav-toggle, .dp-nav-menu, .dp-nav-actions) { grid-row: 2; }
+    }
+}
+
+/* Narrower still, a line for each */
+@container dp-nav (max-width: 16rem) {
+    .dp-nav--center:has(.dp-nav-actions) {
+        & > :is(.dp-nav-toggle, .dp-nav-menu, .dp-nav-actions) {
+            grid-column: 1 / -1;
+            justify-self: center;
+        }
+
+        & > .dp-nav-actions { grid-row: 3; }
+    }
+}
+
+/* ---------- Plain: no surface, for the top of a hero ---------- */
+.dp-nav--plain {
+    --dp-nav-ink: var(--dp-ink);
+    /* With nothing behind it, it can't stay over the page while it scrolls */
+    position: relative;
+    inset-block-start: 0;
+    padding-inline: 0; /* in line with the text under it */
+    background: transparent;
+
+    &::before { display: none; } /* Rendered's glass */
+
+    /* The main button keeps the action colors, as there is no dark bar to invert */
+    & :is(.dp-nav-menu, .dp-nav-actions) .dp-button {
+        --dp-on-deep: var(--dp-action);
+        --dp-deep: var(--dp-on-action);
+        border-color: var(--dp-ink); /* an edge on a card of the action's own color */
+    }
+}
+
+/* ---------- Bottom: a tab bar of icons and labels, at the end of the page ---------- */
+.dp-nav--bottom {
+    position: sticky;
+    inset-block: auto max(var(--dp-space-3), env(safe-area-inset-bottom)); /* clear of the home bar */
+    inline-size: min(36rem, 100% - 2 * var(--dp-space-3));
+    margin: var(--dp-space-3) auto max(var(--dp-space-3), env(safe-area-inset-bottom));
+    padding: var(--dp-space-2);
+
+    & .dp-nav-links {
+        flex: 1;
+
+        /* Tabs share the row evenly and wrap before a word would break */
+        & > li {
+            display: grid;
+            flex: 1 1 0;
+            min-inline-size: min-content;
+        }
+
+        & a {
+            flex-direction: column;
+            justify-content: center;
+            gap: var(--dp-space-1);
+            min-block-size: 3.5rem;
+            padding: var(--dp-space-1);
+            font-size: var(--dp-step-s);
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        & svg {
+            flex: none;
+            inline-size: 1.5em;
+            block-size: 1.5em;
+        }
+    }
+
+    @media (max-height: 32rem) { position: relative; inset-block-end: auto; }
+}
+
+:where(main, article, aside, dialog, .dp-card, .dp-hero) .dp-nav--bottom {
+    position: relative;
+    inset-block-end: auto;
+    inline-size: 100%;
+    margin: 0;
+}
+
+/* Room at the end of the page, so a focused field never hides under the tab bar */
+:root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
+    scroll-padding-bottom: 7rem;
+}
+
+@media (forced-colors: active) {
+    .dp-nav--plain { border: 0; }
 }
 
 /* Hero. Slots: -title, -text, actions, -stage (a picture or an object) and
@@ -1691,78 +1850,63 @@ textarea.dp-input {
     [data-dp-state="loading"] .dp-input { outline: 1px solid GrayText; outline-offset: -1px; }
 }
 
-/* Folds (an accordion): <details class="dp-fold"> with a <summary> and a
-   dp-fold-body. Folds that share a name attribute open one at a time, with no
-   script. Each draws its own line, so they stack in any order and layout. */
-.dp-fold {
+/* Breadcrumb: the path to the page you are on. A named <nav> holds an ordered
+   list, and its last link is this page, marked aria-current="page". The trail
+   wraps onto lines and never scrolls. */
+.dp-breadcrumb {
+    font-size: var(--dp-step-s);
+    color: var(--dp-muted);
+}
+
+.dp-breadcrumb-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dp-space-1) var(--dp-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dp-breadcrumb-item {
+    display: flex;
+    align-items: baseline; /* the mark stays with the first line of a long name */
+    gap: var(--dp-space-2);
     min-inline-size: 0;
-    border-block-end: 1px solid var(--dp-hair);
+    overflow-wrap: anywhere;
 
-    /* A block, not flex: text with a link or <code> in it stays one sentence */
-    & > summary {
-        display: block;
-        position: relative;
-        min-block-size: var(--dp-target);
-        padding-block: var(--dp-space-3);
-        padding-inline: var(--dp-space-2) calc(var(--dp-space-2) + 1.75em);
-        font-weight: 600;
-        overflow-wrap: anywhere;
-        list-style: none;
-        border-radius: var(--dp-radius-s);
-        cursor: pointer;
+    /* The mark between two places. Its alt text is empty, so it is not read
+       out. Left to right inside, so only the flip below mirrors it. */
+    & + &::before {
+        content: var(--dp-breadcrumb-mark, "›");
+        direction: ltr;
 
-        &::-webkit-details-marker { display: none; }
-        &:hover { background: var(--dp-tint); }
-
-        /* The marker: a chevron from two borders, down when closed and up
-           when open. Physical sides, so it keeps its shape right to left. */
-        &::after {
-            content: "";
-            position: absolute;
-            inset-block: 0;
-            inset-inline-end: calc(var(--dp-space-2) + 0.25em);
-            inline-size: 0.5em;
-            block-size: 0.5em;
-            margin-block: auto;
-            border: solid currentColor;
-            border-width: 0 0.13em 0.13em 0;
-            rotate: 45deg;
+        @supports (content: "›" / "") {
+            content: var(--dp-breadcrumb-mark, "›") / "";
         }
     }
 
-    &[open] > summary::after { rotate: 225deg; }
-}
+    & + &:dir(rtl)::before { scale: -1 1; }
 
-/* The padding holds a focus ring on every side, so the clip never cuts one,
-   also where overflow-clip-margin is missing */
-.dp-fold-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--dp-space-3);
-    padding-block: var(--dp-space-2) var(--dp-space-4);
-    padding-inline: var(--dp-space-2);
-    color: var(--dp-muted);
-    overflow-wrap: anywhere;
-}
+    & a {
+        display: flex;
+        align-items: center;
+        min-inline-size: var(--dp-space-5);   /* 24px, the smallest target */
+        min-block-size: var(--dp-space-6);
+        padding-block: var(--dp-space-1);
+        color: inherit;
+        text-decoration: none;
+        border-radius: var(--dp-radius-s);
 
-@media (prefers-reduced-motion: no-preference) {
-    :root:not([data-dp-motion="off"]) .dp-fold {
-        & > summary::after { transition: rotate var(--dp-fast) var(--dp-ease); }
+        &:hover {
+            color: var(--dp-link);
+            text-decoration: underline;
+        }
 
-        /* Height opens and closes smoothly where the browser can reach "auto".
-           Elsewhere the fold just opens. */
-        @supports (interpolate-size: allow-keywords) {
-            interpolate-size: allow-keywords;
-
-            &::details-content {
-                block-size: 0;
-                overflow: clip;
-                overflow-clip-margin: 0.5rem; /* room for a focus ring at the edge */
-                /* motion exception (property): the answer's height is the one fold move that opacity and transforms cannot make */
-                transition: block-size var(--dp-fast) var(--dp-ease), content-visibility var(--dp-fast) allow-discrete;
-            }
-
-            &[open]::details-content { block-size: auto; }
+        &[aria-current="page"] {
+            padding-inline: var(--dp-space-2);
+            font-weight: 600;
+            color: var(--dp-ink);
+            background: var(--dp-tint);
         }
     }
 }
@@ -2025,6 +2169,82 @@ textarea.dp-input {
         --dp-progress-track: Canvas;
         forced-color-adjust: none;
         border: 1px solid CanvasText;
+    }
+}
+
+/* Folds (an accordion): <details class="dp-fold"> with a <summary> and a
+   dp-fold-body. Folds that share a name attribute open one at a time, with no
+   script. Each draws its own line, so they stack in any order and layout. */
+.dp-fold {
+    min-inline-size: 0;
+    border-block-end: 1px solid var(--dp-hair);
+
+    /* A block, not flex: text with a link or <code> in it stays one sentence */
+    & > summary {
+        display: block;
+        position: relative;
+        min-block-size: var(--dp-target);
+        padding-block: var(--dp-space-3);
+        padding-inline: var(--dp-space-2) calc(var(--dp-space-2) + 1.75em);
+        font-weight: 600;
+        overflow-wrap: anywhere;
+        list-style: none;
+        border-radius: var(--dp-radius-s);
+        cursor: pointer;
+
+        &::-webkit-details-marker { display: none; }
+        &:hover { background: var(--dp-tint); }
+
+        /* The marker: a chevron from two borders, down when closed and up
+           when open. Physical sides, so it keeps its shape right to left. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            inset-inline-end: calc(var(--dp-space-2) + 0.25em);
+            inline-size: 0.5em;
+            block-size: 0.5em;
+            margin-block: auto;
+            border: solid currentColor;
+            border-width: 0 0.13em 0.13em 0;
+            rotate: 45deg;
+        }
+    }
+
+    &[open] > summary::after { rotate: 225deg; }
+}
+
+/* The padding holds a focus ring on every side, so the clip never cuts one,
+   also where overflow-clip-margin is missing */
+.dp-fold-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--dp-space-3);
+    padding-block: var(--dp-space-2) var(--dp-space-4);
+    padding-inline: var(--dp-space-2);
+    color: var(--dp-muted);
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-fold {
+        & > summary::after { transition: rotate var(--dp-fast) var(--dp-ease); }
+
+        /* Height opens and closes smoothly where the browser can reach "auto".
+           Elsewhere the fold just opens. */
+        @supports (interpolate-size: allow-keywords) {
+            interpolate-size: allow-keywords;
+
+            &::details-content {
+                block-size: 0;
+                overflow: clip;
+                overflow-clip-margin: 0.5rem; /* room for a focus ring at the edge */
+                /* motion exception (property): the answer's height is the one fold move that opacity and transforms cannot make */
+                transition: block-size var(--dp-fast) var(--dp-ease), content-visibility var(--dp-fast) allow-discrete;
+            }
+
+            &[open]::details-content { block-size: auto; }
+        }
     }
 }
 
@@ -2418,4 +2638,89 @@ textarea.dp-input {
         }
     }
 }
+}
+
+@layer depth.utilities {
+/* Layout. Four classes for any element: dp-stack, dp-cluster, dp-split and
+   dp-grid. Each one reads only the room it has, so there are no breakpoints.
+   They sit in depth.utilities, so they beat the display and gap of the part
+   they are put on.
+
+   The knobs don't inherit: a layout inside a layout starts from its own
+   defaults. In a browser without @property they inherit, and an inner layout
+   takes the outer one's value until it sets its own. */
+@property --dp-gap { syntax: "*"; inherits: false; }
+@property --dp-align { syntax: "*"; inherits: false; }
+@property --dp-justify { syntax: "*"; inherits: false; }
+@property --dp-grid-min { syntax: "*"; inherits: false; }
+@property --dp-side-width { syntax: "*"; inherits: false; }
+@property --dp-main-min { syntax: "*"; inherits: false; }
+
+/* One thing under another. Children take the full width; set --dp-align to
+   start and each keeps its own. */
+.dp-stack {
+    display: flex;
+    flex-flow: column nowrap;
+    align-items: var(--dp-align, stretch);
+    justify-content: var(--dp-justify, flex-start);
+    gap: var(--dp-gap, var(--dp-space-4));
+}
+
+/* Things side by side that wrap: buttons, tags, filters */
+.dp-cluster {
+    display: flex;
+    flex-flow: row wrap;   /* also on a part that runs as a column, such as a card */
+    align-items: var(--dp-align, center);
+    justify-content: var(--dp-justify, flex-start);
+    gap: var(--dp-gap, var(--dp-space-3));
+    overflow-wrap: anywhere; /* a long word breaks instead of widening the row */
+}
+
+/* A side and a main part. They share a row while the main part can have
+   --dp-main-min of it, and stack when it can't. The two parts read the split's
+   settings through private names, since the settings themselves don't inherit.
+   A part that is itself a split would read its own, so it goes in a box. */
+.dp-split {
+    --dp-split-side: var(--dp-side-width, 16rem);
+    --dp-split-main: var(--dp-main-min, 50%);
+    display: flex;
+    flex-flow: row wrap;
+    align-items: var(--dp-align, stretch);
+    gap: var(--dp-gap, var(--dp-space-4));
+    overflow-wrap: anywhere;
+}
+
+/* The side is the first child, or the last with dp-split--end. A lone child is
+   the main part. */
+.dp-split:not(.dp-split--end) > :first-child:not(:only-child),
+.dp-split--end > :last-child:not(:only-child) {
+    flex: 1 1 var(--dp-split-side);
+    min-inline-size: 0;
+}
+
+.dp-split:not(.dp-split--end) > :last-child,
+.dp-split--end > :first-child {
+    flex: 999 1 0;
+    min-inline-size: min(100%, var(--dp-split-main));
+}
+
+/* As many equal columns as fit, each at least --dp-grid-min wide */
+.dp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--dp-grid-min, 16rem)), 1fr));
+    align-items: var(--dp-align, stretch);
+    gap: var(--dp-gap, var(--dp-space-4));
+}
+
+/* A list used as a layout has no bullets or indent */
+:is(ul, ol):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) {
+    margin-block: 0;
+    padding-inline-start: 0;
+    list-style: none;
+}
+
+/* A closed dialog or popover stays closed, though its layout class sets display.
+   Two rules, so a browser without popovers still reads the first. */
+dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: none; }
+[popover]:not(:popover-open):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: none; }
 }

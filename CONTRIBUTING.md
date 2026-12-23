@@ -62,6 +62,20 @@ Hyphens name the part, two hyphens name its version. Never a version of a versio
 
 A class says what a part is, `--` says which version of it, and `data-dp-*` says a state or a behavior. Never two spellings for one thing. Names already released stay as they are.
 
+## Cascade layers
+
+The library's CSS sits in layers, listed here from weakest to strongest. `tools/build.py` holds the order in `ORDER`.
+
+| Layer | Holds |
+|---|---|
+| `depth.tokens` | The tokens and the themes |
+| `depth.base` | Page defaults and the helper classes |
+| `depth.components` | The parts, one file each in `src/css/components/` |
+| `depth.rendered` | What the Rendered version adds |
+| `depth.utilities` | Classes you put on a part to change how it sits, such as the layouts. One file each in `src/css/utilities/` |
+
+`depth.utilities` comes last so that a class you add on purpose wins: `dp-card dp-stack` takes the stack's `display` and `gap`, not the card's. Only put a class there when it is meant to beat the part it sits on. A part's own styles belong in `depth.components`.
+
 ## JavaScript
 
 - Plain JavaScript modules, with no build step. Nothing runs on import, so a server can load the files.

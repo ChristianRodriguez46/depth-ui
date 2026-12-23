@@ -27,7 +27,11 @@ RELEASE = ".".join(VERSION.split(".")[:2])  # 0.3.0 -> 0.3, as in CDN links like
 # Every file in src/css/themes/ is a theme.
 THEME_FILES = [f"themes/{p.name}" for p in sorted((SRC / "css" / "themes").glob("*.css"))]
 TOKENS = ["tokens.css", *THEME_FILES]
-COMPONENTS = ["button", "card", "list", "nav", "hero", "form", "panel", "skeleton", "fold", "badge", "spinner", "progress", "close", "toast", "dialog"]
+# Files in src/css/utilities/: classes you put on a part, so their layer comes last
+UTILITIES = ["layout"]
+# The cascade layers, weakest first. Both written style files start with it.
+ORDER = "@layer depth.tokens, depth.base, depth.components, depth.rendered, depth.utilities;\n"
+COMPONENTS = ["button", "card", "list", "nav", "hero", "form", "panel", "skeleton", "breadcrumb", "badge", "spinner", "progress", "fold", "close", "toast", "dialog"]
 
 # A theme name goes into scripts and picture addresses, so it must be plain
 THEME_NAME = re.compile(r"[a-z][a-z0-9-]{0,31}")
@@ -235,14 +239,14 @@ def main():
     stamp_versions()
 
     head = f"/* Depth UI {VERSION}, MIT license. Made by tools/build.py; edit src/ instead. */\n"
-    order = "@layer depth.tokens, depth.base, depth.components, depth.rendered;\n"
     write("depth-ui.css", "\n\n".join([
-        head + order + read("fonts.css"),
+        head + ORDER + read("fonts.css"),
         layer("tokens", TOKENS),
         layer("base", ["base.css"]),
         layer("components", [f"components/{c}.css" for c in COMPONENTS]),
+        layer("utilities", [f"utilities/{u}.css" for u in UTILITIES]),
     ]))
-    write("depth-ui-rendered.css", head + order + layer("rendered", ["rendered.css"]))
+    write("depth-ui-rendered.css", head + ORDER + layer("rendered", ["rendered.css"]))
     # TypeScript wants a type file for import 'depth-ui/css'; a stylesheet exports nothing
     write("css.d.ts", "/* Lets TypeScript accept import 'depth-ui/css' and 'depth-ui/rendered.css'. */\nexport {};\n")
     shutil.copytree(SRC / "js", DIST / "js")

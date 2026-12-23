@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Breadcrumb, Depth UI</title>
+    <meta name="description" content="Breadcrumb trails in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html">Start</a></li>
+                <li><a href="index.html#components">Components</a></li>
+                <li><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-menu-pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html" aria-current="page">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html" aria-current="page">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Components</p>
+                <h1>Breadcrumb</h1>
+                <p class="doc-head-intro">A breadcrumb shows where this page sits and leads back up, one level at a time. Also called breadcrumbs, a breadcrumb trail or a path bar.</p>
+            </header>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset><fieldset><legend>Version</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-version" value="basic"><span>Basic</span></label><label class="dp-choice"><input type="radio" name="doc-version" value="rendered"><span>Rendered</span></label></div></fieldset><fieldset><legend>Light or dark</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-look" value=""><span>Match my device</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="light"><span>Light</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="dark"><span>Dark</span></label></div></fieldset></div>
+            <h2 id="examples">Examples</h2><p class="doc-prose">Box width makes the preview a column, a phone or a sidebar, or drag its bottom corner to any width: the trail follows the width of its own box, not the window.</p><section class="doc-example" data-doc-example="trail" aria-labelledby="trail-title">
+    <h3 id="trail-title">A trail</h3>
+    <p class="doc-prose">Each place is a link. The last one is this page, so it reads as where you are. The trail takes its colors from the card it sits on.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+      { "label": "Card", "on": ".dp-card", "set": "class", "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]] }
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+    <div class="dp-card">
+        <nav class="dp-breadcrumb" aria-label="Breadcrumb">
+            <ol class="dp-breadcrumb-list">
+                <li class="dp-breadcrumb-item"><a href="#home">Home</a></li>
+                <li class="dp-breadcrumb-item"><a href="#lighting">Lighting</a></li>
+                <li class="dp-breadcrumb-item"><a href="#bedroom">Bedroom</a></li>
+                <li class="dp-breadcrumb-item"><a href="#lamp" aria-current="page">Sample red lamp</a></li>
+            </ol>
+        </nav>
+    </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A trail" data-doc-code><code>&lt;div class="dp-card"&gt;
+        &lt;nav class="dp-breadcrumb" aria-label="Breadcrumb"&gt;
+            &lt;ol class="dp-breadcrumb-list"&gt;
+                &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#home"&gt;Home&lt;/a&gt;&lt;/li&gt;
+                &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#lighting"&gt;Lighting&lt;/a&gt;&lt;/li&gt;
+                &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#bedroom"&gt;Bedroom&lt;/a&gt;&lt;/li&gt;
+                &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#lamp" aria-current="page"&gt;Sample red lamp&lt;/a&gt;&lt;/li&gt;
+            &lt;/ol&gt;
+        &lt;/nav&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="page-head" aria-labelledby="page-head-title">
+    <h3 id="page-head-title">At the top of a page</h3>
+    <p class="doc-prose">The trail sits above the title, so people see where they are before they read on.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+    <div class="dp-card">
+        <nav class="dp-breadcrumb" aria-label="Breadcrumb for the product page">
+            <ol class="dp-breadcrumb-list">
+                <li class="dp-breadcrumb-item"><a href="#home">Home</a></li>
+                <li class="dp-breadcrumb-item"><a href="#lighting">Lighting</a></li>
+                <li class="dp-breadcrumb-item"><a href="#bedroom">Bedroom</a></li>
+                <li class="dp-breadcrumb-item"><a href="#lamp" aria-current="page">Sample red lamp</a></li>
+            </ol>
+        </nav>
+        <h4 class="dp-card-title">Sample red lamp</h4>
+        <p class="dp-card-text">A small lamp for a bedside table, with warm light and a cloth cord.</p>
+        <p class="dp-card-action"><a class="dp-button" href="#ask">Ask about this lamp</a></p>
+    </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for At the top of a page" data-doc-code><code>&lt;div class="dp-card"&gt;
+        &lt;nav class="dp-breadcrumb" aria-label="Breadcrumb for the product page"&gt;
+            &lt;ol class="dp-breadcrumb-list"&gt;
+                &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#home"&gt;Home&lt;/a&gt;&lt;/li&gt;
+                &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#lighting"&gt;Lighting&lt;/a&gt;&lt;/li&gt;
+                &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#bedroom"&gt;Bedroom&lt;/a&gt;&lt;/li&gt;
+                &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#lamp" aria-current="page"&gt;Sample red lamp&lt;/a&gt;&lt;/li&gt;
+            &lt;/ol&gt;
+        &lt;/nav&gt;
+    &lt;h4 class="dp-card-title"&gt;Sample red lamp&lt;/h4&gt;
+    &lt;p class="dp-card-text"&gt;A small lamp for a bedside table, with warm light and a cloth cord.&lt;/p&gt;
+    &lt;p class="dp-card-action"&gt;&lt;a class="dp-button" href="#ask"&gt;Ask about this lamp&lt;/a&gt;&lt;/p&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="long" aria-labelledby="long-title">
+    <h3 id="long-title">Long names and many levels</h3>
+    <p class="doc-prose">The trail wraps onto more lines and long words break. It never scrolls sideways. Try the Sidebar width.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+    <nav class="dp-breadcrumb" aria-label="Breadcrumb for a long path">
+        <ol class="dp-breadcrumb-list">
+            <li class="dp-breadcrumb-item"><a href="#start">Home</a></li>
+            <li class="dp-breadcrumb-item"><a href="#kitchen">Kitchen and dining</a></li>
+            <li class="dp-breadcrumb-item"><a href="#tables">Extendable tables for small rooms</a></li>
+            <li class="dp-breadcrumb-item"><a href="#wood">Reclaimedoakwithahandrubbedfinish</a></li>
+            <li class="dp-breadcrumb-item"><a href="#oval" aria-current="page">Sample oval table with two extra leaves, seats eight</a></li>
+        </ol>
+    </nav>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Long names and many levels" data-doc-code><code>&lt;nav class="dp-breadcrumb" aria-label="Breadcrumb for a long path"&gt;
+    &lt;ol class="dp-breadcrumb-list"&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#start"&gt;Home&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#kitchen"&gt;Kitchen and dining&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#tables"&gt;Extendable tables for small rooms&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#wood"&gt;Reclaimedoakwithahandrubbedfinish&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#oval" aria-current="page"&gt;Sample oval table with two extra leaves, seats eight&lt;/a&gt;&lt;/li&gt;
+    &lt;/ol&gt;
+&lt;/nav&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="mark" aria-labelledby="mark-title">
+    <h3 id="mark-title">Your own mark</h3>
+    <p class="doc-prose">Set <code>--dp-breadcrumb-mark</code> to any quoted text. It is mirrored in right-to-left pages.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+    <nav class="dp-breadcrumb" aria-label="Breadcrumb with a slash" style="--dp-breadcrumb-mark: '/'">
+        <ol class="dp-breadcrumb-list">
+            <li class="dp-breadcrumb-item"><a href="#home">Home</a></li>
+            <li class="dp-breadcrumb-item"><a href="#lighting">Lighting</a></li>
+            <li class="dp-breadcrumb-item"><a href="#bedroom" aria-current="page">Bedroom</a></li>
+        </ol>
+    </nav>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Your own mark" data-doc-code><code>&lt;nav class="dp-breadcrumb" aria-label="Breadcrumb with a slash" style="--dp-breadcrumb-mark: '/'"&gt;
+    &lt;ol class="dp-breadcrumb-list"&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#home"&gt;Home&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#lighting"&gt;Lighting&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#bedroom" aria-current="page"&gt;Bedroom&lt;/a&gt;&lt;/li&gt;
+    &lt;/ol&gt;
+&lt;/nav&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="cards" aria-labelledby="cards-title">
+    <h3 id="cards-title">On a deep or spark card</h3>
+    <p class="doc-prose">The trail takes its colors from the card it sits on.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+    <ul class="dp-cards">
+        <li class="dp-card dp-card--deep">
+    <nav class="dp-breadcrumb" aria-label="Breadcrumb on a deep card">
+        <ol class="dp-breadcrumb-list">
+            <li class="dp-breadcrumb-item"><a href="#home">Home</a></li>
+            <li class="dp-breadcrumb-item"><a href="#lighting">Lighting</a></li>
+            <li class="dp-breadcrumb-item"><a href="#bedroom" aria-current="page">Bedroom</a></li>
+        </ol>
+    </nav>
+        </li>
+        <li class="dp-card dp-card--spark">
+    <nav class="dp-breadcrumb" aria-label="Breadcrumb on a spark card">
+        <ol class="dp-breadcrumb-list">
+            <li class="dp-breadcrumb-item"><a href="#home">Home</a></li>
+            <li class="dp-breadcrumb-item"><a href="#lighting" aria-current="page">Lighting</a></li>
+        </ol>
+    </nav>
+        </li>
+    </ul>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On a deep or spark card" data-doc-code><code>&lt;ul class="dp-cards"&gt;
+    &lt;li class="dp-card dp-card--deep"&gt;
+&lt;nav class="dp-breadcrumb" aria-label="Breadcrumb on a deep card"&gt;
+    &lt;ol class="dp-breadcrumb-list"&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#home"&gt;Home&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#lighting"&gt;Lighting&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#bedroom" aria-current="page"&gt;Bedroom&lt;/a&gt;&lt;/li&gt;
+    &lt;/ol&gt;
+&lt;/nav&gt;
+    &lt;/li&gt;
+    &lt;li class="dp-card dp-card--spark"&gt;
+&lt;nav class="dp-breadcrumb" aria-label="Breadcrumb on a spark card"&gt;
+    &lt;ol class="dp-breadcrumb-list"&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#home"&gt;Home&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#lighting" aria-current="page"&gt;Lighting&lt;/a&gt;&lt;/li&gt;
+    &lt;/ol&gt;
+&lt;/nav&gt;
+    &lt;/li&gt;
+&lt;/ul&gt;</code></pre></div>
+</section><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Breadcrumb classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-breadcrumb</code></th><td data-label="What goes in it">A <code>nav</code> with an <code>aria-label</code>, such as Breadcrumb.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-breadcrumb-list</code></th><td data-label="What goes in it">An <code>ol</code>, because the order is the path.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-breadcrumb-item</code></th><td data-label="What goes in it">An <code>li</code> holding one link.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>aria-current="page"</code></th><td data-label="What goes in it">On the last link. It gives that link the current page look.</td><td data-label="Needed">Required</td></tr></tbody></table></div><h2 id="restyle">Restyle it</h2><p class="doc-prose">This part takes its look from these tokens. Set them on <code>.dp-breadcrumb</code> to change only this part, or on <code>:root</code> to change the whole site. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-breadcrumb-mark</code></th><td data-label="Changes">The mark between places. Default is a chevron.</td></tr><tr><th scope="row"><code>--dp-muted</code></th><td data-label="Changes">Links and marks</td></tr><tr><th scope="row"><code>--dp-ink</code></th><td data-label="Changes">The current page</td></tr><tr><th scope="row"><code>--dp-link</code></th><td data-label="Changes">A link under the pointer, and the focus ring</td></tr><tr><th scope="row"><code>--dp-step-s</code></th><td data-label="Changes">Text size</td></tr><tr><th scope="row"><code>--dp-space-2</code></th><td data-label="Changes">Space around each mark</td></tr><tr><th scope="row"><code>--dp-space-5</code>, <code>--dp-space-6</code></th><td data-label="Changes">Smallest width and height of a link</td></tr><tr><th scope="row"><code>--dp-radius-s</code></th><td data-label="Changes">Corners of the focus ring</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS code to restyle this part" data-doc-code><code>.dp-breadcrumb {
+    --dp-breadcrumb-mark: '/';
+    --dp-step-s: 1rem;
+}</code></pre></div><h2 id="do">Do and don't</h2><div class="doc-notes"><div><h3>Do</h3><ul><li>Start at the top of the site and end with this page.</li><li>Use the same names as the pages the links open.</li><li>Put it above the page title.</li></ul></div><div><h3>Don't</h3><ul><li>Don't use it to show steps in a form or a checkout. It shows where a page is, not how far you are.</li><li>Don't type the marks into the page. Screen readers would read them out.</li><li>Don't cut long names short. Let them wrap.</li></ul></div></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>Each place is a normal link: Tab moves along the trail and Enter opens one. There are no arrow keys.</li><li>Each link is at least 24px wide, and the focus ring shows around it.</li></ul></div><div><h3>Screen readers</h3><ul><li>The <code>nav</code> and its name make the trail a landmark people can jump to. If a page has two, give each its own name.</li><li>The ordered list says how many places there are, and <code>aria-current="page"</code> says which one is this page.</li><li>The marks come from CSS with empty alt text, so they are not read out. Older browsers that don't know alt text there may read them.</li></ul></div></div>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="navigation.html"><span>Previous</span> Navigation</a><a class="doc-pager-next" href="loading.html"><span>Next</span> Loading</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.3.1</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/breadcrumb.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>
