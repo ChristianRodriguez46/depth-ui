@@ -44,7 +44,7 @@
             <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset><fieldset><legend>Version</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-version" value="basic"><span>Basic</span></label><label class="dp-choice"><input type="radio" name="doc-version" value="rendered"><span>Rendered</span></label></div></fieldset><fieldset><legend>Light or dark</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-look" value=""><span>Match my device</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="light"><span>Light</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="dark"><span>Dark</span></label></div></fieldset></div>
             <h2 id="examples">Examples</h2><p class="doc-prose">Leave the button empty and name it with <code>aria-label</code>. It takes the color of the text around it, so it works on every surface. The library doesn't place it for you: put it where your layout needs it.</p><section class="doc-example" data-doc-example="close-head" data-doc-states="long short" aria-labelledby="close-head-title">
     <h3 id="close-head-title">In a head row</h3>
-    <p class="doc-prose">The tap area is 44px and the x is much smaller, so the button can sit close to a corner. In tight places, such as beside a row in a list, add <code>dp-close--small</code> for a 24px tap area. At the end of a head row, <code>margin-inline-end: calc(-1 * var(--dp-space-3))</code> lets the empty part of the tap area reach into the padding, so the x lines up with the text below.</p>
+    <p class="doc-prose">The tap area is 44px and the x is much smaller, so the button can sit close to a corner. In tight places, such as beside a row in a list, add <code>dp-close--small</code> for a 24px tap area. In a card, put the title and the button in a <code>dp-card-head</code>: the empty part of the tap area reaches into the padding, so the x lines up with the text below. In a list row, put it in a <code>dp-list-action</code>.</p>
     <div class="doc-states" hidden></div>
     <script type="application/json" data-doc-play>
     { "controls": [
@@ -54,17 +54,17 @@
     </script>
     <div class="doc-preview" data-dp-content data-doc-preview>
         <div class="dp-card">
-            <div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)">
+            <div class="dp-card-head">
                 <h3 class="dp-card-title">Sample notice</h3>
-                <button type="button" class="dp-close" aria-label="Close" style="margin-inline-end: calc(-1 * var(--dp-space-3))"></button>
+                <button type="button" class="dp-close" aria-label="Close"></button>
             </div>
             <p class="dp-card-text">Sample text under a title, with the close button at the end of the same row.</p>
         </div>
     </div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for In a head row" data-doc-code><code>        &lt;div class="dp-card"&gt;
-            &lt;div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)"&gt;
+            &lt;div class="dp-card-head"&gt;
                 &lt;h3 class="dp-card-title"&gt;Sample notice&lt;/h3&gt;
-                &lt;button type="button" class="dp-close" aria-label="Close" style="margin-inline-end: calc(-1 * var(--dp-space-3))"&gt;&lt;/button&gt;
+                &lt;button type="button" class="dp-close" aria-label="Close"&gt;&lt;/button&gt;
             &lt;/div&gt;
             &lt;p class="dp-card-text"&gt;Sample text under a title, with the close button at the end of the same row.&lt;/p&gt;
         &lt;/div&gt;</code></pre></div>
@@ -73,39 +73,39 @@
     <p class="doc-prose">One large button closes the summary and a small one removes each row. Every name says what goes. Your script does the removing, then moves focus to what is left.</p>
     <div class="doc-preview" data-dp-content data-doc-preview>
         <div class="dp-card">
-            <div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)">
+            <div class="dp-card-head">
                 <h3 class="dp-card-title">Your sample order</h3>
-                <button type="button" class="dp-close" aria-label="Close order" style="margin-inline-end: calc(-1 * var(--dp-space-3))"></button>
+                <button type="button" class="dp-close" aria-label="Close order"></button>
             </div>
             <ul class="dp-list">
                 <li class="dp-list-item">
                     <span class="dp-list-title">Sample flat white</span>
                     <span class="dp-list-text">$4.25</span>
-                    <span class="dp-list-end" style="grid-area: 1 / 2 / span 2; align-self: center; padding-inline-start: var(--dp-space-3)"><button type="button" class="dp-close dp-close--small" aria-label="Remove sample flat white"></button></span>
+                    <span class="dp-list-action"><button type="button" class="dp-close dp-close--small" aria-label="Remove sample flat white"></button></span>
                 </li>
                 <li class="dp-list-item">
                     <span class="dp-list-title">Sample cheese toast</span>
                     <span class="dp-list-text">$6.50</span>
-                    <span class="dp-list-end" style="grid-area: 1 / 2 / span 2; align-self: center; padding-inline-start: var(--dp-space-3)"><button type="button" class="dp-close dp-close--small" aria-label="Remove sample cheese toast"></button></span>
+                    <span class="dp-list-action"><button type="button" class="dp-close dp-close--small" aria-label="Remove sample cheese toast"></button></span>
                 </li>
             </ul>
         </div>
     </div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for In an order summary" data-doc-code><code>        &lt;div class="dp-card"&gt;
-            &lt;div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)"&gt;
+            &lt;div class="dp-card-head"&gt;
                 &lt;h3 class="dp-card-title"&gt;Your sample order&lt;/h3&gt;
-                &lt;button type="button" class="dp-close" aria-label="Close order" style="margin-inline-end: calc(-1 * var(--dp-space-3))"&gt;&lt;/button&gt;
+                &lt;button type="button" class="dp-close" aria-label="Close order"&gt;&lt;/button&gt;
             &lt;/div&gt;
             &lt;ul class="dp-list"&gt;
                 &lt;li class="dp-list-item"&gt;
                     &lt;span class="dp-list-title"&gt;Sample flat white&lt;/span&gt;
                     &lt;span class="dp-list-text"&gt;$4.25&lt;/span&gt;
-                    &lt;span class="dp-list-end" style="grid-area: 1 / 2 / span 2; align-self: center; padding-inline-start: var(--dp-space-3)"&gt;&lt;button type="button" class="dp-close dp-close--small" aria-label="Remove sample flat white"&gt;&lt;/button&gt;&lt;/span&gt;
+                    &lt;span class="dp-list-action"&gt;&lt;button type="button" class="dp-close dp-close--small" aria-label="Remove sample flat white"&gt;&lt;/button&gt;&lt;/span&gt;
                 &lt;/li&gt;
                 &lt;li class="dp-list-item"&gt;
                     &lt;span class="dp-list-title"&gt;Sample cheese toast&lt;/span&gt;
                     &lt;span class="dp-list-text"&gt;$6.50&lt;/span&gt;
-                    &lt;span class="dp-list-end" style="grid-area: 1 / 2 / span 2; align-self: center; padding-inline-start: var(--dp-space-3)"&gt;&lt;button type="button" class="dp-close dp-close--small" aria-label="Remove sample cheese toast"&gt;&lt;/button&gt;&lt;/span&gt;
+                    &lt;span class="dp-list-action"&gt;&lt;button type="button" class="dp-close dp-close--small" aria-label="Remove sample cheese toast"&gt;&lt;/button&gt;&lt;/span&gt;
                 &lt;/li&gt;
             &lt;/ul&gt;
         &lt;/div&gt;</code></pre></div>
@@ -115,21 +115,21 @@
     <div class="doc-preview" data-dp-content data-doc-preview>
         <div class="dp-tiles">
             <div class="dp-card dp-card--deep">
-                <div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)">
+                <div class="dp-card-head">
                     <h3 class="dp-card-title">Sample deep card</h3>
-                    <button type="button" class="dp-close" aria-label="Close deep card" style="margin-inline-end: calc(-1 * var(--dp-space-3))"></button>
+                    <button type="button" class="dp-close" aria-label="Close deep card"></button>
                 </div>
-                <div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)">
+                <div class="dp-card-head">
                     <span>Sample reminder</span>
                     <button type="button" class="dp-close dp-close--small" aria-label="Remove sample reminder"></button>
                 </div>
             </div>
             <div class="dp-card dp-card--spark">
-                <div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)">
+                <div class="dp-card-head">
                     <h3 class="dp-card-title">Sample spark card</h3>
-                    <button type="button" class="dp-close" aria-label="Close spark card" style="margin-inline-end: calc(-1 * var(--dp-space-3))"></button>
+                    <button type="button" class="dp-close" aria-label="Close spark card"></button>
                 </div>
-                <div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)">
+                <div class="dp-card-head">
                     <span>Sample offer</span>
                     <button type="button" class="dp-close dp-close--small" aria-label="Remove sample offer"></button>
                 </div>
@@ -138,21 +138,21 @@
     </div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On deep and spark cards" data-doc-code><code>        &lt;div class="dp-tiles"&gt;
             &lt;div class="dp-card dp-card--deep"&gt;
-                &lt;div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)"&gt;
+                &lt;div class="dp-card-head"&gt;
                     &lt;h3 class="dp-card-title"&gt;Sample deep card&lt;/h3&gt;
-                    &lt;button type="button" class="dp-close" aria-label="Close deep card" style="margin-inline-end: calc(-1 * var(--dp-space-3))"&gt;&lt;/button&gt;
+                    &lt;button type="button" class="dp-close" aria-label="Close deep card"&gt;&lt;/button&gt;
                 &lt;/div&gt;
-                &lt;div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)"&gt;
+                &lt;div class="dp-card-head"&gt;
                     &lt;span&gt;Sample reminder&lt;/span&gt;
                     &lt;button type="button" class="dp-close dp-close--small" aria-label="Remove sample reminder"&gt;&lt;/button&gt;
                 &lt;/div&gt;
             &lt;/div&gt;
             &lt;div class="dp-card dp-card--spark"&gt;
-                &lt;div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)"&gt;
+                &lt;div class="dp-card-head"&gt;
                     &lt;h3 class="dp-card-title"&gt;Sample spark card&lt;/h3&gt;
-                    &lt;button type="button" class="dp-close" aria-label="Close spark card" style="margin-inline-end: calc(-1 * var(--dp-space-3))"&gt;&lt;/button&gt;
+                    &lt;button type="button" class="dp-close" aria-label="Close spark card"&gt;&lt;/button&gt;
                 &lt;/div&gt;
-                &lt;div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)"&gt;
+                &lt;div class="dp-card-head"&gt;
                     &lt;span&gt;Sample offer&lt;/span&gt;
                     &lt;button type="button" class="dp-close dp-close--small" aria-label="Remove sample offer"&gt;&lt;/button&gt;
                 &lt;/div&gt;
@@ -163,25 +163,21 @@
     <p class="doc-prose">The browser does the work: point the button at a popover with <code>popovertarget</code>. In a <code>dialog</code>, put it inside <code>&lt;form method="dialog"&gt;</code> and use <code>type="submit"</code>.</p>
     <div class="doc-preview" data-dp-content data-doc-preview>
         <button type="button" class="dp-button" popovertarget="close-note">Show the note</button>
-        <div id="close-note" popover role="dialog" aria-label="Sample note" style="padding: 0; border: 0; background: transparent">
-            <div class="dp-card">
-                <div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)">
-                    <h3 class="dp-card-title">Sample note</h3>
-                    <button type="button" class="dp-close" popovertarget="close-note" popovertargetaction="hide" aria-label="Close" style="margin-inline-end: calc(-1 * var(--dp-space-3))"></button>
-                </div>
-                <p class="dp-card-text">Closes with the x, with Escape or with a click outside.</p>
+        <div id="close-note" class="dp-card" popover role="dialog" aria-label="Sample note">
+            <div class="dp-card-head">
+                <h3 class="dp-card-title">Sample note</h3>
+                <button type="button" class="dp-close" popovertarget="close-note" popovertargetaction="hide" aria-label="Close"></button>
             </div>
+            <p class="dp-card-text">Closes with the x, with Escape or with a click outside.</p>
         </div>
     </div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Closing without JavaScript" data-doc-code><code>        &lt;button type="button" class="dp-button" popovertarget="close-note"&gt;Show the note&lt;/button&gt;
-        &lt;div id="close-note" popover role="dialog" aria-label="Sample note" style="padding: 0; border: 0; background: transparent"&gt;
-            &lt;div class="dp-card"&gt;
-                &lt;div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap; gap: var(--dp-space-1)"&gt;
-                    &lt;h3 class="dp-card-title"&gt;Sample note&lt;/h3&gt;
-                    &lt;button type="button" class="dp-close" popovertarget="close-note" popovertargetaction="hide" aria-label="Close" style="margin-inline-end: calc(-1 * var(--dp-space-3))"&gt;&lt;/button&gt;
-                &lt;/div&gt;
-                &lt;p class="dp-card-text"&gt;Closes with the x, with Escape or with a click outside.&lt;/p&gt;
+        &lt;div id="close-note" class="dp-card" popover role="dialog" aria-label="Sample note"&gt;
+            &lt;div class="dp-card-head"&gt;
+                &lt;h3 class="dp-card-title"&gt;Sample note&lt;/h3&gt;
+                &lt;button type="button" class="dp-close" popovertarget="close-note" popovertargetaction="hide" aria-label="Close"&gt;&lt;/button&gt;
             &lt;/div&gt;
+            &lt;p class="dp-card-text"&gt;Closes with the x, with Escape or with a click outside.&lt;/p&gt;
         &lt;/div&gt;</code></pre></div>
 </section><h2 id="when">Do and don't</h2><div class="doc-notes"><div><h3>Do</h3><ul><li>Name the button with <code>aria-label</code>, in the language of the page.</li><li>Say what goes when there are several: "Remove oat milk".</li><li>Keep the small one for tight places, with space around it.</li></ul></div><div><h3>Don't</h3><ul><li>Don't type an x or a multiplication sign inside the button. The button draws its own.</li><li>Don't use it to cancel a task that loses work. A button with words is clearer.</li></ul></div></div><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Close button classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-close</code></th><td data-label="What goes in it">A <code>button</code> with no content.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>aria-label</code></th><td data-label="What goes in it">The name screen readers say, such as "Close".</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>type</code></th><td data-label="What goes in it"><code>button</code>, or <code>submit</code> inside <code>form method="dialog"</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-close--small</code></th><td data-label="What goes in it">Add to <code>dp-close</code> for a 24px tap area and a smaller x.</td><td data-label="Needed">Optional</td></tr></tbody></table></div><h2 id="restyle">Restyle it</h2><p class="doc-prose">Set these on <code>.dp-close</code> to change only this part, or on <code>:root</code> to change the whole site. Your own styles win over the library, because it sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-close-size</code></th><td data-label="Changes">Width and height of the tap area. Default <code>--dp-target</code>, 44px. Keep it 24px or more.</td></tr><tr><th scope="row"><code>--dp-radius-button</code></th><td data-label="Changes">Corners of the hover and focus shape</td></tr><tr><th scope="row"><code>--dp-tint</code></th><td data-label="Changes">Background on hover</td></tr><tr><th scope="row"><code>--dp-hair</code></th><td data-label="Changes">Background while pressed</td></tr><tr><th scope="row"><code>--dp-link</code></th><td data-label="Changes">The focus ring</td></tr><tr><th scope="row"><code>--dp-step-0</code>, <code>--dp-step-s</code></th><td data-label="Changes">Size of the x, normal and small</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-close {
     --dp-close-size: 3rem;

@@ -375,6 +375,10 @@
           "description": "The title of a card."
         },
         {
+          "name": "dp-card-head",
+          "description": "A card's title row with something at its end, such as a close button or a small button. Put the title first."
+        },
+        {
           "name": "dp-card-text",
           "description": "The text of a card."
         },
@@ -433,6 +437,10 @@
         {
           "name": "dp-list-end",
           "description": "The part at the right end of a row, such as a price."
+        },
+        {
+          "name": "dp-list-action",
+          "description": "A button at the end of a list row, such as Remove. It stays beside the title and text at every width."
         },
         {
           "name": "dp-table",

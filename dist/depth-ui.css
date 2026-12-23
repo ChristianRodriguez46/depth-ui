@@ -656,6 +656,31 @@
 }
 
 .dp-card-title { overflow-wrap: anywhere; }
+
+/* A title row with something at its end: a close button, a badge or a small
+   button. The title takes the room and wraps; the end keeps its size. A close
+   button reaches into the card's padding, so its mark lines up with the edge
+   of the text below instead of its own wider target. */
+.dp-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dp-space-2);
+
+    & > :first-child { min-inline-size: 0; }
+    & > :last-child:not(:first-child) { flex: none; }
+    & > .dp-close:last-child { margin-inline-end: calc(-1 * var(--dp-space-3)); }
+}
+
+/* A card can be a popover itself. Its own display and position would show
+   it while closed and pin it to the top of the page, and the browser's
+   popover edge would frame it. */
+.dp-card[popover] {
+    position: fixed;
+    border: 0;
+
+    &:not(:popover-open) { display: none; }
+}
 .dp-card-text { color: var(--dp-muted); }
 
 .dp-card-meta {
@@ -813,6 +838,16 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: end;
+}
+
+/* A button at the end of a row (remove, open, undo): it stays beside the
+   lines at every width, centered on both when the row has text under its title */
+.dp-list-action {
+    grid-area: 1 / 2;
+    align-self: center;
+    padding-inline-start: var(--dp-space-3);
+
+    .dp-list-text ~ & { grid-row: 1 / span 2; }
 }
 
 @container dp-list-item (max-width: 22rem) {

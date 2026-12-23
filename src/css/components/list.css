@@ -40,6 +40,16 @@
     text-align: end;
 }
 
+/* A button at the end of a row (remove, open, undo): it stays beside the
+   lines at every width, centered on both when the row has text under its title */
+.dp-list-action {
+    grid-area: 1 / 2;
+    align-self: center;
+    padding-inline-start: var(--dp-space-3);
+
+    .dp-list-text ~ & { grid-row: 1 / span 2; }
+}
+
 @container dp-list-item (max-width: 22rem) {
     .dp-list-end {
         grid-area: auto / 1;
