@@ -537,8 +537,9 @@
     }
 }
 
-/* Second choice next to a solid button */
-.dp-button--plain {
+/* Second choice next to a solid button, and a toggle that is off. The :where()
+   keeps the weight of one class, so the disabled look still wins. */
+.dp-button:where(.dp-button--plain, [aria-pressed="false"], :has(> input:not(:checked))) {
     color: var(--dp-ink);
     background: transparent;
     border-color: var(--dp-line);
@@ -548,7 +549,8 @@
         border-color: var(--dp-ink);
     }
 
-    &[data-dp-busy]::before {
+    /* A plain toggle that is on keeps the ring of its filled look */
+    &:not(:where([aria-pressed="true"], :has(> input:checked)))[data-dp-busy]::before {
         border-color: var(--dp-ink);
         border-inline-end-color: color-mix(in srgb, var(--dp-ink) 35%, transparent);
     }
@@ -636,26 +638,7 @@
 }
 
 /* Toggles: <button aria-pressed> or a <label> around a radio or checkbox.
-   Outlined when off, filled when on. The off state copies the plain button's
-   look and ring on purpose, so it needs no dp-button--plain. */
-/* jscpd:ignore-start */
-.dp-button:is([aria-pressed], :has(> input)) {
-    color: var(--dp-ink);
-    background: transparent;
-    border-color: var(--dp-line);
-
-    &:hover {
-        background: var(--dp-tint);
-        border-color: var(--dp-ink);
-    }
-}
-
-.dp-button[aria-pressed="false"][data-dp-busy]::before {
-    border-color: var(--dp-ink);
-    border-inline-end-color: color-mix(in srgb, var(--dp-ink) 35%, transparent);
-}
-/* jscpd:ignore-end */
-
+   Off, it looks like the plain button above. On, it is filled. */
 .dp-button:is([aria-pressed="true"], :has(> input:checked)) {
     color: var(--dp-on-action);
     background: var(--dp-action);
@@ -681,7 +664,7 @@
     --dp-on-action: var(--dp-spark);
 }
 
-/* Saving a toggle: the same turning ring, in ink while it is off */
+/* Saving a toggle that is on: the label hides here too */
 .dp-button:is([aria-pressed], :has(> input))[data-dp-busy] { color: transparent; }
 
 .dp-button:is([aria-pressed], :has(> input)):is(:disabled, [aria-disabled="true"], :has(> input:disabled)) {
