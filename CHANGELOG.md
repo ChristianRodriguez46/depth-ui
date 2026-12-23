@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### Fixes
+
+`dp.announce()` and everything that uses it (form messages, loading news) went quiet while a modal dialog was open. A modal makes the rest of the page inert, and screen readers skip inert content, so the one status line at the end of `<body>` couldn't be heard. Now each modal dialog gets its own line as it opens, messages go to the dialog on top, and a message said just as the dialog closes is said again on the page.
+
 ## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.
