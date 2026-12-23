@@ -737,6 +737,22 @@
           "description": "The smallest size of anything you tap: 44px."
         },
         {
+          "name": "--dp-layer-lift",
+          "description": "The stacking order of a field or sticky head that sits in front of its neighbors."
+        },
+        {
+          "name": "--dp-layer-nav",
+          "description": "The stacking order of the sticky top bar."
+        },
+        {
+          "name": "--dp-layer-panel",
+          "description": "The stacking order of the accessibility panel button."
+        },
+        {
+          "name": "--dp-layer-skip",
+          "description": "The stacking order of the skip link, above everything else on the page."
+        },
+        {
           "name": "--dp-ease",
           "description": "The easing curve of movements."
         },

@@ -9,7 +9,7 @@
     container: dp-nav / inline-size;
     position: sticky;
     inset-block-start: max(var(--dp-space-3), env(safe-area-inset-top)); /* clear of a notch */
-    z-index: 50;
+    z-index: var(--dp-layer-nav);
     display: flex;
     flex-wrap: wrap; /* if even the name's longest word and the menu can't share a row */
     align-items: center;
