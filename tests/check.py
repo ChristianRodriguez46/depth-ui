@@ -911,7 +911,92 @@ def shots(browser):
     check(f"shots: {len(wanted)} pictures saved in tests/shots", not missing, missing)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+def close(browser):
+    """The close button: its name, tap areas, ring, colors, narrow and right-to-left boxes, and closing without scripts"""
+    page = open_page(browser, "docs/close.html", saved={"version": "basic"}, reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    names = page.evaluate("[...document.querySelectorAll('.dp-close')].map((b) => [b.getAttribute('aria-label'), b.textContent, b.type])")
+    check("close: every button has a name, no text and a type", names and all(n and not text.strip() and kind == "button" for n, text, kind in names), names)
+    colors = page.evaluate("""[...document.querySelectorAll('[data-doc-preview] :is(.dp-card--deep, .dp-card--spark)')].map((card) =>
+        [getComputedStyle(card.querySelector('.dp-close')).color, getComputedStyle(card.querySelector('.dp-card-title')).color])""")
+    check("close: on deep and spark cards the x has the card's text color", len(colors) == 2 and all(a == b for a, b in colors), colors)
+    rings = []
+    for selector in (".dp-button[popovertarget=close-note]", "[data-doc-preview] .dp-close"):
+        target = page.locator(selector).first
+        target.focus()
+        page.keyboard.press("Shift+Tab")
+        page.keyboard.press("Tab")
+        rings.append(target.evaluate("(e) => { const s = getComputedStyle(e); return [e === document.activeElement, s.outlineStyle, s.outlineWidth, s.outlineOffset, s.outlineColor] }"))
+    check("close: the focus ring is the button's", rings[0] == rings[1] and rings[1][:2] == [True, "solid"], rings)
+    page.locator(".dp-button[popovertarget=close-note]").focus()
+    page.keyboard.press("Enter")
+    for key in ("Enter", "Space"):
+        if not page.locator("#close-note").is_visible():
+            page.keyboard.press("Enter")
+        page.keyboard.press("Tab")
+        check(f"close: Tab from the opener reaches the x ({key})", page.evaluate("document.activeElement.matches('#close-note .dp-close')"))
+        page.keyboard.press(key)
+        check(f"close: {key} closes the note and focus returns to the opener",
+              not page.locator("#close-note").is_visible() and page.evaluate("document.activeElement.matches('[popovertarget=close-note].dp-button')"))
+    page.context.close()
+
+    fixture = """<div style="inline-size: WIDTH; margin-inline: auto" dir="DIR"><div class="dp-card">
+        <div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap">
+        <h3 class="dp-card-title">Averyveryveryverylongunbrokensampleword</h3><button type="button" class="dp-close" aria-label="Close"></button></div>
+        <p>Text <button type="button" class="dp-close dp-close--small" aria-label="Close"></button></p></div></div>"""
+    for width, box, direction, text in ((1280, "20rem", "ltr", ""), (1280, "70rem", "ltr", ""), (1280, "20rem", "rtl", ""), (320, "auto", "ltr", "150")):
+        name = f"close: {box} box, {direction}, {width}px {text}"
+        page = open_page(browser, "docs/close.html", width, saved={"version": "basic", "text": text})
+        page.wait_for_timeout(300)
+        page.evaluate("(h) => { document.body.innerHTML = h }", fixture.replace("WIDTH", box).replace("DIR", direction))
+        found = page.evaluate("""() => {
+            const card = document.querySelector('.dp-card').getBoundingClientRect();
+            const title = document.querySelector('.dp-card-title').getBoundingClientRect();
+            const buttons = [...document.querySelectorAll('.dp-close')].map((b) => {
+                const r = b.getBoundingClientRect();
+                return { width: r.width, height: r.height, left: r.left, right: r.right, mark: parseFloat(getComputedStyle(b, '::before').width) };
+            });
+            return { card: [card.left, card.right], title: [title.left, title.right], buttons, scroll: document.documentElement.scrollWidth - innerWidth };
+        }""")
+        big, small = found["buttons"]
+        check(f"{name}: tap areas are 44px and 24px", min(big["width"], big["height"]) >= 43.9 and min(small["width"], small["height"]) >= 23.9, found["buttons"])
+        check(f"{name}: the tap area is larger than the x", all(b["mark"] < b["width"] for b in found["buttons"]), found["buttons"])
+        check(f"{name}: stays inside its card, no sideways scroll", found["scroll"] <= 0 and all(b["left"] >= found["card"][0] and b["right"] <= found["card"][1] for b in found["buttons"]), found)
+        ahead = big["left"] >= found["title"][1] - 1 if direction == "ltr" else big["right"] <= found["title"][0] + 1
+        check(f"{name}: the button ends the head row", ahead, found)
+        page.context.close()
+
+    page = open_page(browser, "docs/close.html", forced_colors="active")
+    page.wait_for_timeout(300)
+    found = page.evaluate("""() => {
+        const button = document.querySelector('[data-doc-preview] .dp-close');
+        const probe = document.body.appendChild(document.createElement('i'));
+        probe.style.color = 'ButtonText';
+        const line = getComputedStyle(button, '::before');
+        return [getComputedStyle(button).color, getComputedStyle(probe).color, line.borderTopColor, line.borderTopStyle, parseFloat(line.borderTopWidth)];
+    }""")
+    check("close: in forced colors the x is drawn in ButtonText", found[0] == found[1] == found[2] and found[3] == "solid" and found[4] >= 1, found)
+    page.context.close()
+
+    page = open_page(browser, "docs/close.html", java_script_enabled=False)
+    page.click(".dp-button[popovertarget=close-note]")
+    opened = page.locator("#close-note").is_visible()
+    page.click("#close-note .dp-close")
+    check("close: closes a popover with scripts off", opened and not page.locator("#close-note").is_visible(), opened)
+    page.context.close()
+
+    folder = SHOTS / "close"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, "docs/close.html", saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(500)
+                page.locator(".doc-main").screenshot(path=str(folder / f"{version}-{theme}-{look}.png"))
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, close=close)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

@@ -1,0 +1,41 @@
+/* Close. <button type="button" class="dp-close" aria-label="Close">, with
+   nothing inside: the x is two borders, which high contrast mode keeps. The
+   button is the tap area, larger than the x, so it can sit tight in a corner. */
+.dp-close {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--dp-close-size, var(--dp-target));
+    block-size: var(--dp-close-size, var(--dp-target));
+    padding: 0;
+    vertical-align: middle;
+    font: 400 var(--dp-step-0) / 1 var(--dp-font-text);
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: var(--dp-radius-button);
+    cursor: pointer;
+
+    &::before,
+    &::after {
+        content: "";
+        grid-area: 1 / 1;
+        inline-size: 1.1em;
+        border-block-start: 0.15em solid;
+        rotate: 45deg;
+    }
+
+    &::after { rotate: -45deg; }
+    &:hover { background: var(--dp-tint); }
+    &:active { background: var(--dp-hair); }
+}
+
+/* 24px, the least WCAG 2.2 asks of a target */
+.dp-close--small {
+    --dp-close-size: 1.5rem;
+    font-size: var(--dp-step-s);
+}
+
+@media (forced-colors: active) {
+    .dp-close { color: ButtonText; }
+}
