@@ -14,6 +14,12 @@ Rendered effects now load in bundlers. Each effect file was loaded through an `i
 
 TypeScript projects can `import 'depth-ui/css'` and `'depth-ui/rendered.css'` without a "cannot find module" error. The `Choices` and `Setting` types are exported, so you can type your own settings code, and `document.addEventListener('dp:settings', ...)` knows the event.
 
+The parts of a tilt card (title, text, meta, button) no longer rise toward you on hover when motion is off, from the device setting or the panel's "Stop motion". The card itself already stayed still; its parts didn't.
+
+The lens effect on glass, which bends what's behind the bar near its edge, now runs only with a mouse or trackpad. Phones and tablets keep the frosted glass, so the sticky bar doesn't redo the lens on every scroll.
+
+Rendered's browser floor is now written down: Chrome or Edge 123, Firefox 120, Safari 18. Older browsers keep the Basic look, as before. Two `-webkit-backdrop-filter` lines that could never apply are gone.
+
 ## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.
