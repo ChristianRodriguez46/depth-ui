@@ -30,6 +30,8 @@ When a form with `data-dp-form` has problems, focus goes to the first wrong fiel
 
 The decorative loops (the steam, the light across the hero button, the swaying picture and the 3D knot) rest while a modal dialog is open, and go on when it closes. The page behind a dialog is inert and dimmed, so moving it only cost battery. A loop inside the dialog keeps going.
 
+On a page with `viewport-fit=cover`, the side margins, the sticky bar and the phone menu sheet now stay clear of a phone's notch, rounded corners and home bar, as the panel button already did. Pages without it look the same as before.
+
 ## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.
