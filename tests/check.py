@@ -760,11 +760,17 @@ def usability_css(browser):
             const box = document.createElement('div'); box.innerHTML = html; document.body.append(box);
             return getComputedStyle(box.firstElementChild).display;
         });
-        return { button: ratio(button), input: ratio(input), hidden };
+        const centered = ['dp-cards', 'dp-list', 'dp-gallery'].map((name) => {
+            const list = document.createElement('ul'); list.className = `${name} dp-wrap`; document.body.append(list);
+            const box = list.getBoundingClientRect();
+            return box.left > 0 && Math.abs(box.left - (document.documentElement.clientWidth - box.right)) < 2; // the same room on both sides
+        });
+        return { button: ratio(button), input: ratio(input), hidden, centered };
     }""")
     check("spacing wide: buttons get the letter spacing", abs(found["button"] - 0.12) < 0.01, found)
     check("spacing wide: fields get the letter spacing", abs(found["input"] - 0.12) < 0.01, found)
     check("hidden hides a card, a button and a nav", found["hidden"] == ["none", "none", "none"], found)
+    check("a card grid, list or gallery that is also .dp-wrap is centered", all(found["centered"]), found)
     page.context.close()
 
 

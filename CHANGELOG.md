@@ -34,6 +34,8 @@ On a page with `viewport-fit=cover`, the side margins, the sticky bar and the ph
 
 `head.js` can now be pasted into a page between script tags. Its opening comment held a closing `</script>` tag, which ended the script early and printed the rest of the file on the page.
 
+A card grid, list or gallery that also has `dp-wrap` is centered again. Their list reset cleared every margin, including the side margins `dp-wrap` centers with, so `<ul class="dp-cards dp-wrap">` sat against the left edge. They reset only the top and bottom margins now.
+
 ## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.
