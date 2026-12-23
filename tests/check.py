@@ -1211,6 +1211,15 @@ def fields(browser):
     check("axe: fields with problems", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
     page.context.close()
 
+    page = open_page(browser, path, reduced_motion="reduce")
+    for tone in ("deep", "spark"):
+        marks = page.evaluate("""(tone) => { const code = document.getElementById(`doc-${tone}-code`), input = document.getElementById(`doc-${tone}-amount`);
+            code.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-invalid', 'true');
+            return [getComputedStyle(input.parentElement).borderTopColor, getComputedStyle(code.parentElement).getPropertyValue('--code-line').trim(),
+                getComputedStyle(code).color, getComputedStyle(code.parentElement).getPropertyValue('--dp-ink').trim()] }""", tone)
+        check(f"fields: a wrong box on a {tone} card takes the text color", marks[0] == marks[2] and marks[1] == marks[3], marks)
+    page.context.close()
+
     page = open_page(browser, path, java_script_enabled=False)
     check("fields: no password button without the script", not page.locator("[data-dp-password-toggle]").first.is_visible())
     check("fields: the count keeps its own words without the script", page.locator("#doc-bio-count").inner_text() == "Up to 60 characters")
