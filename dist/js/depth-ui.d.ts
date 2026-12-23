@@ -6,6 +6,9 @@ export { announce } from './status.js';
 export * as settings from './settings-api.js';
 export { isDark, prefersReducedMotion } from './settings.js';
 export { version } from './version.js';
+export type Choices = import('./settings.js').Choices;
+export type Setting = keyof Choices;
+export type DpEventName = import('./events.js').DpEventName;
 /**
  * Starts everything on the page once: saved settings, the status line for
  * screen readers, the navigation, forms with data-dp-form, 3D objects, the
