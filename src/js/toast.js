@@ -83,23 +83,22 @@ function makeRegion() {
             cameFrom = /** @type {HTMLElement} */ (relatedTarget);
         }
     });
+    new MutationObserver(tidyRegion).observe(region, { childList: true, subtree: true, attributeFilter: ['hidden'] });
     // toggle and close don't bubble, so listen in the capture phase
     document.addEventListener('toggle', followDialogs, true);
     document.addEventListener('close', followDialogs, true);
 }
 
-/* Takes away toasts that are hidden, also by your own dp.hide() */
-function removeHidden() {
+/* Takes away hidden toasts and closes the region once it is empty, so no empty
+   landmark is left on the page. It follows every change in the region, so it
+   works however a toast leaves, also by your own dp.hide(). */
+function tidyRegion() {
     for (const item of [...region.children]) {
         if (item.hasAttribute('hidden')) {
             timers.get(item)?.();
             item.remove();
         }
     }
-}
-
-/* An empty region is closed, so no empty landmark is left on the page */
-function closeIfEmpty() {
     if (!region.children.length && typeof region.hidePopover === 'function' && region.matches(':popover-open')) {
         region.hidePopover();
     }
@@ -124,11 +123,6 @@ async function closeToast(item) {
     timers.get(item)?.();
     passFocusOn(item);
     await hide(item);
-    // still shown when the hiding was called off
-    if (item.hasAttribute('hidden')) {
-        removeHidden();
-        closeIfEmpty();
-    }
 }
 
 /* Closes the toast after ms. The time stands still while the pointer or focus
@@ -242,7 +236,6 @@ export function toast(message, options) {
     if (!region) {
         makeRegion();
     }
-    removeHidden();
     placeRegion();
     const item = buildToast(message, tone, action);
     region.append(item);

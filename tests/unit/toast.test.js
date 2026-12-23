@@ -5,6 +5,24 @@ import assert from 'node:assert/strict';
 import { fakePage, build } from './dom.js';
 
 const page = fakePage();
+
+/* The stand-in page's observer never fires. This one does, when an element
+   inside the watched one gets hidden, which is what toast.js waits for. */
+globalThis.MutationObserver = class {
+    constructor(callback) {
+        this.callback = callback;
+    }
+
+    observe(target) {
+        const prototype = Object.getPrototypeOf(target);
+        const { setAttribute } = prototype;
+        const { callback } = this;
+        prototype.setAttribute = function (name, value) {
+            setAttribute.call(this, name, value);
+            if (name === 'hidden' && target.contains(this)) queueMicrotask(callback);
+        };
+    }
+};
 const { toast } = await import('../../src/js/toast.js');
 const { hide } = await import('../../src/js/motion.js');
 
@@ -119,12 +137,16 @@ test('closing twice does no harm', async () => {
     assert.equal(toasts().length, 0);
 });
 
-test('a toast you hide yourself is taken out at the next one', async () => {
-    const item = toast('Saved');
-    await hide(item);
-    toast('Next');
-    assert.equal(item.parentNode, null);
-    assert.equal(toasts().length, 1);
+test('hiding the last toast with dp.hide() removes it and closes the region', async () => {
+    const [first, second] = [toast('One'), toast('Two')];
+    await hide(first);
+    await settle();
+    assert.equal(first.parentNode, null);
+    assert.equal(region().popoverOpen, true, 'one toast is still there');
+    await hide(second);
+    await settle();
+    assert.equal(second.parentNode, null);
+    assert.equal(region().popoverOpen, false);
 });
 
 test('the action runs once and closes the toast', async () => {

@@ -1358,6 +1358,21 @@ def toast(browser):
           and example.locator(".dp-toast--danger").count() == 1 and not example.locator(".dp-toast-action").is_visible(), code[:300])
     page.context.close()
 
+    page = ready()
+    found = page.evaluate("""async () => {
+        const region = () => document.querySelector('.dp-toasts').matches(':popover-open');
+        const next = () => new Promise(requestAnimationFrame);
+        await dp.hide(dp.toast('Hidden by its owner'));
+        await next();
+        const afterHide = [region(), document.querySelectorAll('.dp-toasts .dp-toast').length];
+        const item = dp.toast('Removed by its owner');
+        item.remove();
+        await next();
+        return [...afterHide, region()];
+    }""")
+    check("toast: the region closes when its last toast is hidden or removed by your own code", found == [False, 0, False], found)
+    page.context.close()
+
     page = ready(forced_colors="active")
     page.evaluate(fill)
     found = page.evaluate("""() => [...document.querySelectorAll('.dp-toasts .dp-toast')].map((t) => {
