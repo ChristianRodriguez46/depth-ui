@@ -206,6 +206,10 @@
       "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
     },
     {
+      "name": "--dp-close-size",
+      "description": "Width and height of the tap area of a close button. 44px unless you change it."
+    },
+    {
       "name": "--dp-radius-button",
       "description": "Corner rounding of buttons."
     },

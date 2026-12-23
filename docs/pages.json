@@ -57,6 +57,11 @@
                     "about": "A picture, a title, some text and a link. Cards sit in a grid or in tiles."
                 },
                 {
+                    "file": "close.html",
+                    "title": "Close button",
+                    "about": "A button that draws its own x, for closing a card, a message or a panel."
+                },
+                {
                     "file": "navigation.html",
                     "title": "Navigation",
                     "about": "A top bar that turns into a sheet on phones."
