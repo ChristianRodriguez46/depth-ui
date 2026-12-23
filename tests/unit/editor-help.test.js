@@ -59,3 +59,50 @@ test('every description is a plain sentence', () => {
     ];
     for (const text of texts) assert.match(text, /^[A-Z0-9'].*\.$/, text);
 });
+
+/* The values each attribute lists feed hover help now and, later, the AI rules
+   file and framework types. These keep them equal to what the code accepts,
+   so nothing made from the file can spread a wrong value. */
+const listed = (name) => Object.keys(help.attributes[name]?.values ?? {}).sort();
+const read = (file) => readFileSync(join(src, file), 'utf8');
+const css = listFiles(join(src, 'css'), ['.css'])
+    .map((file) => readFileSync(file, 'utf8'))
+    .join('\n');
+const quoted = (text) => [...text.matchAll(/'([^']*)'/g)].map(([, value]) => value);
+
+test('the settings list the values settings.js accepts', () => {
+    const source = read('js/settings.js');
+    const block = source.slice(source.indexOf('const VALUES = {'), source.indexOf('};', source.indexOf('const VALUES = {')));
+    const values = Object.fromEntries([...block.matchAll(/(\w+): \[([^\]]*)\]/g)].map(([, name, list]) => [name, quoted(list).sort()]));
+    assert.ok(Object.keys(values).length >= 7, 'VALUES was found');
+    for (const [name, accepted] of Object.entries(values)) {
+        assert.deepEqual(listed(`data-dp-${name}`), accepted, `data-dp-${name}`);
+    }
+});
+
+test('data-dp-theme lists the themes the build found in the CSS', () => {
+    const source = read('js/themes.js');
+    const themes = quoted(source.slice(source.indexOf('export const THEMES'))).sort();
+    assert.ok(themes.length >= 3, 'THEMES was found');
+    assert.deepEqual(listed('data-dp-theme'), themes);
+});
+
+test('values the CSS styles by attribute are listed, and nothing listed is missing from the CSS', () => {
+    for (const name of ['data-dp-fonts', 'data-dp-lines', 'data-dp-state']) {
+        const styled = [...new Set([...css.matchAll(new RegExp(`\\[${name}="([^"]+)"\\]`, 'g'))].map(([, value]) => value))].sort();
+        assert.ok(styled.length, `${name} is styled somewhere`);
+        assert.deepEqual(listed(name), styled, name);
+    }
+});
+
+test('every other listed value is used somewhere in src', () => {
+    const js = listFiles(join(src, 'js'), ['.js'])
+        .map((file) => readFileSync(file, 'utf8'))
+        .join('\n');
+    const everything = css + js;
+    for (const [name, entry] of Object.entries(help.attributes)) {
+        for (const value of Object.keys(entry.values ?? {})) {
+            assert.ok(everything.includes(`${name}="${value}"`) || everything.includes(`'${value}'`), `${name}="${value}" is not used in src`);
+        }
+    }
+});

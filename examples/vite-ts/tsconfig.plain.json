@@ -1,0 +1,6 @@
+{
+    // The same without Vite's types. Depth UI's own types must still cover
+    // import 'depth-ui/css', so this checks that no extra .d.ts is needed.
+    "extends": "./tsconfig.json",
+    "compilerOptions": { "types": [] }
+}

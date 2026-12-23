@@ -23,7 +23,9 @@ Where everything is.
 | The list of examples on the front page | `examples/examples.json` |
 | Help pages with live examples | `docs/` |
 | A whole sample site | `examples/coffee-shop/` |
+| Depth UI from npm in a Vite and TypeScript project | `examples/vite-ts/` |
 | Browser tests | `tests/check.py`, with its tools pinned in `tests/requirements.txt` |
+| The npm package, packed and installed into `examples/vite-ts` | `tests/package.py` |
 | Unit tests, in Node | `tests/unit/` (`npm run test:unit`) |
 | Publishing a release | `.github/workflows/release.yml`, `tools/notes.py`, `tools/hashes.py` |
 | What changed, what is next | `CHANGELOG.md`, `ROADMAP.md` |

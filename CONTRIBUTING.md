@@ -27,9 +27,10 @@ python tests/clean.py      # nothing private in the files
 python -m pip install --require-hashes -r tests/requirements.txt
 python -m playwright install chrome
 python tests/check.py      # every page in Chrome
+python tests/package.py    # the npm package in a Vite and TypeScript project
 ```
 
-`python tests/check.py layout keyboard` runs only some parts: loading, pictures, forms, keyboard, fallbacks, themes and layout.
+`python tests/check.py layout keyboard` runs only some parts: contrast, shots (pictures in `tests/shots/`, to look at by eye), docs_usability, usability_css, loading, pictures, forms, keyboard, fallbacks, themes, columns and layout. Add `--browser=webkit` or `--browser=firefox` to run them in Playwright's WebKit or Firefox instead of Chrome, after `python -m playwright install webkit firefox`. CI runs all three. In WebKit, Tab skips links, the way Safari does by default, so the keyboard checks start at the Menu button there.
 
 `knip.json` lists the files a site or a page loads first. A file the library loads with `import()` goes there too, since knip can't follow it. When two copies are needed on purpose, put `jscpd:ignore-start` and `jscpd:ignore-end` comments around one of them and say why.
 
