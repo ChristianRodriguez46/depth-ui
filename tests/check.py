@@ -1096,6 +1096,42 @@ def motion(browser):
     page.context.close()
 
 
+# What a busy button shows: its label's color, and the two colors of its ring
+BUSY_LOOK = """(button) => {
+    const ring = getComputedStyle(button, '::before');
+    const own = getComputedStyle(button);
+    return { label: own.color, fill: own.backgroundColor, ring: ring.borderTopColor, gap: ring.borderInlineEndColor, turns: ring.content };
+}"""
+
+
+def button(browser):
+    """A busy button hides its label under a ring with a visible gap, in forced colors too"""
+    markup = """<button class="dp-button">Solid</button><button class="dp-button dp-button--plain">Plain</button>
+        <button class="dp-button" aria-pressed="true">On</button><button class="dp-button" aria-pressed="false">Off</button>
+        <button class="dp-button" aria-pressed="false" disabled>Unavailable</button>
+        <div class="dp-buttons" role="group" aria-label="Joined"><button class="dp-button">Joined</button>
+        <button class="dp-button" aria-pressed="false">Joined off</button><button class="dp-button" aria-pressed="true">Joined on</button></div>"""
+    for forced in ("none", "active"):
+        for look in ("light", "dark"):
+            page = open_page(browser, "docs/button.html", forced_colors=forced, color_scheme=look, reduced_motion="reduce")
+            page.wait_for_timeout(300)
+            page.evaluate("(html) => { document.body.innerHTML = html; document.querySelectorAll('.dp-button').forEach((b) => b.setAttribute('data-dp-busy', '')); }", markup)
+            buttons = page.locator(".dp-button")
+            for i in range(buttons.count()):
+                found = buttons.nth(i).evaluate(BUSY_LOOK)
+                name = f"button {buttons.nth(i).text_content()}, {look}{', forced colors' if forced == 'active' else ''}"
+                check(f"{name}: busy hides the label and leaves a gap in the ring",
+                      found["label"] == "rgba(0, 0, 0, 0)" and found["turns"] != "none" and found["ring"] not in (found["gap"], found["fill"]), found)
+            # A disabled button takes no focus, so only the joined, usable ones are tried
+            joined = page.locator(".dp-buttons .dp-button")
+            for i in range(joined.count()):
+                joined.nth(i).focus()
+                ring, fill = joined.nth(i).evaluate("(b) => [getComputedStyle(b).outlineColor, getComputedStyle(b).backgroundColor]")
+                check(f"button {joined.nth(i).text_content()}, {look}, forced colors {forced}: a busy button in a group keeps a focus ring",
+                      ring not in ("rgba(0, 0, 0, 0)", fill), (ring, fill))
+            page.context.close()
+
+
 # The contrast between a chosen toggle's fill and what surrounds its group
 CHOSEN_CONTRAST = """() => {
     const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -1225,7 +1261,7 @@ def button_group(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout, button_group=button_group)
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout, button=button, button_group=button_group)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
