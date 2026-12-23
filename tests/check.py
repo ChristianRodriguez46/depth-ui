@@ -795,6 +795,10 @@ def docs_usability(browser):
     after = names()
     check("docs: Shuffle puts the same cards in a new order", sorted(before) == sorted(after) and before != after, [before, after])
     page.context.close()
+    # A part's own options change the code, so no intro may say it never does
+    # navigation.html belongs to the navbar work, which carries its own wording
+    stale = [path for path in DOCS if path != "docs/navigation.html" and "code below does not change" in (ROOT / path).read_text(encoding="utf-8")]
+    check("docs: no Examples intro says the code never changes", not stale, stale)
     for path in DOCS:
         page = open_page(browser, path)
         page.wait_for_timeout(300)
