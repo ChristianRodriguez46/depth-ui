@@ -36,7 +36,12 @@
 }
 
 /* High contrast mode would paint the whole ring one solid color and drop the
-   dot's fill. Keeping the parent's forced color leaves both as drawn. */
+   dot's fill. Keeping the parent's forced color leaves both as drawn. Firefox
+   has no preserve-parent-color and keeps none, which inherits the same
+   forced color there. */
 @media (forced-colors: active) {
-    .dp-spinner { forced-color-adjust: preserve-parent-color; }
+    .dp-spinner {
+        forced-color-adjust: none;
+        forced-color-adjust: preserve-parent-color;
+    }
 }

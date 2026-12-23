@@ -30,17 +30,6 @@
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
 }
 
-/* A bar inside content (an article, a sidebar, a card) belongs to that
-   content: it fills its box and scrolls with it instead of sticking to the
-   window. Only a bar outside those is the page's own bar. */
-:where(main, article, aside, dialog, .dp-card, .dp-hero) .dp-nav {
-    position: relative;
-    inset-block-start: auto;
-    z-index: auto;
-    inline-size: 100%;
-    margin: 0;
-}
-
 .dp-nav-brand {
     /* Takes the room the menu leaves and wraps its words in it, but never gets
        narrower than its longest word, so it can't run into the links */
@@ -185,11 +174,6 @@
 
 @keyframes dp-sheet { from { opacity: 0.3; translate: 0 -0.75rem; } }
 
-@media (forced-colors: active) {
-    .dp-nav, .dp-nav-menu:popover-open { border: 1px solid CanvasText; }
-    .dp-nav-links a[aria-current] { outline: 2px solid Highlight; }
-}
-
 /* ---------- Actions: what stays in the bar on a phone, after the menu ---------- */
 .dp-nav-actions {
     display: flex;
@@ -331,18 +315,29 @@
     @media (max-height: 32rem) { position: relative; inset-block-end: auto; }
 }
 
-:where(main, article, aside, dialog, .dp-card, .dp-hero) .dp-nav--bottom {
+/* ---------- Inside content ---------- */
+/* A bar inside content (an article, a sidebar, a card) belongs to that
+   content: it fills its box and scrolls with it instead of sticking to the
+   window. Only a bar outside those is the page's own bar. This comes after
+   the versions so it wins over their own placement, top or bottom. */
+:where(main, article, aside, dialog, .dp-card, .dp-hero) .dp-nav {
     position: relative;
-    inset-block-end: auto;
+    inset-block: auto;
+    z-index: auto;
     inline-size: 100%;
     margin: 0;
 }
 
-/* Room at the end of the page, so a focused field never hides under the tab bar */
+/* Room at the end of the page, so a focused field never hides under the
+   page's own tab bar. CSS can't name a selector once, so this repeats the
+   list above: change both together. */
 :root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
     scroll-padding-bottom: 7rem;
 }
 
+/* ---------- High contrast ---------- */
 @media (forced-colors: active) {
+    .dp-nav, .dp-nav-menu:popover-open { border: 1px solid CanvasText; }
     .dp-nav--plain { border: 0; }
+    .dp-nav-links a[aria-current] { outline: 2px solid Highlight; }
 }

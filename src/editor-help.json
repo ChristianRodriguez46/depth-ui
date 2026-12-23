@@ -26,7 +26,13 @@
             "--dp-nav-space",
             "--dp-badge-under",
             "--dp-split-side",
-            "--dp-split-main"
+            "--dp-split-main",
+            "--dp-badge-under",
+            "--dp-progress-color",
+            "--dp-progress-backing",
+            "--dp-progress-paint",
+            "--dp-progress-stripes",
+            "--dp-progress-between"
         ]
     },
     "classes": {
