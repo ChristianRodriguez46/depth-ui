@@ -335,9 +335,11 @@ const WIDTHS = {
 };
 // Examples whose part is fixed to the window, where a narrower box shows nothing new
 const FIXED = new Set(['panel']);
-// Examples whose order means something (a week of opening hours) or can't be seen
-// (nav links sit in the closed Menu sheet when the box is narrow), so no Shuffle
-const ORDERED = new Set(['table', 'nav']);
+// Examples whose order means something (a week of opening hours), can't be seen
+// (nav links sit in the closed Menu sheet when the box is narrow), or can leave a
+// hole (tiles of mixed sizes, until tiles can stack small ones beside a big one),
+// so no Shuffle
+const ORDERED = new Set(['table', 'nav', 'tiles']);
 
 /** A group of radio choices. @param {string} legend @param {string} title @param {string} name @param {[string, string][]} options */
 const choiceGroup = (legend, title, name, options) =>

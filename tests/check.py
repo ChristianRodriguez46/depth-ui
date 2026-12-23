@@ -543,28 +543,16 @@ def docs_usability(browser):
     page.wait_for_timeout(100)
     widths = page.evaluate("[document.querySelector('[data-doc-example=\"tiles\"] [data-doc-preview]').getBoundingClientRect().width, document.querySelector('[data-doc-example=\"tiles\"]').getBoundingClientRect().width]")
     check("docs: Full after a drag fills the example again", abs(widths[0] - widths[1]) < 2, widths)
-    tiles.locator('[value="one"]').check(force=True)
-    check("docs: Shuffle waits while there is only one item", tiles.locator("[data-doc-shuffle]").is_disabled())
-    tiles.locator('[value="normal"]').check(force=True)
-    names = lambda: page.evaluate("[...document.querySelectorAll('[data-doc-example=\"tiles\"] [data-doc-items] > *')].map((t) => t.querySelector('.dp-card-title').textContent)")
+    check("docs: tiles have no Shuffle until they can stack", tiles.locator("[data-doc-shuffle]").count() == 0)
+    cards = page.locator('[data-doc-example="cards"]')
+    cards.locator('[value="one"]').check(force=True)
+    check("docs: Shuffle waits while there is only one item", cards.locator("[data-doc-shuffle]").is_disabled())
+    cards.locator('[value="normal"]').check(force=True)
+    names = lambda: page.evaluate("[...document.querySelectorAll('[data-doc-example=\"cards\"] [data-doc-items] > *')].map((t) => t.querySelector('.dp-card-title').textContent)")
     before = names()
-    tiles.locator("[data-doc-shuffle]").click()
+    cards.locator("[data-doc-shuffle]").click()
     after = names()
-    check("docs: Shuffle puts the same tiles in a new order", sorted(before) == sorted(after) and before != after, [before, after])
-    # In any order, every row of tiles reaches the right edge: no half-empty rows
-    tiles.locator('[value="full"]').check(force=True)
-    for turn in range(6):
-        gaps = page.evaluate("""() => {
-            const box = document.querySelector('[data-doc-example="tiles"] [data-doc-items]').getBoundingClientRect();
-            const rows = new Map();
-            for (const tile of document.querySelectorAll('[data-doc-example="tiles"] [data-doc-items] > *')) {
-                const r = tile.getBoundingClientRect();
-                rows.set(Math.round(r.top), Math.max(rows.get(Math.round(r.top)) ?? 0, r.right));
-            }
-            return [...rows.values()].map((right) => Math.round(box.right - right));
-        }""")
-        check(f"docs: tiles fill every row, order {turn + 1}", all(gap <= 1 for gap in gaps), gaps)
-        tiles.locator("[data-doc-shuffle]").click()
+    check("docs: Shuffle puts the same cards in a new order", sorted(before) == sorted(after) and before != after, [before, after])
     page.context.close()
     for path in DOCS:
         page = open_page(browser, path)
