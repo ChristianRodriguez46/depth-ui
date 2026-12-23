@@ -310,7 +310,9 @@ const TEXT = [
     '.dp-state-title',
     '.dp-state-text',
     '.dp-table td',
-    '.dp-table th'
+    '.dp-table th',
+    '.dp-fold > summary',
+    '.dp-fold-body p'
 ].join(',');
 const TITLES = '.dp-card-title, .dp-list-title, .dp-hero-title, .dp-nav-brand';
 const LONG = 'and a lot more sample words that run on, so the text has to wrap over many lines.';
