@@ -46,6 +46,14 @@
     <h3 id="cards-title">Cards in a grid</h3>
     <p class="doc-prose">As many columns as fit. One card stays a sensible width.</p>
     <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        { "label": "First card", "on": "li:first-child .dp-card", "set": "class",
+          "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]] },
+        { "label": "Padding", "on": ".dp-card", "set": "class",
+          "options": [["Normal", ""], ["Compact", "dp-card--compact"]], "more": true }
+    ] }
+    </script>
     <div class="doc-preview" data-dp-content data-doc-preview>
         <ul class="dp-cards" data-doc-items>
                 <li>

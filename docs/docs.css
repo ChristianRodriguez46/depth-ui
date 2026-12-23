@@ -193,6 +193,33 @@ ul.doc-prose, ol.doc-prose { padding-inline-start: 1.25rem; }
     gap: var(--dp-space-4) var(--dp-space-6);
 }
 
+/* More options: the controls that teach less, folded away until asked for */
+.doc-more { margin-block-start: var(--dp-space-4); }
+.doc-more > summary {
+    inline-size: fit-content;
+    min-block-size: var(--dp-target);
+    display: flex;
+    align-items: center;
+    font-size: var(--dp-step-s);
+    font-weight: 600;
+    color: var(--dp-muted);
+    cursor: pointer;
+
+    /* display: flex drops the browser's marker, so draw one that turns when open */
+    &::before {
+        content: "";
+        inline-size: 0.45em;
+        block-size: 0.45em;
+        margin-inline-end: 0.6em;
+        border: solid currentColor;
+        border-width: 0 0.13em 0.13em 0;
+        rotate: -45deg;
+    }
+    &:dir(rtl)::before { rotate: 135deg; }
+}
+.doc-more[open] > summary::before { rotate: 45deg; }
+.doc-more > .doc-tools { margin-block-start: var(--dp-space-3); }
+
 .doc-order { display: grid; gap: var(--dp-space-2); }
 .doc-order-label { font-size: var(--dp-step-s); font-weight: 600; color: var(--dp-muted); }
 
