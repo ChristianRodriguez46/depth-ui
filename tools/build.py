@@ -11,6 +11,7 @@ src/js/themes.js and src/js/head.js, so adding a theme means only its CSS,
 and writes the version from package.json into the docs, the README and
 src/js/version.js, so no page shows an old release.
 """
+import html
 import json
 import re
 import shutil
@@ -102,6 +103,76 @@ def stamp_versions():
         update(page, text)
 
 
+def write_docs_nav():
+    """Writes each docs page's sidebar, kicker and Previous/Next links, and the overview list on index.html, from docs/pages.json.
+
+    One list, so the groups and their order are the same on every page. The
+    kicker is the page's group, unless the page has a "kicker" of its own. A page
+    in docs/ that the list leaves out, a listed page that is gone, or a page
+    without one of those places stops the build before any page is written.
+    """
+    docs = ROOT / "docs"
+    nav = json.loads((docs / "pages.json").read_text(encoding="utf-8"))
+    groups = [group for group in nav["groups"] if group["pages"]]
+    listed = [page["file"] for group in groups for page in group["pages"]]
+    present = sorted(path.name for path in docs.glob("*.html"))
+    orphans = [name for name in present if name not in listed and name not in nav["unlisted"]]
+    missing = [name for name in listed if name not in present]
+    if orphans or missing:
+        sys.exit(f"docs/pages.json: add {orphans} to a group" if orphans else f"docs/pages.json lists pages that don't exist: {missing}")
+
+    current_mark = ' aria-current="page"'
+
+    def side(current):
+        return "".join(
+            f'<p class="doc-side-group">{html.escape(group["name"])}</p><ul class="doc-pages">'
+            + "".join(
+                f'<li><a href="{page["file"]}"{current_mark if page["file"] == current else ""}>{html.escape(page["title"])}</a></li>'
+                for page in group["pages"]
+            )
+            + "</ul>"
+            for group in groups
+        )
+
+    overview = "".join(
+        f'<h3 class="doc-group-title">{html.escape(group["name"])}</h3><ul class="dp-list dp-list--columns">'
+        + "".join(
+            f'<li class="dp-list-item"><h4 class="dp-list-title"><a href="{page["file"]}">{html.escape(page["title"])}</a></h4>'
+            f'<p class="dp-list-text">{html.escape(page["about"])}</p></li>'
+            for page in group["pages"]
+        )
+        + "</ul>"
+        for group in groups[1:]  # the Start pages are the page you are on and its neighbors
+    )
+    def pager_link(side_name, label, page):
+        return f'<a class="doc-pager-{side_name}" href="{page["file"]}"><span>{label}</span> {html.escape(page["title"])}</a>'
+
+    def fill(text, name, start, end, content):
+        """Puts content between the start and end patterns, and stops the build if the page lacks them."""
+        new, found = re.subn(f"({start}).*?({end})", lambda m: m.group(1) + content + m.group(2), text, count=1, flags=re.S)
+        if not found:
+            sys.exit(f"docs/{name} has no place for part of the nav: it needs {start} ... {end}")
+        return new
+
+    pages = [{"kicker": group["name"], **page} for group in groups for page in group["pages"]]
+    written = {}
+    for i, entry in enumerate(pages):
+        name = entry["file"]
+        text = (docs / name).read_text(encoding="utf-8")
+        text = fill(text, name, '<div class="doc-menu-pages">', "</div>", side(name))
+        text = fill(text, name, '<nav class="doc-side" aria-label="All pages">', "</nav>", side(name))
+        text = fill(text, name, '<p class="doc-head-kicker">', "</p>", html.escape(entry["kicker"]))
+        pager = pager_link("prev", "Previous", pages[i - 1]) if i else ""
+        if i + 1 < len(pages):
+            pager += pager_link("next", "Next", pages[i + 1])
+        text = fill(text, name, '<nav class="doc-pager" aria-label="Previous and next page">', "</nav>", pager)
+        if name == "index.html":
+            text = fill(text, name, "<!-- overview:begin -->", "<!-- overview:end -->", overview)
+        written[name] = text
+    for name, text in written.items():
+        update(docs / name, text)
+
+
 def write_editor_data(version):
     """Writes the files that give editors hover help and autocomplete, from src/editor-help.json."""
     help_ = json.loads((SRC / "editor-help.json").read_text(encoding="utf-8"))
@@ -158,6 +229,7 @@ def main():
     text = re.sub(r"(export const version = ')[^']*", rf"\g<1>{VERSION}", script.read_text(encoding="utf-8"))
     update(script, re.sub(r"(such as ')[^']*", rf"\g<1>{VERSION}", text))
 
+    write_docs_nav()  # first: a mistake in the nav stops the build while dist/ is still whole
     shutil.rmtree(DIST, ignore_errors=True)
     DIST.mkdir()
     stamp_versions()

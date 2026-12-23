@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+- Breadcrumbs: a trail that wraps, mirrors in right-to-left and keeps its marks out of screen readers.
+
 ## 0.3.1 (2026-12-22)
 
 ### Fixes

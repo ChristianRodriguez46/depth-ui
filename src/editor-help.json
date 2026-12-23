@@ -91,6 +91,7 @@
         "dp-breadcrumb-item": "One place in a breadcrumb trail, holding its link. Give the last link aria-current page."
     },
     "attributes": {
+        "data-dp-leaving": { "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden." },
         "data-dp-theme": {
             "description": "The color theme. Put it on the html element.",
             "values": {
@@ -203,6 +204,10 @@
         "--dp-content": "The widest the page content gets.",
         "--dp-gutter": "The space at the sides of the page.",
         "--dp-target": "The smallest size of anything you tap: 44px.",
+        "--dp-layer-lift": "The stacking order of a field or sticky head that sits in front of its neighbors.",
+        "--dp-layer-nav": "The stacking order of the sticky top bar.",
+        "--dp-layer-panel": "The stacking order of the accessibility panel button.",
+        "--dp-layer-skip": "The stacking order of the skip link, above everything else on the page.",
         "--dp-ease": "The easing curve of movements.",
         "--dp-fast": "The length of quick movements.",
         "--dp-slow": "The length of slower movements.",
