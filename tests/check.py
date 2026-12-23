@@ -90,7 +90,7 @@ def open_page(browser, path, width=1280, height=800, saved=None, expect_errors=F
 def layout(browser):
     """Every page in both versions, light and dark, at three widths"""
     for path in ["index.html", SHOP, "examples/coffee-shop/about.html", "examples/coffee-shop/menu.html", *DOCS]:
-        for version in ("basic", "rendered"):
+        for version in VERSIONS:
             for look in ("light", "dark"):
                 for width, text, contrast in ((1280, "", ""), (375, "", ""), (320, "150", ""), (1280, "", "more")):
                     name = f"{path} {version} {look} {width}px {text}{' more contrast' if contrast else ''}"
@@ -912,15 +912,28 @@ def shots(browser):
 
 
 PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
-# python tests/check.py [part ...] [-v] [--browser=firefox|webkit]
+# python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
-# (python -m playwright install firefox webkit).
-ENGINE = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--browser=")), "chrome")
+# (python -m playwright install firefox webkit). --version limits the layout
+# part to one version, and --skip runs every part but those named: CI uses
+# both to run the parts side by side.
+def option(name, default):
+    return next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{name}=")), default)
+
+
+ENGINE = option("browser", "chrome")
+VERSIONS = option("version", "basic,rendered").split(",")
 asked = [a for a in sys.argv[1:] if not a.startswith("-")]
+skipped = [name for name in option("skip", "").split(",") if name]
+# A typo must not quietly skip a part
+wrong = [name for name in asked + skipped if name not in PARTS] + [v for v in VERSIONS if v not in ("basic", "rendered")]
+wrong += [] if ENGINE in ("chrome", "firefox", "webkit") else [ENGINE]
+if wrong:
+    sys.exit(f"Unknown part, version or browser: {', '.join(wrong)}")
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome") if ENGINE == "chrome" else getattr(p, ENGINE).launch()
     for part_name, part in PARTS.items():
-        if not asked or part_name in asked:
+        if (not asked or part_name in asked) and part_name not in skipped:
             print(f"-- {part_name} ({ENGINE})")
             part(browser)
     browser.close()
