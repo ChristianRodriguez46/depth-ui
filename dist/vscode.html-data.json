@@ -324,6 +324,42 @@
         {
           "name": "dp-backdrop",
           "description": "A wide picture behind a row of cards. Shown in Rendered only."
+        },
+        {
+          "name": "dp-badge",
+          "description": "A short status, count or tag, sized from the text around it. Solid and neutral unless you add a tone or a style."
+        },
+        {
+          "name": "dp-badge--ok",
+          "description": "A badge for something that went well or is open. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--danger",
+          "description": "A badge for a problem or something urgent. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--spark",
+          "description": "A badge in the bright accent color of the theme. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--deep",
+          "description": "A badge in the dark, deep color of the theme. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--subtle",
+          "description": "A quieter badge with a light tint instead of a solid fill. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--outline",
+          "description": "A badge with a border and no fill. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--round",
+          "description": "A pill shape, or a circle for one digit. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--dot",
+          "description": "A small dot with no words to see. Put its label in a dp-hidden span inside. Use with dp-badge."
         }
       ]
     },
