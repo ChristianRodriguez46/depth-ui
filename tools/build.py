@@ -29,7 +29,7 @@ THEME_FILES = [f"themes/{p.name}" for p in sorted((SRC / "css" / "themes").glob(
 TOKENS = ["tokens.css", *THEME_FILES]
 COMPONENTS = ["button", "card", "list", "nav", "hero", "form", "panel", "skeleton"]
 # Files in src/css/utilities/: classes you put on a part, so their layer comes last
-UTILITIES = []
+UTILITIES = ["layout"]
 # The cascade layers, weakest first. Both written style files start with it.
 ORDER = "@layer depth.tokens, depth.base, depth.components, depth.rendered, depth.utilities;\n"
 
