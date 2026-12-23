@@ -12,7 +12,12 @@
             "--dp-nav-space",
             "--dp-split-side",
             "--dp-split-main",
-            "--dp-badge-under"
+            "--dp-badge-under",
+            "--dp-progress-color",
+            "--dp-progress-backing",
+            "--dp-progress-paint",
+            "--dp-progress-stripes",
+            "--dp-progress-between"
         ]
     },
     "classes": {

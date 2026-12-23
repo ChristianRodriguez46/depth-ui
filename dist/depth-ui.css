@@ -910,17 +910,6 @@
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
 }
 
-/* A bar inside content (an article, a sidebar, a card) belongs to that
-   content: it fills its box and scrolls with it instead of sticking to the
-   window. Only a bar outside those is the page's own bar. */
-:where(main, article, aside, dialog, .dp-card, .dp-hero) .dp-nav {
-    position: relative;
-    inset-block-start: auto;
-    z-index: auto;
-    inline-size: 100%;
-    margin: 0;
-}
-
 .dp-nav-brand {
     /* Takes the room the menu leaves and wraps its words in it, but never gets
        narrower than its longest word, so it can't run into the links */
@@ -1065,11 +1054,6 @@
 
 @keyframes dp-sheet { from { opacity: 0.3; translate: 0 -0.75rem; } }
 
-@media (forced-colors: active) {
-    .dp-nav, .dp-nav-menu:popover-open { border: 1px solid CanvasText; }
-    .dp-nav-links a[aria-current] { outline: 2px solid Highlight; }
-}
-
 /* ---------- Actions: what stays in the bar on a phone, after the menu ---------- */
 .dp-nav-actions {
     display: flex;
@@ -1211,20 +1195,31 @@
     @media (max-height: 32rem) { position: relative; inset-block-end: auto; }
 }
 
-:where(main, article, aside, dialog, .dp-card, .dp-hero) .dp-nav--bottom {
+/* ---------- Inside content ---------- */
+/* A bar inside content (an article, a sidebar, a card) belongs to that
+   content: it fills its box and scrolls with it instead of sticking to the
+   window. Only a bar outside those is the page's own bar. This comes after
+   the versions so it wins over their own placement, top or bottom. */
+:where(main, article, aside, dialog, .dp-card, .dp-hero) .dp-nav {
     position: relative;
-    inset-block-end: auto;
+    inset-block: auto;
+    z-index: auto;
     inline-size: 100%;
     margin: 0;
 }
 
-/* Room at the end of the page, so a focused field never hides under the tab bar */
+/* Room at the end of the page, so a focused field never hides under the
+   page's own tab bar. CSS can't name a selector once, so this repeats the
+   list above: change both together. */
 :root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
     scroll-padding-bottom: 7rem;
 }
 
+/* ---------- High contrast ---------- */
 @media (forced-colors: active) {
+    .dp-nav, .dp-nav-menu:popover-open { border: 1px solid CanvasText; }
     .dp-nav--plain { border: 0; }
+    .dp-nav-links a[aria-current] { outline: 2px solid Highlight; }
 }
 
 /* Hero. Slots: -title, -text, actions, -stage (a picture or an object) and
@@ -2063,9 +2058,14 @@ textarea.dp-input {
 }
 
 /* High contrast mode would paint the whole ring one solid color and drop the
-   dot's fill. Keeping the parent's forced color leaves both as drawn. */
+   dot's fill. Keeping the parent's forced color leaves both as drawn. Firefox
+   has no preserve-parent-color and keeps none, which inherits the same
+   forced color there. */
 @media (forced-colors: active) {
-    .dp-spinner { forced-color-adjust: preserve-parent-color; }
+    .dp-spinner {
+        forced-color-adjust: none;
+        forced-color-adjust: preserve-parent-color;
+    }
 }
 
 /* Progress bars: the browser's own <progress>, restyled, under a label row
@@ -2076,9 +2076,13 @@ textarea.dp-input {
    Each engine names the filled part its own way, and each needs its own rule:
    a browser drops a whole rule when it does not know one selector in it. */
 .dp-progress {
-    --fill: var(--dp-progress-fill, var(--dp-action));
-    --track: var(--dp-progress-track, var(--dp-tint));
-    --paint: var(--fill);
+    /* The colors in use, after the knobs. The stripes use them both ways:
+       on a striped bar with a softer fill between, and on a busy bar with
+       nothing between. */
+    --dp-progress-color: var(--dp-progress-fill, var(--dp-action));
+    --dp-progress-backing: var(--dp-progress-track, var(--dp-tint));
+    --dp-progress-paint: var(--dp-progress-color);
+    --dp-progress-stripes: repeating-linear-gradient(135deg, var(--dp-progress-color) 0 0.375rem, var(--dp-progress-between, transparent) 0.375rem 0.75rem);
     appearance: none;
     display: block;
     inline-size: 100%;
@@ -2086,23 +2090,24 @@ textarea.dp-input {
     border: 0;
     border-radius: 999px;
     overflow: hidden;
-    background-color: var(--track);
+    background-color: var(--dp-progress-backing);
 }
 
 /* On a color block the tint is too close to the block, so the track is a
    plain surface there, which keeps the fill easy to see in every tone. The
    fill can be the block's own color, so the track also rings it. */
 :where(.dp-card--deep, .dp-card--spark) .dp-progress {
-    --track: var(--dp-progress-track, var(--dp-raised));
-    box-shadow: 0 0 0 0.125rem var(--track);
+    --dp-progress-backing: var(--dp-progress-track, var(--dp-raised));
+    box-shadow: 0 0 0 0.125rem var(--dp-progress-backing);
 }
 
 .dp-progress::-webkit-progress-bar { background: transparent; }
-.dp-progress::-webkit-progress-value { background: var(--paint); border-radius: 999px; }
-.dp-progress::-moz-progress-bar { background: var(--paint); border-radius: 999px; }
+.dp-progress::-webkit-progress-value { background: var(--dp-progress-paint); border-radius: 999px; }
+.dp-progress::-moz-progress-bar { background: var(--dp-progress-paint); border-radius: 999px; }
 
 .dp-progress--striped {
-    --paint: repeating-linear-gradient(135deg, var(--fill) 0 0.375rem, color-mix(in srgb, var(--fill) 70%, transparent) 0.375rem 0.75rem);
+    --dp-progress-between: color-mix(in srgb, var(--dp-progress-color) 70%, transparent);
+    --dp-progress-paint: var(--dp-progress-stripes);
 }
 
 .dp-progress--thin { --dp-progress-height: 0.375rem; }
@@ -2135,13 +2140,13 @@ textarea.dp-input {
 
 /* ---------- Busy, with no known end ---------- */
 /* The still form. Firefox would otherwise fill the whole track. */
-.dp-progress:indeterminate { background-image: repeating-linear-gradient(135deg, var(--fill) 0 0.375rem, transparent 0.375rem 0.75rem); }
+.dp-progress:indeterminate { background-image: var(--dp-progress-stripes); }
 .dp-progress:indeterminate::-webkit-progress-value { background: transparent; }
 .dp-progress:indeterminate::-moz-progress-bar { inline-size: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
     :root:not([data-dp-motion="off"]) .dp-progress:indeterminate {
-        background-image: linear-gradient(90deg, transparent, var(--fill) 35% 65%, transparent);
+        background-image: linear-gradient(90deg, transparent, var(--dp-progress-color) 35% 65%, transparent);
         background-repeat: no-repeat;
         background-size: 40% 100%;
         animation: dp-progress-band 1.5s ease-in-out infinite;
@@ -2160,7 +2165,7 @@ textarea.dp-input {
 
 @media (forced-colors: active) {
     .dp-progress {
-        --dp-progress-fill: Highlight;
+        --dp-progress-fill: CanvasText; /* Highlight can be too light on Canvas, as in Firefox's own colors */
         --dp-progress-track: Canvas;
         forced-color-adjust: none;
         border: 1px solid CanvasText;
