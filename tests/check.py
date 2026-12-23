@@ -653,6 +653,20 @@ def docs_usability(browser):
     check("docs: top bar says Match my device", "Match my device" in page.locator("[data-doc-bar]").inner_text())
     page.context.close()
 
+    page = open_page(browser, "docs/motion.html")
+    page.wait_for_timeout(500)
+    notice = page.locator('[data-doc-example="notice"] [data-doc-preview] .notice')
+    notice.locator("button").focus()
+    page.keyboard.press("Enter")
+    notice.wait_for(state="hidden")
+    check("docs: the motion example dismisses and keeps focus where it was", page.evaluate("document.activeElement.textContent") == "Notice dismissed")
+    page.locator("[data-show-again]").click()
+    check("docs: the motion example shows again", notice.is_visible())
+    page.locator("[data-motion-switch] label", has_text="Stop motion").click()
+    check("docs: the motion switch stops motion", page.evaluate("document.documentElement.dataset.dpMotion") == "off" and notice.evaluate("(n) => getComputedStyle(n).transitionDuration") == "0s")
+    check("docs: no errors on the motion page", not page.problems, page.problems[:2])
+    page.context.close()
+
     # The playground: a part's own control changes the preview and the code to copy together
     page = open_page(browser, "docs/card.html")
     page.wait_for_timeout(500)
@@ -1245,6 +1259,16 @@ def motion(browser):
         list.querySelector('button').focus();
         await dp.hide(list.firstElementChild);
         found.row = list.nextElementSibling === document.activeElement;
+
+        const section = make('div', {});
+        const inner = document.createElement('dialog');
+        inner.innerHTML = '<button type="button">Close</button>';
+        section.append(inner);
+        inner.showModal();
+        inner.querySelector('button').focus();
+        await dp.hide(section, { said: 'Closed' });
+        found.inside = { open: inner.open, hidden: section.hidden, modal: !!document.querySelector('dialog:modal'),
+            focused: !section.contains(document.activeElement) && document.activeElement !== document.body };
         return found;
     }""")
     check("motion: hide() does not wait for a paused countdown", found["toast"], found)
@@ -1252,6 +1276,7 @@ def motion(browser):
         expected = {"moving": 1, "open": False, "hidden": False, "focus": focus}
         check(f"motion: hide() closes a {name} after its motion and keeps focus", found[name] == expected, found[name])
     check("motion: the focus spot for a list item goes after the list", found["row"], found)
+    check("motion: hide() closes a modal inside the part and keeps focus", found["inside"] == {"open": False, "hidden": True, "modal": False, "focused": True}, found["inside"])
     check("motion: no errors from hide()", not page.problems, page.problems[:2])
     page.context.close()
 
