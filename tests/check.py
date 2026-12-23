@@ -1207,7 +1207,184 @@ def close(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout, close=close)
+def toast(browser):
+    """Toasts: the region and its names, narrow and right-to-left screens, keyboard, modal dialogs, motion, time and colors"""
+    load = "async () => { window.dp = await import('/dist/js/depth-ui.js') }"
+
+    def ready(width=1280, height=800, **options):
+        options.setdefault("saved", {"version": "basic"})
+        options.setdefault("reduced_motion", "reduce")
+        page = open_page(browser, "docs/toast.html", width, height, **options)
+        page.wait_for_timeout(300)
+        page.evaluate(load)
+        return page
+
+    boxes = """() => [...document.querySelectorAll('.dp-toasts .dp-toast')].map((item) => {
+        const r = item.getBoundingClientRect(), text = item.querySelector('.dp-toast-text').getBoundingClientRect();
+        const x = item.querySelector('.dp-close').getBoundingClientRect();
+        return { left: r.left, right: r.right, bottom: r.bottom, text: text.width, x: [x.width, x.height, x.left, x.right],
+                 inside: item.scrollWidth <= item.clientWidth };
+    })"""
+    fill = """() => {
+        dp.toast('Your sample booking is saved.', { tone: 'ok' });
+        dp.toast('Averyveryveryverylongunbrokensampleword'.repeat(3), { tone: 'danger', action: { label: 'Try again', onClick() {} } });
+    }"""
+
+    page = ready()
+    page.evaluate(fill)
+    page.wait_for_timeout(300)
+    found = page.evaluate("""() => {
+        const region = document.querySelector('.dp-toasts');
+        return [region.matches(':popover-open'), region.getAttribute('role'), region.getAttribute('aria-label'),
+                region.querySelectorAll('[aria-live], [role=status], [role=alert]').length,
+                [...region.querySelectorAll('.dp-close')].map((x) => x.getAttribute('aria-label')),
+                document.querySelector('#dp-status').textContent];
+    }""")
+    check("toast: an open, named region with named close buttons and no live region of its own", found[:5] == [True, "region", "Messages", 0, ["Close", "Close"]], found)
+    check("toast: the status line reads both messages", found[5].startswith("Done: Your sample booking is saved.") and "Error: Avery" in found[5], found[5][:80])
+    violations = Axe().run(page).response["violations"]
+    check("toast: axe with toasts open", not violations, [v["id"] for v in violations])
+    check("toast: no errors", not page.problems, page.problems[:2])
+    page.context.close()
+
+    for width, height, direction, text in ((1280, 800, "ltr", ""), (1280, 800, "rtl", ""), (320, 700, "ltr", ""), (320, 700, "ltr", "150"), (320, 700, "rtl", "150")):
+        name = f"toast: {width}px {direction} {text}"
+        page = ready(width, height, saved={"version": "basic", "text": text})
+        page.evaluate("(d) => { document.documentElement.dir = d }", direction)
+        page.evaluate(fill)
+        page.wait_for_timeout(300)
+        found = page.evaluate(boxes)
+        check(f"{name}: inside the screen, nothing cut off", all(t["left"] >= 0 and t["right"] <= width and t["bottom"] <= height and t["inside"] for t in found), found)
+        check(f"{name}: the message has room and the x is 44px", all(t["text"] >= min(150, width / 2) and min(t["x"][:2]) >= 43.9 for t in found), found)
+        start = all(t["left"] < width - t["right"] + 1 for t in found) if direction == "ltr" else all(width - t["right"] < t["left"] + 1 for t in found)
+        check(f"{name}: sits at the start side", start or width < 500, found)
+        ends = all((t["x"][2] > (t["left"] + t["right"]) / 2) if direction == "ltr" else (t["x"][3] < (t["left"] + t["right"]) / 2) for t in found)
+        check(f"{name}: the x is at the end", ends, found)
+        over = page.evaluate("""() => {
+            const button = document.querySelector('.dp-panel-button');
+            if (!button || !button.getClientRects().length) return false;
+            const b = button.getBoundingClientRect();
+            return [...document.querySelectorAll('.dp-toasts .dp-toast')].some((t) => { const r = t.getBoundingClientRect(); return r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top });
+        }""")
+        check(f"{name}: clear of the panel button", not over)
+        page.context.close()
+
+    page = ready(height=400)
+    page.evaluate("() => { for (let i = 1; i <= 12; i++) dp.toast('Sample message ' + i) }")
+    found = page.evaluate("""() => { const r = document.querySelector('.dp-toasts'), box = r.getBoundingClientRect(), last = r.lastElementChild.getBoundingClientRect();
+        return [box.top >= 0 && box.bottom <= innerHeight, r.scrollHeight > r.clientHeight, last.bottom <= box.bottom + 1] }""")
+    check("toast: many at once scroll inside the screen, the newest in view", found == [True, True, True], found)
+    page.context.close()
+
+    page = ready()
+    page.get_by_role("button", name="Remove sample oat cookie").focus()
+    page.keyboard.press("Enter")
+    page.evaluate("() => dp.toast('Second sample message')")
+    for _ in range(80):
+        page.keyboard.press("Tab")
+        if page.evaluate("document.activeElement.matches('.dp-toast-action')"):
+            break
+    ring = page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
+    check("toast: Tab reaches the action, with a focus ring", ring == "solid", ring)
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(100)
+    check("toast: closing moves focus to the next toast", page.evaluate("document.activeElement.matches('.dp-toasts .dp-close')"))
+    page.keyboard.press("Space")
+    page.wait_for_timeout(100)
+    found = page.evaluate("[document.querySelectorAll('.dp-toasts .dp-toast').length, document.activeElement.tagName, document.querySelector('.dp-toasts').matches(':popover-open')]")
+    check("toast: after the last one, focus is not lost on <body>", found[0] == 0 and found[1] != "BODY", found)
+    page.context.close()
+
+    page = ready()
+    page.evaluate("""() => {
+        dp.toast('Before the dialog');
+        const dialog = document.body.appendChild(document.createElement('dialog'));
+        dialog.innerHTML = '<p>Sample dialog</p><button type="button">OK</button>';
+        dialog.showModal();
+    }""")
+    page.wait_for_timeout(200)
+    page.evaluate("() => dp.toast('Inside the dialog')")
+    found = page.evaluate("""() => [document.querySelector('.dp-toasts').closest('dialog') !== null,
+        [...document.querySelectorAll('.dp-toasts .dp-close')].map((x) => { const r = x.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === x })]""")
+    check("toast: under a modal dialog both toasts are on top and can be pressed", found == [True, [True, True]], found)
+    page.locator(".dp-toasts .dp-close").first.click()
+    check("toast: closing one keeps the dialog open", page.evaluate("document.querySelector('dialog').open && document.querySelectorAll('.dp-toasts .dp-toast').length === 1"))
+    page.evaluate("document.querySelector('dialog').close()")
+    page.wait_for_timeout(200)
+    found = page.evaluate("[document.querySelector('.dp-toasts').parentNode === document.body, document.querySelector('.dp-toasts .dp-toast').getClientRects().length]")
+    check("toast: the toast stays on screen after the dialog closes", found == [True, 1], found)
+    page.context.close()
+
+    for reduced, saved_motion, moves in (("no-preference", "", True), ("reduce", "", False), ("no-preference", "off", False)):
+        name = f"toast: motion {reduced} {saved_motion}"
+        page = ready(reduced_motion=reduced, saved={"version": "basic", "motion": saved_motion})
+        found = page.evaluate("""async () => {
+            const item = dp.toast('Sample');
+            await new Promise(requestAnimationFrame);
+            const entering = item.getAnimations().map((a) => a.transitionProperty).sort();
+            const gone = dp.hide(item);   // closed while still entering
+            const leaving = item.getAnimations().length;
+            await gone;
+            item.remove();
+            const next = dp.toast('Sample');
+            await dp.settled(next);
+            next.querySelector('.dp-close').click();
+            const started = performance.now();
+            while (next.isConnected && performance.now() - started < 2000) await new Promise(requestAnimationFrame);
+            return [entering, leaving > 0, next.isConnected, item.hidden];
+        }""")
+        wanted = [["opacity", "translate"] if moves else [], moves, False, True]
+        check(f"{name}: enters, leaves and can be closed while entering", found == wanted, found)
+        page.context.close()
+
+    page = ready(before=lambda page: page.clock.install())
+    page.evaluate("() => { dp.toast('Timed sample', { timed: true }); dp.toast('Sample that stays') }")
+    page.locator(".dp-toasts .dp-toast").first.hover()
+    page.clock.run_for(60000)
+    held = page.locator(".dp-toasts .dp-toast").count()
+    page.mouse.move(1270, 10)
+    page.clock.run_for(60000)
+    left = page.locator(".dp-toasts .dp-toast-text").all_inner_texts()
+    check("toast: a timed one waits under the pointer, then closes; the other stays", held == 2 and left == ["Sample that stays"], (held, left))
+    page.context.close()
+
+    page = ready()
+    example = page.locator('[data-doc-example="toast-main"]')
+    for choice in ("Error", "Hidden"):
+        example.locator(".doc-states label", has_text=choice).click()
+    code = example.locator("[data-doc-code]").inner_text()
+    check("toast: the playground changes the example and its code", "dp-toast--danger" in code and "dp-toast-action" in code and "hidden" in code
+          and example.locator(".dp-toast--danger").count() == 1 and not example.locator(".dp-toast-action").is_visible(), code[:300])
+    page.context.close()
+
+    page = ready(forced_colors="active")
+    page.evaluate(fill)
+    found = page.evaluate("""() => [...document.querySelectorAll('.dp-toasts .dp-toast')].map((t) => {
+        const icon = getComputedStyle(t.querySelector('.dp-toast-icon'));
+        const mark = getComputedStyle(t.querySelector('.dp-toast-icon'), '::before');
+        return [getComputedStyle(t).borderTopStyle, icon.display, icon.borderTopStyle, Math.max(...['Top', 'Right', 'Left'].map((side) => parseFloat(mark['border' + side + 'Width'])))];
+    })""")
+    check("toast: in forced colors the edge, the ring and the mark are drawn", len(found) == 2 and all(f[:3] == ["solid", "block", "solid"] and f[3] >= 1 for f in found), found)
+    page.context.close()
+
+    page = open_page(browser, "docs/toast.html", java_script_enabled=False)
+    check("toast: the hand-written examples show without scripts", page.locator("[data-doc-preview] .dp-toast").first.is_visible())
+    page.context.close()
+
+    folder = SHOTS / "toast"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = ready(saved={"version": version, "theme": theme}, color_scheme=look)
+                page.evaluate(fill)
+                page.wait_for_timeout(300)
+                page.screenshot(path=str(folder / f"{version}-{theme}-{look}.png"))
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout, close=close, toast=toast)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

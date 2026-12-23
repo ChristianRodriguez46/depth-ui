@@ -15,6 +15,14 @@
           }
         },
         {
+          "name": "data-dp-toasts",
+          "description": "Put it on the html element to let toasts close by themselves. Errors and toasts with a button still stay. Values: timed.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
           "name": "data-dp-theme",
           "description": "The color theme. Put it on the html element. Values: fig, harbor, orchard.",
           "value": {
@@ -261,6 +269,34 @@
         {
           "name": "dp-close--small",
           "description": "A smaller close button with a 24px tap area. Use with dp-close."
+        },
+        {
+          "name": "dp-toasts",
+          "description": "The corner of the screen that holds toasts. dp.toast() makes it for you."
+        },
+        {
+          "name": "dp-toast",
+          "description": "A short message with a close button. dp.toast() makes it for you."
+        },
+        {
+          "name": "dp-toast--ok",
+          "description": "A toast saying something worked. Use with dp-toast."
+        },
+        {
+          "name": "dp-toast--danger",
+          "description": "A toast for an error. Use with dp-toast."
+        },
+        {
+          "name": "dp-toast-icon",
+          "description": "The check or exclamation mark of a toned toast. Leave it empty and add aria-hidden."
+        },
+        {
+          "name": "dp-toast-text",
+          "description": "The message of a toast."
+        },
+        {
+          "name": "dp-toast-action",
+          "description": "The one button of a toast, such as Undo."
         },
         {
           "name": "dp-card",
@@ -739,6 +775,22 @@
         {
           "name": "--dp-close-size",
           "description": "Width and height of the tap area of a close button. 44px unless you change it."
+        },
+        {
+          "name": "--dp-toast-width",
+          "description": "Widest a toast gets. 24rem unless you change it."
+        },
+        {
+          "name": "--dp-toast-in",
+          "description": "How long a toast takes to appear. 260ms unless you change it."
+        },
+        {
+          "name": "--dp-toast-out",
+          "description": "How long a toast takes to leave. 180ms unless you change it."
+        },
+        {
+          "name": "--dp-ease-out",
+          "description": "The curve parts use as they come and go."
         },
         {
           "name": "--dp-radius-button",

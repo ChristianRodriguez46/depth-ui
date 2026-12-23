@@ -66,6 +66,34 @@
           "description": "A smaller close button with a 24px tap area. Use with dp-close."
         },
         {
+          "name": "dp-toasts",
+          "description": "The corner of the screen that holds toasts. dp.toast() makes it for you."
+        },
+        {
+          "name": "dp-toast",
+          "description": "A short message with a close button. dp.toast() makes it for you."
+        },
+        {
+          "name": "dp-toast--ok",
+          "description": "A toast saying something worked. Use with dp-toast."
+        },
+        {
+          "name": "dp-toast--danger",
+          "description": "A toast for an error. Use with dp-toast."
+        },
+        {
+          "name": "dp-toast-icon",
+          "description": "The check or exclamation mark of a toned toast. Leave it empty and add aria-hidden."
+        },
+        {
+          "name": "dp-toast-text",
+          "description": "The message of a toast."
+        },
+        {
+          "name": "dp-toast-action",
+          "description": "The one button of a toast, such as Undo."
+        },
+        {
           "name": "dp-card",
           "description": "A box for one thing, such as a product, a person or a post."
         },
@@ -338,6 +366,16 @@
     {
       "name": "data-dp-leaving",
       "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden."
+    },
+    {
+      "name": "data-dp-toasts",
+      "description": "Put it on the html element to let toasts close by themselves. Errors and toasts with a button still stay.",
+      "values": [
+        {
+          "name": "timed",
+          "description": "Toasts close after a few seconds."
+        }
+      ]
     },
     {
       "name": "data-dp-theme",
