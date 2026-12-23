@@ -36,6 +36,8 @@ On a page with `viewport-fit=cover`, the side margins, the sticky bar and the ph
 
 A card grid, list or gallery that also has `dp-wrap` is centered again. Their list reset cleared every margin, including the side margins `dp-wrap` centers with, so `<ul class="dp-cards dp-wrap">` sat against the left edge. They reset only the top and bottom margins now.
 
+In Safari, focus stays in a loading region after "Try again" works. Safari still reported the hidden button as focused for a moment, so the region didn't take focus and the keyboard was sent back to the top of the page.
+
 ## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.
