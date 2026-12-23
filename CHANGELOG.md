@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+- Added `dp-stack`, `dp-cluster`, `dp-split` and `dp-grid` layout classes, in a new `depth.utilities` layer after `depth.rendered`.
+
 ## 0.3.1 (2026-12-22)
 
 ### Fixes

@@ -1,5 +1,5 @@
 /* Depth UI 0.3.1, MIT license. Made by tools/build.py; edit src/ instead. */
-@layer depth.tokens, depth.base, depth.components, depth.rendered;
+@layer depth.tokens, depth.base, depth.components, depth.rendered, depth.utilities;
 /* Fonts. All are under the SIL Open Font License (fonts/OFL.txt). A browser
    downloads only the ones a page really uses. */
 @font-face {
@@ -1685,4 +1685,89 @@ textarea.dp-input {
     [data-dp-state="loading"] :is(.dp-card-media, .dp-gallery-item, .dp-object, .dp-button, .dp-input)::before,
     [data-dp-state="loading"] .dp-input { outline: 1px solid GrayText; outline-offset: -1px; }
 }
+}
+
+@layer depth.utilities {
+/* Layout. Four classes for any element: dp-stack, dp-cluster, dp-split and
+   dp-grid. Each one reads only the room it has, so there are no breakpoints.
+   They sit in depth.utilities, so they beat the display and gap of the part
+   they are put on.
+
+   The knobs don't inherit: a layout inside a layout starts from its own
+   defaults. In a browser without @property they inherit, and an inner layout
+   takes the outer one's value until it sets its own. */
+@property --dp-gap { syntax: "*"; inherits: false; }
+@property --dp-align { syntax: "*"; inherits: false; }
+@property --dp-justify { syntax: "*"; inherits: false; }
+@property --dp-grid-min { syntax: "*"; inherits: false; }
+@property --dp-side-width { syntax: "*"; inherits: false; }
+@property --dp-main-min { syntax: "*"; inherits: false; }
+
+/* One thing under another. Children take the full width; set --dp-align to
+   start and each keeps its own. */
+.dp-stack {
+    display: flex;
+    flex-flow: column nowrap;
+    align-items: var(--dp-align, stretch);
+    justify-content: var(--dp-justify, flex-start);
+    gap: var(--dp-gap, var(--dp-space-4));
+}
+
+/* Things side by side that wrap: buttons, tags, filters */
+.dp-cluster {
+    display: flex;
+    flex-flow: row wrap;   /* also on a part that runs as a column, such as a card */
+    align-items: var(--dp-align, center);
+    justify-content: var(--dp-justify, flex-start);
+    gap: var(--dp-gap, var(--dp-space-3));
+    overflow-wrap: anywhere; /* a long word breaks instead of widening the row */
+}
+
+/* A side and a main part. They share a row while the main part can have
+   --dp-main-min of it, and stack when it can't. The two parts read the split's
+   settings through private names, since the settings themselves don't inherit.
+   A part that is itself a split would read its own, so it goes in a box. */
+.dp-split {
+    --dp-split-side: var(--dp-side-width, 16rem);
+    --dp-split-main: var(--dp-main-min, 50%);
+    display: flex;
+    flex-flow: row wrap;
+    align-items: var(--dp-align, stretch);
+    gap: var(--dp-gap, var(--dp-space-4));
+    overflow-wrap: anywhere;
+}
+
+/* The side is the first child, or the last with dp-split--end. A lone child is
+   the main part. */
+.dp-split:not(.dp-split--end) > :first-child:not(:only-child),
+.dp-split--end > :last-child:not(:only-child) {
+    flex: 1 1 var(--dp-split-side);
+    min-inline-size: 0;
+}
+
+.dp-split:not(.dp-split--end) > :last-child,
+.dp-split--end > :first-child {
+    flex: 999 1 0;
+    min-inline-size: min(100%, var(--dp-split-main));
+}
+
+/* As many equal columns as fit, each at least --dp-grid-min wide */
+.dp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--dp-grid-min, 16rem)), 1fr));
+    align-items: var(--dp-align, stretch);
+    gap: var(--dp-gap, var(--dp-space-4));
+}
+
+/* A list used as a layout has no bullets or indent */
+:is(ul, ol):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) {
+    margin-block: 0;
+    padding-inline-start: 0;
+    list-style: none;
+}
+
+/* A closed dialog or popover stays closed, though its layout class sets display.
+   Two rules, so a browser without popovers still reads the first. */
+dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: none; }
+[popover]:not(:popover-open):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: none; }
 }

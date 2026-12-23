@@ -1135,7 +1135,110 @@ def motion(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout)
+# One of each layout in a box of a set width, with the cases that break layouts:
+# a layout inside a layout, a layout on a part, and things that must stay hidden
+LAYOUT_FIXTURE = """
+<div id="box" style="inline-size: WIDTH">
+  <div class="dp-stack" id="stack" style="--dp-gap: 40px">
+    <div class="dp-stack" id="inner"><p>One</p><p>Two</p></div>
+    <div class="dp-split" id="split" style="--dp-side-width: 12rem"><div>Side</div><div>Main</div></div>
+    <div class="dp-split dp-split--end" id="end" style="--dp-side-width: 12rem"><div>Main</div><div>Side</div></div>
+    <div class="dp-split" id="outer" style="--dp-side-width: 12rem"><div>Side</div><div><div class="dp-split" style="--dp-side-width: 5rem"><div>Inner side</div><div>Inner main</div></div></div></div>
+    <div class="dp-split" id="lone"><div>Alone</div></div>
+    <ul class="dp-grid" id="grid" style="--dp-grid-min: 12rem"><li>One</li><li>Two</li><li>Three</li></ul>
+    <ul class="dp-cluster" id="cluster"><li><button type="button" class="dp-button">A button</button></li><li>Anextremelylongwordthatcannotfitonanarrowlineatallandmustbreaksomewhere</li></ul>
+    <article class="dp-card dp-cluster" id="card"><span>One</span><span>Two</span></article>
+    <div class="dp-stack" id="hidden" hidden>Hidden</div>
+    <dialog class="dp-stack" id="dialog">Closed</dialog>
+    <div class="dp-grid" id="popover" popover>Closed</div>
+  </div>
+</div>"""
+
+
+def layouts(browser):
+    """Stack, cluster, split and grid in narrow and wide boxes, both directions, and on the docs page"""
+    for width, wide in (("20rem", False), ("60rem", True)):
+        for direction in ("ltr", "rtl"):
+            page = open_page(browser, "docs/layout.html", saved={"version": "basic"})
+            page.evaluate("([h, d]) => { document.documentElement.dir = d; document.body.innerHTML = h }", [LAYOUT_FIXTURE.replace("WIDTH", width), direction])
+            found = page.evaluate("""() => {
+                const box = (e) => e.getBoundingClientRect();
+                const at = (id) => [...document.querySelector(`#${id}`).children].map(box);
+                const style = (id) => getComputedStyle(document.querySelector(`#${id}`));
+                const whole = box(document.querySelector("#box"));
+                const [side, main] = at("split"), [endMain, endSide] = at("end"), [outerSide] = at("outer");
+                return {
+                    wider: [...document.querySelectorAll("#box *")].filter((e) => box(e).width > whole.width + 1).length,
+                    outside: [...document.querySelectorAll("#box *")].filter((e) => box(e).width && (box(e).left < whole.left - 1 || box(e).right > whole.right + 1)).length,
+                    sideBeside: side.top === main.top, endBeside: endMain.top === endSide.top,
+                    outerSideWidth: outerSide.width, sideWidth: side.width, mainWidth: main.width, endSideWidth: endSide.width,
+                    sideFirst: side.left < main.left, endSideLast: endSide.left > endMain.left,
+                    lone: at("lone")[0].width / whole.width,
+                    columns: new Set(at("grid").map((c) => Math.round(c.left))).size,
+                    outerGap: style("stack").rowGap, innerGap: style("inner").rowGap,
+                    card: [style("card").flexDirection, at("card")[0].top === at("card")[1].top],
+                    closed: ["hidden", "dialog", "popover"].map((id) => style(id).display),
+                    listStyle: style("grid").listStyleType,
+                };
+            }""")
+            name = f"layouts {width} {direction}"
+            check(f"{name}: nothing wider than or outside its box", found["wider"] == 0 and found["outside"] == 0, (found["wider"], found["outside"]))
+            check(f"{name}: splits {'share a row' if wide else 'stack'}", found["sideBeside"] == wide and found["endBeside"] == wide, found)
+            if wide:
+                check(f"{name}: the side keeps its width and the main part takes the rest", abs(found["sideWidth"] - 192) < 2 and abs(found["endSideWidth"] - 192) < 2 and found["mainWidth"] > 500, found)
+                check(f"{name}: a split inside a part leaves the outer side as set", abs(found["outerSideWidth"] - 192) < 2, found["outerSideWidth"])
+                check(f"{name}: the sides follow the reading direction", found["sideFirst"] == (direction == "ltr") and found["endSideLast"] == (direction == "ltr"), found)
+            check(f"{name}: a lone child of a split fills it", found["lone"] > 0.99, found["lone"])
+            check(f"{name}: grid has {'several columns' if wide else 'one column'}", (found["columns"] > 1) == wide, found["columns"])
+            check(f"{name}: an inner stack keeps its own space", found["outerGap"] == "40px" and found["innerGap"] == "16px", (found["outerGap"], found["innerGap"]))
+            check(f"{name}: a cluster on a card is a row", found["card"] == ["row", True], found["card"])
+            check(f"{name}: hidden, a closed dialog and a closed popover stay hidden", found["closed"] == ["none"] * 3, found["closed"])
+            check(f"{name}: a list used as a layout has no bullets", found["listStyle"] == "none", found["listStyle"])
+            check(f"{name}: no errors", not page.problems, page.problems[:2])
+            page.context.close()
+
+    # The docs page: the whole layouts fit a 320px screen at large text and a 20rem box, also in forced colors
+    overflowing = """() => [...document.querySelectorAll("[data-doc-preview]")].filter((p) => p.scrollWidth > p.clientWidth + 1)
+        .map((p) => p.closest("[data-doc-example]").dataset.docExample)"""
+    for label, width, text, direction, options in (("320px 150% text", 320, "150", "", {}), ("20rem box", 1280, "", "", {}),
+                                                  ("20rem box RTL", 1280, "", "rtl", {}), ("320px forced colors", 320, "", "", {"forced_colors": "active"})):
+        page = open_page(browser, "docs/layout.html", width, saved={"version": "basic", "text": text}, **options)
+        if width > 320:
+            page.evaluate("""(dir) => document.querySelectorAll("[data-doc-preview]").forEach((p) => { p.style.inlineSize = "20rem"; p.dir = dir })""", direction)
+        page.wait_for_timeout(300)
+        found = page.evaluate(overflowing)
+        check(f"layouts docs: every example fits, {label}", not found, found)
+        check(f"layouts docs: no sideways scroll, {label}", page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0)
+        page.context.close()
+
+    # Each control changes its layout and the code to copy
+    page = open_page(browser, "docs/layout.html", saved={"version": "basic"})
+    page.evaluate("""() => document.querySelectorAll("details.doc-more").forEach((d) => (d.open = true))""")
+    groups = page.evaluate("""() => [...new Set([...document.querySelectorAll('input[name^="doc-play-"]')].map((i) => i.name))]""")
+    check("layouts docs: the examples have their controls", len(groups) == 12, groups)
+    for group in groups:
+        example = group.removeprefix("doc-play-").rsplit("-", 1)[0]
+        code = page.locator(f'[data-doc-example="{example}"] [data-doc-code]')
+        before = code.inner_text()
+        page.locator(f'input[name="{group}"]').nth(1).check(force=True)
+        check(f"layouts docs: {group} changes the code", code.inner_text() != before)
+    check("layouts docs: no errors from the controls", not page.problems, page.problems[:2])
+    page.context.close()
+
+    if ENGINE != "chrome":
+        return  # one engine for the pictures
+    folder = SHOTS / "layouts"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, "docs/layout.html", saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(500)
+                page.screenshot(path=str(folder / f"{version}-{theme}-{look}.png"), full_page=True)
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout, layouts=layouts)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
