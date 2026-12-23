@@ -2,6 +2,20 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+`dp.hide(element)` hides a part after its leaving motion. While it goes it carries `data-dp-leaving`, for your CSS to move it out, and if focus was inside, the keyboard stays where the part was. Dialogs and popovers are closed, so they can be opened again.
+
+`dp.settled(element)` waits for an element's transitions and animations to end.
+
+The stacking order has names: `--dp-layer-lift`, `--dp-layer-nav`, `--dp-layer-panel` and `--dp-layer-skip`.
+
+### Changes
+
+The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".
+
 ## 0.3.1 (2026-12-22)
 
 ### Fixes

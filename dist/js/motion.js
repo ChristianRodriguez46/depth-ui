@@ -64,8 +64,9 @@ async function waitForMotion(element, list) {
  * @returns {Promise<void>} Settles when the motion is over. Never rejects, also when a motion is cancelled.
  * @throws {TypeError} When element is not an element.
  */
-export async function settled(element, { subtree = false } = {}) {
+export async function settled(element, options) {
     needElement(element, 'settled');
+    const { subtree = false } = options ?? {};
     await waitForMotion(element, () => findRunning(element, Boolean(subtree)));
 }
 
@@ -113,7 +114,9 @@ async function leave(element, said, entry) {
     const page = element.ownerDocument;
     const isOverlay = element.localName === 'dialog' || (element.hasAttribute('popover') && typeof element.hidePopover === 'function');
     const held = element.contains(page.activeElement) ? /** @type {HTMLElement} */ (page.activeElement) : null;
-    if (held && !isOverlay) {
+    // an open modal inside would stay modal under hidden, with nothing on screen to close
+    const modals = isOverlay ? [] : [...element.querySelectorAll('dialog:modal')];
+    if (held && !isOverlay && !modals.length) {
         holdFocusAfter(element, said);
     }
     element.inert = true;
@@ -136,7 +139,13 @@ async function leave(element, said, entry) {
     if (isOverlay) {
         closeOverlay(element, held, said);
     } else {
+        modals.forEach((dialog) => dialog.close());
         element.hidden = true;
+        // with a modal open the spot outside it could not take focus, so it comes now
+        const { activeElement, body } = page;
+        if (held && modals.length && (!activeElement || activeElement === body || element.contains(activeElement))) {
+            holdFocusAfter(element, said);
+        }
     }
     element.removeAttribute('data-dp-leaving');
 }
@@ -144,12 +153,13 @@ async function leave(element, said, entry) {
 /**
  * Hides an element with its leaving motion, then sets hidden. A dialog is
  * closed with close() and a popover with hidePopover() instead, so it can be
- * opened again. While it leaves it carries data-dp-leaving, for your CSS to
- * move it out, and it is inert, so nothing in it can be clicked or focused.
- * Remove data-dp-leaving to call it off. If focus was inside it, focus moves
- * to a spot where the element was (after the list or table, for an item or a
- * row), so the next Tab goes on from there. The element stays in the page:
- * remove hidden to show it again.
+ * opened again; a modal dialog inside the element is closed too. While it
+ * leaves it carries data-dp-leaving, for your CSS to move it out, and it is
+ * inert, so nothing in it can be clicked or focused. Remove data-dp-leaving to
+ * call it off. If focus was inside it, focus moves to a spot where the element
+ * was, so the next Tab goes on from there. For an item or a row the spot is
+ * after the list or table: to stay inside, focus the next item after await.
+ * The element stays in the page: remove hidden to show it again.
  * @example await dp.hide(notice);
  * @example await dp.hide(notice, { said: 'Message dismissed' });
  * @param {HTMLElement} element - What to hide.
@@ -158,8 +168,9 @@ async function leave(element, said, entry) {
  * @returns {Promise<void>} Settles once the element is hidden or closed, or the hiding is called off.
  * @throws {TypeError} When element is not an element.
  */
-export async function hide(element, { said = '' } = {}) {
+export async function hide(element, options) {
     needElement(element, 'hide');
+    const { said = '' } = options ?? {};
     const earlier = leaving.get(element);
     if (earlier && element.hasAttribute('data-dp-leaving')) {
         return earlier.done; // already on its way
