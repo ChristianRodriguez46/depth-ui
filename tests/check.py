@@ -768,6 +768,27 @@ def usability_css(browser):
     page.context.close()
 
 
+    # Every control is at least 24 x 24 px (WCAG 2.5.8), except links inside a sentence
+    small_targets = """() => [...document.querySelectorAll('a[href], button, input:not([type=radio]):not([type=checkbox]), select, textarea, summary, label:has(> input)')]
+        .filter((el) => {
+            const box = el.getBoundingClientRect();
+            if (!box.width || el.closest('[hidden], .dp-hidden')) return false;
+            const holder = el.parentElement.closest('p, li, td, dd, figcaption');
+            const inSentence = el.matches('a') && holder && holder.textContent.trim().length > el.textContent.trim().length;
+            return !inSentence && (box.width < 24 || box.height < 24);
+        })
+        .map((el) => `${el.outerHTML.slice(0, 70)} ${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`)"""
+    for path, width in ((SHOP, 375), (SHOP, 1280), ("docs/card.html", 1280), ("docs/form.html", 375)):
+        page = open_page(browser, path, width, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        if page.locator(".dp-panel-button").is_visible():
+            page.click(".dp-panel-button")
+            page.wait_for_timeout(200)
+        small = page.evaluate(small_targets)
+        check(f"targets are at least 24px: {path} {width}px with the panel open", not small, small)
+        page.context.close()
+
+
 PARTS = dict(docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
 with sync_playwright() as p:
     chrome = p.chromium.launch(channel="chrome")
