@@ -3,7 +3,29 @@
    2. gives each example its choices for states (long text, one item, loading ...);
    3. wires the Copy buttons;
    4. wires the bar for theme, version and light or dark, and puts the theme on the examples;
-   5. runs the demos on the loading page. */
+   5. runs the demos on the loading page.
+
+   The playground: an example can carry a few controls of its own, as data, so
+   a new part adds them without touching this file. Put this inside the
+   example's <section>, next to its preview:
+
+     <script type="application/json" data-doc-play>
+     { "controls": [
+         { "label": "Tone", "on": ".dp-badge", "set": "class",
+           "options": [["Neutral", ""], ["Ok", "dp-badge--ok"], ["Danger", "dp-badge--danger"]] },
+         { "label": "Depth", "on": ".dp-card", "set": "data-dp-depth",
+           "options": [["Flat", ""], ["Raised", "2"]], "more": true }
+     ] }
+     </script>
+
+   - label: what the control is called. Keep to the two or three that show what
+     makes the part good; anything else gets "more": true and goes behind More options.
+   - on: which elements in the preview it changes (a selector). The first one if left out.
+   - set: "class" swaps one class of the list for another; an attribute name
+     (data-dp-*, aria-*, dir, disabled, hidden, open) sets that attribute, and true sets it empty.
+   - options: [label, value] pairs. Put first the one the markup already has.
+   The preview and its code change together, so the code is always the HTML to copy.
+   A mistake in the data shows in the console, which the browser checks catch. */
 import * as dp from '../dist/js/depth-ui.js';
 
 /* ---------- Code from markup ---------- */
@@ -40,23 +62,101 @@ function pretty(node, depth = 0) {
     return [`${pad}${open}`, ...[...node.children].map((child) => pretty(child, depth + 1)), `${pad}${close}`].join('\n');
 }
 
+/* ---------- The playground's controls, read from data ---------- */
+const SETTABLE = /^(class|data-dp-[a-z-]+|aria-[a-z]+|dir|disabled|hidden|open)$/;
+
+/** The markup of a preview as a fragment you can change. @param {string} html */
+function parse(html) {
+    const holder = document.createElement('template');
+    holder.innerHTML = html;
+    return holder;
+}
+
+/** What a control changes in a fragment: its "on" elements, or the first element. */
+const targetsOf = (fragment, control) => (control.on ? [...fragment.querySelectorAll(control.on)] : [fragment.firstElementChild].filter(Boolean));
+
+/** Reads an example's controls, keeping only those that are written right. @param {Element} element @param {string} id @param {string} source */
+function readControls(element, id, source) {
+    const data = element.querySelector('script[data-doc-play]');
+    if (!data) {
+        return [];
+    }
+    let controls;
+    try {
+        controls = JSON.parse(data.textContent).controls;
+    } catch (error) {
+        console.error(`playground ${id}: the data is not JSON (${error.message})`);
+        return [];
+    }
+    const fragment = parse(source).content;
+    return (Array.isArray(controls) ? controls : []).filter((control, i) => {
+        const options = Array.isArray(control?.options) ? control.options : [];
+        const problem =
+            typeof control?.label !== 'string' || !control.label
+                ? 'it needs a label'
+                : !SETTABLE.test(control.set ?? '')
+                  ? `"set" must be class or an attribute such as data-dp-depth`
+                  : options.length < 2 || !options.every((o) => Array.isArray(o) && typeof o[0] === 'string' && (typeof o[1] === 'string' || o[1] === true))
+                    ? 'it needs two or more [label, value] options'
+                    : control.set === 'class' && !options.every(([, value]) => /^[a-z0-9 -]*$/.test(String(value)))
+                      ? 'class values are class names'
+                      : '';
+        if (problem) {
+            console.error(`playground ${id}, control ${i + 1}: ${problem}`);
+            return false;
+        }
+        try {
+            if (!targetsOf(fragment, control).length) {
+                console.error(`playground ${id}, control "${control.label}": "${control.on}" matches nothing in the preview`);
+                return false;
+            }
+        } catch {
+            console.error(`playground ${id}, control "${control.label}": "${control.on}" is not a selector`);
+            return false;
+        }
+        return true;
+    });
+}
+
+/** Sets one control's value in the example's markup, so the preview and the code agree. */
+function applyControl(example, control, value) {
+    const copy = parse(example.source);
+    for (const target of targetsOf(copy.content, control)) {
+        if (control.set === 'class') {
+            target.classList.remove(...control.options.flatMap(([, option]) => String(option).split(' ')).filter(Boolean));
+            target.classList.add(...String(value).split(' ').filter(Boolean));
+        } else if (value === '') {
+            target.removeAttribute(control.set);
+        } else {
+            target.setAttribute(control.set, value === true ? '' : value);
+        }
+    }
+    example.source = copy.innerHTML;
+}
+
 const examples = [...document.querySelectorAll('[data-doc-example]')].map((element) => {
     const preview = element.querySelector('[data-doc-preview]');
+    const id = element.dataset.docExample;
+    const source = preview ? preview.innerHTML : '';
     return {
         element,
         preview,
-        id: element.dataset.docExample,
-        source: preview ? preview.innerHTML : '',
-        states: (element.dataset.docStates || '').split(' ').filter(Boolean)
+        id,
+        source,
+        code: element.querySelector('[data-doc-code] code'),
+        states: (element.dataset.docStates || '').split(' ').filter(Boolean),
+        controls: preview ? readControls(element, id, source) : []
     };
 });
 
-for (const { element, preview, source } of examples) {
-    const code = element.querySelector('[data-doc-code] code');
-    if (preview && code) {
-        code.textContent = tidy(source);
+/** Writes the code block from the example's markup. */
+function showCode(example) {
+    if (example.preview && example.code) {
+        example.code.textContent = tidy(example.source);
     }
 }
+
+examples.forEach(showCode);
 
 /* ---------- Start the library ---------- */
 dp.start({ panel: { versions: true } });
@@ -342,12 +442,15 @@ const FIXED = new Set(['panel']);
 // so no Shuffle
 const ORDERED = new Set(['table', 'nav', 'tiles']);
 
+/** Text made safe to put in HTML. @param {unknown} text */
+const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
 /** A group of radio choices. @param {string} legend @param {string} title @param {string} name @param {[string, string][]} options */
 const choiceGroup = (legend, title, name, options) =>
-    `<fieldset><legend>${legend}<span class="dp-hidden"> of ${title}</span></legend><div class="dp-choices">${options
+    `<fieldset><legend>${escape(legend)}<span class="dp-hidden"> of ${escape(title)}</span></legend><div class="dp-choices">${options
         .map(
             ([value, label], i) =>
-                `<label class="dp-choice"><input type="radio" name="${name}" value="${value}"${i ? '' : ' checked'}><span>${label}</span></label>`
+                `<label class="dp-choice"><input type="radio" name="${name}" value="${escape(value)}"${i ? '' : ' checked'}><span>${escape(label)}</span></label>`
         )
         .join('')}</div></fieldset>`;
 
@@ -378,7 +481,7 @@ function describe(example) {
 }
 
 for (const example of examples) {
-    const { element, preview, states, id } = example;
+    const { element, preview, states, id, controls } = example;
     if (!preview) {
         continue;
     }
@@ -391,11 +494,20 @@ for (const example of examples) {
     });
     const holder = element.querySelector('.doc-states');
     const sizable = !FIXED.has(id);
-    if (!holder || (!states.length && !sizable)) {
+    if (!holder || (!states.length && !sizable && !controls.length)) {
         continue;
     }
     const title = element.querySelector('h3')?.textContent.trim() || 'this example';
     const groups = [];
+    // The part's own controls first: they show what makes it good
+    const controlGroup = (control) =>
+        choiceGroup(
+            control.label,
+            title,
+            `doc-play-${id}-${controls.indexOf(control)}`,
+            control.options.map(([label], i) => [String(i), label]) // each choice by its place in the list
+        );
+    groups.push(...controls.filter((control) => !control.more).map(controlGroup));
     if (states.length) {
         groups.push(
             choiceGroup(
@@ -421,7 +533,18 @@ for (const example of examples) {
             `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${title}</span></button></div>`
         );
     }
-    holder.innerHTML = `<div class="doc-tools">${groups.join('')}</div>${sizable ? '<p class="doc-readout" data-doc-readout></p>' : ''}`;
+    // Less common controls, and the direction every part must handle, wait behind More options
+    const more = controls.filter((control) => control.more).map(controlGroup);
+    if (sizable) {
+        more.push(
+            choiceGroup('Direction', title, `doc-dir-${id}`, [
+                ['', 'Left to right'],
+                ['rtl', 'Right to left']
+            ])
+        );
+    }
+    const moreBox = more.length ? `<details class="doc-more"><summary>More options</summary><div class="doc-tools">${more.join('')}</div></details>` : '';
+    holder.innerHTML = `<div class="doc-tools">${groups.join('')}</div>${moreBox}${sizable ? '<p class="doc-readout" data-doc-readout></p>' : ''}`;
     holder.hidden = false;
     example.content = 'normal';
     example.readout = holder.querySelector('[data-doc-readout]');
@@ -436,6 +559,18 @@ for (const example of examples) {
             render(example, target.value);
             updateShuffler();
             dp.announce(`Showing: ${LABELS[target.value]}${target.value === 'loading' ? ' (preview paused)' : ''}`);
+        } else if (target.name.startsWith(`doc-play-${id}-`)) {
+            const control = controls[Number(target.name.slice(`doc-play-${id}-`.length))];
+            applyControl(example, control, control.options[Number(target.value)][1]);
+            render(example, example.content);
+            showCode(example);
+        } else if (target.name === `doc-dir-${id}`) {
+            // Only the preview turns: dir belongs on your page's <html>, not in the part
+            if (target.value) {
+                preview.dir = target.value;
+            } else {
+                preview.removeAttribute('dir');
+            }
         } else if (target.name === `doc-width-${id}`) {
             // A drag leaves its own width behind, so clear it before the preset applies.
             // The radio says its own label, so nothing is announced here.
