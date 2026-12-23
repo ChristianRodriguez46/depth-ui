@@ -1,4 +1,4 @@
-/* Depth UI 0.2.0, MIT license. Made by tools/build.py; edit src/ instead. */
+/* Depth UI 0.3.0, MIT license. Made by tools/build.py; edit src/ instead. */
 @layer depth.tokens, depth.base, depth.components, depth.rendered;
 @layer depth.rendered {
 /* Rendered: the same components with depth. Load it after depth-ui.css. It

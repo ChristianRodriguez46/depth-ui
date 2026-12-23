@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
-## Unreleased
+## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.
 
