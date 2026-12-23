@@ -425,7 +425,8 @@ def keyboard(browser):
     page = open_page(browser, SHOP, saved={"text": "150"})
     page.wait_for_timeout(400)
     page.locator("#phone").focus()
-    page.evaluate("scrollBy(0, document.getElementById('name').getBoundingClientRect().top + 40)")
+    # Instant: the page scrolls smoothly, and Shift+Tab landing mid-scroll would lose the focus scroll to it
+    page.evaluate("scrollBy({ top: document.getElementById('name').getBoundingClientRect().top + 40, behavior: 'instant' })")
     page.wait_for_timeout(300)
     page.keyboard.press("Shift+Tab")
     page.wait_for_timeout(900)
@@ -437,7 +438,7 @@ def keyboard(browser):
     page = open_page(browser, SHOP, 667, 375)
     page.click(".dp-nav-toggle")
     page.click(".dp-panel-line")
-    page.evaluate("document.querySelector('.dp-panel').scrollTop = 9999")
+    page.evaluate("document.querySelector('.dp-panel').scrollTo({ top: 9999, behavior: 'instant' })")
     page.wait_for_timeout(300)
     check("panel: Close stays in view on a short screen", 0 <= page.locator(".dp-panel-head button").bounding_box()["y"] < 330)
     page.context.close()
@@ -862,7 +863,7 @@ def usability_css(browser):
     for width, height in ((375, 812), (1280, 800)):
         page = open_page(browser, SHOP, width, height, reduced_motion="reduce")
         page.wait_for_timeout(500)
-        page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+        page.evaluate("scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })")
         page.wait_for_timeout(200)
         hit = page.evaluate("""() => {
             const b = document.querySelector('.dp-panel-button');
