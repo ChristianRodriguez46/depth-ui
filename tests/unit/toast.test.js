@@ -2,6 +2,7 @@
    and what it does with bad input. */
 import { test, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fakePage, build } from './dom.js';
 
 const page = fakePage();
@@ -260,4 +261,13 @@ test('a dialog taken off the page without closing does not take later toasts wit
     toast('Next');
     assert.equal(region().parentNode, page.body);
     assert.equal(toasts().length, 2);
+});
+
+test('the leaving curve is used only by what leaves', () => {
+    for (const name of ['toast', 'dialog']) {
+        const css = readFileSync(new URL(`../../src/css/components/${name}.css`, import.meta.url), 'utf8');
+        const rules = css.match(/[^{}]*\{[^{}]*var\(--dp-ease-out[^{}]*/g) ?? [];
+        assert.ok(rules.length, `${name} has a leaving curve`);
+        for (const rule of rules) assert.match(rule, /\[data-dp-leaving\]|transition-duration/, name);
+    }
 });
