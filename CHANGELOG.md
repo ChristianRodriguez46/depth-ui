@@ -22,6 +22,10 @@ An accordion: `dp-fold` on `details`, one open at a time when folds share a `nam
 
 Close button: `dp-close` draws its own x, with a 44px tap area or 24px as `dp-close--small`.
 
+Toasts: `dp.toast()` shows a short message with an optional button, reads it out, and keeps it until it is closed.
+
+Dialog: `dp-dialog` on the native element, with side and sheet versions, `data-dp-dialog` and `data-dp-dismiss`.
+
 ### Changes
 
 The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".

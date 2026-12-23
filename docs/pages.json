@@ -100,6 +100,11 @@
                     "file": "toast.html",
                     "title": "Toast",
                     "about": "Short messages in a corner of the screen that stay until you close them."
+                },
+                {
+                    "file": "dialog.html",
+                    "title": "Dialog",
+                    "about": "A box over the page for one task: a question, a form or a side panel."
                 }
             ]
         },

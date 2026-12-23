@@ -14,6 +14,7 @@ import { startRendered, refreshRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
 import { startForm } from './form.js';
 import { addSettingsPanel } from './panel.js';
+import { startDialogs, revealDismiss } from './dialog.js';
 
 export * as skeletons from './skeletons.js';
 export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
@@ -39,6 +40,7 @@ function setUp(part) {
     all('.dp-nav').forEach((nav) => startNav(nav));
     all('form[data-dp-form]').forEach(startForm);
     all('.dp-object').forEach(watchPicture);
+    all('[data-dp-dismiss]').forEach(revealDismiss);
     refreshRendered(part);
 }
 
@@ -61,6 +63,7 @@ export function start(options = {}) {
     started = true;
     startSettings();
     startStatus();
+    startDialogs();
     setUp(document);
     if (options.panel !== false) {
         addSettingsPanel(options.panel || {});
