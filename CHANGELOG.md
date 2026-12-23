@@ -32,6 +32,8 @@ The decorative loops (the steam, the light across the hero button, the swaying p
 
 On a page with `viewport-fit=cover`, the side margins, the sticky bar and the phone menu sheet now stay clear of a phone's notch, rounded corners and home bar, as the panel button already did. Pages without it look the same as before.
 
+`head.js` can now be pasted into a page between script tags. Its opening comment held a closing `</script>` tag, which ended the script early and printed the rest of the file on the page.
+
 ## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.
