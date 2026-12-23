@@ -54,6 +54,8 @@ Fetched parts also lose `style`, `form` and the `form…` attributes on buttons,
 
 ### The docs site
 
+Every example is a small playground now. Pick a box width (Full, Column, Phone, Sidebar) or drag the preview's bottom corner, and watch the part rearrange as its own box changes. Examples with several items get a Shuffle button, so you can see the same parts in any order. A line under the choices says what's showing and how wide the box is.
+
 Every docs page with three or more sections has an "On this page" list. Copy buttons say which code they copy, tall code blocks fade at the bottom so you can tell they scroll, and npm sits next to the CDN and the zip on the install page. The parts tables stack when their column is narrow, also at bigger text sizes, so no docs page scrolls sideways. The README and install page say plainly that `auto.js` already calls `dp.start()`, which tokens to change for your own colors, and how to type `import 'depth-ui/css'` outside Vite. The coffee shop example has comments on the parts you'd edit.
 
 ## 0.2.0 (2026-12-21)

@@ -6,6 +6,7 @@ Looks at: errors, sideways scroll, accessibility (axe), the jump when a
 skeleton is replaced, the loading states, the form, the keyboard, saved
 choices, reduced motion, no JavaScript and high contrast mode.
 """
+import re
 import functools
 import http.server
 import sys
@@ -513,9 +514,45 @@ def docs_usability(browser):
     names = page.evaluate("[...document.querySelectorAll('[data-doc-copy]')].map((b) => b.getAttribute('aria-label'))")
     check("docs: each copy button names its block", names and all(n and n.startswith("Copy ") and n != "Copy" for n in names) and len(set(names)) == len(names), names)
     check("docs: code blocks are labelled regions", page.evaluate("[...document.querySelectorAll('pre[data-doc-code]')].every((p) => p.getAttribute('role') === 'region' && p.getAttribute('aria-label'))"))
-    check("docs: state choices say which example", page.evaluate("[...document.querySelectorAll('.doc-states legend')].every((l) => /^States of .+/.test(l.textContent))"))
+    legends = page.evaluate("[...document.querySelectorAll('.doc-states legend')].map((l) => l.textContent)")
+    check("docs: each choice group says what it changes and for which example", legends and all(re.match(r"^(Content|Box width) of .+", l) for l in legends) and len(set(legends)) == len(legends), legends)
     check("docs: page list links to every h2", page.evaluate("document.querySelectorAll('.doc-toc a').length === document.querySelectorAll('.doc-main h2[id]').length && !!document.querySelector('.doc-toc a')"))
     check("docs: top bar says Match my device", "Match my device" in page.locator("[data-doc-bar]").inner_text())
+    page.context.close()
+    # The playground: a preset narrows the box, the readout says so, the parts follow, Shuffle reorders
+    page = open_page(browser, "docs/card.html", 1280)
+    page.wait_for_timeout(500)
+    tiles = page.locator('[data-doc-example="tiles"]')
+    tiles.locator('[value="sidebar"]').check(force=True)
+    page.wait_for_timeout(200)
+    found = page.evaluate("""() => {
+        const example = document.querySelector('[data-doc-example="tiles"]');
+        const preview = example.querySelector('[data-doc-preview]');
+        const tops = [...example.querySelectorAll('[data-doc-items] > *')].map((tile) => tile.getBoundingClientRect().top);
+        return { width: preview.getBoundingClientRect().width, readout: example.querySelector('[data-doc-readout]').textContent, stacked: new Set(tops).size === tops.length };
+    }""")
+    check("docs: the Sidebar width makes the preview 16rem", abs(found["width"] - 256) < 2, found)
+    check("docs: the readout gives the box width", "256 px (16.0rem)" in found["readout"], found)
+    check("docs: tiles in a sidebar-wide box stack", found["stacked"], found)
+    # A drag writes its own width (as the browser's resize handle does); a preset must replace it
+    page.evaluate("document.querySelector('[data-doc-example=\"tiles\"] [data-doc-preview]').style.width = '300px'")
+    page.wait_for_timeout(100)
+    unpicked = page.evaluate("![...document.querySelectorAll('[name=\"doc-width-tiles\"]')].some((input) => input.checked)")
+    check("docs: after a drag no width preset stays picked", unpicked)
+    tiles.locator('[value="full"]').check(force=True)
+    page.wait_for_timeout(100)
+    widths = page.evaluate("[document.querySelector('[data-doc-example=\"tiles\"] [data-doc-preview]').getBoundingClientRect().width, document.querySelector('[data-doc-example=\"tiles\"]').getBoundingClientRect().width]")
+    check("docs: Full after a drag fills the example again", abs(widths[0] - widths[1]) < 2, widths)
+    check("docs: tiles have no Shuffle until they can stack", tiles.locator("[data-doc-shuffle]").count() == 0)
+    cards = page.locator('[data-doc-example="cards"]')
+    cards.locator('[value="one"]').check(force=True)
+    check("docs: Shuffle waits while there is only one item", cards.locator("[data-doc-shuffle]").is_disabled())
+    cards.locator('[value="normal"]').check(force=True)
+    names = lambda: page.evaluate("[...document.querySelectorAll('[data-doc-example=\"cards\"] [data-doc-items] > *')].map((t) => t.querySelector('.dp-card-title').textContent)")
+    before = names()
+    cards.locator("[data-doc-shuffle]").click()
+    after = names()
+    check("docs: Shuffle puts the same cards in a new order", sorted(before) == sorted(after) and before != after, [before, after])
     page.context.close()
     for path in DOCS:
         page = open_page(browser, path)
