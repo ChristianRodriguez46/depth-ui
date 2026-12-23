@@ -962,14 +962,14 @@ def spinner(browser):
         box.style.width = width;
         return box.scrollWidth <= box.clientWidth;
     })"""
-    gap = "() => { const s = getComputedStyle(document.querySelector('[data-doc-preview] .dp-spinner')); return [s.borderLeftColor, s.borderRightColor].map((c) => c === 'rgba(0, 0, 0, 0)') }"
+    gap = "() => { const s = getComputedStyle(document.querySelector('[data-doc-preview] .dp-spinner')); return [s.borderLeftColor, s.borderRightColor].map((c) => c !== s.color && c !== 'rgba(0, 0, 0, 0)') }"
     page = open_page(browser, path, reduced_motion="reduce")
     page.wait_for_timeout(400)
     for width in ("20rem", "100%"):
         check(f"spinner: nothing overflows a {width} box", page.evaluate(fits, width))
-    check("spinner: the gap is at the end side", page.evaluate(gap) == [False, True], page.evaluate(gap))
+    check("spinner: the faint track is at the end side", page.evaluate(gap) == [False, True], page.evaluate(gap))
     page.evaluate("document.documentElement.dir = 'rtl'")
-    check("spinner: the gap mirrors right to left", page.evaluate(gap) == [True, False], page.evaluate(gap))
+    check("spinner: the faint track mirrors right to left", page.evaluate(gap) == [True, False], page.evaluate(gap))
     page.context.close()
     page = open_page(browser, path, 320, saved={"text": "150"}, reduced_motion="reduce")
     page.wait_for_timeout(400)
@@ -980,7 +980,7 @@ def spinner(browser):
     page = open_page(browser, path, forced_colors="active", reduced_motion="reduce")
     page.wait_for_timeout(400)
     if page.evaluate("matchMedia('(forced-colors: active)').matches"):
-        check("spinner: forced colors keep the gap in the ring", page.evaluate(gap) == [False, True], page.evaluate(gap))
+        check("spinner: forced colors keep the faint track in the ring", page.evaluate(gap) == [False, True], page.evaluate(gap))
         found = page.evaluate("""() => [...document.querySelectorAll('[data-doc-preview] .dp-spinner')].every((s) => {
             const style = getComputedStyle(s), color = getComputedStyle(s.parentElement).color;
             return s.matches('.dp-spinner--grow') ? style.backgroundColor === color : style.borderTopColor === color;
