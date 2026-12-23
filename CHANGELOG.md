@@ -7,6 +7,10 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 ### New
 
 - Close button: `dp-close` draws its own x, with a 44px tap area or 24px as `dp-close--small`.
+- Added the stacking tokens `--dp-layer-lift`, `--dp-layer-nav`, `--dp-layer-panel` and `--dp-layer-skip`.
+- Added `dp.settled(element)`, which waits for an element's transitions and animations to end.
+- Added `dp.hide(element)`, which hides a part after its leaving motion (dialogs and popovers are closed) and keeps keyboard focus in place. While it leaves, the part carries `data-dp-leaving`.
+- Button and link color fades are now off when motion is off (reduced motion or Stop motion).
 
 ## 0.3.1 (2026-12-22)
 
