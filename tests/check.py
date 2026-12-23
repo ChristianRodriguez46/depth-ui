@@ -966,6 +966,32 @@ def close(browser):
         check(f"{name}: the button ends the head row", ahead, found)
         page.context.close()
 
+    # The strokes turn on hover and shrink on press only when motion is welcome
+    turn = """(b) => ['::before', '::after'].map((p) => { const s = getComputedStyle(b, p); return [s.rotate, s.scale, s.transitionProperty] })"""
+    for reduced, saved_motion, moves in (("no-preference", "", True), ("reduce", "", False), ("no-preference", "off", False)):
+        page = open_page(browser, "docs/close.html", saved={"version": "basic", "motion": saved_motion}, reduced_motion=reduced)
+        button = page.locator("[data-doc-preview] .dp-close").first
+        button.hover()
+        page.mouse.down()
+        page.wait_for_timeout(500)
+        found = button.evaluate(turn)
+        page.mouse.up()
+        wanted = [["135deg", "0.92", "rotate, scale"], ["45deg", "0.92", "rotate, scale"]] if moves else [["45deg", "none", "all"], ["-45deg", "none", "all"]]
+        check(f"close: hover and press with motion {reduced} {saved_motion}", found == wanted, found)
+        page.context.close()
+
+    # A row's x stays beside its name on a narrow screen
+    page = open_page(browser, "docs/close.html", 320, saved={"version": "basic"}, reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    rows = page.evaluate("""[...document.querySelectorAll('[data-doc-preview] .dp-list-item')].map((row) => {
+        const name = row.querySelector('.dp-list-title').getBoundingClientRect();
+        const price = row.querySelector('.dp-list-text').getBoundingClientRect();
+        const x = row.querySelector('.dp-close').getBoundingClientRect();
+        return [x.left >= name.right - 1, x.top < price.bottom && x.bottom > name.top, price.top >= name.bottom - 1];
+    })""")
+    check("close: in a narrow list the x ends the row and the price sits under the name", len(rows) == 2 and all(all(r) for r in rows), rows)
+    page.context.close()
+
     page = open_page(browser, "docs/close.html", forced_colors="active")
     page.wait_for_timeout(300)
     found = page.evaluate("""() => {

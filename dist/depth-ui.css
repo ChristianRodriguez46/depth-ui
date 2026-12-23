@@ -1711,6 +1711,22 @@ textarea.dp-input {
     font-size: var(--dp-step-s);
 }
 
+/* A quarter turn lands on the same x, so it only shows while it moves; the
+   hover tint is what says it for anyone who asked for less motion. The strokes
+   shrink on press, not the button: the tap area stays. */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-close {
+        &::before,
+        &::after { transition: rotate 0.2s var(--dp-ease), scale 0.2s var(--dp-ease); }
+
+        &:hover::before { rotate: 135deg; }
+        &:hover::after { rotate: 45deg; }
+
+        &:active::before,
+        &:active::after { scale: 0.92; }
+    }
+}
+
 @media (forced-colors: active) {
     .dp-close { color: ButtonText; }
 }
