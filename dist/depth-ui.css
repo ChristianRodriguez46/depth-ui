@@ -1559,17 +1559,22 @@ textarea.dp-input {
     }
 }
 
+/* The raised surface the panel and dialogs share, written once here. Each
+   sets its own size and shadow: the dialog's are in dialog.css. */
+.dp-panel, .dp-dialog {
+    overscroll-behavior: contain;
+    color: var(--dp-ink);
+    background: var(--dp-raised);
+    border: 1px solid var(--dp-hair);
+    border-radius: var(--dp-radius-l);
+}
+
 .dp-panel {
     inline-size: min(25rem, 100vw - 2rem);
     max-block-size: calc(100dvh - 2rem);
     margin: 0;
     padding: var(--dp-space-5);
     overflow-y: auto;
-    overscroll-behavior: contain;
-    color: var(--dp-ink);
-    background: var(--dp-raised);
-    border: 1px solid var(--dp-hair);
-    border-radius: var(--dp-radius-l);
     box-shadow: 0 1.5rem 4rem -1rem rgb(0 0 0 / 0.5);
 
     &:popover-open {
@@ -2500,15 +2505,8 @@ textarea.dp-input {
     padding: 0;
     font: 400 var(--dp-step-0) / 1.55 var(--dp-font-text);
     text-align: start;
-    /* The same surface as the accessibility panel, which keeps its own shadow */
-    /* jscpd:ignore-start */
-    color: var(--dp-ink);
-    background: var(--dp-raised);
-    border: 1px solid var(--dp-hair);
-    border-radius: var(--dp-radius-l);
+    /* Colors, edge and corners: the surface it shares with the panel, in panel.css */
     box-shadow: inset 0 1px 0 var(--dp-glass-rim, transparent), var(--dp-shadow, 0 0 transparent);
-    overscroll-behavior: contain;
-    /* jscpd:ignore-end */
 
     &[open] {
         display: flex;
