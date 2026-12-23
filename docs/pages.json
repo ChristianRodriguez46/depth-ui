@@ -90,6 +90,11 @@
                     "file": "object.html",
                     "title": "3D object",
                     "about": "A picture that is a shape first, then a still, then moves."
+                },
+                {
+                    "file": "motion.html",
+                    "title": "Motion",
+                    "about": "Parts that leave with their own motion, and keep the keyboard in place."
                 }
             ]
         },
