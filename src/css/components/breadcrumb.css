@@ -1,0 +1,57 @@
+/* Breadcrumb: the path to the page you are on. A named <nav> holds an ordered
+   list, and its last link is this page, marked aria-current="page". The trail
+   wraps onto lines and never scrolls. */
+.dp-breadcrumb {
+    font-size: var(--dp-step-s);
+    color: var(--dp-muted);
+}
+
+.dp-breadcrumb-list {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--dp-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dp-breadcrumb-item {
+    display: flex;
+    align-items: center;
+    gap: var(--dp-space-2);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+
+    /* The mark between two places. Its alt text is empty, so it is not read
+       out. Left to right inside, so only the flip below mirrors it. */
+    & + &::before {
+        content: var(--dp-breadcrumb-mark, "›");
+        direction: ltr;
+
+        @supports (content: "›" / "") {
+            content: var(--dp-breadcrumb-mark, "›") / "";
+        }
+    }
+
+    & + &:dir(rtl)::before { scale: -1 1; }
+
+    & a {
+        display: flex;
+        align-items: center;
+        min-inline-size: var(--dp-space-5);   /* 24px, the smallest target */
+        min-block-size: var(--dp-space-6);
+        color: inherit;
+        text-decoration: none;
+        border-radius: var(--dp-radius-s);
+
+        &:hover {
+            color: var(--dp-link);
+            text-decoration: underline;
+        }
+
+        &[aria-current="page"] {
+            font-weight: 600;
+            color: var(--dp-ink);
+        }
+    }
+}
