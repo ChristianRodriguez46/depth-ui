@@ -163,6 +163,7 @@ ul.doc-prose, ol.doc-prose { padding-inline-start: 1.25rem; }
 /* ---------- One example: states, preview, code ---------- */
 .doc-example {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* a preset wider than the screen can't widen the page */
     gap: var(--dp-space-4);
     margin-block-start: var(--dp-space-7);
 }
