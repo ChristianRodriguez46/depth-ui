@@ -911,7 +911,140 @@ def shots(browser):
     check(f"shots: {len(wanted)} pictures saved in tests/shots", not missing, missing)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+def luminance(color):
+    """How bright an [r, g, b] color is, as WCAG counts it"""
+    linear = [v / 12.92 if v <= 10.31475 else ((v / 255 + 0.055) / 1.055) ** 2.4 * 255 for v in color]
+    return (0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]) / 255
+
+
+def contrast_ratio(a, b):
+    light, dark = sorted((luminance(a), luminance(b)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def paint_over(top, under):
+    """An [r, g, b, a] color laid over an [r, g, b] one"""
+    return [value * top[3] / 255 + below * (1 - top[3] / 255) for value, below in zip(top, under)]
+
+
+BADGE_TONES = ("", "ok", "danger", "spark", "deep")
+BADGE_STYLES = ("", "subtle", "outline")
+
+
+def badge_fixture(width):
+    """Every tone and style on each surface a badge can sit on, then badges inside other parts"""
+    rows = "".join(
+        "<p class='dp-actions'>" + "".join(
+            f"<span class='dp-badge{f' dp-badge--{tone}' if tone else ''}{f' dp-badge--{style}' if style else ''}'>{tone or 'neutral'} {style}</span>"
+            for tone in BADGE_TONES) + "</p>"
+        for style in BADGE_STYLES)
+    nested = f"<div class='dp-card'><div class='dp-card' data-surface='sunken'>{rows}</div></div>"
+    cards = "".join(f"<div class='dp-card{extra}' data-surface='{name}'><h3 class='dp-card-title'>{name} card</h3>{rows}</div>"
+                    for name, extra in (("raised", ""), ("deep", " dp-card--deep"), ("spark", " dp-card--spark")))
+    return f"""<main id="box" style="inline-size: {width}; margin-inline: auto; display: grid; gap: 1rem; padding-block: 1rem">
+        <h2>Heading <span class="dp-badge dp-badge--spark">New</span></h2>
+        <div data-surface="ground">{rows}</div>{cards}{nested}
+        <p class="dp-actions">
+            <button type="button" class="dp-button">Inbox <span class="dp-badge dp-badge--spark dp-badge--round">3<span class="dp-hidden"> unread</span></span></button>
+            <button type="button" class="dp-button dp-button--plain">Messages <span class="dp-badge dp-badge--dot dp-badge--danger"><span class="dp-hidden">unread</span></span></button>
+            <button type="button" class="dp-button">Sample <span class="dp-badge" data-long>a very long badge label that cannot fit inside a narrow button</span></button>
+        </p>
+        <p><span class="dp-badge dp-badge--subtle" data-long>A sample label that is much too long to be a label at all</span></p>
+    </main>"""
+
+
+# The colors of each badge: its text, its own fill, and what may be behind it
+BADGE_COLORS = """() => {
+    const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const rgba = (color) => { canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = color; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data]; };
+    const rendered = document.documentElement.dataset.dpVersion === 'rendered';
+    const behind = {
+        ground: ['--dp-ground', ...(rendered ? ['--dp-wash-from', '--dp-wash-to'] : [])].map((name) => `var(${name})`),
+        raised: ['var(--dp-raised)'], sunken: ['var(--dp-sunken)'], spark: ['var(--dp-spark)'],
+        deep: ['var(--dp-deep)', ...(rendered ? ['color-mix(in oklab, var(--dp-deep) 88%, #fff)'] : [])],
+    };
+    return [...document.querySelectorAll('[data-surface]')].flatMap((surface) => {
+        const probe = surface.appendChild(document.createElement('i'));
+        const under = behind[surface.dataset.surface].map((color) => { probe.style.color = color; return rgba(getComputedStyle(probe).color); });
+        probe.remove();
+        return [...surface.querySelectorAll('.dp-badge')].map((badge) => {
+            const style = getComputedStyle(badge);
+            return { name: `${badge.className} on ${surface.dataset.surface}`, text: rgba(style.color), fill: rgba(style.backgroundColor), under };
+        });
+    });
+}"""
+
+# Badges that stick out of their box or their button
+BADGES_OUTSIDE = """() => [...document.querySelectorAll('.dp-badge')].filter((badge) => {
+    const own = badge.getBoundingClientRect(), holder = (badge.closest('button, a, .dp-card, main') || document.body).getBoundingClientRect();
+    return own.left < holder.left - 0.5 || own.right > holder.right + 0.5;
+}).map((badge) => { const h = badge.closest('button, a, .dp-card, main'), a = badge.getBoundingClientRect(), b = h.getBoundingClientRect(); return `${badge.className} ${h.tagName}.${h.className} ${a.left.toFixed(0)}-${a.right.toFixed(0)} in ${b.left.toFixed(0)}-${b.right.toFixed(0)}`; })"""
+
+
+def badge_page(browser, width="100%", window=1280, theme="fig", look="light", version="basic", saved=None, **context):
+    page = open_page(browser, f"docs/sample.html?theme={theme}&look={look}&version={version}", window, saved=saved, reduced_motion="reduce", **context)
+    page.wait_for_timeout(300)
+    page.evaluate("(html) => { document.body.innerHTML = html }", badge_fixture(width))
+    page.wait_for_timeout(200)
+    return page
+
+
+def badge(browser):
+    """Badges: contrast on every tone and surface, fit inside other parts, high contrast and names"""
+    shots = SHOTS / "badge"
+    shots.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                name = f"{version}-{theme}-{look}"
+                page = badge_page(browser, theme=theme, look=look, version=version)
+                for contrast in ("", "more"):
+                    page.evaluate("(more) => more ? document.documentElement.dataset.dpContrast = more : delete document.documentElement.dataset.dpContrast", contrast)
+                    weak = [(found["name"], round(ratio, 2)) for found in page.evaluate(BADGE_COLORS) for under in found["under"]
+                            for ratio in [contrast_ratio(found["text"][:3], paint_over(found["fill"], under[:3]))] if ratio < 4.5]
+                    check(f"badge contrast >= 4.5: {name} {contrast}", not weak, weak[:4])
+                page.evaluate("delete document.documentElement.dataset.dpContrast")
+                page.screenshot(path=str(shots / f"{name}.png"), full_page=True)
+                page.context.close()
+
+    for width in ("20rem", "70rem"):
+        page = badge_page(browser, width)
+        outside = page.evaluate(BADGES_OUTSIDE)
+        check(f"badge: stays inside its box and button at {width}", not outside, outside)
+        cut = page.evaluate("[...document.querySelectorAll('[data-long]')].map((b) => [b.scrollWidth > b.clientWidth, b.getClientRects().length])")
+        check(f"badge: long text is one line with an ellipsis at {width}", all(clipped and lines == 1 for clipped, lines in cut), cut)
+        heights = page.evaluate("[...document.querySelectorAll('.dp-badge--dot, p:first-of-type .dp-badge')].map((b) => [b.offsetWidth, b.offsetHeight])")
+        check(f"badge: a dot is round at {width}", any(w == h < 16 for w, h in heights), heights[:6])
+        page.context.close()
+
+    page = badge_page(browser, "20rem")
+    page.evaluate("document.documentElement.dir = 'rtl'")
+    outside = page.evaluate(BADGES_OUTSIDE)
+    check("badge: right to left stays inside, with no sideways scroll", not outside and page.evaluate("document.documentElement.scrollWidth <= innerWidth"), outside)
+    check("badge: in right to left a count sits at the button's left", page.evaluate("""(() => { const badge = document.querySelector('button .dp-badge');
+        return badge.getBoundingClientRect().left - badge.parentElement.getBoundingClientRect().left < badge.parentElement.getBoundingClientRect().width / 2; })()"""))
+    check("badge: a button's name holds the hidden words", page.get_by_role("button", name="Inbox 3 unread", exact=True).count() == 1
+          and page.get_by_role("button", name="Messages unread", exact=True).count() == 1)
+    check("badge: never a tab stop", page.evaluate("[...document.querySelectorAll('.dp-badge')].every((b) => b.tabIndex === -1 && !b.getAttribute('role'))"))
+    found = Axe().run(page).response["violations"]
+    check("badge: axe", not [v for v in found if v["id"] not in ("region", "page-has-heading-one")], [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+    page.evaluate("document.querySelector('button').setAttribute('data-dp-busy', '')")
+    check("badge: a busy button hides its badge", page.locator("button .dp-badge").first.is_hidden())
+    page.context.close()
+
+    page = badge_page(browser, window=320, saved={"text": "150"})
+    outside = page.evaluate(BADGES_OUTSIDE)
+    check("badge: 320px at 150% text", not outside and page.evaluate("document.documentElement.scrollWidth <= innerWidth"), outside)
+    page.context.close()
+
+    page = badge_page(browser, forced_colors="active")
+    edges = page.evaluate("""[...document.querySelectorAll('.dp-badge')].map((b) => { const s = getComputedStyle(b); return [s.borderTopStyle, parseFloat(s.borderTopWidth)]; })""")
+    check("badge: high contrast mode has a border to draw, on a dot too", all(style == "solid" and width >= 0.9 for style, width in edges), edges[:4])
+    page.screenshot(path=str(shots / "forced-colors.png"), full_page=True)
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
