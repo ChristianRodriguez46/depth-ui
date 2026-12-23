@@ -1238,6 +1238,28 @@
 
 :where(.dp-card--deep, .dp-card--spark) .dp-input:disabled { border-style: dashed; }
 
+/* Errors and choices there follow the card too. A checked chip turns the
+   card's colors round, because the action color can be the card's own. */
+:is(.dp-card--deep, .dp-card--spark) .dp-field-error { color: var(--dp-ink); }
+.dp-card--deep .dp-choice { --choice-fill: var(--dp-deep); }
+.dp-card--spark .dp-choice { --choice-fill: var(--dp-spark); }
+
+:is(.dp-card--deep, .dp-card--spark) .dp-choice {
+    & span { background: var(--choice-fill); }
+
+    & input:checked + span {
+        color: var(--choice-fill);
+        background: var(--dp-ink);
+        border-color: var(--dp-ink);
+    }
+
+    & input:disabled + span {
+        color: var(--dp-muted);
+        background: var(--choice-fill);
+        border-color: var(--dp-line);
+    }
+}
+
 textarea.dp-input {
     min-block-size: 7.5rem;
     resize: vertical;

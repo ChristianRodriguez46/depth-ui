@@ -332,11 +332,13 @@ def pictures(browser):
 
 
 def forms(browser):
-    # Fields on a deep or spark card take the card's colors: text, placeholder and borders stay readable
+    # Fields, choices and errors on a deep or spark card take the card's colors and stay readable
     page = open_page(browser, SHOP, reduced_motion="reduce")
     fails = page.evaluate("() => {" + COLOR_MATH + """
         const controls = '<input class="dp-input" value="a" placeholder="b"><textarea class="dp-input">a</textarea><select class="dp-input"><option>a</option></select>'
-            + '<input class="dp-input" value="a" disabled><input class="dp-input" value="a" aria-invalid="true">';
+            + '<input class="dp-input" value="a" disabled><input class="dp-input" value="a" aria-invalid="true">'
+            + ['', 'checked', 'disabled', 'checked disabled'].map((state) => `<label class="dp-choice"><input type="checkbox" ${state}><span>a</span></label>`).join('')
+            + '<p class="dp-field-error">a</p>';
         const holder = document.createElement('div');
         holder.innerHTML = ['deep', 'spark'].map((tone) => `<div class="dp-card dp-card--${tone}">${controls}</div>`).join('');
         document.body.append(holder);
@@ -351,10 +353,21 @@ def forms(browser):
                     if (found < need) fails.add(`${name} ${control.parentElement.classList[1]} ${control.outerHTML.slice(1, 40)}: ${what} ${found.toFixed(2)} < ${need}`);
                 }
             }
+            for (const mark of holder.querySelectorAll('.dp-choice span, .dp-field-error')) {
+                const style = getComputedStyle(mark), card = rgba(getComputedStyle(mark.closest('.dp-card')).backgroundColor);
+                const chip = mark.matches('span'), own = rgba(style.backgroundColor), fill = chip ? own : card;
+                const state = chip ? [...mark.previousElementSibling.attributes].map((a) => a.name).filter((n) => n !== 'type').join(' ') : 'error';
+                const pairs = [['text', ratio(rgba(style.color), fill), 4.5]];
+                if (chip) pairs.push(['border', ratio(rgba(style.borderTopColor), card), 3]);
+                if (state === 'checked') pairs.push(['checked against the card', ratio(fill, card), 3]);
+                for (const [what, found, need] of pairs) {
+                    if (fill[3] < 255 || found < need) fails.add(`${name} ${mark.closest('.dp-card').classList[1]} ${state || 'choice'}: ${what} ${found.toFixed(2)} < ${need}`);
+                }
+            }
         });
         return [...fails];
     }""")
-    check("form: fields on deep and spark cards are readable", not fails, (len(fails), fails[:6]))
+    check("form: fields, choices and errors on deep and spark cards are readable", not fails, (len(fails), fails[:6]))
     page.context.close()
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
