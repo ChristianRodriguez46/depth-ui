@@ -6,6 +6,7 @@ Looks at: errors, sideways scroll, accessibility (axe), the jump when a
 skeleton is replaced, the loading states, the form, the keyboard, saved
 choices, reduced motion, no JavaScript and high contrast mode.
 """
+import base64
 import re
 import functools
 import json
@@ -1053,6 +1054,256 @@ def shots(browser):
     check(f"shots: {len(wanted)} pictures saved in tests/shots", not missing, missing)
 
 
+def luminance(color):
+    """How bright an [r, g, b] color is, as WCAG counts it"""
+    linear = [v / 12.92 if v <= 10.31475 else ((v / 255 + 0.055) / 1.055) ** 2.4 * 255 for v in color]
+    return (0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]) / 255
+
+
+def contrast_ratio(a, b):
+    light, dark = sorted((luminance(a), luminance(b)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def paint_over(top, under):
+    """An [r, g, b, a] color laid over an [r, g, b] one"""
+    return [value * top[3] / 255 + below * (1 - top[3] / 255) for value, below in zip(top, under)]
+
+
+BADGE_TONES = ("", "ok", "danger", "spark", "deep")
+BADGE_STYLES = ("", "subtle", "outline")
+
+
+def badge_fixture(width):
+    """Every tone and style on each surface a badge can sit on, then badges inside other parts"""
+    rows = "".join(
+        "<p class='dp-actions'>" + "".join(
+            f"<span class='dp-badge{f' dp-badge--{tone}' if tone else ''}{f' dp-badge--{style}' if style else ''}'>{tone or 'neutral'} {style}</span>"
+            for tone in BADGE_TONES) + "</p>"
+        for style in BADGE_STYLES)
+    nested = f"<div class='dp-card'><div class='dp-card' data-surface='sunken'>{rows}</div></div>"
+    cards = "".join(f"<div class='dp-card{extra}' data-surface='{name}'><h3 class='dp-card-title'>{name} card</h3>{rows}</div>"
+                    for name, extra in (("raised", ""), ("deep", " dp-card--deep"), ("spark", " dp-card--spark")))
+    return f"""<main id="box" style="inline-size: {width}; margin-inline: auto; display: grid; gap: 1rem; padding-block: 1rem">
+        <h2>Heading <span class="dp-badge dp-badge--spark">New</span></h2>
+        <div data-surface="ground">{rows}</div>{cards}{nested}
+        <p class="dp-actions">
+            <button type="button" class="dp-button">Inbox <span class="dp-badge dp-badge--spark dp-badge--round">3<span class="dp-hidden"> unread</span></span></button>
+            <button type="button" class="dp-button dp-button--plain">Messages <span class="dp-badge dp-badge--dot dp-badge--danger"><span class="dp-hidden">unread</span></span></button>
+            <button type="button" class="dp-button">Orders <span class="dp-badge" data-on-button>12</span></button>
+            <button type="button" class="dp-button">Sample <span class="dp-badge" data-long>a very long badge label that cannot fit inside a narrow button</span></button>
+        </p>
+        <p><span class="dp-badge dp-badge--subtle" data-long>A sample label that is much too long to be a label at all</span></p>
+    </main>"""
+
+
+# The colors of each badge: its text, its own fill, and what may be behind it
+BADGE_COLORS = """() => {
+    const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const rgba = (color) => { canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = color; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data]; };
+    const rendered = document.documentElement.dataset.dpVersion === 'rendered';
+    const behind = {
+        ground: ['--dp-ground', ...(rendered ? ['--dp-wash-from', '--dp-wash-to'] : [])].map((name) => `var(${name})`),
+        raised: ['var(--dp-raised)'], sunken: ['var(--dp-sunken)'], spark: ['var(--dp-spark)'],
+        deep: ['var(--dp-deep)', ...(rendered ? ['color-mix(in oklab, var(--dp-deep) 88%, #fff)'] : [])],
+    };
+    return [...document.querySelectorAll('[data-surface]')].flatMap((surface) => {
+        const probe = surface.appendChild(document.createElement('i'));
+        const under = behind[surface.dataset.surface].map((color) => { probe.style.color = color; return rgba(getComputedStyle(probe).color); });
+        probe.remove();
+        return [...surface.querySelectorAll('.dp-badge')].map((badge) => {
+            const style = getComputedStyle(badge);
+            return { name: `${badge.className} on ${surface.dataset.surface}`, text: rgba(style.color), fill: rgba(style.backgroundColor), under };
+        });
+    });
+}"""
+
+# The fill of a neutral badge, and of the filled button under it
+BADGE_ON_BUTTON = """() => {
+    const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const badge = document.querySelector('[data-on-button]');
+    return [badge, badge.parentElement].map((el) => { canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = getComputedStyle(el).backgroundColor; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data]; });
+}"""
+
+# Badges that stick out of their box or their button
+BADGES_OUTSIDE = """() => [...document.querySelectorAll('.dp-badge')].filter((badge) => {
+    const own = badge.getBoundingClientRect(), holder = (badge.closest('button, a, .dp-card, main') || document.body).getBoundingClientRect();
+    return own.left < holder.left - 0.5 || own.right > holder.right + 0.5;
+}).map((badge) => { const h = badge.closest('button, a, .dp-card, main'), a = badge.getBoundingClientRect(), b = h.getBoundingClientRect(); return `${badge.className} ${h.tagName}.${h.className} ${a.left.toFixed(0)}-${a.right.toFixed(0)} in ${b.left.toFixed(0)}-${b.right.toFixed(0)}`; })"""
+
+
+def badge_page(browser, width="100%", window=1280, theme="fig", look="light", version="basic", saved=None, **context):
+    page = open_page(browser, f"docs/sample.html?theme={theme}&look={look}&version={version}", window, saved=saved, reduced_motion="reduce", **context)
+    page.wait_for_timeout(300)
+    page.evaluate("(html) => { document.body.innerHTML = html }", badge_fixture(width))
+    page.wait_for_timeout(200)
+    return page
+
+
+def badge(browser):
+    """Badges: contrast on every tone and surface, fit inside other parts, high contrast and names"""
+    shots = SHOTS / "badge"
+    shots.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                name = f"{version}-{theme}-{look}"
+                page = badge_page(browser, theme=theme, look=look, version=version)
+                for contrast in ("", "more"):
+                    page.evaluate("(more) => more ? document.documentElement.dataset.dpContrast = more : delete document.documentElement.dataset.dpContrast", contrast)
+                    weak = [(found["name"], round(ratio, 2)) for found in page.evaluate(BADGE_COLORS) for under in found["under"]
+                            for ratio in [contrast_ratio(found["text"][:3], paint_over(found["fill"], under[:3]))] if ratio < 4.5]
+                    check(f"badge contrast >= 4.5: {name} {contrast}", not weak, weak[:4])
+                page.evaluate("delete document.documentElement.dataset.dpContrast")
+                faint = [(found["name"], round(ratio, 2)) for found in page.evaluate(BADGE_COLORS)
+                         if found["name"] in ("dp-badge dp-badge--spark on spark", "dp-badge dp-badge--deep on deep")
+                         for under in found["under"] for ratio in [contrast_ratio(found["fill"][:3], under[:3])] if ratio < 3]
+                check(f"badge: solid on a card of its own color stays solid: {name}", not faint, faint)
+                pill = page.evaluate(BADGE_ON_BUTTON)
+                ratio = contrast_ratio(pill[0][:3], pill[1][:3])
+                check(f"badge: a neutral count stands out on a filled button: {name}", ratio >= 3, (round(ratio, 2), pill))
+                page.screenshot(path=str(shots / f"{name}.png"), full_page=True)
+                page.context.close()
+
+    for width in ("20rem", "70rem"):
+        page = badge_page(browser, width)
+        outside = page.evaluate(BADGES_OUTSIDE)
+        check(f"badge: stays inside its box and button at {width}", not outside, outside)
+        cut = page.evaluate("[...document.querySelectorAll('[data-long]')].map((b) => [b.scrollWidth > b.clientWidth, b.getClientRects().length])")
+        check(f"badge: long text is one line with an ellipsis at {width}", all(clipped and lines == 1 for clipped, lines in cut), cut)
+        heights = page.evaluate("[...document.querySelectorAll('.dp-badge--dot, p:first-of-type .dp-badge')].map((b) => [b.offsetWidth, b.offsetHeight])")
+        check(f"badge: a dot is round at {width}", any(w == h < 16 for w, h in heights), heights[:6])
+        page.context.close()
+
+    page = badge_page(browser, "20rem")
+    page.evaluate("document.documentElement.dir = 'rtl'")
+    outside = page.evaluate(BADGES_OUTSIDE)
+    check("badge: right to left stays inside, with no sideways scroll", not outside and page.evaluate("document.documentElement.scrollWidth <= innerWidth"), outside)
+    check("badge: in right to left a count sits at the button's left", page.evaluate("""(() => { const badge = document.querySelector('button .dp-badge');
+        return badge.getBoundingClientRect().left - badge.parentElement.getBoundingClientRect().left < badge.parentElement.getBoundingClientRect().width / 2; })()"""))
+    check("badge: a button's name holds the hidden words", page.get_by_role("button", name="Inbox 3 unread", exact=True).count() == 1
+          and page.get_by_role("button", name="Messages unread", exact=True).count() == 1)
+    check("badge: never a tab stop", page.evaluate("[...document.querySelectorAll('.dp-badge')].every((b) => b.tabIndex === -1 && !b.getAttribute('role'))"))
+    found = Axe().run(page).response["violations"]
+    check("badge: axe", not [v for v in found if v["id"] not in ("region", "page-has-heading-one")], [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+    page.evaluate("document.querySelector('button').setAttribute('data-dp-busy', '')")
+    check("badge: a busy button hides its badge", page.locator("button .dp-badge").first.is_hidden())
+    page.context.close()
+
+    page = badge_page(browser, window=320, saved={"text": "150"})
+    outside = page.evaluate(BADGES_OUTSIDE)
+    check("badge: 320px at 150% text", not outside and page.evaluate("document.documentElement.scrollWidth <= innerWidth"), outside)
+    page.context.close()
+
+    page = open_page(browser, "docs/badge.html", 320, saved={"version": "basic", "text": "150"}, reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    cut = page.evaluate("[...document.querySelectorAll('[data-doc-preview] .dp-badge--round')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent)")
+    check("badge: no count is cut in a button at 320px and 150% text", not cut, cut)
+    page.context.close()
+
+    page = badge_page(browser, forced_colors="active")
+    edges = page.evaluate("""[...document.querySelectorAll('.dp-badge')].map((b) => { const s = getComputedStyle(b); return [s.borderTopStyle, parseFloat(s.borderTopWidth)]; })""")
+    check("badge: high contrast mode has a border to draw, on a dot too", all(style == "solid" and width >= 0.9 for style, width in edges), edges[:4])
+    page.screenshot(path=str(shots / "forced-colors.png"), full_page=True)
+    page.context.close()
+
+
+def spinner(browser):
+    """The spinner: its name, its motion and still form, its fit, and pictures of every theme"""
+    path = "docs/spinner.html"
+    running = "() => [...document.querySelectorAll('[data-doc-preview] .dp-spinner')].map((s) => getComputedStyle(s).animationName)"
+    for label, expected, options in (("motion on", {"dp-turn", "dp-grow"}, {}),
+                                     ("reduced motion", {"none"}, {"reduced_motion": "reduce"}),
+                                     ("motion off", {"none"}, {"saved": {"motion": "off"}})):
+        page = open_page(browser, path, **options)
+        page.wait_for_timeout(400)
+        found = set(page.evaluate(running))
+        check(f"spinner: {label} runs {sorted(expected)}", found == expected, found)
+        page.context.close()
+
+    page = open_page(browser, path, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    statuses = page.locator("[data-doc-preview] .dp-spinner[role=status]")
+    names = statuses.all_text_contents()
+    check("spinner: every status is named Loading", names and set(names) == {"Loading"}, names)
+    hidden_name = statuses.first.locator(".dp-hidden").bounding_box()
+    check("spinner: the name is not on screen", hidden_name["width"] <= 1 and hidden_name["height"] <= 1, hidden_name)
+    button = page.get_by_role("button", name="Saving order", exact=True)
+    check("spinner: a button with a spinner is named by its own text", button.count() == 1)
+    found = page.evaluate("""() => {
+        const inside = (el, box) => { const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+            return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom; };
+        const inButtons = [...document.querySelectorAll('[data-doc-preview] .dp-button .dp-spinner')];
+        const ring = document.querySelector('[data-doc-preview] .dp-button .dp-spinner');
+        const busy = ring.parentElement.cloneNode(true);
+        busy.setAttribute('data-dp-busy', '');
+        ring.parentElement.after(busy);
+        const [own, other] = [getComputedStyle(ring), getComputedStyle(busy, '::before')];
+        const width = (selector) => parseFloat(getComputedStyle(document.querySelector(`[data-doc-preview] ${selector}`)).width);
+        const result = {
+            inButtons: inButtons.every((s) => inside(s, s.parentElement)),
+            likeBusy: [own.width, own.borderTopWidth] + '' === [other.width, other.borderTopWidth] + '',
+            followsText: width('h4 .dp-spinner') !== width('p .dp-spinner'),
+            small: width('.dp-spinner--small') < width('.dp-spinner')
+        };
+        busy.remove();
+        return result;
+    }""")
+    check("spinner: it stays inside its button", found["inButtons"], found)
+    check("spinner: it matches the busy button's ring", found["likeBusy"], found)
+    check("spinner: it takes its size from the text, and small is smaller", found["followsText"] and found["small"], found)
+    page.context.close()
+
+    # A narrow box, a wide one, right to left, and large text on a small screen
+    fits = """(width) => [...document.querySelectorAll('[data-doc-preview]')].every((box) => {
+        box.style.width = width;
+        return box.scrollWidth <= box.clientWidth;
+    })"""
+    gap = "() => { const s = getComputedStyle(document.querySelector('[data-doc-preview] .dp-spinner')); return [s.borderLeftColor, s.borderRightColor].map((c) => c !== s.color && c !== 'rgba(0, 0, 0, 0)') }"
+    page = open_page(browser, path, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    for width in ("20rem", "100%"):
+        check(f"spinner: nothing overflows a {width} box", page.evaluate(fits, width))
+    check("spinner: the faint track is at the end side", page.evaluate(gap) == [False, True], page.evaluate(gap))
+    page.evaluate("document.documentElement.dir = 'rtl'")
+    check("spinner: the faint track mirrors right to left", page.evaluate(gap) == [True, False], page.evaluate(gap))
+    page.context.close()
+    page = open_page(browser, path, 320, saved={"text": "150"}, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    check("spinner: no sideways scroll at 320px with 150% text", over <= 0, over)
+    page.context.close()
+
+    page = open_page(browser, path, forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    if page.evaluate("matchMedia('(forced-colors: active)').matches"):
+        check("spinner: forced colors keep the faint track in the ring", page.evaluate(gap) == [False, True], page.evaluate(gap))
+        found = page.evaluate("""() => [...document.querySelectorAll('[data-doc-preview] .dp-spinner')].every((s) => {
+            const style = getComputedStyle(s), color = getComputedStyle(s.parentElement).color;
+            return s.matches('.dp-spinner--grow') ? style.backgroundColor === color : style.borderTopColor === color;
+        })""")
+        check("spinner: forced colors draw it in the color of the text around it", found)
+    page.context.close()
+
+    if ENGINE != "chrome":
+        return  # one engine for the pictures, as in shots
+    folder = SHOTS / "spinner"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in VERSIONS:
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, path, 800, saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(500)
+                page.add_style_tag(content=".doc-code, .doc-states, .dp-nav, .dp-panel-button { display: none !important; }")
+                page.locator("#examples ~ .doc-example").first.scroll_into_view_if_needed()
+                top = page.locator("#spinners-title").bounding_box()
+                bottom = page.locator("#when").bounding_box()
+                scrolled = page.evaluate("scrollY")
+                page.screenshot(path=str(folder / f"{version}-{theme}-{look}.png"), full_page=True,
+                                clip={"x": 0, "y": top["y"] + scrolled, "width": 800, "height": bottom["y"] - top["y"]})
+                page.context.close()
+
+
 def motion(browser):
     """settled() waits for a real transition only where motion is allowed; hide() keeps focus where the part was"""
     for name, reduce, saved in (("motion on", "no-preference", None), ("reduced motion", "reduce", None), ("Stop motion", "no-preference", {"motion": "off"})):
@@ -1276,7 +1527,135 @@ def accordion(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout, accordion=accordion)
+# The colors along the middle of a screenshot: at these fractions of the bar's width
+SAMPLE = """async ([data, at]) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, 0, 0);
+    return at.map((x) => [...context.getImageData(Math.floor(x * (image.width - 1)), Math.floor(image.height / 2), 1, 1).data].slice(0, 3));
+}"""
+
+
+def bar_colors(page, bar, at):
+    bar.scroll_into_view_if_needed()
+    return page.evaluate(SAMPLE, [base64.b64encode(bar.screenshot()).decode(), at])
+
+
+def ratio(a, b):
+    """WCAG contrast between two colors"""
+    def light(color):
+        r, g, b = [v / 255 / 12.92 if v / 255 <= 0.03928 else ((v / 255 + 0.055) / 1.055) ** 2.4 for v in color]
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    high, low = sorted([light(a), light(b)], reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+# Every tone and style on a page card, a deep card and a spark card, all half full
+PROGRESS_MATRIX = """() => {
+    const tones = ['', 'ok', 'danger', 'spark', 'striped', 'striped dp-progress--spark', 'thin'];
+    document.querySelector('main').innerHTML = ['', 'dp-card--deep', 'dp-card--spark'].map((card) =>
+        `<div class="dp-card ${card}" style="inline-size: 24rem">` + tones.map((tone, i) =>
+            `<progress class="dp-progress ${tone ? `dp-progress--${tone}` : ''}" aria-label="Bar ${i}" max="100" value="50"></progress>`).join('') + '</div>').join('');
+}"""
+
+
+def progress(browser):
+    """Progress bars: names and values, contrast, right to left, the busy form, narrow boxes"""
+    page = open_page(browser, "docs/progress.html", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    bar = page.get_by_role("progressbar", name="Uploading sample photos")
+    check("progress: the label names the bar", bar.count() == 1)
+    check("progress: the value is on the element", bar.evaluate("(b) => [b.value, b.max, b.position]") == [40, 100, 0.4])
+    unnamed = page.evaluate("[...document.querySelectorAll('progress')].filter((b) => !b.labels.length).length")
+    check("progress: every bar on the page has a label", unnamed == 0, unnamed)
+    start, end = bar_colors(page, bar, [0.2, 0.8])
+    check("progress: it fills from the start side", ratio(start, end) >= 3, [start, end])
+    bar.evaluate("(b) => (b.closest('[data-doc-preview]').dir = 'rtl')")
+    mirrored = bar_colors(page, bar, [0.2, 0.8])
+    check("progress: right to left it fills from the right", mirrored == [end, start], [mirrored, start, end])
+
+    busy = page.get_by_role("progressbar", name="Preparing your sample order")
+    check("progress: a busy bar has no value", busy.evaluate("(b) => !b.hasAttribute('value') && b.matches(':indeterminate')"))
+    still = busy.evaluate("(b) => [b.getAnimations().length, getComputedStyle(b).backgroundImage]")
+    check("progress: with reduced motion the busy bar is still stripes", still[0] == 0 and still[1].startswith("repeating-linear-gradient"), still)
+    first = bar_colors(page, busy, [x / 40 for x in range(41)])
+    page.wait_for_timeout(300)
+    check("progress: the still stripes show and do not move", len({tuple(c) for c in first}) > 1 and first == bar_colors(page, busy, [x / 40 for x in range(41)]))
+    page.context.close()
+
+    for name, saved, moves in (("motion allowed", None, True), ("Stop motion", {"motion": "off"}, False)):
+        page = open_page(browser, "docs/progress.html", saved=saved, reduced_motion="no-preference")
+        page.wait_for_timeout(500)
+        running = page.locator("#busy").evaluate("(b) => b.getAnimations().map((a) => a.animationName)")
+        check(f"progress: {name}: the busy band {'moves' if moves else 'holds still'}", running == (["dp-progress-band"] if moves else []), running)
+        if moves:
+            busy = page.locator("#busy")
+            busy.scroll_into_view_if_needed()
+            seen = set()
+            for moment in (300, 750, 1200):
+                busy.evaluate("(b, t) => b.getAnimations().forEach((a) => { a.pause(); a.currentTime = t; })", moment)
+                seen.add(str(bar_colors(page, busy, [x / 20 for x in range(21)])))
+            check("progress: the band is in a new place as time passes", len(seen) == 3, len(seen))
+        page.context.close()
+
+    page = open_page(browser, "docs/progress.html", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    page.evaluate(PROGRESS_MATRIX)
+    bars = page.locator("main progress")
+    low = []
+    for theme in ("fig", "orchard", "harbor"):
+        for version in ("basic", "rendered"):
+            for look in ("light", "dark"):
+                page.evaluate("([theme, version, look]) => Object.assign(document.documentElement.dataset, { dpTheme: theme, dpVersion: version, dpLook: look })", [theme, version, look])
+                for i in range(bars.count()):
+                    # seven points on each half, so both colors of a stripe are met
+                    colors = bar_colors(page, bars.nth(i), [0.08 + x * 0.05 for x in range(7)] + [0.75])
+                    worst = min(ratio(c, colors[-1]) for c in colors[:-1])
+                    if worst < 3:
+                        low.append(f"{theme} {version} {look} bar {i}: {worst:.2f}")
+    check("progress: the fill has 3:1 against its track, every tone, theme, look and card", not low, low[:8])
+    # A fill in the block's own color would read as a hole in the card, so the track rings it
+    rings = page.evaluate("[...document.querySelectorAll('main .dp-card')].map((card) => getComputedStyle(card.querySelector('progress')).boxShadow !== 'none')")
+    check("progress: on a deep or spark card the track rings the fill", rings == [False, True, True], rings)
+    page.context.close()
+
+    for width, saved, label in ((1280, None, "wide"), (320, {"text": "150"}, "320px at 150% text")):
+        page = open_page(browser, "docs/progress.html", width, saved=saved, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        for box in (["20rem", "100%"] if width == 1280 else ["100%"]):
+            over = page.evaluate("""(box) => [...document.querySelectorAll('[data-doc-preview]')].flatMap((preview) => {
+                preview.style.width = box;
+                return [...preview.querySelectorAll('.dp-progress, .dp-progress-label')].filter((el) => el.getBoundingClientRect().width > preview.clientWidth || el.scrollWidth > el.clientWidth + 1).map((el) => el.outerHTML.slice(0, 60));
+            })""", box)
+            check(f"progress: nothing spills in a {box} box, {label}", not over, over[:3])
+        check(f"progress: no sideways scroll, {label}", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        check(f"progress: no errors, {label}", not page.problems, page.problems[:2])
+        page.context.close()
+
+    page = open_page(browser, "docs/progress.html", forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    edge = page.locator("#upload").evaluate("(b) => [getComputedStyle(b).borderTopWidth, getComputedStyle(b).forcedColorAdjust]")
+    check("progress: forced colors give the track an outline and keep the system colors", edge[0] == "1px" and edge[1] in ("none", None), edge)  # WebKit has no forced-color-adjust
+    start, end = bar_colors(page, page.locator("#upload"), [0.2, 0.8])
+    check("progress: forced colors keep the filled part apart from the track", ratio(start, end) >= 3, [start, end])
+    page.context.close()
+
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, "docs/progress.html", saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(400)
+                folder = SHOTS / "progress"
+                folder.mkdir(parents=True, exist_ok=True)
+                page.locator(".doc-main").screenshot(path=str(folder / f"{version}-{theme}-{look}.png"))
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout, accordion=accordion, badge=badge, spinner=spinner, progress=progress)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

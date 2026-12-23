@@ -1761,4 +1761,265 @@ textarea.dp-input {
         }
     }
 }
+
+/* Badge. <span class="dp-badge">: a short status, count or tag. It is sized
+   from the text around it. Tones set the colors, a style says how they are
+   used: solid by default, --subtle or --outline. */
+.dp-badge {
+    position: relative; /* holds the dp-hidden text inside */
+    display: inline-block;
+    min-inline-size: var(--dp-badge-height, 1.6em); /* lets a flex row shrink a long one */
+    /* No percentage here: with one, a long label would widen the grid or row around it */
+    max-inline-size: min(var(--dp-badge-max-width, 12em), 100cqi);
+    padding-inline: 0.55em;
+    overflow: hidden;
+    overflow: clip; /* unlike hidden, keeps the badge on the text's baseline */
+    font: 600 clamp(0.75rem, 0.75em, 1rem) / var(--dp-badge-height, 1.6em) var(--dp-font-text);
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: var(--dp-badge-on, var(--dp-badge-under, var(--dp-raised)));
+    background: var(--dp-badge-color, var(--dp-muted));
+    border: 1px solid transparent; /* high contrast mode draws it */
+    border-radius: min(var(--dp-radius-s), 0.35em);
+}
+
+/* On a deep or spark card the neutral badge's text takes the card's own color */
+:where(.dp-card--deep) .dp-badge { --dp-badge-under: var(--dp-deep); }
+:where(.dp-card--spark) .dp-badge { --dp-badge-under: var(--dp-spark); }
+
+/* A filled button can be close to the neutral color, so the pill takes the
+   button's own pair the other way round. A tone still wins over this. */
+:where(.dp-button:not(.dp-button--plain, :disabled, [aria-disabled="true"])) :where(:not(.dp-badge--subtle, .dp-badge--outline)).dp-badge {
+    --dp-badge-color: var(--dp-on-action);
+    --dp-badge-under: var(--dp-action);
+}
+
+/* ---------- Tones ---------- */
+/* ok and danger bring their own backing, so their text reads on any card */
+.dp-badge--ok {
+    --dp-badge-color: var(--dp-ok);
+    --dp-badge-on: var(--dp-raised);
+    --dp-badge-text: var(--dp-ok);
+    --dp-badge-backing: var(--dp-raised);
+}
+
+.dp-badge--danger {
+    --dp-badge-color: var(--dp-danger);
+    --dp-badge-on: var(--dp-raised);
+    --dp-badge-text: var(--dp-danger);
+    --dp-badge-backing: var(--dp-raised);
+}
+
+.dp-badge--spark {
+    --dp-badge-color: var(--dp-spark);
+    --dp-badge-on: var(--dp-on-spark);
+}
+
+.dp-badge--deep {
+    --dp-badge-color: var(--dp-deep);
+    --dp-badge-on: var(--dp-on-deep);
+}
+
+/* A thin rim keeps their shape on a card of their own color */
+.dp-badge:is(.dp-badge--spark, .dp-badge--deep) {
+    border-color: color-mix(in srgb, var(--dp-badge-on) 35%, transparent);
+}
+
+/* A solid badge on a card of its own color swaps the pair to stay solid */
+:where(.dp-card--spark) .dp-badge--spark:not(.dp-badge--subtle, .dp-badge--outline) {
+    --dp-badge-color: var(--dp-on-spark);
+    --dp-badge-on: var(--dp-spark);
+}
+
+:where(.dp-card--deep) .dp-badge--deep:not(.dp-badge--subtle, .dp-badge--outline) {
+    --dp-badge-color: var(--dp-on-deep);
+    --dp-badge-on: var(--dp-deep);
+}
+
+/* ---------- Styles ---------- */
+.dp-badge:is(.dp-badge--subtle, .dp-badge--outline) {
+    color: var(--dp-badge-text, var(--dp-ink));
+    background: var(--dp-badge-backing, transparent);
+}
+
+.dp-badge.dp-badge--subtle {
+    background: color-mix(in srgb, var(--dp-badge-color, var(--dp-muted)) 14%, var(--dp-badge-backing, transparent));
+    /* The text color keeps the edge visible where the tone is close to the surface */
+    border-color: color-mix(in srgb, var(--dp-badge-color, var(--dp-muted)) 30%, color-mix(in srgb, var(--dp-badge-text, var(--dp-ink)) 30%, transparent));
+}
+
+.dp-badge.dp-badge--outline {
+    border-color: color-mix(in srgb, var(--dp-badge-color, var(--dp-muted)) 70%, var(--dp-badge-text, var(--dp-ink)));
+}
+
+/* ---------- Shapes ---------- */
+.dp-badge--round {
+    flex-shrink: 0; /* counts are round: a squeezed one would show the wrong number */
+    border-radius: 999px;
+}
+
+/* A dot with no words to see; its label goes in a dp-hidden span. The border
+   is part of the dot, so it stays filled in high contrast mode. */
+.dp-badge.dp-badge--dot {
+    min-inline-size: 0;
+    inline-size: 0.75em;
+    block-size: 0.75em;
+    padding: 0;
+    line-height: 0;
+    background: var(--dp-badge-color, var(--dp-muted));
+    border: 0.375em solid transparent;
+    border-radius: 50%;
+}
+
+/* Nav links set no gap between their words and what follows */
+.dp-nav-links .dp-badge { margin-inline-start: var(--dp-space-2); }
+
+/* A busy button hides its words, and its badge with them */
+.dp-button[data-dp-busy] .dp-badge { visibility: hidden; }
+
+/* Spinner: <span class="dp-spinner" role="status"><span class="dp-hidden">Loading</span></span>
+
+   A ring in the text color, sized in em, so it matches the text around it and
+   the ring on a busy button. dp-spinner--grow is a dot that swells instead.
+   With motion off both hold still: the ring keeps its faint track, the dot its
+   halo. A full hole there would read as the letter C. */
+.dp-spinner {
+    position: relative;   /* holds the hidden name */
+    display: inline-block;
+    flex: none;
+    inline-size: var(--dp-spinner-size, 1.25em);
+    block-size: var(--dp-spinner-size, 1.25em);
+    vertical-align: -0.25em;
+    border: max(2.5px, 0.12em) solid currentColor;
+    border-inline-end-color: color-mix(in srgb, currentColor 35%, transparent);
+    border-radius: 50%;
+}
+
+/* A small core in a wide, faint halo: standing still it reads as a pulse caught
+   mid-swell, not as a bullet or a checked radio button */
+.dp-spinner--grow {
+    background: currentColor padding-box;
+    border: calc(var(--dp-spinner-size, 1.25em) * 0.24) solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.dp-spinner--small { --dp-spinner-size: 0.875em; }
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-spinner { animation: dp-turn 0.8s linear infinite; }   /* dp-turn: button.css */
+    :root:not([data-dp-motion="off"]) .dp-spinner--grow { animation: dp-grow 0.7s ease-in-out infinite alternate; }
+}
+
+@keyframes dp-grow {
+    from { opacity: 0.3; scale: 0.4; }
+    to { opacity: 1; scale: 1; }
+}
+
+/* High contrast mode would paint the whole ring one solid color and drop the
+   dot's fill. Keeping the parent's forced color leaves both as drawn. */
+@media (forced-colors: active) {
+    .dp-spinner { forced-color-adjust: preserve-parent-color; }
+}
+
+/* Progress bars: the browser's own <progress>, restyled, under a label row
+   (dp-progress-label). It fills from the start side, so it mirrors in right to
+   left. Without a value it is busy with no known end: still stripes, or a band
+   that crosses the track where motion is allowed.
+
+   Each engine names the filled part its own way, and each needs its own rule:
+   a browser drops a whole rule when it does not know one selector in it. */
+.dp-progress {
+    --fill: var(--dp-progress-fill, var(--dp-action));
+    --track: var(--dp-progress-track, var(--dp-tint));
+    --paint: var(--fill);
+    appearance: none;
+    display: block;
+    inline-size: 100%;
+    block-size: var(--dp-progress-height, 0.75rem);
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    background-color: var(--track);
+}
+
+/* On a color block the tint is too close to the block, so the track is a
+   plain surface there, which keeps the fill easy to see in every tone. The
+   fill can be the block's own color, so the track also rings it. */
+:where(.dp-card--deep, .dp-card--spark) .dp-progress {
+    --track: var(--dp-progress-track, var(--dp-raised));
+    box-shadow: 0 0 0 0.125rem var(--track);
+}
+
+.dp-progress::-webkit-progress-bar { background: transparent; }
+.dp-progress::-webkit-progress-value { background: var(--paint); border-radius: 999px; }
+.dp-progress::-moz-progress-bar { background: var(--paint); border-radius: 999px; }
+
+.dp-progress--striped {
+    --paint: repeating-linear-gradient(135deg, var(--fill) 0 0.375rem, color-mix(in srgb, var(--fill) 70%, transparent) 0.375rem 0.75rem);
+}
+
+.dp-progress--thin { --dp-progress-height: 0.375rem; }
+.dp-progress--ok { --dp-progress-fill: var(--dp-ok); }
+.dp-progress--danger { --dp-progress-fill: var(--dp-danger); }
+
+/* The bright accent is too light to read on a light track, so it gets a dark one */
+.dp-progress--spark {
+    --dp-progress-fill: var(--dp-spark);
+    --dp-progress-track: var(--dp-deep);
+    border: 1px solid color-mix(in srgb, var(--dp-spark) 55%, transparent);
+}
+
+.dp-progress-label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--dp-space-1) var(--dp-space-3);
+    margin-block-end: var(--dp-space-2);
+    color: var(--dp-muted);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+
+    & label {
+        color: var(--dp-ink);
+        font-weight: 600;
+    }
+}
+
+/* ---------- Busy, with no known end ---------- */
+/* The still form. Firefox would otherwise fill the whole track. */
+.dp-progress:indeterminate { background-image: repeating-linear-gradient(135deg, var(--fill) 0 0.375rem, transparent 0.375rem 0.75rem); }
+.dp-progress:indeterminate::-webkit-progress-value { background: transparent; }
+.dp-progress:indeterminate::-moz-progress-bar { inline-size: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-progress:indeterminate {
+        background-image: linear-gradient(90deg, transparent, var(--fill) 35% 65%, transparent);
+        background-repeat: no-repeat;
+        background-size: 40% 100%;
+        animation: dp-progress-band 1.5s ease-in-out infinite;
+    }
+
+    :root:not([data-dp-motion="off"]) .dp-progress:indeterminate:dir(rtl) { animation-direction: reverse; }
+}
+
+/* With a band 40% wide, these positions put it just off one end and just off
+   the other: the offset is the position times the other 60% of the track. */
+/* motion exception (property): <progress> has no child that every engine can move, so the band moves as its background */
+@keyframes dp-progress-band {
+    from { background-position: -66.7% 0; }
+    to { background-position: 166.7% 0; }
+}
+
+@media (forced-colors: active) {
+    .dp-progress {
+        --dp-progress-fill: Highlight;
+        --dp-progress-track: Canvas;
+        forced-color-adjust: none;
+        border: 1px solid CanvasText;
+    }
+}
 }

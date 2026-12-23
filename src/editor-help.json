@@ -3,7 +3,7 @@
     "internal": {
         "classes": [],
         "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready"],
-        "tokens": ["--dp-tilt-x", "--dp-tilt-y", "--dp-last-line", "--dp-lines", "--dp-shimmer", "--dp-nav-space"]
+        "tokens": ["--dp-tilt-x", "--dp-tilt-y", "--dp-last-line", "--dp-lines", "--dp-shimmer", "--dp-nav-space", "--dp-badge-under"]
     },
     "classes": {
         "dp-fold": "One fold of an accordion. Use it on a details element with a summary, and give folds the same name to open one at a time.",
@@ -87,7 +87,26 @@
         "dp-tilt": "Makes a dp-card tilt towards the pointer. Rendered only.",
         "dp-bend": "Makes glass bend what is behind it, in browsers that can. Rendered only.",
         "dp-has-backdrop": "Marks a part that has a dp-backdrop picture behind its content.",
-        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only."
+        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only.",
+        "dp-badge": "A short status, count or tag, sized from the text around it. Solid and neutral unless you add a tone or a style.",
+        "dp-badge--ok": "A badge for something that went well or is open. Use with dp-badge.",
+        "dp-badge--danger": "A badge for a problem or something urgent. Use with dp-badge.",
+        "dp-badge--spark": "A badge in the bright accent color of the theme. Use with dp-badge.",
+        "dp-badge--deep": "A badge in the dark, deep color of the theme. Use with dp-badge.",
+        "dp-badge--subtle": "A quieter badge with a light tint instead of a solid fill. Use with dp-badge.",
+        "dp-badge--outline": "A badge with a border and no fill. Use with dp-badge.",
+        "dp-badge--round": "A pill shape, or a circle for one digit. Use with dp-badge.",
+        "dp-badge--dot": "A small dot with no words to see. Put its label in a dp-hidden span inside. Use with dp-badge.",
+        "dp-spinner": "A small turning ring that says something is loading. Put role=\"status\" and a dp-hidden name such as Loading inside it.",
+        "dp-spinner--grow": "A dot that swells and fades instead of the ring. Use with dp-spinner.",
+        "dp-spinner--small": "A smaller spinner. Use with dp-spinner.",
+        "dp-progress": "A progress bar. Put it on a progress element with a label.",
+        "dp-progress-label": "The row above a progress bar, holding its label and the value as text.",
+        "dp-progress--striped": "Draws stripes along the filled part of a progress bar.",
+        "dp-progress--thin": "A slimmer progress bar.",
+        "dp-progress--ok": "A progress bar in the success color.",
+        "dp-progress--danger": "A progress bar in the danger color.",
+        "dp-progress--spark": "A progress bar in the bright accent, on a dark track."
     },
     "attributes": {
         "data-dp-leaving": { "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden." },
@@ -213,6 +232,16 @@
         "--dp-skeleton": "The color of skeleton shapes.",
         "--dp-skeleton-light": "The color of the light that passes over skeletons.",
         "--dp-skeleton-delay": "How long a load takes before skeletons show. Fast loads show none.",
-        "--dp-skeleton-speed": "How long the light takes to cross a skeleton."
+        "--dp-skeleton-speed": "How long the light takes to cross a skeleton.",
+        "--dp-badge-color": "The fill of a solid badge, and the tint and border of the other styles.",
+        "--dp-badge-on": "The text on a solid badge.",
+        "--dp-badge-text": "The text of a subtle or outline badge.",
+        "--dp-badge-backing": "What a subtle or outline badge sits on. See-through unless the tone needs its own.",
+        "--dp-badge-height": "The height of a badge. 1.6em unless you change it.",
+        "--dp-badge-max-width": "Where a long badge is cut off with an ellipsis. 12em unless you change it.",
+        "--dp-spinner-size": "How wide and high a spinner is. 1.25em unless you change it.",
+        "--dp-progress-fill": "The color of the filled part of a progress bar.",
+        "--dp-progress-track": "The color behind the filled part of a progress bar.",
+        "--dp-progress-height": "How tall a progress bar is."
     }
 }
