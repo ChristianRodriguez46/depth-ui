@@ -995,6 +995,15 @@ def breadcrumb(browser):
     check("breadcrumb keyboard: every place takes focus with a visible ring", [r[0] for r in reached] == list("HKRAO") and {r[1] for r in reached} == {"solid"}, reached)
     page.context.close()
 
+    page = show("20rem")
+    looks = page.evaluate("""() => [...document.querySelectorAll('#box .dp-breadcrumb-item')].map((item) => {
+        const link = item.querySelector('a'), style = getComputedStyle(link);
+        return [getComputedStyle(item).alignItems, style.backgroundColor !== 'rgba(0, 0, 0, 0)', parseFloat(style.paddingInlineStart)];
+    })""")
+    check("breadcrumb: the marks sit on the first line, and only the current page has a pill",
+          {l[0] for l in looks} == {"baseline"} and [l[1] for l in looks] == [False] * 4 + [True] and looks[-1][2] > 0, looks)
+    page.context.close()
+
     page = show("20rem", forced_colors="active")
     found = page.evaluate(measure)
     check("breadcrumb forced colors: marks and the current page remain", "none" not in found["marks"][1:] and found["weights"][-1] == "600", found)
