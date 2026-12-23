@@ -789,7 +789,50 @@ def usability_css(browser):
         page.context.close()
 
 
-PARTS = dict(docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+def contrast(browser):
+    """Every text and surface pair, computed by the browser itself (light-dark, color-mix and all)"""
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    fails = page.evaluate("""() => {
+        const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const rgba = (c) => { probe.clearRect(0, 0, 1, 1); probe.fillStyle = '#000'; probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); return [...probe.getImageData(0, 0, 1, 1).data]; };
+        const over = ([r, g, b, a], [R, G, B]) => [r, g, b].map((v, i) => Math.round(v * a / 255 + [R, G, B][i] * (1 - a / 255)));
+        const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+        const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const el = document.createElement('i');
+        document.body.append(el);
+        const token = (name) => { el.style.color = `var(${name})`; return rgba(getComputedStyle(el).color); };
+        const root = document.documentElement;
+        const text = ['--dp-ink', '--dp-muted', '--dp-link', '--dp-danger', '--dp-ok'];
+        const fails = [];
+        for (const version of ['basic', 'rendered']) for (const theme of ['fig', 'orchard', 'harbor']) for (const look of ['light', 'dark']) for (const more of [false, true]) {
+            Object.assign(root.dataset, { dpVersion: version, dpTheme: theme, dpLook: look });
+            if (more) root.dataset.dpContrast = 'more'; else delete root.dataset.dpContrast;
+            const name = `${version} ${theme} ${look}${more ? ' more contrast' : ''}`;
+            const pairs = [];
+            for (const t of text) for (const s of ['--dp-ground', '--dp-raised', '--dp-sunken']) pairs.push([token(t), token(s), 4.5, `${t} on ${s}`]);
+            for (const s of ['--dp-ground', '--dp-raised']) pairs.push([token('--dp-line'), token(s), 3, `--dp-line on ${s}`]);
+            for (const [ink, surface] of [['--dp-on-deep', '--dp-deep'], ['--dp-on-deep-muted', '--dp-deep'], ['--dp-on-spark', '--dp-spark'], ['--dp-on-action', '--dp-action']]) {
+                pairs.push([token(ink), token(surface), 4.5, `${ink} on ${surface}`]);
+            }
+            if (version === 'rendered') {
+                // The glass on the bar, the hero note and the panel button, over either end of the color wash
+                for (const wash of ['--dp-wash-from', '--dp-wash-to']) for (const t of ['--dp-ink', '--dp-muted', '--dp-link']) {
+                    pairs.push([token(t), over(token('--dp-glass'), token(wash)), 4.5, `${t} on glass over ${wash}`]);
+                }
+            }
+            for (const [a, b, need, what] of pairs) {
+                const found = ratio(a, b);
+                if (found < need) fails.push(`${name}: ${what} ${found.toFixed(2)} < ${need}`);
+            }
+        }
+        return fails;
+    }""")
+    check("contrast: every text and surface pair passes (3 themes x 2 looks x 2 versions x 2 contrast settings)", not fails, fails)
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
 with sync_playwright() as p:
     chrome = p.chromium.launch(channel="chrome")
     for part_name, part in PARTS.items():
