@@ -5,3 +5,4 @@ node_modules/
 tests/shots/
 .DS_Store
 examples/vite-ts/dist/
+examples/vite-ts/recipe-js/

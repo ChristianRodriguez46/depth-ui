@@ -60,6 +60,8 @@ Components use only tokens, never fixed colors, so a theme restyles everything.
 
 Hyphens name the part, two hyphens name its version. Never a version of a version, like `dp-button--small--plain`.
 
+A class says what a part is, `--` says which version of it, and `data-dp-*` says a state or a behavior. Never two spellings for one thing. Names already released stay as they are.
+
 ## JavaScript
 
 - Plain JavaScript modules, with no build step. Nothing runs on import, so a server can load the files.
@@ -100,6 +102,18 @@ A theme name is lower-case letters, digits and hyphens, starting with a letter. 
 - Reduced motion: nothing moves on its own when a visitor asks for less motion.
 - A fallback: without JavaScript, WebGL or a new CSS feature the page still works.
 - Its docs page, with a live example, the code and a Restyle it table.
+
+## When a part is done
+
+Check these for a new part, and for a changed one:
+
+- [ ] A docs page that shows it as it is now.
+- [ ] A browser check in `tests/check.py`.
+- [ ] Types: JSDoc on anything it exports.
+- [ ] Its name in the API test, `tests/unit/api.test.js`.
+- [ ] Its entries in `src/editor-help.json`.
+- [ ] A look in Basic and Rendered, in all three themes, light and dark.
+- [ ] A look on a deep card and on a spark card (`dp-card--deep`, `dp-card--spark`).
 
 ## Commits
 
