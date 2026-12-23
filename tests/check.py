@@ -669,6 +669,73 @@ def docs_usability(browser):
     check("playground: Direction turns only the preview, not the code", cards.locator("[data-doc-preview]").get_attribute("dir") == "rtl" and "dir=" not in cards.locator("[data-doc-code] code").inner_text())
     check("playground: no errors from the controls' data", not page.problems, page.problems[:2])
     page.context.close()
+    # A control changes the live preview where it stands, so a Shuffle stays
+    page = open_page(browser, "docs/card.html")
+    page.wait_for_timeout(500)
+    cards = page.locator('[data-doc-example="cards"]')
+    titles = cards.locator("[data-doc-items] .dp-card-title")
+    cards.locator("[data-doc-shuffle]").click()
+    shuffled = titles.all_inner_texts()
+    cards.locator(".doc-states > .doc-tools label", has_text="Deep").click()
+    deep = cards.locator("[data-doc-preview] .dp-card--deep .dp-card-title").all_inner_texts()
+    check("playground: a control keeps a Shuffle", titles.all_inner_texts() == shuffled, [shuffled, titles.all_inner_texts()])
+    code = cards.locator("[data-doc-code] code").inner_text()
+    check("playground: the control still changes the card its code shows, without docs helpers", deep and deep[0] in code.split("</li>")[0] and len(deep) == 1 and "data-doc-" not in code, deep)
+    page.context.close()
+    # Data written wrong shows in the console and builds no control
+    source = (ROOT / "docs" / "card.html").read_text(encoding="utf-8")
+    good = {"label": "Bad", "on": ".dp-card", "set": "class", "options": [["Plain", ""], ["Deep", "dp-card--deep"]]}
+    bad = {
+        "bad JSON": '{ "controls": [',
+        'set "onclick"': json.dumps({"controls": [{**good, "set": "onclick"}]}),
+        "a bad selector": json.dumps({"controls": [{**good, "on": "li["}]}),
+        "one option": json.dumps({"controls": [{**good, "options": [["Plain", ""]]}]}),
+        "a class value with markup": json.dumps({"controls": [{**good, "options": [["Plain", ""], ["Markup", '"><img src=x onerror=alert(1)>']]}]}),
+        "a token name outside --dp-": json.dumps({"controls": [{**good, "set": "--other"}]}),
+        "a token name with a space": json.dumps({"controls": [{**good, "set": "--dp-a b"}]}),
+        "a token set to true": json.dumps({"controls": [{**good, "set": "--dp-mark", "options": [["Plain", ""], ["On", True]]}]}),
+    }
+    for value in ["a;color:red", "{", "}", "<b", "b>", "\\61", "url(x.png)", "URL(x)"]:
+        bad[f"the token value {value}"] = json.dumps({"controls": [{**good, "set": "--dp-mark", "options": [["Plain", ""], ["Bad", value]]}]})
+
+    def open_with(data):
+        """docs/card.html with the first block of controls swapped for data; also gives the console errors."""
+        body, found = re.subn(r"(<script type=\"application/json\" data-doc-play>).*?(</script>)", lambda m: m.group(1) + data + m.group(2), source, count=1, flags=re.S)
+        errors = []
+
+        def serve(page):
+            page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+            page.route("**/docs/card.html", lambda route: route.fulfill(body=body, content_type="text/html; charset=utf-8"))
+
+        page = open_page(browser, "docs/card.html", expect_errors=True, before=serve)
+        page.wait_for_timeout(500)
+        return page, found, errors
+
+    for case, data in bad.items():
+        page, found, errors = open_with(data)
+        built = page.locator('[name^="doc-play-cards-"]').count()
+        check(f"playground: {case} is reported and builds no control", found == 1 and built == 0 and any(e.startswith("playground cards") for e in errors), [built, errors[:2]])
+        page.context.close()
+    # A token is set in the style attribute of the preview and its code, and leaves with its empty choice
+    page, found, errors = open_with(json.dumps({"controls": [{**good, "set": "--dp-mark", "options": [["Plain", ""], ["Slash", "'/'"]]}]}))
+    cards = page.locator('[data-doc-example="cards"]')
+    first = cards.locator("[data-doc-preview] .dp-card").first
+    code = cards.locator("[data-doc-code] code")
+    cards.locator(".doc-states > .doc-tools label", has_text="Slash").click()
+    token = first.evaluate("(card) => card.style.getPropertyValue('--dp-mark').trim()")
+    check("playground: a token control sets the preview and shows as a style attribute", token.strip("'\"") == "/" and """style="--dp-mark: '/';\"""" in code.inner_text() and not errors, [token, errors[:2]])
+    cards.locator(".doc-states > .doc-tools label", has_text="Plain").click()
+    check("playground: the empty choice takes the style attribute out again", first.get_attribute("style") is None and "style=" not in code.inner_text())
+    page.context.close()
+    # Every page's kicker and Previous/Next links follow docs/pages.json
+    nav = json.loads((ROOT / "docs" / "pages.json").read_text(encoding="utf-8"))
+    pages = [{"kicker": group["name"], **entry} for group in nav["groups"] for entry in group["pages"]]
+    for i, entry in enumerate(pages):
+        page = open_page(browser, f"docs/{entry['file']}")
+        found = page.evaluate("[document.querySelector('.doc-head-kicker').textContent, [...document.querySelectorAll('.doc-pager a')].map((a) => a.getAttribute('href'))]")
+        links = [near["file"] for near in pages[max(i - 1, 0):i] + pages[i + 1:i + 2]]
+        check(f"docs: kicker and pager follow the page list: {entry['file']}", found == [entry["kicker"], links], found)
+        page.context.close()
     # A bar inside the page keeps its glass in the bar; a static bar let it cover the first screen
     page = open_page(browser, "docs/navigation.html", 1600, saved={"version": "rendered"}, color_scheme="dark")
     page.wait_for_timeout(500)
