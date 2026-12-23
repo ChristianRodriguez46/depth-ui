@@ -1768,10 +1768,10 @@ textarea.dp-input {
     inline-size: 100%;
     min-inline-size: 0;
 
-    &:has(> [maxlength="4"]) { --code-length: 4; }
-    &:has(> [maxlength="5"]) { --code-length: 5; }
-    &:has(> [maxlength="7"]) { --code-length: 7; }
-    &:has(> [maxlength="8"]) { --code-length: 8; }
+    &:has(> :is([maxlength="4"], [data-dp-code-length="4"])) { --code-length: 4; }
+    &:has(> :is([maxlength="5"], [data-dp-code-length="5"])) { --code-length: 5; }
+    &:has(> :is([maxlength="7"], [data-dp-code-length="7"])) { --code-length: 7; }
+    &:has(> :is([maxlength="8"], [data-dp-code-length="8"])) { --code-length: 8; }
 
     &:hover { --code-line: var(--dp-ink); }
 

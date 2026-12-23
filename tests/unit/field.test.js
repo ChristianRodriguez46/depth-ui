@@ -201,3 +201,40 @@ test('a toggle on a field with no password changes nothing', () => {
     assert.equal(input.type, 'email');
     assert.equal(button.getAttribute('aria-pressed'), 'false');
 });
+
+/** A started code field of six digits. */
+function codePage(control = { maxlength: '6' }) {
+    const document = fakePage();
+    const input = build(document, ['input', { class: 'dp-one-time-code-input', ...control }]);
+    document.body.append(input);
+    input.value = '';
+    startFields(document);
+    return input;
+}
+
+test('the script takes the length over from maxlength, so a paste is not cut first', () => {
+    const input = codePage();
+    assert.equal(input.getAttribute('maxlength'), null);
+    assert.equal(input.getAttribute('data-dp-code-length'), '6');
+});
+
+for (const [name, typed, kept] of [
+    ['a pasted code with a dash', '123-456', '123456'],
+    ['a pasted code with spaces', ' 123 456 ', '123456'],
+    ['pasted letters', 'abc', ''],
+    ['typing past the end', '1234567', '123456']
+]) {
+    test(`${name} leaves ${JSON.stringify(kept)}`, async () => {
+        const input = codePage();
+        await type(input, typed);
+        assert.equal(input.value, kept);
+    });
+}
+
+test('a code without a usable length is left alone', async () => {
+    for (const control of [{}, { maxlength: '' }, { maxlength: 'six' }, { maxlength: '0' }]) {
+        const input = codePage(control);
+        await type(input, '12-34');
+        assert.equal(input.value, '12-34', JSON.stringify(control));
+    }
+});

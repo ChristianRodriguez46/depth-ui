@@ -1,10 +1,12 @@
-/* Field extras: the show password button and the character counter. One set of
-   listeners on the page serves every field, also the ones added later.
+/* Field extras: the show password button, the character counter and the length
+   of a one-time code. One set of listeners on the page serves every field, also
+   the ones added later.
 
+     <input class="dp-one-time-code-input" maxlength="6">           keeps digits only, so a paste with spaces or dashes fits
      <button type="button" data-dp-password-toggle aria-pressed="false">   shows the password of its field
      <p class="dp-field-count">                                            counts the field's maxlength
 
-   The one-time code field and the input group are CSS only. */
+   The input group is CSS only, and so are the boxes of a code. */
 import { announce } from './status.js';
 
 /** @typedef {HTMLInputElement | HTMLTextAreaElement} TextControl */
@@ -111,6 +113,33 @@ function hidePasswords(form) {
     }
 }
 
+/**
+ * The browser cuts a paste at maxlength before any script sees it, so "123-456"
+ * would lose its last digit. The length moves to data-dp-code-length, and
+ * cleanCode() keeps to it. Without the script, maxlength stays.
+ * @param {Element} input
+ */
+function takeOverLength(input) {
+    input.setAttribute('data-dp-code-length', input.getAttribute('maxlength'));
+    input.removeAttribute('maxlength');
+}
+
+/** @param {Event} event Keeps a code to its digits and its length. */
+function cleanCode(event) {
+    const input = /** @type {HTMLInputElement} */ (event.target);
+    const length = Number(input?.getAttribute?.('data-dp-code-length') || NaN);
+    if (!Number.isInteger(length) || length < 1 || /** @type {InputEvent} */ (event).isComposing) {
+        return;
+    }
+    const digits = input.value.replace(/\D/g, '').slice(0, length);
+    if (digits === input.value) {
+        return; // leaves the caret where it is
+    }
+    const before = input.value.slice(0, input.selectionStart ?? input.value.length).replace(/\D/g, '').length;
+    input.value = digits;
+    input.setSelectionRange?.(before, before);
+}
+
 /** @param {Event} event */
 function countFromInput(event) {
     const control = /** @type {Element} */ (event.target);
@@ -118,6 +147,12 @@ function countFromInput(event) {
     if (counter && findCounted(counter) === control) {
         showCount(counter, true);
     }
+}
+
+/** @param {Event} event */
+function handleInput(event) {
+    cleanCode(event);
+    countFromInput(event);
 }
 
 /* A password goes back to dots before it is sent, so the browser keeps treating it as one */
@@ -145,10 +180,11 @@ export function startFields(part) {
     if (!listening.has(document)) {
         listening.add(document);
         document.addEventListener('click', toggleFromClick);
-        document.addEventListener('input', countFromInput);
+        document.addEventListener('input', handleInput, true); // capture: a code is clean before the form checks it
         document.addEventListener('submit', hideOnSubmit, true);
         document.addEventListener('reset', resetFields, true);
         document.documentElement.setAttribute('data-dp-field-ready', ''); // the password buttons show from here on
     }
+    findAll(/** @type {Element} */ (part), '.dp-one-time-code-input[maxlength]').forEach(takeOverLength);
     findAll(/** @type {Element} */ (part), '.dp-field-count').forEach((counter) => showCount(counter, false));
 }

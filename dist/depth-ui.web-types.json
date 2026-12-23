@@ -207,6 +207,14 @@
           }
         },
         {
+          "name": "data-dp-code-length",
+          "description": "On a dp-one-time-code-input: how many digits it takes. The script sets it from maxlength.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
           "name": "data-dp-over",
           "description": "Set by the script on a dp-field-count when the text is longer than maxlength.",
           "value": {

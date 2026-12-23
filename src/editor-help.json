@@ -153,6 +153,7 @@
         "data-dp-password-toggle": {
             "description": "A button that shows and hides the password in its dp-input-group. Give it type button and aria-pressed false."
         },
+        "data-dp-code-length": { "description": "On a dp-one-time-code-input: how many digits it takes. The script sets it from maxlength." },
         "data-dp-over": { "description": "Set by the script on a dp-field-count when the text is longer than maxlength." }
     },
     "tokens": {

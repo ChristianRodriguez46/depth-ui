@@ -1104,12 +1104,13 @@ def fields(browser):
             return r.left < outer.left - 0.5 || r.right > outer.right + 0.5 || e.scrollWidth > e.clientWidth }).map((e) => e.outerHTML.slice(0, 80))"""
     # Full codes must not scroll, and the input must be exactly as wide as its boxes plus the room at the end
     lined_up = """() => [...document.querySelectorAll('.dp-one-time-code-input')].map((input) => {
-        input.value = '0'.repeat(input.maxLength);
-        input.focus(); input.setSelectionRange(input.maxLength, input.maxLength);
+        const length = Number(input.dataset.dpCodeLength);
+        input.value = '0'.repeat(length);
+        input.focus(); input.setSelectionRange(length, length);
         const style = getComputedStyle(input), em = parseFloat(style.fontSize), space = parseFloat(style.letterSpacing);
         const pen = document.createElement('canvas').getContext('2d');
         pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-        const off = input.offsetWidth - (input.maxLength * (pen.measureText('0').width + space) + space / 2 + em / 2);
+        const off = input.offsetWidth - (length * (pen.measureText('0').width + space) + space / 2 + em / 2);
         return { id: input.id, scrolled: input.scrollLeft, off: Math.round(off * 10) / 10 };
     }).filter((one) => one.scrolled || Math.abs(one.off) > 2)"""
     spaced = lambda page: page.evaluate("document.documentElement.setAttribute('data-dp-spacing', 'wide')")
@@ -1151,10 +1152,24 @@ def fields(browser):
         "document.getElementById('doc-weight').getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).textContent).join()") == "kg")
     code = page.locator("#doc-code")
     check("fields: the code field says what it takes", page.evaluate("""() => { const c = document.getElementById('doc-code');
-        return [c.dir, c.inputMode, c.autocomplete, c.maxLength].join() }""") == "ltr,numeric,one-time-code,6")
-    code.click()
-    page.keyboard.insert_text("12345678")  # arrives in one piece, like a paste
-    check("fields: a pasted code lands in the one field", code.input_value() == "123456", code.input_value())
+        return [c.dir, c.inputMode, c.autocomplete, c.dataset.dpCodeLength, c.getAttribute('maxlength')].join() }""") == "ltr,numeric,one-time-code,6,")
+    # A real paste: put the text on the clipboard from a field, then paste it into the code
+    for pasted, kept in (("123-456", "123456"), (" 123 456 ", "123456"), ("abc", "")):
+        page.evaluate("""(text) => { const from = document.createElement('textarea'); from.value = text;
+            document.body.append(from); from.select(); document.execCommand('copy'); from.remove() }""", pasted)
+        code.fill("")
+        code.click()
+        page.keyboard.press("ControlOrMeta+V")
+        check(f"fields: pasting {pasted!r} into the code leaves {kept!r}", code.input_value() == kept, code.input_value())
+    code.fill("")
+    code.press_sequentially("12a345678")
+    check("fields: typing past the end of the code adds nothing", code.input_value() == "123456", code.input_value())
+    code.press("Home")
+    code.press("ArrowRight")
+    code.press("Delete")
+    code.press_sequentially("x")
+    where = code.evaluate("(e) => [e.value, e.selectionStart]")
+    check("fields: a letter typed inside a code leaves the caret in place", where == ["13456", 1], where)
 
     button = page.get_by_role("button", name="Show password", exact=True)
     page.fill("#doc-password", "sample-pass")
@@ -1199,7 +1214,8 @@ def fields(browser):
     page = open_page(browser, path, java_script_enabled=False)
     check("fields: no password button without the script", not page.locator("[data-dp-password-toggle]").first.is_visible())
     check("fields: the count keeps its own words without the script", page.locator("#doc-bio-count").inner_text() == "Up to 60 characters")
-    check("fields: the code field still takes typing", page.locator("#doc-code").is_editable())
+    page.locator("#doc-code").press_sequentially("12345678")
+    check("fields: the code keeps its length without the script", page.locator("#doc-code").input_value() == "123456", page.locator("#doc-code").input_value())
     page.context.close()
 
     if ENGINE == "chrome":  # WebKit has no forced colors
