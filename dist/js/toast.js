@@ -2,7 +2,7 @@
    status line. One region holds them, made at the first toast. It is a popover,
    so it sits above the page, and it moves into an open modal dialog, because
    everything outside one is inert. */
-import { announce } from './status.js';
+import { announce, topHost } from './status.js';
 import { hide } from './motion.js';
 
 /** The word a screen reader hears before the message, for each tone */
@@ -41,16 +41,10 @@ function makeButton(className, text) {
     return button;
 }
 
-/** The open modal dialog that has focus or was opened last, else <body>. */
-function findTopHost() {
-    const focused = document.activeElement?.closest?.('dialog:modal');
-    return focused ?? [...document.querySelectorAll('dialog:modal')].at(-1) ?? document.body;
-}
-
 /* Puts the region where it can be seen and used, and opens it. Moving a popover
    closes it, so the toasts in it are marked as shown: they don't enter again. */
 function placeRegion() {
-    const host = findTopHost();
+    const host = topHost();
     const canPop = typeof region.showPopover === 'function';
     if (region.parentNode === host && (!canPop || region.matches(':popover-open'))) {
         return;

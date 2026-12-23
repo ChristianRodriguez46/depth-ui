@@ -147,8 +147,8 @@
 @media (prefers-reduced-motion: no-preference) {
     :root:not([data-dp-motion="off"]) .dp-toast {
         transition:
-            opacity var(--dp-toast-in, 260ms) var(--dp-ease),
-            translate var(--dp-toast-in, 260ms) var(--dp-ease);
+            opacity var(--dp-toast-in) var(--dp-ease),
+            translate var(--dp-toast-in) var(--dp-ease);
 
         .dp-toasts &:not([data-dp-shown]) {
             @starting-style {
@@ -160,8 +160,8 @@
         &[data-dp-leaving] {
             opacity: 0;
             translate: 0 0.5rem;
-            transition-duration: var(--dp-toast-out, 180ms);
-            transition-timing-function: var(--dp-ease-out, ease-in);
+            transition-duration: var(--dp-toast-out);
+            transition-timing-function: var(--dp-ease-out);
         }
     }
 }

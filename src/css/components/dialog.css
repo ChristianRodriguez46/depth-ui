@@ -132,11 +132,11 @@
 @media (prefers-reduced-motion: no-preference) {
     :root:not([data-dp-motion="off"]) .dp-dialog {
         transition:
-            opacity var(--dp-dialog-in, 280ms) var(--dp-ease),
-            scale var(--dp-dialog-in, 280ms) var(--dp-ease),
-            translate var(--dp-dialog-in, 280ms) var(--dp-ease);
+            opacity var(--dp-dialog-in) var(--dp-ease),
+            scale var(--dp-dialog-in) var(--dp-ease),
+            translate var(--dp-dialog-in) var(--dp-ease);
 
-        &::backdrop { transition: opacity var(--dp-dialog-in, 280ms) var(--dp-ease); }
+        &::backdrop { transition: opacity var(--dp-dialog-in) var(--dp-ease); }
 
         @starting-style {
             &[open] {
@@ -152,12 +152,12 @@
             opacity: 0;
             scale: var(--dp-dialog-from);
             translate: var(--dp-dialog-away);
-            transition-duration: var(--dp-dialog-out, 180ms);
-            transition-timing-function: var(--dp-ease-out, ease-in);
+            transition-duration: var(--dp-dialog-out);
+            transition-timing-function: var(--dp-ease-out);
 
             &::backdrop {
                 opacity: 0;
-                transition-duration: var(--dp-dialog-out, 180ms);
+                transition-duration: var(--dp-dialog-out);
             }
         }
     }
