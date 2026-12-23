@@ -221,7 +221,6 @@ ul.doc-prose, ol.doc-prose { padding-inline-start: 1.25rem; }
     }
 }
 
-.doc-preview .dp-nav { position: static; inline-size: 100%; margin: 0; }
 .doc-preview .dp-hero { padding-block: var(--dp-space-4); }
 
 .doc-compare {

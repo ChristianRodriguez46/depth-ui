@@ -535,6 +535,18 @@ def docs_usability(browser):
     check("docs: page list links to every h2", page.evaluate("document.querySelectorAll('.doc-toc a').length === document.querySelectorAll('.doc-main h2[id]').length && !!document.querySelector('.doc-toc a')"))
     check("docs: top bar says Match my device", "Match my device" in page.locator("[data-doc-bar]").inner_text())
     page.context.close()
+    # A bar inside the page keeps its glass in the bar; a static bar let it cover the first screen
+    page = open_page(browser, "docs/navigation.html", 1600, saved={"version": "rendered"}, color_scheme="dark")
+    page.wait_for_timeout(500)
+    static = page.evaluate("[...document.querySelectorAll('.dp-nav, .dp-hero-note')].filter((part) => getComputedStyle(part).position === 'static').length")
+    check("docs: every glass part holds its own glass (none is static)", static == 0, static)
+    example = page.locator("[data-doc-preview] .dp-nav a:visible").first
+    example.scroll_into_view_if_needed()
+    before = page.evaluate("[location.href, scrollY]")
+    example.click()
+    page.wait_for_timeout(200)
+    check("docs: a link in an example goes nowhere", page.evaluate("[location.href, scrollY]") == before, before)
+    page.context.close()
     # The playground: a preset narrows the box, the readout says so, the parts follow, Shuffle reorders
     page = open_page(browser, "docs/card.html", 1280)
     page.wait_for_timeout(500)
