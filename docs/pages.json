@@ -95,6 +95,11 @@
                     "file": "panel.html",
                     "title": "Accessibility panel",
                     "about": "A panel where visitors choose colors, text size and motion."
+                },
+                {
+                    "file": "toast.html",
+                    "title": "Toast",
+                    "about": "Short messages in a corner of the screen that stay until you close them."
                 }
             ]
         },

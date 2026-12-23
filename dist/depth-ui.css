@@ -2080,4 +2080,171 @@ textarea.dp-input {
 @media (forced-colors: active) {
     .dp-close { color: ButtonText; }
 }
+
+/* Toast: a short message in a corner. toast.js makes the region, and each
+   <div class="dp-toast"> in it holds an icon, the text, at most one action and
+   a dp-close. The region is a popover, so it sits above the page; it starts at
+   the bottom start corner, clear of the panel button at the end. */
+.dp-toasts {
+    position: fixed;
+    inset: auto;
+    inset-inline-start: max(var(--dp-space-4), env(safe-area-inset-left));
+    inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom));
+    z-index: var(--dp-layer-panel);
+    flex-direction: column;
+    gap: var(--dp-space-3);
+    inline-size: min(var(--dp-toast-width, 24rem), 100% - 2 * var(--dp-space-4));
+    max-block-size: calc(100% - 2 * var(--dp-space-4));
+    margin: 0;
+    padding: 0;
+    overflow: hidden auto;
+    color: var(--dp-ink);
+    background: none;
+    border: 0;
+    container-type: inline-size;
+
+    /* A closed popover must stay hidden */
+    &:popover-open { display: flex; }
+}
+
+/* A narrow screen: the message goes above the panel button, not over it */
+:root:has(.dp-panel-button:not([data-dp-in-menu])) .dp-toasts {
+    inset-block-end: calc(4.5rem + env(safe-area-inset-bottom));
+    max-block-size: calc(100% - 6rem);
+}
+
+.dp-toast {
+    --dp-toast-mark: currentColor;
+    display: grid;
+    flex: none;
+    grid-template-areas:
+        "icon text close"
+        ". action close";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: start;
+    padding: var(--dp-space-2);
+    padding-inline-start: var(--dp-space-4);
+    color: var(--dp-ink);
+    background: var(--dp-raised);
+    border: 1px solid var(--dp-hair);
+    border-radius: var(--dp-radius);
+    box-shadow: var(--dp-shadow, 0 0.75rem 1.5rem -1rem color-mix(in srgb, var(--dp-deep) 45%, transparent));
+
+    & .dp-close { grid-area: close; }
+
+    /* On a deep or spark card it takes the card's own surface and text color */
+    :where(.dp-card--deep, .dp-card--spark) & {
+        background: none;
+        border-color: var(--dp-line);
+        box-shadow: none;
+    }
+}
+
+/* Very narrow, as on a small phone with large text: the message gets the full width */
+@container (inline-size < 15rem) {
+    .dp-toast {
+        grid-template-areas:
+            "icon . close"
+            "text text text"
+            "action action action";
+
+        & .dp-toast-text { padding-block: 0 var(--dp-space-2); }
+    }
+}
+
+.dp-toast--ok { --dp-toast-mark: var(--dp-ok); }
+.dp-toast--danger { --dp-toast-mark: var(--dp-danger); }
+
+:where(.dp-card--deep, .dp-card--spark) :is(.dp-toast--ok, .dp-toast--danger) { --dp-toast-mark: currentColor; }
+
+.dp-toast-text {
+    grid-area: text;
+    margin: 0;
+    /* One line of text sits level with the close button */
+    padding-block: calc((var(--dp-target) - 1.5em) / 2);
+    padding-inline-end: var(--dp-space-2);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.dp-toast-action {
+    grid-area: action;
+    justify-self: start;
+    margin-block-end: var(--dp-space-2);
+}
+
+/* A ring with a check or an exclamation mark, so the tone is not only a color.
+   Drawn with borders, which high contrast mode keeps. */
+.dp-toast-icon {
+    display: none;
+    grid-area: icon;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin-block-start: calc((var(--dp-target) - 1.25rem) / 2);
+    margin-inline-end: var(--dp-space-3);
+    color: var(--dp-toast-mark);
+    border: 2px solid;
+    border-radius: 50%;
+}
+
+:is(.dp-toast--ok, .dp-toast--danger) .dp-toast-icon { display: block; }
+
+.dp-toast--ok .dp-toast-icon::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.15rem;
+    inset-inline-start: 0.35rem;
+    inline-size: 0.2rem;
+    block-size: 0.5rem;
+    border: solid;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+}
+
+.dp-toast--danger .dp-toast-icon {
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        inset-inline-start: calc(50% - 1px);
+        border-inline-start: 2px solid;
+    }
+
+    &::before {
+        inset-block-start: 0.18rem;
+        block-size: 0.45rem;
+    }
+
+    &::after {
+        inset-block-end: 0.18rem;
+        block-size: 2px;
+    }
+}
+
+/* It rises into place and sinks away. With motion off it is simply there, and
+   then simply gone. data-dp-shown marks one that moved, so it doesn't enter twice. */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-toast {
+        transition:
+            opacity var(--dp-toast-in, 260ms) var(--dp-ease-out, var(--dp-ease)),
+            translate var(--dp-toast-in, 260ms) var(--dp-ease-out, var(--dp-ease));
+
+        .dp-toasts &:not([data-dp-shown]) {
+            @starting-style {
+                opacity: 0;
+                translate: 0 0.75rem;
+            }
+        }
+
+        &[data-dp-leaving] {
+            opacity: 0;
+            translate: 0 0.5rem;
+            transition-duration: var(--dp-toast-out, 180ms);
+        }
+    }
+}
 }

@@ -2,8 +2,8 @@
     "//": "The one list the editor help is made from (tools/build.py writes dist/depth-ui.web-types.json, dist/vscode.html-data.json and dist/vscode.css-data.json). A test fails when a class, data attribute or token in src is missing here. 'internal' names are used by Depth UI itself and are not offered in the editor.",
     "internal": {
         "classes": [],
-        "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready"],
-        "tokens": ["--dp-tilt-x", "--dp-tilt-y", "--dp-last-line", "--dp-lines", "--dp-shimmer", "--dp-nav-space", "--dp-badge-under"]
+        "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready", "data-dp-shown"],
+        "tokens": ["--dp-tilt-x", "--dp-tilt-y", "--dp-last-line", "--dp-lines", "--dp-shimmer", "--dp-nav-space", "--dp-badge-under", "--dp-toast-mark"]
     },
     "classes": {
         "dp-fold": "One fold of an accordion. Use it on a details element with a summary, and give folds the same name to open one at a time.",
@@ -23,6 +23,13 @@
         "dp-button--small": "A smaller button. Use with dp-button.",
         "dp-close": "A close button that draws its own x. Leave it empty and name it with aria-label.",
         "dp-close--small": "A smaller close button with a 24px tap area. Use with dp-close.",
+        "dp-toasts": "The corner of the screen that holds toasts. dp.toast() makes it for you.",
+        "dp-toast": "A short message with a close button. dp.toast() makes it for you.",
+        "dp-toast--ok": "A toast saying something worked. Use with dp-toast.",
+        "dp-toast--danger": "A toast for an error. Use with dp-toast.",
+        "dp-toast-icon": "The check or exclamation mark of a toned toast. Leave it empty and add aria-hidden.",
+        "dp-toast-text": "The message of a toast.",
+        "dp-toast-action": "The one button of a toast, such as Undo.",
         "dp-card": "A box for one thing, such as a product, a person or a post.",
         "dp-card--deep": "A card in the dark, deep color of the theme. Use with dp-card.",
         "dp-card--compact": "A tighter card, with less padding. Handy in sidebars and lists. Use with dp-card.",
@@ -112,6 +119,10 @@
     },
     "attributes": {
         "data-dp-leaving": { "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden." },
+        "data-dp-toasts": {
+            "description": "Put it on the html element to let toasts close by themselves. Errors and toasts with a button still stay.",
+            "values": { "timed": "Toasts close after a few seconds." }
+        },
         "data-dp-theme": {
             "description": "The color theme. Put it on the html element.",
             "values": {
@@ -221,6 +232,10 @@
         "--dp-card-pad": "Space inside a card. A picture in the card bleeds out by the same amount.",
         "--dp-card-lone-max": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it.",
         "--dp-close-size": "Width and height of the tap area of a close button. 44px unless you change it.",
+        "--dp-toast-width": "Widest a toast gets. 24rem unless you change it.",
+        "--dp-toast-in": "How long a toast takes to appear. 260ms unless you change it.",
+        "--dp-toast-out": "How long a toast takes to leave. 180ms unless you change it.",
+        "--dp-ease-out": "The curve parts use as they come and go.",
         "--dp-radius-button": "Corner rounding of buttons.",
         "--dp-content": "The widest the page content gets.",
         "--dp-gutter": "The space at the sides of the page.",
