@@ -513,6 +513,34 @@
         {
           "name": "dp-backdrop",
           "description": "A wide picture behind a row of cards. Shown in Rendered only."
+        },
+        {
+          "name": "dp-progress",
+          "description": "A progress bar. Put it on a progress element with a label."
+        },
+        {
+          "name": "dp-progress-label",
+          "description": "The row above a progress bar, holding its label and the value as text."
+        },
+        {
+          "name": "dp-progress--striped",
+          "description": "Draws stripes along the filled part of a progress bar."
+        },
+        {
+          "name": "dp-progress--thin",
+          "description": "A slimmer progress bar."
+        },
+        {
+          "name": "dp-progress--ok",
+          "description": "A progress bar in the success color."
+        },
+        {
+          "name": "dp-progress--danger",
+          "description": "A progress bar in the danger color."
+        },
+        {
+          "name": "dp-progress--spark",
+          "description": "A progress bar in the bright accent, on a dark track."
         }
       ],
       "properties": [
@@ -763,6 +791,18 @@
         {
           "name": "--dp-skeleton-speed",
           "description": "How long the light takes to cross a skeleton."
+        },
+        {
+          "name": "--dp-progress-fill",
+          "description": "The color of the filled part of a progress bar."
+        },
+        {
+          "name": "--dp-progress-track",
+          "description": "The color behind the filled part of a progress bar."
+        },
+        {
+          "name": "--dp-progress-height",
+          "description": "How tall a progress bar is."
         }
       ]
     }

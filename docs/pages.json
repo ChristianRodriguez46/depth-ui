@@ -60,6 +60,11 @@
                     "file": "loading.html",
                     "title": "Loading",
                     "about": "Shapes that hold the place of content, plus empty and error messages."
+                },
+                {
+                    "file": "progress.html",
+                    "title": "Progress",
+                    "about": "The browser's own progress bar with a label, in tones, striped, thin or busy."
                 }
             ]
         },

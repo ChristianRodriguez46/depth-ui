@@ -85,7 +85,14 @@
         "dp-tilt": "Makes a dp-card tilt towards the pointer. Rendered only.",
         "dp-bend": "Makes glass bend what is behind it, in browsers that can. Rendered only.",
         "dp-has-backdrop": "Marks a part that has a dp-backdrop picture behind its content.",
-        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only."
+        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only.",
+        "dp-progress": "A progress bar. Put it on a progress element with a label.",
+        "dp-progress-label": "The row above a progress bar, holding its label and the value as text.",
+        "dp-progress--striped": "Draws stripes along the filled part of a progress bar.",
+        "dp-progress--thin": "A slimmer progress bar.",
+        "dp-progress--ok": "A progress bar in the success color.",
+        "dp-progress--danger": "A progress bar in the danger color.",
+        "dp-progress--spark": "A progress bar in the bright accent, on a dark track."
     },
     "attributes": {
         "data-dp-theme": {
@@ -206,6 +213,9 @@
         "--dp-skeleton": "The color of skeleton shapes.",
         "--dp-skeleton-light": "The color of the light that passes over skeletons.",
         "--dp-skeleton-delay": "How long a load takes before skeletons show. Fast loads show none.",
-        "--dp-skeleton-speed": "How long the light takes to cross a skeleton."
+        "--dp-skeleton-speed": "How long the light takes to cross a skeleton.",
+        "--dp-progress-fill": "The color of the filled part of a progress bar.",
+        "--dp-progress-track": "The color behind the filled part of a progress bar.",
+        "--dp-progress-height": "How tall a progress bar is."
     }
 }

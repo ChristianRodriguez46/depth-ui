@@ -248,6 +248,18 @@
     {
       "name": "--dp-skeleton-speed",
       "description": "How long the light takes to cross a skeleton."
+    },
+    {
+      "name": "--dp-progress-fill",
+      "description": "The color of the filled part of a progress bar."
+    },
+    {
+      "name": "--dp-progress-track",
+      "description": "The color behind the filled part of a progress bar."
+    },
+    {
+      "name": "--dp-progress-height",
+      "description": "How tall a progress bar is."
     }
   ]
 }
