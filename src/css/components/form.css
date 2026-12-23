@@ -27,7 +27,7 @@
     font-weight: 600;
 }
 
-.dp-field-hint { font-size: var(--dp-step-s); color: var(--dp-muted); }
+.dp-field-hint { font-size: max(1rem, var(--dp-step-s)); color: var(--dp-muted); }
 
 .dp-input {
     inline-size: 100%;
@@ -59,7 +59,7 @@ textarea.dp-input {
 .dp-field-error {
     display: flex;
     gap: 0.5em;
-    font-size: var(--dp-step-s);
+    font-size: max(1rem, var(--dp-step-s));
     font-weight: 600;
     color: var(--dp-danger);
 

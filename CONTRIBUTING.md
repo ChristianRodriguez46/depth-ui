@@ -6,7 +6,7 @@ Thank you for helping. This page says how to suggest a change and the rules ever
 
 1. Fork the repo. In your fork, make a branch from `development` for one change.
 2. Make the change in `src/`, `docs/` or `examples/`. Never edit `dist/` by hand: it is made from `src/`.
-3. Run the checks below, and add a line about your change to `CHANGELOG.md` under "Unreleased".
+3. Run the checks below. If your change is to the library itself (anything that ends up in `dist/`), add a line about it to `CHANGELOG.md` under "Unreleased". Changes to the docs site, the examples or the tooling stay out of the changelog: they go live on `main` through GitHub Pages without a new version.
 4. Open a pull request into **`development`**, not `main`, that says what changed and why. The same checks run there on GitHub, and a maintainer reviews it.
 
 For anything larger than a fix, open an issue first, so we can agree on it before you build it.
@@ -17,7 +17,7 @@ You need [Node.js](https://nodejs.org) (the LTS version) and [Python](https://ww
 
 ```sh
 npm ci                     # once: installs the type checker
-python tools/build.py      # makes dist/ from src/
+npm run build             # makes dist/ from src/, with the type files
 npm run check:types        # the JavaScript matches its JSDoc
 npm run format:check       # the code is formatted (npm run format fixes it)
 npm run check:unused       # no unused files, exports or packages (knip)

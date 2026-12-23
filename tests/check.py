@@ -6,6 +6,7 @@ Looks at: errors, sideways scroll, accessibility (axe), the jump when a
 skeleton is replaced, the loading states, the form, the keyboard, saved
 choices, reduced motion, no JavaScript and high contrast mode.
 """
+import re
 import functools
 import http.server
 import sys
@@ -115,6 +116,25 @@ def themes(browser):
         check(f"broken saved settings are ignored: {text}", found == ["fig", None, None, "rendered"] and not page.problems, (found, page.problems[:2]))
         page.context.close()
 
+    # The docs site reads the portfolio's saved colors; odd ones fall back to gold
+    for text in ['{"vision":"constructor","look":"constructor"}', '{"scheme":"x\\" y","look":"noon"}', '{"scheme":{"a":1}}', '7', '"gold"', '{']:
+        page = open_page(browser, "index.html", before=lambda p: p.add_init_script(f"localStorage.setItem('display', {text!r})"))
+        page.wait_for_timeout(300)
+        found = page.evaluate("[document.documentElement.dataset.site, document.documentElement.dataset.dpLook]")
+        check(f"docs site ignores odd saved colors: {text}", found == ["gold", None] and not page.problems, (found, page.problems[:2]))
+        page.context.close()
+
+    # A hostile address on the sample page: nothing odd lands on <html>
+    page = open_page(browser, "docs/sample.html?theme=x%22%20onload%3Dalert(1)&look=javascript:1&version=evil")
+    page.wait_for_timeout(300)
+    found = page.evaluate("['theme', 'look', 'version'].map((n) => document.documentElement.getAttribute('data-dp-' + n))")
+    names = page.evaluate("[...document.documentElement.attributes].map((a) => a.name).filter((n) => !['lang', 'class', 'style'].includes(n) && !n.startsWith('data-dp-'))")
+    check("hostile sample address is ignored", found[0] in ("fig", None) and found[1] != "javascript:1" and found[2] != "evil" and not names and not page.problems, (found, names, page.problems[:2]))
+    page.context.close()
+    page = open_page(browser, "docs/sample.html?theme=harbor&look=dark&version=basic")
+    check("valid sample address is used", page.evaluate("document.documentElement.getAttribute('data-dp-theme')") == "harbor")
+    page.context.close()
+
 
 SHIFT = """new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) { window.shift = (window.shift || 0) + entry.value; }
@@ -170,7 +190,7 @@ def loading(browser):
     # Error, then "Try again" from the keyboard
     page = open_page(browser, SHOP, expect_errors=True, before=lambda p: p.route("**/menu.html", lambda r: r.abort()))
     page.wait_for_selector("[data-dp-when=error]:not([hidden])")
-    check("error is read out", page.locator("#dp-status").inner_text() == "Loading the menu failed")
+    check("error is read out", page.locator("#dp-status").inner_text() == "Couldn't load the menu. Use the Try again button.")
     page.unroute("**/menu.html")
     page.locator("[data-dp-retry]").focus()
     page.keyboard.press("Enter")
@@ -264,6 +284,12 @@ def forms(browser):
     page = open_page(browser, SHOP, 375)
     page.click("#group-form [type=submit]")
     check("form: focus goes to the first problem", page.evaluate("document.activeElement.id") == "name")
+    wrong = len([t for t in page.locator("#group-form .dp-field-error").all_inner_texts() if t])
+    check("form: says how many answers need a look", page.locator("#group-form .dp-form-status").inner_text().startswith(f"{wrong} answers need a look: ") and wrong > 1,
+          (wrong, page.locator("#group-form .dp-form-status").inner_text()))
+    summary = page.locator("#group-form .dp-form-status").inner_text()
+    labels = page.evaluate("[...document.querySelectorAll('#group-form .dp-field-label, #group-form legend')].map((e) => e.textContent.trim())")
+    check("form: the summary names the questions", labels[0] in summary and summary.endswith("."), (summary, labels))
     check("form: problem is linked to the field", page.evaluate("""() => { const n = document.getElementById('name');
         return n.getAttribute('aria-invalid') === 'true' && document.getElementById(n.getAttribute('aria-describedby')).textContent }""") == "Tell us whose order it is.")
     check("form: keeps the hint too", "phone-hint" in page.get_attribute("#phone", "aria-describedby"))
@@ -272,9 +298,13 @@ def forms(browser):
     check("axe: form with problems", not found, [(v["id"], [n["target"] for n in v["nodes"]]) for v in found])
     page.keyboard.type("Sample Person")
     check("form: message goes when the answer is right", page.locator("#name ~ .dp-field-error").inner_text() == "")
+    after = page.locator("#group-form .dp-form-status").inner_text()
+    check("form: the summary counts down as answers get fixed", after.startswith(f"{wrong - 1} answer") and "Your name" not in after, after)
+    check("form: no doubled marks such as ?. in the summary", "?." not in summary and "?." not in after, (summary, after))
     page.fill("#phone", "555 0100")
     page.locator("input[name=people]").first.focus()
     page.keyboard.press("Space")
+    check("form: the summary goes once everything is fixed", page.locator("#group-form .dp-form-status").inner_text() == "")
     page.click("#group-form [type=submit]")
     page.wait_for_selector("#group-form[data-dp-state=sent]")
     check("form: says what happened", "nothing was sent" in page.locator(".dp-form-status").inner_text())
@@ -282,6 +312,15 @@ def forms(browser):
 
 
 def keyboard(browser):
+    page = open_page(browser, SHOP, 1280)
+    page.wait_for_timeout(500)
+    reached = False
+    for _ in range(3):
+        page.keyboard.press("Tab")
+        reached = reached or "dp-panel-button" in page.evaluate("document.activeElement.className")
+    check("keyboard: the panel button is within the first 3 Tabs", reached)
+    page.context.close()
+
     page = open_page(browser, SHOP, 375)
     page.keyboard.press("Tab")
     check("keyboard: skip link is first and visible", page.evaluate("document.activeElement.className") == "dp-skip" and page.locator(".dp-skip").bounding_box()["y"] >= 0)
@@ -334,6 +373,41 @@ def keyboard(browser):
     check("panel: Close stays in view on a short screen", 0 <= page.locator(".dp-panel-head button").bounding_box()["y"] < 330)
     page.context.close()
 
+    # A bar inside content is part of that content; the page's own bar keeps its job
+    page = open_page(browser, SHOP, 375)
+    page.wait_for_timeout(300)
+    found = page.evaluate("""async () => {
+        const dp = await import('../../dist/js/depth-ui.js');
+        const space = getComputedStyle(document.documentElement).getPropertyValue('--dp-nav-space');
+        const article = document.createElement('article');
+        article.innerHTML = '<header class="dp-nav"><a class="dp-nav-brand" href="#">Inside</a></header><p>Text</p>';
+        document.querySelector('main').prepend(article);
+        dp.refresh(article);
+        await new Promise((r) => setTimeout(r, 200));
+        const inner = article.querySelector('.dp-nav');
+        return [getComputedStyle(inner).position, inner.getBoundingClientRect().width <= article.getBoundingClientRect().width + 0.5,
+                getComputedStyle(document.documentElement).getPropertyValue('--dp-nav-space') === space,
+                !!document.querySelector('body > header.dp-nav .dp-panel-line')];
+    }""")
+    check("nav: a bar inside an article scrolls with it and leaves the page bar alone", found == ["relative", True, True, True], found)
+    page.context.close()
+
+    # Your own themes: names that settings would refuse are left out, and names show as text
+    page = open_page(browser, SHOP)
+    page.wait_for_timeout(300)
+    offered = page.evaluate("""async () => {
+        const dp = await import('../../dist/js/depth-ui.js');
+        document.querySelectorAll('#dp-panel, .dp-panel-button, .dp-panel-line').forEach((e) => e.remove());
+        const warn = console.warn;
+        console.warn = () => {};
+        dp.addSettingsPanel({ button: false, themes: { fig: 'Fig', 'night-sky': 'Salt & <b>pepper</b>', My_Theme: 'Mine', '3d': 'Odd' } });
+        console.warn = warn;
+        return [...document.querySelectorAll('#dp-panel input[name="dp-theme"]')].map((i) => [i.value, i.nextElementSibling.innerHTML]);
+    }""")
+    check("panel: only themes that can be saved are offered, names as text",
+          offered == [["fig", "Fig"], ["night-sky", "Salt &amp; &lt;b&gt;pepper&lt;/b&gt;"]], offered)
+    page.context.close()
+
 
 def fallbacks(browser):
     waits["menu.html"] = 1.2
@@ -370,7 +444,184 @@ def fallbacks(browser):
         page.context.close()
 
 
-PARTS = dict(loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, layout=layout)
+def columns(browser):
+    """Tiles, a hero, a list and a card with the picture last answer to their column, not the screen"""
+    # A hero with dp-wrap keeps the page's side margins (tiles share the rule, see card.css)
+    for width, text in ((320, ""), (375, ""), (375, "150"), (1280, "")):
+        page = open_page(browser, "index.html", width, saved={"version": "basic", "text": text})
+        page.wait_for_timeout(300)
+        found = page.evaluate("""() => {
+            const hero = document.querySelector(".dp-hero.dp-wrap").getBoundingClientRect();
+            const probe = document.body.appendChild(document.createElement("div"));
+            probe.style.inlineSize = "var(--dp-gutter)";
+            const gutter = probe.getBoundingClientRect().width;
+            probe.remove();
+            return [Math.round(hero.left), Math.round(innerWidth - hero.right), Math.round(gutter)];
+        }""")
+        check(f"page margins: the front page hero keeps its side space at {width}px, text {text or 'normal'}", found[0] >= found[2] - 1 and found[1] >= found[2] - 1, found)
+        page.context.close()
+    fixture = """
+    <div id="col" style="inline-size: WIDTH; margin: 0 auto">
+      <div class="dp-tiles"><article class="dp-card">One</article><article class="dp-card">Two</article>
+        <article class="dp-card dp-tile--wide">Three</article><article class="dp-card dp-tile--half">Four</article></div>
+      <section class="dp-hero"><div class="dp-hero-copy"><h1 class="dp-hero-title">A long headline for a narrow column</h1><p class="dp-hero-text">Some text.</p></div>
+        <div class="dp-hero-stage"><div class="dp-object"></div><div class="dp-hero-note"><p class="dp-hero-note-title">Note</p></div></div></section>
+      <ul class="dp-list dp-list--columns"><li class="dp-list-item"><span class="dp-list-title">Flat white</span><span class="dp-list-end">$4.50</span></li>
+        <li class="dp-list-item"><span class="dp-list-title">Cortado</span><span class="dp-list-end">$4.00</span></li></ul>
+      <article class="dp-card"><h3 class="dp-card-title">Media last</h3><p class="dp-card-text">Text.</p>
+        <div class="dp-card-media"><img src="docs/img/sample-1.svg" width="640" height="480" alt=""></div></article>
+      <div class="dp-gallery dp-gallery--natural"><figure class="dp-gallery-item"><img src="docs/img/sample-1.svg" width="640" height="480" alt=""></figure></div>
+    </div>"""
+    for width, wide in (("20rem", False), ("70rem", True)):
+        page = open_page(browser, "index.html", 1280, saved={"version": "basic"})
+        page.evaluate("(h) => { document.body.innerHTML = h }", fixture.replace("WIDTH", width))
+        page.wait_for_timeout(300)
+        name = f"column {width}"
+        found = page.evaluate("""() => {
+            const box = document.querySelector("#col").getBoundingClientRect();
+            const wide = (sel) => [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect());
+            const tiles = wide(".dp-tiles > *"), end = document.querySelector(".dp-list-end").getBoundingClientRect();
+            const title = document.querySelector(".dp-list-title").getBoundingClientRect();
+            const hero = document.querySelector(".dp-hero-copy").getBoundingClientRect();
+            const stage = document.querySelector(".dp-hero-stage").getBoundingClientRect();
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            const media = document.querySelector(".dp-card-media"), card = media.parentElement.getBoundingClientRect();
+            const mediaBox = media.getBoundingClientRect(), radius = getComputedStyle(media);
+            const wider = [...document.querySelectorAll("#col *")].filter((e) => e.getBoundingClientRect().width > box.width + 1).length;
+            return {
+                wider, scroll: document.documentElement.scrollWidth - innerWidth,
+                tileMin: Math.min(...tiles.map((t) => t.width)) / rem, tileTops: new Set(tiles.map((t) => Math.round(t.top))).size,
+                endUnder: end.top >= title.bottom - 1, endBeside: end.left >= title.right - 1,
+                heroSide: stage.left >= hero.right - 1,
+                mediaFlush: Math.abs(mediaBox.left - card.left) < 1 && Math.abs(mediaBox.bottom - card.bottom) < 1,
+                bottomRound: radius.borderBottomLeftRadius !== "0px", topRound: radius.borderTopLeftRadius !== "0px",
+                galleryTall: document.querySelector(".dp-gallery-item").getBoundingClientRect().height,
+                galleryWide: document.querySelector(".dp-gallery-item").getBoundingClientRect().width,
+            };
+        }""")
+        check(f"{name}: nothing wider than its column", found["wider"] == 0, found["wider"])
+        check(f"{name}: no sideways scroll", found["scroll"] <= 0, found["scroll"])
+        check(f"{name}: tiles stay wide enough", found["tileMin"] > 8, found["tileMin"])
+        check(f"{name}: tiles {'sit side by side' if wide else 'stack'}", (found["tileTops"] < 4) == wide, found["tileTops"])
+        check(f"{name}: hero {'is side by side' if wide else 'stacks'}", found["heroSide"] == wide, found["heroSide"])
+        check(f"{name}: list end value {'beside' if wide else 'under'} the title", (found["endBeside"] if wide else found["endUnder"]), found)
+        check(f"{name}: picture last reaches the card's bottom corners", found["mediaFlush"] and found["bottomRound"] and not found["topRound"], found)
+        check(f"{name}: natural gallery keeps the picture's shape", abs(found["galleryWide"] / found["galleryTall"] - 4 / 3) < 0.05, found)
+        page.context.close()
+
+
+def docs_usability(browser):
+    """Docs: named copy buttons, labelled code regions, page list, state legends"""
+    page = open_page(browser, "docs/button.html")
+    page.wait_for_timeout(500)
+    names = page.evaluate("[...document.querySelectorAll('[data-doc-copy]')].map((b) => b.getAttribute('aria-label'))")
+    check("docs: each copy button names its block", names and all(n and n.startswith("Copy ") and n != "Copy" for n in names) and len(set(names)) == len(names), names)
+    check("docs: code blocks are labelled regions", page.evaluate("[...document.querySelectorAll('pre[data-doc-code]')].every((p) => p.getAttribute('role') === 'region' && p.getAttribute('aria-label'))"))
+    legends = page.evaluate("[...document.querySelectorAll('.doc-states legend')].map((l) => l.textContent)")
+    check("docs: each choice group says what it changes and for which example", legends and all(re.match(r"^(Content|Box width) of .+", l) for l in legends) and len(set(legends)) == len(legends), legends)
+    check("docs: page list links to every h2", page.evaluate("document.querySelectorAll('.doc-toc a').length === document.querySelectorAll('.doc-main h2[id]').length && !!document.querySelector('.doc-toc a')"))
+    check("docs: top bar says Match my device", "Match my device" in page.locator("[data-doc-bar]").inner_text())
+    page.context.close()
+    # The playground: a preset narrows the box, the readout says so, the parts follow, Shuffle reorders
+    page = open_page(browser, "docs/card.html", 1280)
+    page.wait_for_timeout(500)
+    tiles = page.locator('[data-doc-example="tiles"]')
+    tiles.locator('[value="sidebar"]').check(force=True)
+    page.wait_for_timeout(200)
+    found = page.evaluate("""() => {
+        const example = document.querySelector('[data-doc-example="tiles"]');
+        const preview = example.querySelector('[data-doc-preview]');
+        const tops = [...example.querySelectorAll('[data-doc-items] > *')].map((tile) => tile.getBoundingClientRect().top);
+        return { width: preview.getBoundingClientRect().width, readout: example.querySelector('[data-doc-readout]').textContent, stacked: new Set(tops).size === tops.length };
+    }""")
+    check("docs: the Sidebar width makes the preview 16rem", abs(found["width"] - 256) < 2, found)
+    check("docs: the readout gives the box width", "256 px (16.0rem)" in found["readout"], found)
+    check("docs: tiles in a sidebar-wide box stack", found["stacked"], found)
+    # A drag writes its own width (as the browser's resize handle does); a preset must replace it
+    page.evaluate("document.querySelector('[data-doc-example=\"tiles\"] [data-doc-preview]').style.width = '300px'")
+    page.wait_for_timeout(100)
+    unpicked = page.evaluate("![...document.querySelectorAll('[name=\"doc-width-tiles\"]')].some((input) => input.checked)")
+    check("docs: after a drag no width preset stays picked", unpicked)
+    tiles.locator('[value="full"]').check(force=True)
+    page.wait_for_timeout(100)
+    widths = page.evaluate("[document.querySelector('[data-doc-example=\"tiles\"] [data-doc-preview]').getBoundingClientRect().width, document.querySelector('[data-doc-example=\"tiles\"]').getBoundingClientRect().width]")
+    check("docs: Full after a drag fills the example again", abs(widths[0] - widths[1]) < 2, widths)
+    check("docs: tiles have no Shuffle until they can stack", tiles.locator("[data-doc-shuffle]").count() == 0)
+    cards = page.locator('[data-doc-example="cards"]')
+    cards.locator('[value="one"]').check(force=True)
+    check("docs: Shuffle waits while there is only one item", cards.locator("[data-doc-shuffle]").is_disabled())
+    cards.locator('[value="normal"]').check(force=True)
+    names = lambda: page.evaluate("[...document.querySelectorAll('[data-doc-example=\"cards\"] [data-doc-items] > *')].map((t) => t.querySelector('.dp-card-title').textContent)")
+    before = names()
+    cards.locator("[data-doc-shuffle]").click()
+    after = names()
+    check("docs: Shuffle puts the same cards in a new order", sorted(before) == sorted(after) and before != after, [before, after])
+    page.context.close()
+    for path in DOCS:
+        page = open_page(browser, path)
+        page.wait_for_timeout(300)
+        labels = page.evaluate("[...document.querySelectorAll('pre[role=region]')].map((p) => p.getAttribute('aria-label'))")
+        check(f"docs: code block names are unique: {path}", len(labels) == len(set(labels)), labels)
+        page.context.close()
+
+
+def usability_css(browser):
+    """Panel button room, switch words, underlined links, error text size and contrast"""
+    for width, height in ((375, 812), (1280, 800)):
+        page = open_page(browser, SHOP, width, height, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+        page.wait_for_timeout(200)
+        hit = page.evaluate("""() => {
+            const b = document.querySelector('.dp-panel-button');
+            if (!b || getComputedStyle(b).display === 'none') return 'hidden';
+            const o = b.getBoundingClientRect();
+            return [...document.querySelectorAll('main a, main button, main input, main select, main textarea, footer a')].filter((e) => {
+                const r = e.getBoundingClientRect();
+                return r.width && r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top;
+            }).map((e) => e.outerHTML.slice(0, 60));
+        }""")
+        check(f"panel button covers no control at {width}px", hit == "hidden" or hit == [], hit)
+        page.context.close()
+
+    page = open_page(browser, SHOP, 1280, saved={"links": "underline"}, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    bare = page.evaluate("""() => [...document.querySelectorAll('header a, footer a, .dp-nav-links a')]
+        .filter((a) => !a.matches('.dp-button') && a.getBoundingClientRect().width && !getComputedStyle(a).textDecorationLine.includes('underline'))
+        .map((a) => a.outerHTML.slice(0, 60))""")
+    check("links=underline: every text link in header and footer", not bare, bare)
+    page.click(".dp-panel-button")
+    words = page.evaluate("[...document.querySelectorAll('.dp-switch')].map((s) => getComputedStyle(s, '::after').content)")
+    check("panel switches say On or Off", words and all(w in ('"On"', '"Off"') for w in words), words)
+    page.context.close()
+
+    for theme in ("fig", "orchard", "harbor", None):
+        for look in ("light", "dark"):
+            page = open_page(browser, "docs/form.html", saved={"theme": theme} if theme else None, color_scheme=look, reduced_motion="reduce")
+            page.wait_for_timeout(400)
+            result = page.evaluate("""() => {
+                const field = document.querySelector('.dp-field');
+                const error = document.createElement('p');
+                error.className = 'dp-field-error';
+                error.textContent = 'Sample error';
+                field.append(error);
+                const hint = document.querySelector('.dp-field-hint');
+                const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+                const rgb = (c) => { probe.fillStyle = '#000'; probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); return [...probe.getImageData(0, 0, 1, 1).data].slice(0, 3) };
+                const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) };
+                const input = field.querySelector('.dp-input') || field;
+                const fg = lum(rgb(getComputedStyle(error).color));
+                const bg = lum(rgb(getComputedStyle(input).backgroundColor));
+                const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+                return { ratio: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05), errorRem: parseFloat(getComputedStyle(error).fontSize) / rem, hintRem: hint ? parseFloat(getComputedStyle(hint).fontSize) / rem : 1 };
+            }""")
+            name = f"{theme or 'default'} {look}"
+            check(f"error contrast >= 4.5: {name}", result["ratio"] >= 4.5, result)
+            check(f"error and hint text >= 1rem: {name}", result["errorRem"] >= 1 and result["hintRem"] >= 1, result)
+            page.context.close()
+
+
+PARTS = dict(docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
 with sync_playwright() as p:
     chrome = p.chromium.launch(channel="chrome")
     for part_name, part in PARTS.items():

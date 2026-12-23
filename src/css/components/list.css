@@ -1,5 +1,6 @@
 /* List: clear rows for a menu, a price list, opening hours or links.
-   Slots in each row: -title, -text, -end (a price, a time). */
+   Slots in each row: -title, -text, -end (a price, a time). In a narrow
+   space the end value drops under the title. */
 .dp-list {
     margin: 0;
     padding: 0;
@@ -9,8 +10,9 @@
 
 .dp-list-item {
     display: grid;
+    container: dp-list-item / inline-size;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--dp-space-1) var(--dp-space-5);
+    gap: var(--dp-space-1) 0;
     align-items: baseline;
     padding-block: var(--dp-space-4);
     border-block-end: 1px solid var(--dp-hair);
@@ -32,27 +34,35 @@
 
 .dp-list-end {
     grid-area: 1 / 2;
+    padding-inline-start: var(--dp-space-5);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: end;
 }
 
-/* Two columns where there is room */
-.dp-list--columns {
-    @media (min-width: 56rem) {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: var(--dp-space-7);
+@container dp-list-item (max-width: 22rem) {
+    .dp-list-end {
+        grid-area: auto / 1;
+        padding-inline-start: 0;
+        text-align: start;
     }
 }
 
-/* A plain table. Wrap it in .dp-table-scroll with tabindex="0" if it is wide. */
+/* More columns as the list gets wider, each at least 24rem */
+.dp-list--columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    column-gap: var(--dp-space-7);
+}
+
+/* A plain table. Wrap it in .dp-table-scroll with tabindex="0" (and a label) if it can be wider than its space. */
 .dp-table {
     inline-size: 100%;
     border-collapse: collapse;
 
     & :is(th, td) {
-        padding: var(--dp-space-3) var(--dp-space-4) var(--dp-space-3) 0;
+        padding-block: var(--dp-space-3);
+        padding-inline: 0 var(--dp-space-4);
         text-align: start;
         vertical-align: baseline;
         border-block-end: 1px solid var(--dp-hair);
@@ -83,5 +93,17 @@
         inline-size: 100%;
         block-size: 100%;
         object-fit: cover;
+    }
+}
+
+/* Pictures keep their own shape instead of squares */
+.dp-gallery--natural {
+    align-items: start;
+
+    & .dp-gallery-item { aspect-ratio: auto; }
+
+    & .dp-gallery-item img {
+        block-size: auto;
+        object-fit: initial;
     }
 }

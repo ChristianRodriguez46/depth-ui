@@ -4,8 +4,9 @@
      addSettingsPanel({ themes: { fig: 'Fig', orchard: 'Orchard' }, versions: false });
 
    Any other button can open it too: <button popovertarget="dp-panel">. */
-import { get, set, reset } from './settings.js';
+import { get, set, reset, isTheme } from './settings.js';
 import { closeWhenLeft } from './popover.js';
+import { pageBar } from './nav.js';
 import { THEMES } from './themes.js';
 
 const ICON = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -19,9 +20,12 @@ const SWITCHES = [
     ['spacing', 'wide', 'Wider text spacing']
 ];
 
+// Theme names can come from the page, so they go in as text, never as HTML
+const asText = (text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
 const group = ([name, label, options]) =>
     `<fieldset><legend>${label}</legend><div class="dp-choices">${options
-        .map(([value, text]) => `<label class="dp-choice"><input type="radio" name="dp-${name}" value="${value}"><span>${text}</span></label>`)
+        .map(([value, text]) => `<label class="dp-choice"><input type="radio" name="dp-${name}" value="${value}"><span>${asText(text)}</span></label>`)
         .join('')}</div></fieldset>`;
 const toggle = ([name, value, label]) =>
     `<label class="dp-switch"><span>${label}</span><input type="checkbox" role="switch" name="dp-${name}" value="${value}"></label>`;
@@ -29,7 +33,7 @@ const toggle = ([name, value, label]) =>
 /**
  * @typedef {object} PanelOptions
  * @property {string} [title] - The panel's heading and the button's name. 'Accessibility and colors' if left out.
- * @property {Record<string, string>} [themes] - Themes to offer, as value and name, such as { fig: 'Fig' }. One or none hides the choice.
+ * @property {Record<string, string>} [themes] - Themes to offer, as value and name, such as { fig: 'Fig' }. Values are lowercase letters, numbers and dashes; others are left out. One or none hides the choice.
  * @property {boolean} [versions] - Also offer Basic and Rendered.
  * @property {boolean} [button] - Add the round button, and a line in the phone menu. Without it, open the panel with popovertarget="dp-panel".
  */
@@ -45,8 +49,15 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
     if (document.getElementById('dp-panel') || !('popover' in HTMLElement.prototype)) {
         return null;
     }
+    // A theme set() would refuse can't be chosen, so it isn't shown
+    const given = themes && typeof themes === 'object' ? themes : {};
+    const offered = Object.entries(given).filter(([value]) => isTheme(value));
+    const refused = Object.keys(given).filter((value) => !isTheme(value));
+    if (refused.length) {
+        console.warn(`Depth UI: these themes are left out of the panel; use lowercase letters, numbers and dashes: ${refused.join(', ')}`);
+    }
     const groups = [
-        Object.keys(themes).length > 1 && ['theme', 'Colors', Object.entries(themes)],
+        offered.length > 1 && ['theme', 'Colors', offered],
         versions && [
             'version',
             'Version',
@@ -59,7 +70,7 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
             'look',
             'Light or dark',
             [
-                ['', 'Device'],
+                ['', 'Match my device'],
                 ['light', 'Light'],
                 ['dark', 'Dark']
             ]
@@ -68,7 +79,7 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
             'text',
             'Text size',
             [
-                ['', '100%'],
+                ['', 'Normal'],
                 ['115', '115%'],
                 ['130', '130%'],
                 ['150', '150%']
@@ -78,8 +89,8 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
             'motion',
             'Motion',
             [
-                ['', 'Device'],
-                ['off', 'None']
+                ['', 'Match my device'],
+                ['off', 'Stop motion']
             ]
         ]
     ].filter(Boolean);
@@ -109,7 +120,8 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
     };
     box.addEventListener('change', (event) => {
         const target = /** @type {HTMLInputElement} */ (event.target);
-        set({ [target.name.slice(3)]: target.type === 'checkbox' && !target.checked ? '' : target.value });
+        // The inputs carry only values the panel offers; set() checks them again anyway
+        set(/** @type {import('./settings.js').Choices} */ ({ [target.name.slice(3)]: target.type === 'checkbox' && !target.checked ? '' : target.value }));
     });
     box.querySelector('[data-dp-reset]').addEventListener('click', reset);
     document.addEventListener('dp:settings', sync);
@@ -125,9 +137,16 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
         opener.title = title;
         opener.setAttribute('aria-label', title);
         opener.setAttribute('popovertarget', 'dp-panel');
-        box.before(opener);
+        // Early in the Tab order, right after the skip link, so nobody walks the whole page to reach it
+        const skip = document.querySelector('.dp-skip');
+        if (skip) {
+            skip.after(opener);
+        } else {
+            document.body.prepend(opener);
+        }
 
-        const menu = /** @type {HTMLElement | null} */ (document.querySelector('.dp-nav-menu[popover]'));
+        // The page's own bar gets the line, not a bar inside some content
+        const menu = /** @type {HTMLElement | null} */ (pageBar()?.querySelector('.dp-nav-menu[popover]'));
         if (menu) {
             opener.dataset.dpInMenu = '';
             const line = document.createElement('button');

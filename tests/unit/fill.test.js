@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fakePage, build } from './dom.js';
 
 let document = fakePage();
-const { fill, showState } = await import('../../src/js/loading.js');
+const { fill, showState, html } = await import('../../src/js/loading.js');
 
 /** @type {unknown[][]} */
 let errors = [];
@@ -23,6 +23,11 @@ function makeRegion() {
 }
 
 const status = () => document.getElementById('dp-status')?.textContent;
+/** What screen readers hear: announce() may wait a moment before it speaks */
+const spoken = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    return status();
+};
 const give = (data) => async () => data;
 
 beforeEach(() => {
@@ -60,7 +65,7 @@ for (const key of ['skeleton', 'render', 'isEmpty', 'count']) {
     });
 }
 
-test('fill uses "content" when the name is not usable text', async () => {
+test('fill uses "this part" when the name is not usable text', async () => {
     const { region } = makeRegion();
     for (const name of [42, {}, '   ', '']) {
         await fill(region, {
@@ -69,7 +74,7 @@ test('fill uses "content" when the name is not usable text', async () => {
                 throw new Error('down');
             }
         });
-        assert.equal(status(), 'Loading content failed');
+        assert.equal(await spoken(), "Couldn't load this part. Use the Try again button.");
     }
 });
 
@@ -102,11 +107,33 @@ test('render text keeps emoji, other scripts and spaces as they are', async () =
     assert.equal(box.textContent, text);
 });
 
-test('render { html } is inserted as HTML', async () => {
+test('render dp.html() is inserted as HTML', async () => {
     const { region, box } = makeRegion();
-    await fill(region, { source: give([1]), render: () => ({ html: '<p>Our <b>own</b> words</p>' }) });
+    await fill(region, { source: give([1]), render: () => html('<p>Our <b>own</b> words</p>') });
     assert.equal(region.dataset.dpRegion, 'ready');
     assert.deepEqual(box.innerHTMLWrites, ['<p>Our <b>own</b> words</p>']);
+});
+
+test('fetched JSON shaped like { html } is never inserted as HTML', async () => {
+    const { region, box } = makeRegion();
+    const fromServer = JSON.parse('{"html":"<img src=x onerror=alert(1)>"}');
+    await fill(region, { name: 'the menu', source: give(fromServer) });
+    assert.equal(region.dataset.dpRegion, 'error');
+    assert.deepEqual(box.innerHTMLWrites ?? [], []);
+    assert.match(
+        errors
+            .flat()
+            .map((part) => part?.message ?? String(part))
+            .join(' '),
+        /dp\.html/,
+        'the console says what to use instead'
+    );
+});
+
+test('html() needs a string', () => {
+    for (const value of [5, null, undefined, { html: 'x' }]) {
+        assert.throws(() => html(value), TypeError);
+    }
 });
 
 test('render elements and a list of elements and text are put in order', async () => {
@@ -138,8 +165,8 @@ for (const value of [0, -1.5, Number.NaN, 1e308]) {
 
 for (const [label, value] of [
     ['a plain object', { name: 'Flat white' }],
+    ['{ html } with a string', { html: '<b>x</b>' }],
     ['{ html } with a number', { html: 5 }],
-    ['{ html } with null', { html: null }],
     ['true', true],
     ['a function', () => '<b>x</b>'],
     ['a promise', Promise.resolve('late')],
@@ -150,7 +177,7 @@ for (const [label, value] of [
         const { region, box } = makeRegion();
         await fill(region, { name: 'the menu', source: give([1]), render: () => value });
         assert.equal(region.dataset.dpRegion, 'error');
-        assert.equal(status(), 'Loading the menu failed');
+        assert.equal(await spoken(), "Couldn't load the menu. Use the Try again button.");
         assert.equal(errors.length, 1, 'the reason is in the console');
         assert.doesNotMatch(box.textContent, /\[object/);
     });
@@ -259,4 +286,16 @@ test('showState works on a region that is not on the page yet', () => {
     region.remove();
     showState(region, 'empty');
     assert.equal(region.dataset.dpRegion, 'empty');
+});
+
+test('a failed load without a Try again button still says what happened', async () => {
+    const region = build(document, ['section', { 'data-dp-region': '' }, ['div', { 'data-dp-content': '' }]]);
+    document.body.append(region);
+    await fill(region, {
+        name: 'the menu',
+        source: async () => {
+            throw new Error('down');
+        }
+    });
+    assert.equal(await spoken(), "Couldn't load the menu.");
 });

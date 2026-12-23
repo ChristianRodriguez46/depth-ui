@@ -1,4 +1,4 @@
-/* Depth UI 0.2.0, MIT license. Made by tools/build.py; edit src/ instead. */
+/* Depth UI 0.3.0, MIT license. Made by tools/build.py; edit src/ instead. */
 @layer depth.tokens, depth.base, depth.components, depth.rendered;
 @layer depth.rendered {
 /* Rendered: the same components with depth. Load it after depth-ui.css. It
@@ -19,6 +19,10 @@
                 --dp-glass-edge: color-mix(in srgb, var(--dp-ink) 10%, transparent);
                 --dp-shadow: 0 1.5rem 3rem -1.75rem light-dark(rgb(0 0 0 / 0.4), rgb(0 0 0 / 0.85));
             }
+
+            /* Stronger contrast makes the glass solid, so nothing shows through behind text */
+            &[data-dp-contrast="more"],
+            &[data-dp-contrast="more"] [data-dp-theme] { --dp-glass: var(--dp-raised); }
 
             & textarea.dp-input { border-radius: var(--dp-radius); }
 

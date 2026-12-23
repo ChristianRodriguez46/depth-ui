@@ -16,8 +16,16 @@
         }
     };
     var display = read('display');
-    var scheme = { redgreen: 'electric', blueyellow: 'ember' }[display.vision] || display.scheme || 'gold';
-    var look = { day: 'light', night: 'dark' }[display.look];
+    // Only the portfolio's own schemes; anything else in the save falls back to gold
+    var schemes = ['gold', 'ember', 'aurora', 'electric'];
+    var forVision = { redgreen: 'electric', blueyellow: 'ember' };
+    var scheme = Object.prototype.hasOwnProperty.call(forVision, display.vision)
+        ? forVision[display.vision]
+        : schemes.indexOf(display.scheme) > -1
+          ? display.scheme
+          : 'gold';
+    var forLook = { day: 'light', night: 'dark' };
+    var look = Object.prototype.hasOwnProperty.call(forLook, display.look) && forLook[display.look];
     if (look) {
         root.setAttribute('data-dp-look', look); // a default: a look chosen in Depth UI still wins
     }

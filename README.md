@@ -7,7 +7,7 @@ Website parts that come in two versions from the same HTML.
 
 You switch between them with one word. Nothing in your page has to be rewritten, and a browser that can't show the effects gets Basic by itself.
 
-It is plain CSS and small JavaScript files. There is nothing to install and nothing to build.
+It is plain CSS and small JavaScript files. You can link it from a CDN, unzip it into your site, or install it from npm. There is nothing to build.
 
 ## What it does, and what you add
 
@@ -21,7 +21,7 @@ It is a styling library. A form looks right and checks that fields are filled in
 
 ## Add it to a website
 
-Put this in your page. It links the library from [jsDelivr](https://www.jsdelivr.com), a free CDN that serves the files straight from this repo, so there is nothing to copy:
+Pick one of three ways: the CDN (below), the zip, or npm. They all give you the same files. This is the CDN way. It links the library from [jsDelivr](https://www.jsdelivr.com), a free CDN that serves the files straight from this repo, so there is nothing to copy:
 
 ```html
 <!DOCTYPE html>
@@ -30,9 +30,9 @@ Put this in your page. It links the library from [jsDelivr](https://www.jsdelivr
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My site</title>
-    <script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/head.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/depth-ui.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/depth-ui-rendered.css">
+    <script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/js/head.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/depth-ui.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/depth-ui-rendered.css">
     <link rel="stylesheet" href="my-site.css">
 </head>
 <body>
@@ -45,14 +45,52 @@ Put this in your page. It links the library from [jsDelivr](https://www.jsdelivr
             </div>
         </section>
     </main>
-    <script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/auto.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/js/auto.js"></script>
 </body>
 </html>
 ```
 
-The version is after `@`. `@0.2` takes the newest 0.2 release, so you get fixes but nothing that could break your page. `@0.2.0` stays on exactly that release.
+`auto.js` already calls `dp.start()` for you and adds the accessibility panel, so don't call `start()` again. Use `depth-ui.js` instead, and call `dp.start()` yourself, when you want options such as `{ panel: false }` or the Basic / Rendered choice in the panel, or when you want to call the other functions.
 
-**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest) and unzip it into your site as a folder called `depth-ui`. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
+The version is after `@`. `@0.3` takes the newest 0.3 release, so you get fixes but nothing that could break your page. `@0.3.0` stays on exactly that release.
+
+**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest). Make a folder named `depth-ui` in your site and unzip into it. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
+
+**Using npm?** Install the package:
+
+```sh
+npm install depth-ui
+```
+
+Then import it in your code. Your bundler (Vite, webpack, Parcel and so on) picks the files up:
+
+```js
+import 'depth-ui/css';                // Basic styles
+import 'depth-ui/rendered.css';       // add this line for Rendered
+import * as dp from 'depth-ui';       // the functions, if you want to call them yourself
+import 'depth-ui/auto';               // or: switch everything on by itself
+```
+
+With TypeScript, `import 'depth-ui/css'` can show an error outside Vite, because TypeScript does not know what a CSS import is. Vite's client types (`vite/client`) already cover it. Otherwise add this to a `.d.ts` file in your project: `declare module 'depth-ui/css';` (or `declare module '*.css';`, which also covers `depth-ui/rendered.css`).
+
+The colors-without-flashing script is a plain file, so link it in the `head` of your HTML: `node_modules/depth-ui/dist/js/head.js`, or copy it to your public folder. The package marks its CSS and its `auto` and `head` scripts as having side effects, so a bundler keeps them even when nothing is imported by name.
+
+The package holds only `dist`, the same as the zip. The finished pictures in `assets/` are not in it. Take them from the CDN, for example `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/assets/objects/` and `.../assets/backdrops/`, or copy the folders from this repo.
+
+## Help in your editor
+
+With npm, your editor shows what each function does when you hover over it, and it checks your calls. This works by itself in VS Code, WebStorm and other editors that read TypeScript types, even in plain JavaScript. In TypeScript, `dp.settings.set` and the other typed functions list the values they accept, so a typo gets a red underline.
+
+For the styling, WebStorm and the other JetBrains editors give hover and autocomplete for the `dp-` classes, `data-dp-` attributes and `--dp-` tokens by themselves. In VS Code, add two lines to `.vscode/settings.json`. You then get autocomplete, with a short description of each name, for the classes, the attributes and the tokens:
+
+```json
+{
+  "html.customData": ["./node_modules/depth-ui/dist/vscode.html-data.json"],
+  "css.customData": ["./node_modules/depth-ui/dist/vscode.css-data.json"]
+}
+```
+
+With the CDN or the zip there is no package, so there are no function hovers. The two data files are in the zip.
 
 ## Choose the version
 
@@ -76,16 +114,30 @@ To use your own colors, set them in your own stylesheet. Yours always win:
 
 ```css
 :root {
-    --dp-spark: #e86a4a;
+    --dp-action: #1b4d3e;
+    --dp-action-hover: #2a6b57;
     --dp-radius-l: 0.5rem;
 }
 ```
+
+These are the ones people reach for first:
+
+| Token | What it changes |
+|---|---|
+| `--dp-action` | The color of buttons and other main actions. This is the "accent" most people mean |
+| `--dp-action-hover` | The same color while the pointer is over it |
+| `--dp-on-action` | The text on top of `--dp-action`. Keep it readable against it |
+| `--dp-spark` | The small highlight: the current page in the menu, a focus accent, some decorations. It doesn't color buttons, apart from the nav bar's button while hovered |
+| `--dp-link` | The color of text links |
+| `--dp-radius-l` | How round big things like cards and the hero are |
+
+The full list is in [`src/css/tokens.css`](src/css/tokens.css) and the three files in `src/css/themes/`. The [Themes page](https://christianrodriguez46.github.io/depth-ui/docs/themes.html) shows each one.
 
 The library sits in CSS layers, and anything outside a layer beats it. That also goes for a reset such as `* { margin: 0 }`, so put a reset in a layer of its own, before the library: `@layer reset { ... }`.
 
 ## The parts
 
-Button, card, tiles, list, table, gallery, navigation, hero, form, skeletons, accessibility panel, 3D object and backdrops. Each has a page in [docs](docs/index.html) with a live preview, code to copy and every state. To see the docs, run this in the repo and open `http://localhost:8000/docs/`:
+Button, card, tiles, list, table, gallery, navigation, hero, form, skeletons, accessibility panel, 3D object and backdrops. Each has a page in the [docs](https://christianrodriguez46.github.io/depth-ui/docs/) with a live preview, code to copy and every state. To see the docs, run this in the repo and open `http://localhost:8000/docs/`:
 
 ```
 python -m http.server
@@ -105,7 +157,7 @@ python -m http.server
 </div>
 
 <script type="module">
-    import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
+    import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/js/depth-ui.js';
     dp.start();
     dp.fill(document.getElementById('menu'), {
         name: 'the menu',
@@ -122,14 +174,14 @@ The skeleton appears only when loading takes longer than 0.2 seconds. Screen rea
 Import everything as `dp`. Nothing runs until you call it, so the import is also safe on a server. Named imports work too: `import { start, fill } from '...'`.
 
 ```js
-import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
+import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/js/depth-ui.js';
 dp.start();
 ```
 
 | Name | What it does |
 |---|---|
 | `dp.start(options)` | Starts everything on the page once: saved settings, navigation, forms with `data-dp-form`, 3D objects, the accessibility panel, Rendered. `{ panel: false }` leaves the panel out. |
-| `dp.refresh(part)` | Sets up content added later, inside `part`. Safe to call again: nothing is set up twice. |
+| `dp.refresh(part)` | Sets up content added later, inside `part`. Safe to call again: nothing is set up twice. It also stops the effects of parts you took off the page. |
 | `dp.fill(element, { name, source, skeleton, render, isEmpty, count })` | Loads content into a region, with a skeleton, the empty state and the error state. |
 | `dp.showState(element, state)` | Sets a region to `'loading'`, `'ready'`, `'empty'` or `'error'` by hand. |
 | `dp.fetchJson(url, signal)` | Gets a JSON file, and fails clearly on a server error. |
@@ -142,7 +194,7 @@ dp.start();
 | `dp.isDark()`, `dp.prefersReducedMotion()` | Whether the page is dark now, and whether things should stay still. |
 | `dp.version` | The Depth UI version, such as `'0.2.0'`. |
 
-`render` gives back elements, text, or a list of them. Text is shown as text, even when it looks like HTML, so words from a visitor stay words. For HTML you wrote yourself, give back `{ html: '<p>...</p>' }`.
+`render` gives back elements, text, or a list of them. Text is shown as text, even when it looks like HTML, so words from a visitor stay words. For HTML you wrote yourself, give back `dp.html('<p>...</p>')`. Never wrap text or data from a server or a visitor in it.
 
 ## 3D objects
 
@@ -153,7 +205,7 @@ dp.start();
 | `assets/objects/` | `cup`, `latte`, `can`: a still picture, and a sheet of frames that makes the object turn |
 | `assets/backdrops/` | `folds`, `hills`: one wide picture to put behind a row of cards |
 
-The [3D object page](docs/object.html) has the HTML. To make your own, see [render-kit](render-kit/README.md).
+The [3D object page](https://christianrodriguez46.github.io/depth-ui/docs/object.html) has the HTML. To make your own, see [render-kit](render-kit/README.md).
 
 ## Use a release, not a loose copy
 

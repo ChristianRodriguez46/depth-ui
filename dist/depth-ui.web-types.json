@@ -1,0 +1,770 @@
+{
+  "$schema": "https://json.schemastore.org/web-types",
+  "name": "depth-ui",
+  "version": "0.3.0",
+  "description-markup": "markdown",
+  "contributions": {
+    "html": {
+      "attributes": [
+        {
+          "name": "data-dp-theme",
+          "description": "The color theme. Put it on the html element. Values: fig, harbor, orchard.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-look",
+          "description": "Light or dark. Leave it out to follow the visitor's device. Values: light, dark.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-version",
+          "description": "Basic or Rendered. Put it on the html element. Values: basic, rendered.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-fonts",
+          "description": "Picks another font pair than the theme's, on html or on any element. Values: flow, grove, clear.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-text",
+          "description": "Text size in percent. Larger text for easier reading. Values: 115, 130, 150.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-motion",
+          "description": "Turns off motion and animation. Values: off.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-contrast",
+          "description": "Stronger contrast between text and background. Values: more.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-links",
+          "description": "How links look. Values: underline.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-spacing",
+          "description": "Space between lines and parts. Values: wide.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-form",
+          "description": "On a form: checks the fields and shows the messages next to them. dp.start() sets it up.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-missing",
+          "description": "On a field: your own message for when it is left empty.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-wrong",
+          "description": "On a field: your own message for when the answer does not fit.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-region",
+          "description": "The element that changes state: loading, error, empty or sent. Use it with dp.fill() or dp.showState().",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-state",
+          "description": "The state a region is in. The library sets it; you can set it too. Values: loading, error, sent.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-when",
+          "description": "On a dp-state: which situation it shows for. Values: empty, error.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-retry",
+          "description": "On a button inside the error state: runs the loading again.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-reset",
+          "description": "On a button: puts the form back to empty.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-content",
+          "description": "Marks where the content goes inside a region, so the skeletons can match it.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-lines",
+          "description": "How many text lines a skeleton shows for this slot. Values: 1, 2, 3, 4, 5, 6.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-shape",
+          "description": "Shows a skeleton block in the shape of this element while loading.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-themed",
+          "description": "On an image: an address with {theme} and {look} that is filled in for the current colors.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-sway",
+          "description": "On a dp-object image: the address of the sheet of frames that makes the object turn.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-knot",
+          "description": "On a dp-object: draws the knot instead of a picture.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "css": {
+      "classes": [
+        {
+          "name": "dp-wrap",
+          "description": "Centers the page content and gives it the standard width and side space."
+        },
+        {
+          "name": "dp-section",
+          "description": "A band of the page with space above and below. Put a dp-section-head and your content inside."
+        },
+        {
+          "name": "dp-section-head",
+          "description": "The title and intro at the top of a dp-section."
+        },
+        {
+          "name": "dp-section-text",
+          "description": "The intro sentence under a section title."
+        },
+        {
+          "name": "dp-footer",
+          "description": "The bottom of the page."
+        },
+        {
+          "name": "dp-skip",
+          "description": "A 'skip to content' link. Hidden until it gets keyboard focus. Put it first in the body."
+        },
+        {
+          "name": "dp-hidden",
+          "description": "Hides something from the screen but not from screen readers."
+        },
+        {
+          "name": "dp-sample",
+          "description": "Marks an example that is only there for show. Not used on real pages."
+        },
+        {
+          "name": "dp-link",
+          "description": "A link that looks like a link in the theme's link color."
+        },
+        {
+          "name": "dp-actions",
+          "description": "A row for the buttons under a title or text. It wraps on narrow screens."
+        },
+        {
+          "name": "dp-button",
+          "description": "A button, or a link that looks like one. Add dp-button--plain for a quieter one."
+        },
+        {
+          "name": "dp-button--plain",
+          "description": "A quieter button with no filled background. Use with dp-button."
+        },
+        {
+          "name": "dp-button--small",
+          "description": "A smaller button. Use with dp-button."
+        },
+        {
+          "name": "dp-card",
+          "description": "A box for one thing, such as a product, a person or a post."
+        },
+        {
+          "name": "dp-card--deep",
+          "description": "A card in the dark, deep color of the theme. Use with dp-card."
+        },
+        {
+          "name": "dp-card--compact",
+          "description": "A tighter card, with less padding. Handy in sidebars and lists. Use with dp-card."
+        },
+        {
+          "name": "dp-card--flush",
+          "description": "A card with no padding, so a picture or a table fills it edge to edge. Use with dp-card."
+        },
+        {
+          "name": "dp-card--spark",
+          "description": "A card in the bright accent color of the theme. Use with dp-card."
+        },
+        {
+          "name": "dp-card-media",
+          "description": "The picture area at the top of a card."
+        },
+        {
+          "name": "dp-card-media--contain",
+          "description": "Shows the whole picture inside the card, without cropping it. Use with dp-card-media."
+        },
+        {
+          "name": "dp-card-title",
+          "description": "The title of a card."
+        },
+        {
+          "name": "dp-card-text",
+          "description": "The text of a card."
+        },
+        {
+          "name": "dp-card-meta",
+          "description": "A small line in a card, such as a price or a date."
+        },
+        {
+          "name": "dp-card-action",
+          "description": "The row at the bottom of a card for its button or link."
+        },
+        {
+          "name": "dp-cards",
+          "description": "A grid of cards that fills the width and wraps by itself."
+        },
+        {
+          "name": "dp-tiles",
+          "description": "A grid where each tile can be a different size. Use dp-tile--full, --half, --wide or --fit on the children."
+        },
+        {
+          "name": "dp-tile--full",
+          "description": "A tile as wide as the whole dp-tiles grid."
+        },
+        {
+          "name": "dp-tile--half",
+          "description": "A tile half the width of the dp-tiles grid."
+        },
+        {
+          "name": "dp-tile--wide",
+          "description": "A tile that spans more columns than a normal one."
+        },
+        {
+          "name": "dp-tile--fit",
+          "description": "A tile that is only as wide as its content."
+        },
+        {
+          "name": "dp-list",
+          "description": "A list of rows, each with a title, text and something at the end."
+        },
+        {
+          "name": "dp-list--columns",
+          "description": "Lays the list out in columns on wide screens. Use with dp-list."
+        },
+        {
+          "name": "dp-list-item",
+          "description": "One row in a dp-list."
+        },
+        {
+          "name": "dp-list-title",
+          "description": "The title of a row in a dp-list."
+        },
+        {
+          "name": "dp-list-text",
+          "description": "The text of a row in a dp-list."
+        },
+        {
+          "name": "dp-list-end",
+          "description": "The part at the right end of a row, such as a price."
+        },
+        {
+          "name": "dp-table",
+          "description": "A table with Depth UI's look. On narrow screens each row becomes a stack. Give each td a data-label."
+        },
+        {
+          "name": "dp-table-scroll",
+          "description": "A wrapper that lets a wide table scroll sideways instead of breaking the page."
+        },
+        {
+          "name": "dp-gallery",
+          "description": "A grid of pictures."
+        },
+        {
+          "name": "dp-gallery--natural",
+          "description": "A gallery that keeps each picture's own shape instead of cropping it square."
+        },
+        {
+          "name": "dp-gallery-item",
+          "description": "One picture in a dp-gallery."
+        },
+        {
+          "name": "dp-nav",
+          "description": "The navigation bar at the top. On a phone it turns into a menu with a toggle."
+        },
+        {
+          "name": "dp-nav-brand",
+          "description": "The name or logo at the left of the navigation bar."
+        },
+        {
+          "name": "dp-nav-links",
+          "description": "The list of links in the navigation bar."
+        },
+        {
+          "name": "dp-nav-toggle",
+          "description": "The button that opens the menu on a phone."
+        },
+        {
+          "name": "dp-nav-menu",
+          "description": "The menu that opens on a phone. Holds the links and a dp-nav-close button."
+        },
+        {
+          "name": "dp-nav-close",
+          "description": "The button that closes the phone menu."
+        },
+        {
+          "name": "dp-hero",
+          "description": "The big opening part of a page, with a title, text, buttons and a picture or object."
+        },
+        {
+          "name": "dp-hero-copy",
+          "description": "The text side of a dp-hero."
+        },
+        {
+          "name": "dp-hero-title",
+          "description": "The big title in a dp-hero."
+        },
+        {
+          "name": "dp-hero-text",
+          "description": "The text under the title in a dp-hero."
+        },
+        {
+          "name": "dp-hero-stage",
+          "description": "The side of a dp-hero that holds the picture or the 3D object."
+        },
+        {
+          "name": "dp-hero-note",
+          "description": "A small note that sits on the edge of the hero."
+        },
+        {
+          "name": "dp-hero-note-title",
+          "description": "The title of a dp-hero-note."
+        },
+        {
+          "name": "dp-hero-note-text",
+          "description": "The text of a dp-hero-note."
+        },
+        {
+          "name": "dp-form",
+          "description": "A form. Add data-dp-form to have the fields checked with messages next to them."
+        },
+        {
+          "name": "dp-form-row",
+          "description": "A row of fields side by side. It stacks on narrow screens."
+        },
+        {
+          "name": "dp-form-status",
+          "description": "The line that says whether the form was sent. Read out to screen readers."
+        },
+        {
+          "name": "dp-field",
+          "description": "One field: its label, the input, a hint and an error message."
+        },
+        {
+          "name": "dp-field-label",
+          "description": "The label of a field."
+        },
+        {
+          "name": "dp-field-hint",
+          "description": "Help text under a field. Link it with aria-describedby."
+        },
+        {
+          "name": "dp-field-error",
+          "description": "The error message of a field. It shows when the field is wrong."
+        },
+        {
+          "name": "dp-input",
+          "description": "A text input, textarea or select with Depth UI's look."
+        },
+        {
+          "name": "dp-choices",
+          "description": "A group of dp-choice options, such as radio buttons."
+        },
+        {
+          "name": "dp-choice",
+          "description": "One radio button or checkbox with its text."
+        },
+        {
+          "name": "dp-switch",
+          "description": "An on and off switch. Put it on a checkbox."
+        },
+        {
+          "name": "dp-state",
+          "description": "A message that replaces a region while it is empty, loading or has an error."
+        },
+        {
+          "name": "dp-state-title",
+          "description": "The title of a dp-state."
+        },
+        {
+          "name": "dp-state-text",
+          "description": "The text of a dp-state."
+        },
+        {
+          "name": "dp-panel",
+          "description": "The panel for accessibility and color choices."
+        },
+        {
+          "name": "dp-panel-head",
+          "description": "The top of the dp-panel."
+        },
+        {
+          "name": "dp-panel-title",
+          "description": "The title of the dp-panel."
+        },
+        {
+          "name": "dp-panel-line",
+          "description": "One setting in the dp-panel."
+        },
+        {
+          "name": "dp-panel-button",
+          "description": "The button that opens the dp-panel."
+        },
+        {
+          "name": "dp-object",
+          "description": "Holds a 3D object: a still picture that turns when it can. See the 3D object page."
+        },
+        {
+          "name": "dp-steam",
+          "description": "Adds two thin wisps of steam over a dp-object. Rendered only."
+        },
+        {
+          "name": "dp-tilt",
+          "description": "Makes a dp-card tilt towards the pointer. Rendered only."
+        },
+        {
+          "name": "dp-bend",
+          "description": "Makes glass bend what is behind it, in browsers that can. Rendered only."
+        },
+        {
+          "name": "dp-has-backdrop",
+          "description": "Marks a part that has a dp-backdrop picture behind its content."
+        },
+        {
+          "name": "dp-backdrop",
+          "description": "A wide picture behind a row of cards. Shown in Rendered only."
+        }
+      ],
+      "properties": [
+        {
+          "name": "--dp-ink",
+          "description": "The main text color."
+        },
+        {
+          "name": "--dp-muted",
+          "description": "A softer text color for small and secondary text."
+        },
+        {
+          "name": "--dp-ground",
+          "description": "The page background color."
+        },
+        {
+          "name": "--dp-raised",
+          "description": "The background of things that stand above the page, such as cards."
+        },
+        {
+          "name": "--dp-sunken",
+          "description": "The background of things set into the page, such as inputs."
+        },
+        {
+          "name": "--dp-line",
+          "description": "The color of borders and dividers."
+        },
+        {
+          "name": "--dp-hair",
+          "description": "A very thin line color, worked out from the text color."
+        },
+        {
+          "name": "--dp-tint",
+          "description": "A faint wash of the text color, for hover and selected backgrounds."
+        },
+        {
+          "name": "--dp-action",
+          "description": "The main button color."
+        },
+        {
+          "name": "--dp-action-hover",
+          "description": "The main button color when the pointer is over it."
+        },
+        {
+          "name": "--dp-on-action",
+          "description": "The text color on a main button."
+        },
+        {
+          "name": "--dp-link",
+          "description": "The color of links and focus rings."
+        },
+        {
+          "name": "--dp-nav-ink",
+          "description": "The text color of the navigation bar."
+        },
+        {
+          "name": "--dp-deep",
+          "description": "The dark, deep color used by dp-card--deep."
+        },
+        {
+          "name": "--dp-on-deep",
+          "description": "The text color on the deep color."
+        },
+        {
+          "name": "--dp-on-deep-muted",
+          "description": "The softer text color on the deep color."
+        },
+        {
+          "name": "--dp-spark",
+          "description": "The bright accent color used by dp-card--spark."
+        },
+        {
+          "name": "--dp-on-spark",
+          "description": "The text color on the accent color."
+        },
+        {
+          "name": "--dp-danger",
+          "description": "The color for errors."
+        },
+        {
+          "name": "--dp-ok",
+          "description": "The color for success."
+        },
+        {
+          "name": "--dp-glow",
+          "description": "The soft light color behind glass in Rendered."
+        },
+        {
+          "name": "--dp-glass",
+          "description": "The background of glass in Rendered."
+        },
+        {
+          "name": "--dp-glass-edge",
+          "description": "The edge color of glass in Rendered."
+        },
+        {
+          "name": "--dp-glass-rim",
+          "description": "The bright rim of glass in Rendered."
+        },
+        {
+          "name": "--dp-bend",
+          "description": "The filter that bends what is behind glass in Rendered."
+        },
+        {
+          "name": "--dp-shadow",
+          "description": "The shadow under raised things."
+        },
+        {
+          "name": "--dp-wash-from",
+          "description": "The start color of the soft color wash behind the page."
+        },
+        {
+          "name": "--dp-wash-to",
+          "description": "The end color of the soft color wash behind the page."
+        },
+        {
+          "name": "--dp-font-title",
+          "description": "The font for titles."
+        },
+        {
+          "name": "--dp-font-text",
+          "description": "The font for text."
+        },
+        {
+          "name": "--dp-title-weight",
+          "description": "How bold titles are."
+        },
+        {
+          "name": "--dp-title-spacing",
+          "description": "The letter spacing of titles."
+        },
+        {
+          "name": "--dp-step-s",
+          "description": "The small text size."
+        },
+        {
+          "name": "--dp-step-0",
+          "description": "The normal text size."
+        },
+        {
+          "name": "--dp-step-1",
+          "description": "A slightly larger text size."
+        },
+        {
+          "name": "--dp-step-2",
+          "description": "The size of small titles. It grows with the screen."
+        },
+        {
+          "name": "--dp-step-3",
+          "description": "The size of medium titles. It grows with the screen."
+        },
+        {
+          "name": "--dp-step-4",
+          "description": "The size of the biggest titles. It grows with the screen."
+        },
+        {
+          "name": "--dp-space-1",
+          "description": "The smallest space, 0.25rem."
+        },
+        {
+          "name": "--dp-space-2",
+          "description": "A small space, 0.5rem."
+        },
+        {
+          "name": "--dp-space-3",
+          "description": "A space of 0.75rem."
+        },
+        {
+          "name": "--dp-space-4",
+          "description": "A normal space, 1rem."
+        },
+        {
+          "name": "--dp-space-5",
+          "description": "A space of 1.5rem."
+        },
+        {
+          "name": "--dp-space-6",
+          "description": "A space of 2.25rem."
+        },
+        {
+          "name": "--dp-space-7",
+          "description": "A large space, 3.5rem."
+        },
+        {
+          "name": "--dp-space-8",
+          "description": "The space between page sections. It grows with the screen."
+        },
+        {
+          "name": "--dp-radius-s",
+          "description": "Small corner rounding."
+        },
+        {
+          "name": "--dp-radius",
+          "description": "Normal corner rounding."
+        },
+        {
+          "name": "--dp-radius-l",
+          "description": "Large corner rounding."
+        },
+        {
+          "name": "--dp-card-pad",
+          "description": "Space inside a card. A picture in the card bleeds out by the same amount."
+        },
+        {
+          "name": "--dp-card-lone-max",
+          "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
+        },
+        {
+          "name": "--dp-radius-button",
+          "description": "Corner rounding of buttons."
+        },
+        {
+          "name": "--dp-content",
+          "description": "The widest the page content gets."
+        },
+        {
+          "name": "--dp-gutter",
+          "description": "The space at the sides of the page."
+        },
+        {
+          "name": "--dp-target",
+          "description": "The smallest size of anything you tap: 44px."
+        },
+        {
+          "name": "--dp-ease",
+          "description": "The easing curve of movements."
+        },
+        {
+          "name": "--dp-fast",
+          "description": "The length of quick movements."
+        },
+        {
+          "name": "--dp-slow",
+          "description": "The length of slower movements."
+        },
+        {
+          "name": "--dp-skeleton",
+          "description": "The color of skeleton shapes."
+        },
+        {
+          "name": "--dp-skeleton-light",
+          "description": "The color of the light that passes over skeletons."
+        },
+        {
+          "name": "--dp-skeleton-delay",
+          "description": "How long a load takes before skeletons show. Fast loads show none."
+        },
+        {
+          "name": "--dp-skeleton-speed",
+          "description": "How long the light takes to cross a skeleton."
+        }
+      ]
+    }
+  }
+}

@@ -1,12 +1,13 @@
 /* Card. Slots: -media, -title, -text, -meta, -action. Every slot is
-   optional; leave out what you don't have. */
+   optional; leave out what you don't have. Padding comes from --dp-card-pad
+   (default --dp-space-5); the picture bleeds by the same amount. */
 .dp-card {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--dp-space-2);
     min-inline-size: 0;
-    padding: var(--dp-space-5);
+    padding: var(--dp-card-pad, var(--dp-space-5));
     color: var(--dp-ink);
     background: var(--dp-raised);
     border-radius: var(--dp-radius-l);
@@ -15,16 +16,31 @@
 .dp-card-media {
     position: relative;
     aspect-ratio: 4 / 3;
-    margin: calc(-1 * var(--dp-space-5)) calc(-1 * var(--dp-space-5)) var(--dp-space-3);
+    margin-block: 0 var(--dp-space-3);
+    margin-inline: calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
     overflow: hidden;
     background: var(--dp-sunken);
-    border-radius: var(--dp-radius-l) var(--dp-radius-l) 0 0;
 
     & img {
         inline-size: 100%;
         block-size: 100%;
         object-fit: cover;
     }
+
+    /* The picture reaches the card's edge on the sides it touches */
+    &:first-child {
+        margin-block-start: calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+        border-start-start-radius: var(--dp-radius-l);
+        border-start-end-radius: var(--dp-radius-l);
+    }
+
+    &:last-child {
+        margin-block: 0 calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+        border-end-start-radius: var(--dp-radius-l);
+        border-end-end-radius: var(--dp-radius-l);
+    }
+
+    &:only-child { margin-block: calc(-1 * var(--dp-card-pad, var(--dp-space-5))); }
 }
 
 .dp-card-media--contain img {
@@ -46,6 +62,31 @@
     padding-block-start: var(--dp-space-2);
 }
 
+/* A card inside a card: a calmer well, with less padding */
+:where(.dp-card) .dp-card {
+    --dp-card-pad: var(--dp-space-4);
+    background: var(--dp-sunken);
+    border-radius: var(--dp-radius);
+}
+
+/* Tighter padding, or none: with flush the picture and text run to the edge
+   and the text keeps its own side padding */
+.dp-card--compact { --dp-card-pad: var(--dp-space-3); }
+
+.dp-card--flush {
+    --dp-card-pad: 0px;
+    gap: 0;
+    overflow: hidden;
+
+    & > :not(.dp-card-media) { padding-inline: var(--dp-space-5); }
+    & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-space-5); }
+    & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-space-5); }
+    & > .dp-card-media { margin-block-end: var(--dp-space-3); }
+    /* No gap, so the picture meets the edge; the text still needs air between its lines */
+    & > :not(.dp-card-media) + :not(.dp-card-media) { margin-block-start: var(--dp-space-2); }
+    & > .dp-card-media:last-child { margin-block-end: 0; }
+}
+
 /* Flat color blocks */
 .dp-card--deep {
     --dp-ink: var(--dp-on-deep);
@@ -63,7 +104,8 @@
     background: var(--dp-spark);
 }
 
-/* One card or many: as many columns as fit */
+/* One card or many: as many columns as fit. A lone card stops at
+   --dp-card-lone-max (28rem; set it to none to let it fill the row). */
 .dp-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
@@ -72,24 +114,38 @@
     padding: 0;
     list-style: none;
 
-    & > :only-child { max-inline-size: 28rem; }
+    & > :only-child { max-inline-size: var(--dp-card-lone-max, 28rem); }
     & > li { display: grid; min-inline-size: 0; }
 }
 
-/* Tiles of different sizes: the size says what matters most */
+/* Tiles of different sizes: the size says what matters most. The grid
+   answers to its own width, not the screen's: one column when narrow, two
+   across in the middle, a six-part grid when wide. Browsers without
+   container queries keep the one column. */
 .dp-tiles {
+    container: dp-tiles / inline-size;
     display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: var(--dp-space-4);
+    min-inline-size: min(100%, 20rem); /* as in hero.css: no inline-size, so dp-wrap keeps its margins */
 
-    @media (min-width: 48rem) {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+    &.dp-wrap { min-inline-size: 0; } /* as in hero.css */
 
-        & > * { grid-column: span 2; }
-        & > .dp-tile--half { grid-column: span 3; }
-        & > .dp-tile--wide { grid-column: span 4; }
-        & > .dp-tile--full { grid-column: 1 / -1; }
-        & > .dp-tile--fit { align-self: start; }
-    }
+    & > * { grid-column: 1 / -1; min-inline-size: 0; }
+}
+
+@container dp-tiles (min-width: 26rem) {
+    .dp-tiles > * { grid-column: span 3; }
+    .dp-tiles > .dp-tile--wide,
+    .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
+    .dp-tiles > .dp-tile--fit { align-self: start; }
+}
+
+@container dp-tiles (min-width: 40rem) {
+    .dp-tiles > * { grid-column: span 2; }
+    .dp-tiles > .dp-tile--half { grid-column: span 3; }
+    .dp-tiles > .dp-tile--wide { grid-column: span 4; }
+    .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
 }
 
 @media (forced-colors: active) {

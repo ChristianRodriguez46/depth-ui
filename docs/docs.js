@@ -1,6 +1,6 @@
 /* Shared script for the help pages. It does five things:
    1. writes each code block from the preview next to it, so they cannot differ;
-   2. gives each example its buttons for states (long text, one item, loading ...);
+   2. gives each example its choices for states (long text, one item, loading ...);
    3. wires the Copy buttons;
    4. wires the bar for theme, version and light or dark;
    5. runs the demos on the loading page. */
@@ -89,22 +89,45 @@ async function copy(text) {
     }
 }
 
+/* Two blocks with the same name get the heading they sit under, so each name is unique */
+const blocks = [...document.querySelectorAll('pre[data-doc-code], .doc-code pre')];
+for (const pre of blocks) {
+    const name = pre.getAttribute('aria-label');
+    if (name && blocks.filter((other) => other.getAttribute('aria-label') === name).length > 1) {
+        // Headings inside a preview belong to the sample, not to the docs
+        const heading = [...document.querySelectorAll('.doc-main h2, .doc-main h3')]
+            .filter((h) => !h.closest('[data-doc-preview], [data-dp-region]') && h.compareDocumentPosition(pre) & Node.DOCUMENT_POSITION_FOLLOWING)
+            .pop();
+        if (heading) {
+            pre.setAttribute('aria-label', `${name} under ${heading.textContent.trim()}`);
+        }
+    }
+}
+
+/** The name of a code block, such as "HTML code for Buttons" */
+const blockName = (pre) => pre.getAttribute('aria-label') || 'code';
+
 document.querySelectorAll('[data-doc-copy]').forEach((button) => {
+    const pre = button.closest('.doc-code').querySelector('pre');
+    const name = blockName(pre);
     button.hidden = false;
+    button.setAttribute('aria-label', `Copy ${name}`);
     button.addEventListener('click', async () => {
-        const pre = button.closest('.doc-code').querySelector('pre');
         const label = button.dataset.label || (button.dataset.label = button.textContent);
         if (await copy(pre.textContent)) {
             button.textContent = 'Copied';
-            announceAgain('Copied');
+            button.setAttribute('aria-label', `Copied ${name}`);
+            announceAgain(`Copied ${name}`);
         } else {
             getSelection().selectAllChildren(pre);
             button.textContent = 'Selected';
-            announceAgain('Could not copy. The code is selected, press Control and C.');
+            button.setAttribute('aria-label', `Selected ${name}`);
+            announceAgain(`Could not copy ${name}. It is selected, press Ctrl+C or Command+C.`);
         }
         clearTimeout(button.timer);
         button.timer = setTimeout(() => {
             button.textContent = label;
+            button.setAttribute('aria-label', `Copy ${name}`);
         }, 2000);
     });
 });
@@ -301,6 +324,59 @@ function render(example, name) {
     }
 }
 
+/* ---------- Try it: content, box width and order ----------
+   Each example gets a row of choices above its preview. The parts answer to
+   the width of their own box, so changing the box shows what a sidebar or a
+   phone column would do, without resizing the window. */
+const WIDTHS = {
+    full: { label: 'Full', size: '' },
+    column: { label: 'Column', size: '36rem' },
+    phone: { label: 'Phone', size: '23rem' },
+    sidebar: { label: 'Sidebar', size: '16rem' }
+};
+// Examples whose part is fixed to the window, where a narrower box shows nothing new
+const FIXED = new Set(['panel']);
+// Examples whose order means something (a week of opening hours), can't be seen
+// (nav links sit in the closed Menu sheet when the box is narrow), or can leave a
+// hole (tiles of mixed sizes, until tiles can stack small ones beside a big one),
+// so no Shuffle
+const ORDERED = new Set(['table', 'nav', 'tiles']);
+
+/** A group of radio choices. @param {string} legend @param {string} title @param {string} name @param {[string, string][]} options */
+const choiceGroup = (legend, title, name, options) =>
+    `<fieldset><legend>${legend}<span class="dp-hidden"> of ${title}</span></legend><div class="dp-choices">${options
+        .map(
+            ([value, label], i) =>
+                `<label class="dp-choice"><input type="radio" name="${name}" value="${value}"${i ? '' : ' checked'}><span>${label}</span></label>`
+        )
+        .join('')}</div></fieldset>`;
+
+/** Shuffles the items in place, so the same parts sit in a new order. @param {Element} box */
+function shuffle(box) {
+    const children = [...box.children];
+    for (let i = children.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [children[i], children[j]] = [children[j], children[i]];
+    }
+    // A shuffle that changes nothing would look broken, so move the first one along
+    if (children.every((child, i) => child === box.children[i]) && children.length > 1) {
+        children.push(children.shift());
+    }
+    box.append(...children);
+}
+
+/** The line under the choices: what is showing, in a box how wide. */
+function describe(example) {
+    const { preview, readout, content, states } = example;
+    if (!readout) {
+        return;
+    }
+    const px = Math.round(preview.getBoundingClientRect().width);
+    const rem = (px / parseFloat(getComputedStyle(document.documentElement).fontSize)).toFixed(1);
+    const box = `Box: ${px} px (${rem}rem) wide.`;
+    readout.textContent = states.length ? `Content: ${LABELS[content]}. ${box}` : box;
+}
+
 for (const example of examples) {
     const { element, preview, states, id } = example;
     if (!preview) {
@@ -314,22 +390,99 @@ for (const example of examples) {
         }
     });
     const holder = element.querySelector('.doc-states');
-    if (!holder || !states.length) {
+    const sizable = !FIXED.has(id);
+    if (!holder || (!states.length && !sizable)) {
         continue;
     }
-    const names = ['normal', ...states];
-    holder.innerHTML = `<fieldset><legend>See each state</legend><div class="dp-choices">${names
-        .map(
-            (name, i) => `
-        <label class="dp-choice"><input type="radio" name="doc-state-${id}" value="${name}"${i ? '' : ' checked'}><span>${LABELS[name]}</span></label>`
-        )
-        .join('')}
-    </div></fieldset>`;
+    const title = element.querySelector('h3')?.textContent.trim() || 'this example';
+    const groups = [];
+    if (states.length) {
+        groups.push(
+            choiceGroup(
+                'Content',
+                title,
+                `doc-state-${id}`,
+                ['normal', ...states].map((name) => [name, LABELS[name]])
+            )
+        );
+    }
+    if (sizable) {
+        groups.push(
+            choiceGroup(
+                'Box width',
+                title,
+                `doc-width-${id}`,
+                Object.entries(WIDTHS).map(([value, { label }]) => [value, label])
+            )
+        );
+    }
+    if (sizable && !ORDERED.has(id) && items(preview)?.children.length > 1) {
+        groups.push(
+            `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${title}</span></button></div>`
+        );
+    }
+    holder.innerHTML = `<div class="doc-tools">${groups.join('')}</div>${sizable ? '<p class="doc-readout" data-doc-readout></p>' : ''}`;
     holder.hidden = false;
+    example.content = 'normal';
+    example.readout = holder.querySelector('[data-doc-readout]');
+
+    const shuffler = holder.querySelector('[data-doc-shuffle]');
+    // One item can't change order, so Shuffle waits until there are more
+    const updateShuffler = () => shuffler && (shuffler.disabled = !(items(preview)?.children.length > 1));
+
     holder.addEventListener('change', ({ target }) => {
-        render(example, target.value);
-        dp.announce(`Showing: ${LABELS[target.value]}`);
+        if (target.name === `doc-state-${id}`) {
+            example.content = target.value;
+            render(example, target.value);
+            updateShuffler();
+            dp.announce(`Showing: ${LABELS[target.value]}${target.value === 'loading' ? ' (preview paused)' : ''}`);
+        } else if (target.name === `doc-width-${id}`) {
+            // A drag leaves its own width behind, so clear it before the preset applies.
+            // The radio says its own label, so nothing is announced here.
+            preview.style.width = '';
+            preview.style.inlineSize = WIDTHS[target.value].size;
+        }
+        describe(example);
     });
+    shuffler?.addEventListener('click', () => {
+        shuffle(items(preview));
+        dp.announce('The items are in a new order');
+    });
+
+    if (sizable) {
+        preview.dataset.docSizable = '';
+        new ResizeObserver(() => {
+            // Dragging the corner writes a width of its own, so no preset stays picked
+            if (preview.style.width) {
+                holder.querySelectorAll(`[name="doc-width-${id}"]`).forEach((input) => (input.checked = false));
+            }
+            describe(example);
+        }).observe(preview);
+    }
+}
+
+/* ---------- On this page ---------- */
+const headings = [...document.querySelectorAll('.doc-main h2[id]')];
+const intro = document.querySelector('.doc-main > .doc-head');
+if (intro && headings.length >= 3) {
+    const nav = document.createElement('nav');
+    nav.className = 'doc-toc';
+    nav.setAttribute('aria-labelledby', 'doc-toc-title');
+    const title = document.createElement('p');
+    title.className = 'doc-toc-title';
+    title.id = 'doc-toc-title';
+    title.textContent = 'On this page';
+    const list = document.createElement('ul');
+    for (const h of headings) {
+        const link = document.createElement('a');
+        link.href = `#${h.id}`;
+        link.textContent = h.textContent.trim();
+        const item = document.createElement('li');
+        item.append(link);
+        list.append(item);
+    }
+    nav.append(title, list);
+    intro.after(nav);
 }
 
 /* ---------- The bar ---------- */
@@ -435,7 +588,7 @@ if (stage) {
         const node = make();
         stage.replaceChildren(node);
         document.getElementById('doc-skeleton-call').textContent =
-            `import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';\n\ndp.fill(region, {\n    source: (signal) => dp.fetchJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
+            `import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/js/depth-ui.js';\n\ndp.fill(region, {\n    source: (signal) => dp.fetchJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
         document.getElementById('doc-skeleton-html').textContent = pretty(node);
     };
     const chooser = document.querySelector('[data-doc-skeleton-choice]');

@@ -4,10 +4,14 @@
    its own. For one or two short links leave the popover attribute out, and
    they stay in the bar. */
 .dp-nav {
+    /* The bar answers to its own width, in rem, so bigger text or a narrow
+       column turns the links into the Menu sheet, not just a small screen */
+    container: dp-nav / inline-size;
     position: sticky;
     inset-block-start: var(--dp-space-3);
     z-index: 50;
     display: flex;
+    flex-wrap: wrap; /* if even the name's longest word and the menu can't share a row */
     align-items: center;
     gap: var(--dp-space-4);
     inline-size: min(var(--dp-content), 100% - 2 * var(--dp-gutter));
@@ -24,11 +28,25 @@
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
 }
 
+/* A bar inside content (an article, a sidebar, a card) belongs to that
+   content: it fills its box and scrolls with it instead of sticking to the
+   window. Only a bar outside those is the page's own bar. */
+:where(main, article, aside, dialog, .dp-card, .dp-hero) .dp-nav {
+    position: relative;
+    inset-block-start: auto;
+    z-index: auto;
+    inline-size: 100%;
+    margin: 0;
+}
+
 .dp-nav-brand {
+    /* Takes the room the menu leaves and wraps its words in it, but never gets
+       narrower than its longest word, so it can't run into the links */
+    flex: 1 1 0;
     display: flex;
     align-items: center;
     min-block-size: var(--dp-target);
-    min-inline-size: 0;
+    min-inline-size: min-content;
     margin-inline-end: auto;
     font: var(--dp-title-weight) 1.25rem / 1.15 var(--dp-font-title);
     color: inherit;
@@ -91,8 +109,10 @@
 .dp-nav-toggle,
 .dp-nav-close { display: none; }
 
+/* Every browser with popovers also has container queries */
 @supports selector(:popover-open) {
-    @media (max-width: 47.99rem) {
+    /* 52rem fits a name, three links and a button even at 150% text */
+    @container dp-nav (max-width: 52rem) {
         .dp-nav-toggle,
         .dp-nav-close {
             display: inline-flex;
