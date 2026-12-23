@@ -42,7 +42,7 @@ test('glass hides its filter holder with the style object, not a style attribute
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgentData: { brands: [{ brand: 'Chromium' }] } } });
     Object.assign(globalThis, {
         CSS: { supports: () => true },
-        matchMedia: () => ({ matches: false }),
+        matchMedia: (query) => ({ matches: query.includes('pointer: fine') }), // a desktop with a mouse
         ResizeObserver: class {
             observe() {}
             disconnect() {}
