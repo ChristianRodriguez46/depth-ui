@@ -383,9 +383,9 @@ for (const example of examples) {
         continue;
     }
     setUpForm(preview, 'normal');
-    // Links in a preview are only for show
+    // Links in a preview are only for show: none of them leaves the page or moves it
     preview.addEventListener('click', (event) => {
-        if (event.target.closest('a[href^="#"]')) {
+        if (event.target.closest('a[href]')) {
             event.preventDefault();
         }
     });
