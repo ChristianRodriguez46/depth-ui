@@ -318,6 +318,14 @@ def pictures(browser):
 
 
 def forms(browser):
+    # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
+    page = open_page(browser, SHOP, 375)
+    page.evaluate("document.getElementById('name').closest('.dp-field').hidden = true")
+    page.click("#group-form [type=submit]")
+    focused = page.evaluate("[document.activeElement.id, document.activeElement.closest('form')?.id]")
+    check("form: focus skips a wrong field that is hidden", focused[0] not in ("name", "") and focused[1] == "group-form", focused)
+    page.context.close()
+
     page = open_page(browser, SHOP, 375)
     page.click("#group-form [type=submit]")
     check("form: focus goes to the first problem", page.evaluate("document.activeElement.id") == "name")
@@ -686,6 +694,48 @@ def usability_css(browser):
             check(f"error contrast >= 4.5: {name}", result["ratio"] >= 4.5, result)
             check(f"error and hint text >= 1rem: {name}", result["errorRem"] >= 1 and result["hintRem"] >= 1, result)
             page.context.close()
+
+
+    # Stronger contrast reaches parts with their own theme and the deep card's softer text
+    page = open_page(browser, "docs/card.html", saved={"contrast": "more"}, color_scheme="light", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    found = page.evaluate("""() => {
+        const preview = document.querySelector('[data-doc-preview][data-dp-theme]');
+        const deep = document.querySelector('.dp-card--deep');
+        return { themed: preview && getComputedStyle(preview).color,
+                 deep: deep && [getComputedStyle(deep.querySelector('.dp-card-title')).color, getComputedStyle(deep.querySelector('.dp-card-text')).color] };
+    }""")
+    check("contrast more: a part with its own theme gets the strong colors", found["themed"] == "rgb(0, 0, 0)", found)
+    check("contrast more: a deep card's text is as strong as its title", found["deep"] and found["deep"][0] == found["deep"][1], found)
+    page.context.close()
+
+    # The device's own "more contrast" works with nothing chosen in the panel
+    page = open_page(browser, SHOP, contrast="more", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    found = page.evaluate("""() => ({ wash: getComputedStyle(document.body, '::before').content,
+        glass: getComputedStyle(document.querySelector('.dp-nav'), '::before').backgroundColor,
+        ink: getComputedStyle(document.body).color })""")
+    check("device more contrast: no wash behind the page", found["wash"] in ("none", "normal"), found)
+    check("device more contrast: the glass is solid", "/" not in found["glass"] and "rgba" not in found["glass"], found)
+    check("device more contrast: text is black", found["ink"] == "rgb(0, 0, 0)", found)
+    page.context.close()
+
+    # Wide spacing reaches buttons and fields, which the browser resets; hidden always hides
+    page = open_page(browser, "docs/form.html", saved={"spacing": "wide"}, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    found = page.evaluate("""() => {
+        const ratio = (el) => parseFloat(getComputedStyle(el).letterSpacing) / parseFloat(getComputedStyle(el).fontSize);
+        const button = document.querySelector('.dp-button'), input = document.querySelector('.dp-input');
+        const hidden = ['<button class="dp-button" hidden>Hidden</button>', '<article class="dp-card" hidden></article>', '<div class="dp-nav" hidden></div>'].map((html) => {
+            const box = document.createElement('div'); box.innerHTML = html; document.body.append(box);
+            return getComputedStyle(box.firstElementChild).display;
+        });
+        return { button: ratio(button), input: ratio(input), hidden };
+    }""")
+    check("spacing wide: buttons get the letter spacing", abs(found["button"] - 0.12) < 0.01, found)
+    check("spacing wide: fields get the letter spacing", abs(found["input"] - 0.12) < 0.01, found)
+    check("hidden hides a card, a button and a nav", found["hidden"] == ["none", "none", "none"], found)
+    page.context.close()
 
 
 PARTS = dict(docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)

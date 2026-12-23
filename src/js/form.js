@@ -173,7 +173,8 @@ export function enhanceForm(
                 status.textContent = asked.text;
                 announce(status.textContent);
             }
-            wrong[0].focus();
+            // A field in a closed fold or a hidden panel can't take focus: go to the first one that can
+            (wrong.find((control) => control.checkVisibility?.() ?? true) ?? wrong[0]).focus();
             return;
         }
         const { send, sent, failed } = forms.get(element);

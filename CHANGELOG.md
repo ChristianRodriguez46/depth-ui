@@ -20,6 +20,14 @@ The lens effect on glass, which bends what's behind the bar near its edge, now r
 
 Rendered's browser floor is now written down: Chrome or Edge 123, Firefox 120, Safari 18. Older browsers keep the Basic look, as before. Two `-webkit-backdrop-filter` lines that could never apply are gone.
 
+Stronger contrast now does its whole job. It follows the visitor's device setting ("Increase contrast" and the like) when nothing is chosen in the panel, it reaches parts that carry their own `data-dp-theme`, and a deep card's softer text and lines go full strength. With the device setting, Rendered also turns the glass solid and drops the color wash and backdrop picture, as the panel switch already did.
+
+"Wider text spacing" now reaches buttons, fields, titles and labels. The browser resets letter and word spacing on buttons and fields, and titles set their own, so before this only body text spread out.
+
+`hidden` always hides now, on any part. A card, a button or a nav sets its own `display`, which beat the browser's built-in rule, so `<button class="dp-button" hidden>` still showed. Printing hides the nav and panel again for the same reason.
+
+When a form with `data-dp-form` has problems, focus goes to the first wrong field that can be seen, so a field in a closed fold or a hidden panel no longer leaves focus nowhere.
+
 ## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.
