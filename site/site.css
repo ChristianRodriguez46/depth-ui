@@ -1,8 +1,9 @@
 /* The colors of the portfolio this site sits in, so the front page and the docs
    match it. site.js picks the visitor's scheme from the portfolio and sets
-   data-site on <html>. Choosing a Depth UI theme removes data-site, and the
-   theme's own colors come back. Only these pages use this file; it is not part
-   of the library. Values come from the portfolio's style/main.css. */
+   data-site on <html>. This file has no layer, so it beats the theme that
+   head.js puts on <html>; the theme still applies inside each example, which
+   carries its own data-dp-theme (docs.js). Only these pages use this file; it is
+   not part of the library. Values come from the portfolio's style/main.css. */
 
 :root[data-site="gold"] {
     --dp-ground: light-dark(#fff5e1, #0b1020);
