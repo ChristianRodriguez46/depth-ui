@@ -192,7 +192,7 @@ dp.start();
 | `dp.announce(message)` | Reads a short message out to screen readers. |
 | `dp.settings.get(name)`, `.set(choices)`, `.reset()` | Reads and changes the visitor's settings, such as theme and look. |
 | `dp.isDark()`, `dp.prefersReducedMotion()` | Whether the page is dark now, and whether things should stay still. |
-| `dp.version` | The Depth UI version, such as `'0.2.0'`. |
+| `dp.version` | The Depth UI version, such as `'0.3.0'`. |
 
 `render` gives back elements, text, or a list of them. Text is shown as text, even when it looks like HTML, so words from a visitor stay words. For HTML you wrote yourself, give back `dp.html('<p>...</p>')`. Never wrap text or data from a server or a visitor in it.
 

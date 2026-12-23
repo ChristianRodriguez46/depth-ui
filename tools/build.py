@@ -8,7 +8,8 @@ It writes the editor help files from src/editor-help.json. The type files
 (dist/js/*.d.ts) are made by npm run build:types, which needs Node.
 It also finds the themes in the CSS and writes their names into
 src/js/themes.js and src/js/head.js, so adding a theme means only its CSS,
-and writes the version from package.json into the docs and src/js/version.js.
+and writes the version from package.json into the docs, the README and
+src/js/version.js, so no page shows an old release.
 """
 import json
 import re
@@ -19,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC, DIST = ROOT / "src", ROOT / "dist"
 VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
+RELEASE = ".".join(VERSION.split(".")[:2])  # 0.3.0 -> 0.3, as in CDN links like @0.3
 
 # Order matters: themes set the colors, base and the components use them.
 # Every file in src/css/themes/ is a theme.
@@ -83,6 +85,23 @@ export const THEMES = [{listed}];
     update(head, new)
 
 
+def stamp_versions():
+    """Writes the current version wherever the docs and README name one.
+
+    CDN links get it in both forms (@0.3 and @0.3.0), and the docs text gets it
+    through <span data-doc-version> (0.3.0) and <span data-doc-release> (0.3).
+    """
+    pages = [*(ROOT / "docs").glob("*.html"), ROOT / "docs" / "docs.js", ROOT / "README.md"]
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        text = re.sub(r"(depth-ui@)\d+\.\d+\.\d+", rf"\g<1>{VERSION}", text)
+        text = re.sub(r"(depth-ui@)\d+\.\d+(?![.\d])", rf"\g<1>{RELEASE}", text)
+        text = re.sub(r"(<span data-doc-version>)[^<]*", rf"\g<1>{VERSION}", text)
+        text = re.sub(r"(<span data-doc-release>)[^<]*", rf"\g<1>{RELEASE}", text)
+        text = re.sub(r"(The Depth UI version, such as `')[^']*", rf"\g<1>{VERSION}", text)
+        update(page, text)
+
+
 def write_editor_data(version):
     """Writes the files that give editors hover help and autocomplete, from src/editor-help.json."""
     help_ = json.loads((SRC / "editor-help.json").read_text(encoding="utf-8"))
@@ -136,14 +155,12 @@ def main():
     write_themes(themes)
     # The scripts tell their version too, as dp.version
     script = SRC / "js" / "version.js"
-    update(script, re.sub(r"(export const version = ')[^']*", rf"\g<1>{VERSION}", script.read_text(encoding="utf-8")))
+    text = re.sub(r"(export const version = ')[^']*", rf"\g<1>{VERSION}", script.read_text(encoding="utf-8"))
+    update(script, re.sub(r"(such as ')[^']*", rf"\g<1>{VERSION}", text))
 
     shutil.rmtree(DIST, ignore_errors=True)
     DIST.mkdir()
-    # The docs show the version in their footer
-    for page in (ROOT / "docs").glob("*.html"):
-        text = page.read_text(encoding="utf-8")
-        update(page, re.sub(r"(<span data-doc-version>)[^<]*", rf"\g<1>{VERSION}", text))
+    stamp_versions()
 
     head = f"/* Depth UI {VERSION}, MIT license. Made by tools/build.py; edit src/ instead. */\n"
     order = "@layer depth.tokens, depth.base, depth.components, depth.rendered;\n"
