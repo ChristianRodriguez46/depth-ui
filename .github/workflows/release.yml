@@ -156,7 +156,9 @@ jobs:
           git checkout -q "v$VERSION"
           npm install --global --ignore-scripts "npm@^11.15.0" # staging needs 11.15 or later
           if ! npm stage publish --ignore-scripts 2>&1 | tee "$RUNNER_TEMP/stage.log"; then
-            if grep -qi "already staged\|already exists as a staged" "$RUNNER_TEMP/stage.log"; then
+            # npm answers a version that is staged but not approved with 409 "Cannot stage
+            # previously published version". npm view above showed it isn't public yet.
+            if grep -qi "E409\|previously published\|already staged" "$RUNNER_TEMP/stage.log"; then
               echo "::notice::$name $VERSION is staged already and waits for approval on npmjs.com."
               exit 0
             fi
