@@ -53,7 +53,7 @@
                 {
                     "file": "navigation.html",
                     "title": "Navigation",
-                    "about": "A top bar that turns into a sheet on phones."
+                    "about": "A top bar that turns into a sheet on phones, and a bottom tab bar."
                 },
                 {
                     "file": "loading.html",
