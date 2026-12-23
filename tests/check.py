@@ -911,7 +911,119 @@ def shots(browser):
     check(f"shots: {len(wanted)} pictures saved in tests/shots", not missing, missing)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+def breadcrumb(browser):
+    """The trail wraps, mirrors, keeps its marks out of the spoken text and marks the current page"""
+    path = "docs/breadcrumb.html"
+    fixture = """
+    <div id="box" style="inline-size: WIDTH">
+      <nav class="dp-breadcrumb" aria-label="Breadcrumb"><ol class="dp-breadcrumb-list">
+        <li class="dp-breadcrumb-item"><a href="#home">Home</a></li>
+        <li class="dp-breadcrumb-item"><a href="#kitchen">Kitchen and dining</a></li>
+        <li class="dp-breadcrumb-item"><a href="#word">Reclaimedoakwithahandrubbedfinishandaverylongname</a></li>
+        <li class="dp-breadcrumb-item"><a href="#a">A</a></li>
+        <li class="dp-breadcrumb-item"><a href="#oval" aria-current="page">Oval table</a></li>
+      </ol></nav>
+    </div>"""
+    measure = """() => {
+        const box = document.querySelector('#box').getBoundingClientRect();
+        const items = [...document.querySelectorAll('#box .dp-breadcrumb-item')];
+        const links = items.map((item) => item.querySelector('a').getBoundingClientRect());
+        const list = document.querySelector('#box .dp-breadcrumb-list');
+        return {
+            out: links.filter((r) => r.left < box.left - 1 || r.right > box.right + 1).length,
+            small: links.filter((r) => r.width < 23.5 || r.height < 23.5).length,
+            scroll: Math.max(list.scrollWidth - list.clientWidth, document.documentElement.scrollWidth - innerWidth),
+            lines: new Set(links.map((r) => Math.round(r.top))).size,
+            lefts: links.slice(0, 2).map((r) => r.left),
+            flips: items.map((item) => getComputedStyle(item, '::before').scale),
+            marks: items.map((item) => getComputedStyle(item, '::before').content),
+            weights: items.map((item) => getComputedStyle(item.querySelector('a')).fontWeight),
+        };
+    }"""
+
+    def show(width, window=1280, saved=None, rtl=False, **options):
+        page = open_page(browser, path, window, saved=saved, reduced_motion="reduce", **options)
+        page.wait_for_timeout(300)
+        page.evaluate("([html, rtl]) => { document.body.innerHTML = html; if (rtl) document.documentElement.dir = 'rtl'; }",
+                      [fixture.replace("WIDTH", width), rtl])
+        return page
+
+    for width, rtl in (("20rem", False), ("70rem", False), ("20rem", True), ("70rem", True)):
+        page = show(width, rtl=rtl)
+        name = f"breadcrumb {width}{' rtl' if rtl else ''}"
+        found = page.evaluate(measure)
+        check(f"{name}: links stay in the box, no scroll", found["out"] == 0 and found["scroll"] <= 0, found)
+        check(f"{name}: {'wraps onto lines' if width == '20rem' else 'sits on one line'}", (found["lines"] > 1) == (width == "20rem"), found["lines"])
+        check(f"{name}: links are at least 24px", found["small"] == 0, found)
+        check(f"{name}: no mark before the first place", found["marks"][0] == "none" and "none" not in found["marks"][1:], found["marks"])
+        check(f"{name}: marks {'mirror' if rtl else 'point forward'}", set(found["flips"][1:]) == {"-1 1" if rtl else "none"}, found["flips"])
+        if width == "70rem":
+            check(f"{name}: order follows the reading direction", (found["lefts"][0] > found["lefts"][1]) == rtl, found["lefts"])
+        page.context.close()
+
+    for version in ("basic", "rendered"):
+        page = show("auto", 320, saved={"version": version, "text": "150"})
+        found = page.evaluate(measure)
+        check(f"breadcrumb 320px at 150% text, {version}: wraps and never scrolls", found["out"] == 0 and found["scroll"] <= 0 and found["lines"] > 1, found)
+        page.context.close()
+
+    page = show("70rem")
+    spoken = page.locator("#box nav").aria_snapshot()
+    check("breadcrumb: a named landmark with an ordered list of five links",
+          'navigation "Breadcrumb"' in spoken and spoken.count("- listitem") == 5 and spoken.count("- link ") == 5, spoken)
+    check("breadcrumb: the marks are not in the accessible text", "\u203a" not in spoken, spoken)
+    check("breadcrumb: only the last link is the current page", page.evaluate(
+        "[...document.querySelectorAll('#box a')].map((a) => a.getAttribute('aria-current')).join()") == ",,,,page")
+    weights = page.evaluate(measure)["weights"]
+    check("breadcrumb: the current page looks different by weight, not only color", weights[-1] == "600" and set(weights[:-1]) == {"400"}, weights)
+    page.evaluate("document.querySelector('#box nav').style.setProperty('--dp-breadcrumb-mark', \"'/'\")")
+    marks = page.evaluate(measure)["marks"]
+    check("breadcrumb: the mark token changes the mark", all("/" in mark for mark in marks[1:]), marks)
+    # Safari's Tab skips links by default, so there the first link is focused by script
+    if ENGINE == "webkit":
+        page.locator("#box a").first.focus()
+    else:
+        page.keyboard.press("Tab")
+    reached = []
+    for step in range(5):
+        if step:
+            if ENGINE == "webkit":
+                page.locator("#box a").nth(step).focus()
+            else:
+                page.keyboard.press("Tab")
+        reached.append(page.evaluate("[document.activeElement.textContent[0], getComputedStyle(document.activeElement).outlineStyle]"))
+    check("breadcrumb keyboard: every place takes focus with a visible ring", [r[0] for r in reached] == list("HKRAO") and {r[1] for r in reached} == {"solid"}, reached)
+    page.context.close()
+
+    page = show("20rem", forced_colors="active")
+    found = page.evaluate(measure)
+    check("breadcrumb forced colors: marks and the current page remain", "none" not in found["marks"][1:] and found["weights"][-1] == "600", found)
+    page.context.close()
+
+    page = open_page(browser, path)
+    missing = page.evaluate("""() => [...document.querySelectorAll('script[data-doc-play]')].flatMap((block) => {
+        const preview = block.closest('[data-doc-example]').querySelector('[data-doc-preview]');
+        return JSON.parse(block.textContent).controls.map((control) => control.on).filter((on) => on && !preview.querySelector(on));
+    })""")
+    check("breadcrumb docs: every playground control finds its element", not missing, missing)
+    page.context.close()
+
+    folder = SHOTS / "breadcrumb"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                name = f"{version}-{theme}-{look}"
+                page = open_page(browser, path, 900, saved={"version": version, "theme": theme, "look": look}, reduced_motion="reduce")
+                page.wait_for_timeout(450)
+                found = Axe().run(page).response["violations"]
+                check(f"axe: breadcrumb {name}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+                page.locator("#examples ~ section").first.scroll_into_view_if_needed()
+                page.screenshot(path=str(folder / f"{name}.png"), full_page=True)
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, breadcrumb=breadcrumb)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

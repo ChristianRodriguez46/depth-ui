@@ -513,6 +513,18 @@
         {
           "name": "dp-backdrop",
           "description": "A wide picture behind a row of cards. Shown in Rendered only."
+        },
+        {
+          "name": "dp-breadcrumb",
+          "description": "The path to the current page. Use on a nav with a name, such as aria-label Breadcrumb."
+        },
+        {
+          "name": "dp-breadcrumb-list",
+          "description": "The ordered list inside dp-breadcrumb, from the start page to this one."
+        },
+        {
+          "name": "dp-breadcrumb-item",
+          "description": "One place in a breadcrumb trail, holding its link. Give the last link aria-current page."
         }
       ],
       "properties": [
@@ -763,6 +775,10 @@
         {
           "name": "--dp-skeleton-speed",
           "description": "How long the light takes to cross a skeleton."
+        },
+        {
+          "name": "--dp-breadcrumb-mark",
+          "description": "The mark between two places in a breadcrumb trail, as quoted text. A chevron unless you change it."
         }
       ]
     }

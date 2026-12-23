@@ -85,7 +85,10 @@
         "dp-tilt": "Makes a dp-card tilt towards the pointer. Rendered only.",
         "dp-bend": "Makes glass bend what is behind it, in browsers that can. Rendered only.",
         "dp-has-backdrop": "Marks a part that has a dp-backdrop picture behind its content.",
-        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only."
+        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only.",
+        "dp-breadcrumb": "The path to the current page. Use on a nav with a name, such as aria-label Breadcrumb.",
+        "dp-breadcrumb-list": "The ordered list inside dp-breadcrumb, from the start page to this one.",
+        "dp-breadcrumb-item": "One place in a breadcrumb trail, holding its link. Give the last link aria-current page."
     },
     "attributes": {
         "data-dp-theme": {
@@ -206,6 +209,7 @@
         "--dp-skeleton": "The color of skeleton shapes.",
         "--dp-skeleton-light": "The color of the light that passes over skeletons.",
         "--dp-skeleton-delay": "How long a load takes before skeletons show. Fast loads show none.",
-        "--dp-skeleton-speed": "How long the light takes to cross a skeleton."
+        "--dp-skeleton-speed": "How long the light takes to cross a skeleton.",
+        "--dp-breadcrumb-mark": "The mark between two places in a breadcrumb trail, as quoted text. A chevron unless you change it."
     }
 }
