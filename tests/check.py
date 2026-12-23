@@ -1207,7 +1207,163 @@ def close(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout, close=close)
+def dialog(browser):
+    """The dialog: its name, where focus starts and returns, closing, the versions, dismiss, narrow, right-to-left and forced colors"""
+    opener = "[data-doc-preview] [data-dp-dialog={0}].dp-button:not(dialog *)"
+    state = """() => {
+        const d = document.querySelector('dialog[open]');
+        const at = document.activeElement;
+        if (!d) return { open: false, focus: at.getAttribute('data-dp-dialog'), scroll: getComputedStyle(document.documentElement).overflow };
+        const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, r.width, r.height]; };
+        const body = d.querySelector('.dp-dialog-body');
+        // The room the top layer has: the window, less any gutter kept for a scrollbar
+        const room = document.body.appendChild(document.createElement('i'));
+        room.style.cssText = 'position: fixed; inset: 0; pointer-events: none';
+        const view = [room.getBoundingClientRect().width, innerHeight];
+        room.remove();
+        return { open: true, modal: d.matches(':modal'), inside: d.contains(at), tag: at.localName,
+                 name: at.getAttribute('aria-label') || at.textContent.trim(), scroll: getComputedStyle(document.documentElement).overflow,
+                 box: box(d), view, head: box(d.querySelector('.dp-dialog-head')),
+                 foot: d.querySelector('.dp-dialog-foot') && box(d.querySelector('.dp-dialog-foot')),
+                 scrolls: body.scrollHeight > body.clientHeight, over: d.scrollWidth - d.clientWidth };
+    }"""
+
+    def show(page, name):
+        page.locator(opener.format(name)).click()
+        page.wait_for_timeout(350)
+        return page.evaluate(state)
+
+    def is_inside_window(found):
+        left, top, right, bottom = found["box"][:4]
+        return left >= -0.5 and top >= -0.5 and right <= found["view"][0] + 0.5 and bottom <= found["view"][1] + 0.5
+
+    page = open_page(browser, "docs/dialog.html", saved={"version": "basic"}, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    names = page.evaluate("""[...document.querySelectorAll('dialog.dp-dialog')].map((d) =>
+        document.getElementById(d.getAttribute('aria-labelledby'))?.textContent.trim())""")
+    check("dialog: every dialog is named by its title", len(names) == 4 and all(names), names)
+    for name, starts in (("cancel-order", "Keep order"), ("booking", "Book a sample table"), ("filters", "Close"), ("hours", "Close")):
+        found = show(page, name)
+        check(f"dialog {name}: opens as a modal with focus on {starts}", found["open"] and found["modal"] and found["inside"] and found["name"] == starts, found)
+        check(f"dialog {name}: the page behind doesn't scroll", found["scroll"] == "hidden", found["scroll"])
+        check(f"dialog {name}: fits the window", is_inside_window(found) and found["over"] <= 0, found)
+        stayed = []
+        for _ in range(8):
+            page.keyboard.press("Tab")
+            stayed.append(page.evaluate("document.activeElement === document.body || !!document.activeElement.closest('dialog[open]')"))
+        check(f"dialog {name}: Tab never reaches the page behind", all(stayed), stayed)
+        found = Axe().run(page).response["violations"]
+        check(f"axe: dialog {name} open", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(100)
+        found = page.evaluate(state)
+        check(f"dialog {name}: Escape closes it and focus returns to the opener", not found["open"] and found["focus"] == name and found["scroll"] != "hidden", found)
+    # Every way of closing gives focus back, by mouse and by keyboard
+    for name, button in (("cancel-order", ".dp-close"), ("cancel-order", ".dp-dialog-foot .dp-button--plain"), ("filters", ".dp-dialog-foot .dp-button")):
+        for way in ("click", "Enter"):
+            show(page, name)
+            control = page.locator(f"dialog#{name} {button}")
+            control.click() if way == "click" else control.press(way)
+            page.wait_for_timeout(100)
+            found = page.evaluate(state)
+            check(f"dialog {name}: {button} closes it by {way}, focus back on the opener", not found["open"] and found["focus"] == name, found)
+    check("dialog: no errors", not page.problems, page.problems[:2])
+
+    # The dismiss button shows once the script runs, and hides what it names
+    note = page.locator("#sample-notice")
+    x = note.locator("[data-dp-dismiss]")
+    check("dismiss: the button that ships hidden is shown", x.is_visible())
+    page.evaluate("document.addEventListener('dp:dismiss', (e) => e.preventDefault(), { once: true })")
+    x.click()
+    page.wait_for_timeout(100)
+    check("dismiss: preventDefault keeps the message", note.is_visible())
+    x.press("Enter")
+    page.wait_for_timeout(100)
+    spot = page.evaluate("[document.activeElement.textContent, document.activeElement.previousElementSibling?.id]")
+    check("dismiss: hides it and leaves focus where it was, with words", not note.is_visible() and spot == ["Message dismissed", "sample-notice"], spot)
+    page.context.close()
+
+    # A script close moves out only where motion is welcome; then it is closed
+    for reduced, saved_motion, moves in (("no-preference", "", True), ("reduce", "", False), ("no-preference", "off", False)):
+        page = open_page(browser, "docs/dialog.html", saved={"version": "basic", "motion": saved_motion}, reduced_motion=reduced)
+        page.wait_for_timeout(400)
+        show(page, "cancel-order")
+        found = page.evaluate("""async () => {
+            const d = document.querySelector('dialog[open]');
+            d.querySelector('.dp-close').click();
+            const leaving = d.hasAttribute('data-dp-leaving') && d.getAnimations().length > 0;
+            await new Promise((done) => setTimeout(done, 500));
+            return [leaving, d.open, d.hasAttribute('data-dp-leaving'), d.inert];
+        }""")
+        check(f"dialog: closing with motion {reduced} {saved_motion}", found == [moves, False, False, False], found)
+        page.context.close()
+
+    for width, height, text, direction, what in ((1280, 800, "", "ltr", "wide"), (320, 640, "150", "ltr", "150% text"),
+                                                 (320, 640, "150", "rtl", "150% text, right to left"), (640, 300, "", "ltr", "short window")):
+        page = open_page(browser, "docs/dialog.html", width, height, saved={"version": "basic", "text": text}, reduced_motion="reduce")
+        page.wait_for_timeout(400)
+        page.evaluate(f"document.documentElement.dir = '{direction}'")
+        for name in ("cancel-order", "booking", "filters", "hours"):
+            found = show(page, name)
+            label = f"dialog {name}, {what}"
+            check(f"{label}: fits the window, nothing cut sideways", is_inside_window(found) and found["over"] <= 0, found)
+            if name == "booking" and height > 600:
+                page.locator("#booking-note").focus()
+                after = page.evaluate(state)
+                note = page.locator("#booking-note").bounding_box()
+                check(f"{label}: the head and foot stay, and don't cover the focused field",
+                      after["head"] == found["head"] and after["foot"] == found["foot"] and note["y"] >= after["head"][3] - 1 and note["y"] < after["foot"][1], (found, after, note))
+            if name == "filters":
+                edge = found["box"][2] - found["view"][0] if direction == "ltr" else found["box"][0]
+                gap = found["view"][0] - found["box"][2] if direction == "rtl" else found["box"][0]
+                check(f"{label}: a full-height panel at the end edge", abs(edge) < 1 and gap > 20 and found["box"][5] >= height - 1, found)
+            if name == "hours":
+                full = found["box"][4] >= found["view"][0] - 1 and found["box"][5] >= height - 1
+                check(f"{label}: the whole screen only in a narrow window", full == (width <= 640), found)
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(80)
+        # A 20rem dialog on any screen
+        page.evaluate("document.getElementById('cancel-order').style.setProperty('--dp-dialog-width', '20rem')")
+        found = show(page, "cancel-order")
+        check(f"dialog at 20rem, {what}: nothing cut sideways", is_inside_window(found) and found["over"] <= 0, found)
+        page.context.close()
+
+    page = open_page(browser, "docs/dialog.html", forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    show(page, "cancel-order")
+    edges = page.evaluate("['.dp-dialog[open]', 'dialog[open] .dp-dialog-head'].map((q) => { const s = getComputedStyle(document.querySelector(q)); return [s.borderBottomStyle, parseFloat(s.borderBottomWidth)] })")
+    check("dialog: in forced colors it keeps its border", all(style == "solid" and width >= 1 for style, width in edges), edges)
+    page.context.close()
+
+    # Without scripts the buttons close it; they open it where the browser has commands
+    page = open_page(browser, "docs/dialog.html", java_script_enabled=False)
+    if page.evaluate("'command' in HTMLButtonElement.prototype"):
+        page.locator(opener.format("cancel-order")).click()
+        check("dialog without scripts: command opens it", page.locator("#cancel-order").is_visible())
+        page.locator("#cancel-order .dp-close").click()
+        check("dialog without scripts: the form closes it", not page.locator("#cancel-order").is_visible())
+    check("dismiss without scripts: no button that does nothing", not page.locator("#sample-notice [data-dp-dismiss]").is_visible())
+    page.context.close()
+
+    out = ROOT / "tests" / "shots" / "dialog"
+    out.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, "docs/dialog.html", saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(400)
+                for surface in ("", "dp-card--deep", "dp-card--spark"):
+                    page.evaluate("(c) => { const card = document.getElementById('cancel-order').closest('.dp-card'); card.className = `dp-card ${c}` }", surface)
+                    show(page, "cancel-order")
+                    page.screenshot(path=str(out / f"{version}-{theme}-{look}{surface.replace('dp-card-', '')}.png"))
+                    found = Axe().run(page, "dialog[open]").response["violations"]
+                    check(f"axe: dialog {version} {theme} {look} {surface}", not found, [v["id"] for v in found])
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(80)
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout, close=close, dialog=dialog)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

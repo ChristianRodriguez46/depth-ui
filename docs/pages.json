@@ -75,6 +75,11 @@
                     "file": "panel.html",
                     "title": "Accessibility panel",
                     "about": "A panel where visitors choose colors, text size and motion."
+                },
+                {
+                    "file": "dialog.html",
+                    "title": "Dialog",
+                    "about": "A box over the page for one task: a question, a form or a side panel."
                 }
             ]
         },

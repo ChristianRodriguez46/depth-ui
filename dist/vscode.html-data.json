@@ -332,6 +332,34 @@
         {
           "name": "dp-backdrop",
           "description": "A wide picture behind a row of cards. Shown in Rendered only."
+        },
+        {
+          "name": "dp-dialog",
+          "description": "A dialog box on the dialog element. Open it with a data-dp-dialog button and name it with aria-labelledby."
+        },
+        {
+          "name": "dp-dialog-head",
+          "description": "The top row of a dp-dialog, with the title and the close button. It stays while the body scrolls."
+        },
+        {
+          "name": "dp-dialog-title",
+          "description": "The heading of a dp-dialog."
+        },
+        {
+          "name": "dp-dialog-body",
+          "description": "The content of a dp-dialog. This is the part that scrolls."
+        },
+        {
+          "name": "dp-dialog-foot",
+          "description": "The row of buttons at the bottom of a dp-dialog. Use with dp-actions."
+        },
+        {
+          "name": "dp-dialog--side",
+          "description": "A dialog that sits as a full-height panel at the end edge. Use with dp-dialog."
+        },
+        {
+          "name": "dp-dialog--sheet",
+          "description": "A dialog that fills the screen in a narrow window. Use with dp-dialog."
         }
       ]
     },
@@ -566,6 +594,14 @@
     {
       "name": "data-dp-knot",
       "description": "On a dp-object: draws the knot instead of a picture."
+    },
+    {
+      "name": "data-dp-dialog",
+      "description": "On a button, the id of a dialog. The button opens it, or closes it from inside."
+    },
+    {
+      "name": "data-dp-dismiss",
+      "description": "On a button, the id of the element to hide, or empty for the alert around it. Ship the button with hidden."
     }
   ]
 }
