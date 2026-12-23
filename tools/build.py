@@ -16,6 +16,7 @@ import json
 import re
 import shutil
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -107,13 +108,63 @@ def stamp_versions():
         update(page, text)
 
 
+REPOSITORY = "https://github.com/ChristianRodriguez46/depth-ui"
+
+
+class Headings(HTMLParser):
+    """Collects a docs page's h2 and h3 as (level, id, text), for the On this page list and the search.
+
+    Headings inside a preview or a loading region belong to the sample, not to
+    the docs. A heading without an id gets the id of the one before it, so a
+    search result still lands in the right section.
+    """
+
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+    SAMPLES = ("data-doc-preview", "data-dp-region")
+
+    def __init__(self, text):
+        super().__init__()
+        self.found = []
+        self.open = []  # (tag, whether it starts or sits in sample content)
+        self.anchor = ""
+        self.heading = None  # [level, id, text parts] while inside one
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.VOID:
+            return
+        attrs = dict(attrs)
+        skipped = (self.open and self.open[-1][1]) or any(name in attrs for name in self.SAMPLES)
+        self.open.append((tag, skipped))
+        if tag in ("h2", "h3") and not skipped and any(name == "main" for name, _ in self.open):
+            self.anchor = attrs.get("id") or self.anchor
+            self.heading = [int(tag[1]), self.anchor, []]
+
+    def handle_endtag(self, tag):
+        if self.heading and tag == f"h{self.heading[0]}":
+            level, anchor, parts = self.heading
+            self.found.append((level, anchor, " ".join("".join(parts).split())))
+            self.heading = None
+        for i in range(len(self.open) - 1, -1, -1):
+            if self.open[i][0] == tag:
+                del self.open[i:]
+                break
+
+    def handle_data(self, data):
+        if self.heading:
+            self.heading[2].append(data)
+
+
 def write_docs_nav():
-    """Writes each docs page's sidebar, kicker and Previous/Next links, and the overview list on index.html, from docs/pages.json.
+    """Writes the shell of each docs page from docs/pages.json: the top bar, the sidebar, the On this page
+    lists, the kicker, the Previous/Next links, the overview list on index.html and the search index in docs/search-index.js.
 
     One list, so the groups and their order are the same on every page. The
     kicker is the page's group, unless the page has a "kicker" of its own. A page
     in docs/ that the list leaves out, a listed page that is gone, or a page
     without one of those places stops the build before any page is written.
+    A page needs no part of the shell of its own: an older top bar is replaced,
+    and the lists are added where they belong.
     """
     docs = ROOT / "docs"
     nav = json.loads((docs / "pages.json").read_text(encoding="utf-8"))
@@ -151,6 +202,72 @@ def write_docs_nav():
     def pager_link(side_name, label, page):
         return f'<a class="doc-pager-{side_name}" href="{page["file"]}"><span>{label}</span> {html.escape(page["title"])}</a>'
 
+    playground = next((group for group in groups if group["name"] == "Playground"), None)
+
+    def top_bar(current):
+        """The bar across the top. The menu becomes the sheet on phones, so it holds everything but the search."""
+        section = "themes.html" if current == "themes.html" else "index.html"
+        links = [("index.html", "Docs"), ("../index.html#examples", "Examples")]
+        if playground:
+            links.append((playground["pages"][0]["file"], "Playground"))
+            if any(page["file"] == current for page in playground["pages"]):
+                section = playground["pages"][0]["file"]
+        links += [("themes.html", "Themes"), ("https://christianrodriguez46.github.io/", "Portfolio")]
+        group_names = [group["name"] for group in groups]
+
+        def link(address, title):
+            mark = f' aria-current="{"page" if current == address else "true"}"' if address == section else ""
+            # The phone sheet lists the page groups below, so docs.css leaves out a top link with a group's name
+            repeats = " data-doc-repeats" if title in group_names else ""
+            return f'                <li{repeats}><a href="{address}"{mark}>{title}</a></li>'
+
+        def switch(setting, label, options):
+            choices = "".join(f'<option value="{value}">{text}</option>' for value, text in options)
+            return f'                <label><span class="dp-hidden">{label}</span><select data-doc-setting="{setting}">{choices}</select></label>'
+
+        return "\n".join([
+            '<header class="dp-nav">',
+            '        <a class="dp-nav-brand" href="../index.html">Depth UI</a>',
+            '        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>',
+            '        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>',
+            '        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">',
+            '            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>',
+            '            <ul class="dp-nav-links">',
+            *[link(*entry) for entry in links],
+            "            </ul>",
+            '            <div class="doc-switches" data-doc-switches hidden>',
+            switch("version", "Version", [("basic", "Basic"), ("rendered", "Rendered")]),
+            switch("look", "Light or dark", [("", "Auto"), ("light", "Light"), ("dark", "Dark")]),
+            "            </div>",
+            f'            <a class="doc-bar-link" href="{REPOSITORY}/blob/main/CHANGELOG.md">'
+            f'<span class="dp-hidden">Changelog, version </span><span data-doc-version>{VERSION}</span></a>',
+            f'            <a class="doc-bar-link" href="{REPOSITORY}">Code</a>',
+            f'            <div class="doc-menu-pages">{side(current)}</div>',
+            "        </nav>",
+            "    </header>",
+        ])
+
+    def on_this_page(headings, name):
+        """One list of the page's h2: inline on narrow screens (doc-toc), a rail on wide ones (doc-rail)."""
+        items = "".join(f'<li><a href="#{html.escape(anchor)}">{html.escape(text)}</a></li>' for level, anchor, text in headings if level == 2)
+        return (f'<nav class="{name}" aria-labelledby="{name}-title">'
+                f'<p class="doc-toc-title" id="{name}-title">On this page</p><ul>{items}</ul></nav>') if items else ""
+
+    def add_lists(text, name, headings):
+        """Adds the On this page rail before <main> and the inline list under the page head. A page with no h2 gets neither."""
+        # Taken out first, so a second build changes nothing
+        text = re.sub(r'\n[ \t]*<nav class="doc-(?:toc|rail)".*?</nav>', "", text)
+        if not on_this_page(headings, "doc-toc"):
+            return text
+        for pattern, content in (
+            (r'(?=\n([ \t]*)<main class="doc-main")', on_this_page(headings, "doc-rail")),
+            (r'<header class="doc-head">.*?\n([ \t]*)</header>', on_this_page(headings, "doc-toc")),
+        ):
+            text, found = re.subn(pattern, lambda m: f"{m.group(0)}\n{m.group(1)}{content}", text, count=1, flags=re.S)
+            if not found:
+                sys.exit(f"docs/{name} has no place for the On this page list: it needs {pattern}")
+        return text
+
     def fill(text, name, start, end, content):
         """Puts content between the start and end patterns, and stops the build if the page lacks them."""
         new, found = re.subn(f"({start}).*?({end})", lambda m: m.group(1) + content + m.group(2), text, count=1, flags=re.S)
@@ -158,12 +275,17 @@ def write_docs_nav():
             sys.exit(f"docs/{name} has no place for part of the nav: it needs {start} ... {end}")
         return new
 
-    pages = [{"kicker": group["name"], **page} for group in groups for page in group["pages"]]
+    pages = [{"kicker": group["name"], "group": group["name"], **page} for group in groups for page in group["pages"]]
     written = {}
+    index = []
     for i, entry in enumerate(pages):
         name = entry["file"]
         text = (docs / name).read_text(encoding="utf-8")
-        text = fill(text, name, '<div class="doc-menu-pages">', "</div>", side(name))
+        text, found = re.subn(r'<header class="dp-nav">.*?</header>', lambda _: top_bar(name), text, count=1, flags=re.S)
+        if not found:
+            sys.exit(f'docs/{name} has no <header class="dp-nav"> for the top bar')
+        # The version and light or dark switches are in the top bar; the bar on the page keeps the example colors
+        text = re.sub(r"<fieldset><legend>(?:Version|Light or dark)</legend>.*?</fieldset>", "", text)
         text = fill(text, name, '<nav class="doc-side" aria-label="All pages">', "</nav>", side(name))
         text = fill(text, name, '<p class="doc-head-kicker">', "</p>", html.escape(entry["kicker"]))
         pager = pager_link("prev", "Previous", pages[i - 1]) if i else ""
@@ -172,9 +294,27 @@ def write_docs_nav():
         text = fill(text, name, '<nav class="doc-pager" aria-label="Previous and next page">', "</nav>", pager)
         if name == "index.html":
             text = fill(text, name, "<!-- overview:begin -->", "<!-- overview:end -->", overview)
+        headings = Headings(text).found
+        text = add_lists(text, name, headings)
         written[name] = text
+        index.append({
+            "file": name,
+            "title": entry["title"],
+            "group": entry["group"],
+            "headings": [[anchor, heading] for _, anchor, heading in headings],
+        })
     for name, text in written.items():
         update(docs / name, text)
+    write_search_index(docs, index)
+
+
+def write_search_index(docs, pages):
+    """Writes docs/search-index.js, one page to a line, which docs.js searches. The text is data, never markup."""
+    lines = ",\n".join(json.dumps(page, ensure_ascii=False) for page in pages)
+    literal = lines.replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${")
+    update(docs / "search-index.js",
+           "/* Every docs page and its headings, for the search. Written by tools/build.py; do not edit. */\n"
+           f"export default JSON.parse(`[\n{literal}\n]`);\n")
 
 
 def write_editor_data(version):

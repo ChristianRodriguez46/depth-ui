@@ -715,7 +715,16 @@ def docs_usability(browser):
     legends = page.evaluate("[...document.querySelectorAll('.doc-states legend')].map((l) => l.textContent)")
     check("docs: each choice group says what it changes and for which example", legends and all(re.match(r"^[A-Z][^<>]* of .+", l) for l in legends) and len(set(legends)) == len(legends), legends)
     check("docs: page list links to every h2", page.evaluate("document.querySelectorAll('.doc-toc a').length === document.querySelectorAll('.doc-main h2[id]').length && !!document.querySelector('.doc-toc a')"))
-    check("docs: top bar says Match my device", "Match my device" in page.locator("[data-doc-bar]").inner_text())
+    switches = page.locator("[data-doc-switches]")
+    check("docs: the top bar switches say Basic and Rendered, and Auto, Light, Dark", switches.locator("option").all_inner_texts() == ["Basic", "Rendered", "Auto", "Light", "Dark"])
+    switches.locator('[data-doc-setting="version"]').select_option("rendered")
+    switches.locator('[data-doc-setting="look"]').select_option("dark")
+    found = page.evaluate("[document.documentElement.dataset.dpVersion, document.documentElement.dataset.dpLook]")
+    check("docs: the top bar switches change the version and light or dark", found == ["rendered", "dark"], found)
+    check("docs: the bar on the page keeps the example colors only", page.locator("[data-doc-bar] legend").all_inner_texts() == ["Example colors"])
+    version = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
+    link = page.locator("body > .dp-nav a.doc-bar-link").first
+    check("docs: the version links to the changelog", version in link.inner_text() and link.get_attribute("href").endswith("/CHANGELOG.md"))
     page.context.close()
 
     page = open_page(browser, "docs/motion.html")
@@ -813,7 +822,7 @@ def docs_usability(browser):
         page = open_page(browser, f"docs/{entry['file']}")
         found = page.evaluate("[document.querySelector('.doc-head-kicker').textContent, [...document.querySelectorAll('.doc-pager a')].map((a) => a.getAttribute('href')), [...document.querySelectorAll('body > .dp-nav .dp-nav-links a[aria-current]')].map((a) => a.textContent)]")
         links = [near["file"] for near in pages[max(i - 1, 0):i] + pages[i + 1:i + 2]]
-        section = entry["group"] if entry["group"] in ("Start", "Themes") else "Components"
+        section = "Themes" if entry["file"] == "themes.html" else "Docs"
         check(f"docs: kicker, pager and top bar follow the page list: {entry['file']}", found == [entry["kicker"], links, [section]], found)
         page.context.close()
     # A bar inside the page keeps its glass in the bar; a static bar let it cover the first screen
@@ -906,18 +915,111 @@ def docs_usability(browser):
     page.locator("body > .dp-nav .dp-nav-toggle").click()
     menu = page.locator("body > .dp-nav .dp-nav-menu")
     shown = [line.strip() for line in menu.inner_text().splitlines()]
-    check("docs: the phone menu says Start once and keeps Portfolio", shown.count("Start") == 1 and "Portfolio" in shown and "Components" in shown and shown.count("Components") == 1, shown)
+    check("docs: the phone menu names no page group twice and keeps Portfolio", shown[:4] == ["Close", "Docs", "Examples", "Portfolio"] and shown.count("Components") == 1, shown)
     page.context.close()
     page = open_page(browser, "docs/card.html")
     page.wait_for_timeout(500)
     bar = page.locator("body > .dp-nav .dp-nav-links a:visible").all_inner_texts()
-    check("docs: the wide top bar keeps all its links", bar == ["Start", "Components", "Themes", "Portfolio"], bar)
+    check("docs: the wide top bar keeps all its links", bar == ["Docs", "Examples", "Themes", "Portfolio"], bar)
     page.context.close()
     for path in DOCS:
         page = open_page(browser, path)
         page.wait_for_timeout(300)
         labels = page.evaluate("[...document.querySelectorAll('pre[role=region]')].map((p) => p.getAttribute('aria-label'))")
         check(f"docs: code block names are unique: {path}", len(labels) == len(set(labels)), labels)
+        page.context.close()
+    docs_shell(browser, [entry["file"] for entry in pages])
+
+
+def docs_shell(browser, files):
+    """Every listed page has the On this page lists and the search; both work by keyboard, at 320px too"""
+    for name in files:
+        page = open_page(browser, f"docs/{name}")
+        page.wait_for_timeout(200)
+        found = page.evaluate("""() => {
+            const ids = [...document.querySelectorAll('.doc-main h2[id]')].filter((h) => !h.closest('[data-doc-preview], [data-dp-region]')).map((h) => `#${h.id}`);
+            const links = (list) => JSON.stringify([...document.querySelectorAll(`${list} a`)].map((a) => a.getAttribute('href'))) === JSON.stringify(ids);
+            const shows = (part) => !!part && part.getClientRects().length > 0;
+            return { rail: ids.length > 0 && links('.doc-rail') && links('.doc-toc'),
+                     wide: shows(document.querySelector('.doc-rail')) && !shows(document.querySelector('.doc-toc')),
+                     search: shows(document.querySelector('[data-doc-search-open]')) };
+        }""")
+        check(f"docs shell: the page has the rail and the search: {name}", all(found.values()) and not page.problems, [found, page.problems[:2]])
+        page.keyboard.press("Control+k")
+        page.keyboard.type("browser support")
+        first = page.locator('.doc-search [role="option"][aria-selected="true"]')
+        check(f"docs shell: Ctrl K searches: {name}", first.count() == 1 and first.inner_text().startswith("Browser support"))
+        page.context.close()
+
+    page = open_page(browser, "docs/card.html")
+    page.wait_for_timeout(400)
+    button, dialog = page.locator("[data-doc-search-open]"), page.locator("dialog.doc-search")
+    button.focus()
+    page.keyboard.press("Enter")
+    check("search: the button opens it with focus in the box", dialog.is_visible() and page.evaluate("document.activeElement.getAttribute('role')") == "combobox")
+    found = Axe().run(page).response["violations"]
+    check("search: axe finds nothing in the open search", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+    page.keyboard.press("Escape")
+    check("search: Escape closes it, focus returns to the button", not dialog.is_visible() and button.evaluate("(b) => b === document.activeElement"))
+    page.keyboard.press("Control+k")
+    page.keyboard.type("zzqx")
+    check("search: nothing found is said", dialog.locator(".doc-search-count").inner_text().startswith("No results") and dialog.locator("[role=option]").count() == 0)
+    page.keyboard.press("Control+k")
+    check("search: Ctrl K closes it again", not dialog.is_visible())
+    page.keyboard.press("Control+k")
+    page.keyboard.type("works in any column")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("ArrowUp")  # from the first it wraps to the last
+    wrapped = dialog.locator("[role=option]").evaluate_all("(all) => all.findIndex((o) => o.ariaSelected === 'true') === all.length - 1")
+    page.keyboard.press("ArrowDown")
+    check("search: the arrow keys move through the results and wrap", wrapped and dialog.locator("[role=option]").first.get_attribute("aria-selected") == "true")
+    page.locator("dialog.doc-search input").fill("cards in a grid")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(900)
+    found = page.evaluate("[location.hash, document.activeElement.id, !!document.querySelector('.doc-search[open]')]")
+    check("search: Enter goes to a heading on this page and moves focus there", found == ["#cards-title", "cards-title", False], found)
+    page.keyboard.press("Control+k")
+    page.keyboard.type("link with an arrow")
+    page.keyboard.press("Enter")
+    page.wait_for_url("**/button.html#links-title")
+    check("search: Enter goes to a heading on another page", True)
+    # A result with markup in its words shows as text
+    page.keyboard.press("Control+k")
+    page.keyboard.type("<img")
+    check("search: what you type is never markup", page.locator("dialog.doc-search img").count() == 0)
+    page.context.close()
+
+    page = open_page(browser, "docs/card.html", 1280, 700, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    marked = lambda: page.evaluate("[...document.querySelectorAll('.doc-rail a[aria-current=location]')].map((a) => a.getAttribute('href'))")
+    check("rail: the first section is marked at the top", marked() == ["#examples"], marked())
+    for anchor in ("#any-column", "#access"):
+        page.locator(f'.doc-rail a[href="{anchor}"]').focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(300)
+        check(f"rail: after a jump by keyboard the rail marks {anchor}", marked() == [anchor], marked())
+    page.evaluate("scrollTo(0, document.getElementById('any-column').getBoundingClientRect().top + scrollY - 100)")
+    page.wait_for_timeout(300)
+    check("rail: after a scroll it marks the section being read", marked() == ["#any-column"], marked())
+    top = page.locator(".doc-rail").bounding_box()["y"]
+    check("rail: it stays in view while the page scrolls", 0 <= top < 200, top)
+    page.context.close()
+
+    for text in ("", "150"):
+        page = open_page(browser, "docs/card.html", 320, 640, saved={"text": text})
+        page.wait_for_timeout(400)
+        over = lambda: page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        shown = [page.locator(part).is_visible() for part in (".doc-toc", ".doc-rail", "[data-doc-search-open]")]
+        check(f"docs shell: a phone has the inline list and the search button: text {text or 'normal'}", shown == [True, False, True] and over() <= 0, [shown, over()])
+        page.locator("[data-doc-search-open]").click()
+        box = page.locator("dialog.doc-search").bounding_box()
+        inside = page.evaluate("[...document.querySelectorAll('.doc-search *')].every((e) => e.getBoundingClientRect().right <= innerWidth + 0.5)")
+        check(f"docs shell: the search fits 320px: text {text or 'normal'}", box["x"] >= 0 and box["x"] + box["width"] <= 320 and inside and over() <= 0, box)
+        page.keyboard.press("Escape")
+        page.locator("body > .dp-nav .dp-nav-toggle").click()
+        switches = page.locator("body > .dp-nav [data-doc-switches]")
+        check(f"docs shell: the phone menu holds the switches: text {text or 'normal'}", switches.is_visible() and over() <= 0, over())
         page.context.close()
 
 
