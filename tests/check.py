@@ -1707,6 +1707,122 @@ def motion(browser):
     page.context.close()
 
 
+def accordion(browser):
+    """Folds: one open at a time, keyboard, narrow and wide boxes, right to left, large text, forced colors, motion and no script"""
+    path, scene = "docs/accordion.html", '[data-doc-example="fold-shop"] [data-doc-preview]'
+    open_ones = f"[...document.querySelectorAll('{scene} .dp-fold')].map((f) => f.open)"
+
+    page = open_page(browser, path, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    folds = page.locator(f"{scene} .dp-fold")
+    summaries = page.locator(f"{scene} summary")
+    summaries.nth(1).click()
+    check("fold: folds with one name open one at a time", page.evaluate(open_ones) == [False, True, False, False], page.evaluate(open_ones))
+    check("fold: every group on the page has its own name", page.evaluate("new Set([...document.querySelectorAll('[data-doc-preview] .dp-fold')].map((f) => f.name)).size === 4"))
+    check("fold: a heading comes before the group, and none sits in a summary", page.evaluate("""[...document.querySelectorAll('[data-doc-preview] .dp-fold')].every((f) => {
+        const card = f.closest('.dp-card');
+        return card.querySelector('h4').compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING;
+    }) && !document.querySelector('summary :is(h1, h2, h3, h4, h5, h6)')"""))
+    summaries.nth(2).focus()
+    page.keyboard.press("Enter")
+    by_enter = page.evaluate(open_ones)
+    page.keyboard.press("Space")
+    check("fold: Enter opens a focused summary and Space closes it", by_enter == [False, False, True, False] and not any(page.evaluate(open_ones)), [by_enter, page.evaluate(open_ones)])
+    ring = summaries.nth(2).evaluate("(s) => [getComputedStyle(s).outlineStyle, parseFloat(getComputedStyle(s).outlineWidth)]")
+    check("fold: the focused summary shows a ring", ring[0] == "solid" and ring[1] >= 2, ring)
+    closed_link = folds.nth(3).locator("a")
+    closed_link.evaluate("(a) => a.focus()")
+    check("fold: a link in a closed fold can't take focus", not closed_link.evaluate("(a) => a === document.activeElement"))
+    marker = lambda i: summaries.nth(i).evaluate("(s) => getComputedStyle(s, '::after').rotate")
+    summaries.nth(0).click()
+    check("fold: the chevron points the other way when open", marker(0) == "225deg" and marker(1) == "45deg", [marker(0), marker(1)])
+    still = folds.nth(0).evaluate("(f) => [getComputedStyle(f.querySelector('summary'), '::after').transitionDuration, getComputedStyle(f, '::details-content').overflow]")
+    check("fold: with less motion nothing eases and nothing is clipped", still[0] == "0s" and still[1] in ("visible", ""), still)
+
+    wide = page.locator(scene)
+    for width in ("", "20rem"):
+        wide.evaluate("(box, width) => box.style.inlineSize = width", width)
+        small = summaries.evaluate_all("(all) => all.map((s) => Math.round(s.getBoundingClientRect().height)).filter((h) => h < 44)")
+        over = wide.evaluate("(box) => box.scrollWidth - box.clientWidth")
+        check(f"fold: summaries are 44px or taller and fit a {width or 'wide'} box", not small and over <= 0, [small, over])
+    page.evaluate("document.documentElement.dir = 'rtl'")
+    side = summaries.nth(0).evaluate("(s) => [parseFloat(getComputedStyle(s, '::after').left), parseFloat(getComputedStyle(s, '::after').right), parseFloat(getComputedStyle(s).paddingLeft), parseFloat(getComputedStyle(s).paddingRight)]")
+    check("fold: right to left, the chevron and its room move to the left", side[0] < side[1] and side[2] > side[3], side)
+    check("fold: no errors", not page.problems, page.problems[:2])
+    page.context.close()
+
+    page = open_page(browser, path, 320, saved={"text": "150"}, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    page.evaluate(f"""document.querySelector('{scene} summary').append(' Averyveryveryverylongunbrokensampleword')""")
+    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    inside = page.locator(f"{scene} summary").first.evaluate("(s) => s.scrollWidth - s.clientWidth")
+    check("fold: at 320px and 150% text a long word wraps inside its summary", over <= 0 and inside <= 0, [over, inside])
+    page.context.close()
+
+    page = open_page(browser, path, forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    lines = page.locator(f"{scene} .dp-fold").first.evaluate("""(f) => {
+        const probe = (el, pseudo, side) => getComputedStyle(el, pseudo)[side];
+        return [probe(f, null, 'borderBottomColor'), probe(f.querySelector('summary'), '::after', 'borderBottomColor'), probe(document.body, null, 'backgroundColor')];
+    }""")
+    check("fold: in forced colors the line and chevron stand out from the page", ENGINE != "chrome" or (lines[0] != lines[2] and lines[1] != lines[2] and "rgba(0, 0, 0, 0)" not in lines[:2]), lines)
+    page.context.close()
+
+    # Motion allowed: the height eases where the browser can, a focus ring fits in the clip, and Stop motion stills it
+    for motion in ("", "off"):
+        page = open_page(browser, path, saved={"motion": motion}, reduced_motion="no-preference")
+        page.wait_for_timeout(500)
+        fold = page.locator(f"{scene} .dp-fold").nth(1)
+        smooth = page.evaluate("CSS.supports('interpolate-size: allow-keywords') && CSS.supports('selector(::details-content)')")
+        heights = fold.evaluate("""async (f) => {
+            const seen = [];
+            f.querySelector('summary').click();
+            for (const start = performance.now(); performance.now() - start < 600;) {
+                await new Promise(requestAnimationFrame);
+                seen.push(Math.round(f.getBoundingClientRect().height));
+            }
+            return seen;
+        }""")
+        between = [h for h in heights if h < heights[-1] - 1 and h > heights[-1] / 2]
+        check(f"fold: {'Stop motion opens it at once' if motion else 'the answer slides open where the browser can'}", not between if motion or not smooth else bool(between), heights[:8])
+        if not motion and smooth:
+            link = page.locator(f"{scene} .dp-fold").nth(3)
+            link.locator("summary").click()
+            link.locator("a").focus()
+            page.wait_for_timeout(400)
+            fits = link.evaluate("""(f) => {
+                const a = f.querySelector('a'), style = getComputedStyle(a), box = getComputedStyle(f, '::details-content');
+                const body = getComputedStyle(f.querySelector('.dp-fold-body'));
+                const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+                const padding = Math.min(...['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(body[`padding${side}`])));
+                return [ring, padding, box.overflowClipMargin || ''];
+            }""")
+            # WebKit has no overflow-clip-margin, so the padding has to do it alone
+            margin = not page.evaluate("CSS.supports('overflow-clip-margin: 1px')") or fits[2] == "8px"
+            check("fold: a focus ring fits inside the answer's padding and the clip has a margin", fits[0] <= fits[1] and margin, fits)
+        page.context.close()
+
+    page = open_page(browser, path, java_script_enabled=False)
+    summaries = page.locator(f"{scene} summary")
+    summaries.nth(1).click()
+    page.wait_for_timeout(500)  # the height is still easing right after the click
+    opened = page.locator(f"{scene} .dp-fold[open]").count()
+    answer = page.locator(f"{scene} .dp-fold").nth(1).locator(".dp-fold-body").is_visible()
+    check("fold: with no script it opens, one at a time", opened == 1 and answer, [opened, answer])
+    page.context.close()
+
+    folder = SHOTS / "accordion"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, path, 900, saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(500)
+                for example in ("fold-tones", "fold-shop"):
+                    page.locator(f'[data-doc-example="{example}"] [data-doc-preview]').screenshot(path=str(folder / f"{example}-{version}-{theme}-{look}.png"))
+                page.context.close()
+
+
 BAR_BOXES = """(names) => names.map((name) => {
     const bar = document.querySelector(`[data-doc-example="${name}"] .dp-nav`);
     const box = bar.getBoundingClientRect();
@@ -2389,7 +2505,473 @@ def button_group(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts)
+def close(browser):
+    """The close button: its name, tap areas, ring, colors, narrow and right-to-left boxes, and closing without scripts"""
+    page = open_page(browser, "docs/close.html", saved={"version": "basic"}, reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    names = page.evaluate("[...document.querySelectorAll('.dp-close')].map((b) => [b.getAttribute('aria-label'), b.textContent, b.type])")
+    check("close: every button has a name, no text and a type", names and all(n and not text.strip() and kind == "button" for n, text, kind in names), names)
+    colors = page.evaluate("""[...document.querySelectorAll('[data-doc-preview] :is(.dp-card--deep, .dp-card--spark)')].map((card) =>
+        [getComputedStyle(card.querySelector('.dp-close')).color, getComputedStyle(card.querySelector('.dp-card-title')).color])""")
+    check("close: on deep and spark cards the x has the card's text color", len(colors) == 2 and all(a == b for a, b in colors), colors)
+    rings = []
+    for selector in (".dp-button[popovertarget=close-note]", "[data-doc-preview] .dp-close"):
+        target = page.locator(selector).first
+        target.focus()
+        page.keyboard.press("Shift+Tab")
+        page.keyboard.press("Tab")
+        rings.append(target.evaluate("(e) => { const s = getComputedStyle(e); return [e === document.activeElement, s.outlineStyle, s.outlineWidth, s.outlineOffset, s.outlineColor] }"))
+    check("close: the focus ring is the button's", rings[0] == rings[1] and rings[1][:2] == [True, "solid"], rings)
+    page.locator(".dp-button[popovertarget=close-note]").focus()
+    page.keyboard.press("Enter")
+    for key in ("Enter", "Space"):
+        if not page.locator("#close-note").is_visible():
+            page.keyboard.press("Enter")
+        page.keyboard.press("Tab")
+        check(f"close: Tab from the opener reaches the x ({key})", page.evaluate("document.activeElement.matches('#close-note .dp-close')"))
+        page.keyboard.press(key)
+        check(f"close: {key} closes the note and focus returns to the opener",
+              not page.locator("#close-note").is_visible() and page.evaluate("document.activeElement.matches('[popovertarget=close-note].dp-button')"))
+    page.context.close()
+
+    fixture = """<div style="inline-size: WIDTH; margin-inline: auto" dir="DIR"><div class="dp-card">
+        <div class="dp-actions" style="justify-content: space-between; flex-wrap: nowrap">
+        <h3 class="dp-card-title">Averyveryveryverylongunbrokensampleword</h3><button type="button" class="dp-close" aria-label="Close"></button></div>
+        <p>Text <button type="button" class="dp-close dp-close--small" aria-label="Close"></button></p></div></div>"""
+    for width, box, direction, text in ((1280, "20rem", "ltr", ""), (1280, "70rem", "ltr", ""), (1280, "20rem", "rtl", ""), (320, "auto", "ltr", "150")):
+        name = f"close: {box} box, {direction}, {width}px {text}"
+        page = open_page(browser, "docs/close.html", width, saved={"version": "basic", "text": text})
+        page.wait_for_timeout(300)
+        page.evaluate("(h) => { document.body.innerHTML = h }", fixture.replace("WIDTH", box).replace("DIR", direction))
+        found = page.evaluate("""() => {
+            const card = document.querySelector('.dp-card').getBoundingClientRect();
+            const title = document.querySelector('.dp-card-title').getBoundingClientRect();
+            const buttons = [...document.querySelectorAll('.dp-close')].map((b) => {
+                const r = b.getBoundingClientRect();
+                return { width: r.width, height: r.height, left: r.left, right: r.right, mark: parseFloat(getComputedStyle(b, '::before').width) };
+            });
+            return { card: [card.left, card.right], title: [title.left, title.right], buttons, scroll: document.documentElement.scrollWidth - innerWidth };
+        }""")
+        big, small = found["buttons"]
+        check(f"{name}: tap areas are 44px and 24px", min(big["width"], big["height"]) >= 43.9 and min(small["width"], small["height"]) >= 23.9, found["buttons"])
+        check(f"{name}: the tap area is larger than the x", all(b["mark"] < b["width"] for b in found["buttons"]), found["buttons"])
+        check(f"{name}: stays inside its card, no sideways scroll", found["scroll"] <= 0 and all(b["left"] >= found["card"][0] and b["right"] <= found["card"][1] for b in found["buttons"]), found)
+        ahead = big["left"] >= found["title"][1] - 1 if direction == "ltr" else big["right"] <= found["title"][0] + 1
+        check(f"{name}: the button ends the head row", ahead, found)
+        page.context.close()
+
+    # The strokes turn on hover and shrink on press only when motion is welcome
+    turn = """(b) => ['::before', '::after'].map((p) => { const s = getComputedStyle(b, p); return [s.rotate, s.scale, s.transitionProperty] })"""
+    for reduced, saved_motion, moves in (("no-preference", "", True), ("reduce", "", False), ("no-preference", "off", False)):
+        page = open_page(browser, "docs/close.html", saved={"version": "basic", "motion": saved_motion}, reduced_motion=reduced)
+        button = page.locator("[data-doc-preview] .dp-close").first
+        button.hover()
+        page.mouse.down()
+        page.wait_for_timeout(500)
+        found = button.evaluate(turn)
+        page.mouse.up()
+        wanted = [["135deg", "0.92", "rotate, scale"], ["45deg", "0.92", "rotate, scale"]] if moves else [["45deg", "none", "all"], ["-45deg", "none", "all"]]
+        check(f"close: hover and press with motion {reduced} {saved_motion}", found == wanted, found)
+        page.context.close()
+
+    # A row's x stays beside its name on a narrow screen
+    page = open_page(browser, "docs/close.html", 320, saved={"version": "basic"}, reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    rows = page.evaluate("""[...document.querySelectorAll('[data-doc-preview] .dp-list-item')].map((row) => {
+        const name = row.querySelector('.dp-list-title').getBoundingClientRect();
+        const price = row.querySelector('.dp-list-text').getBoundingClientRect();
+        const x = row.querySelector('.dp-close').getBoundingClientRect();
+        return [x.left >= name.right - 1, x.top < price.bottom && x.bottom > name.top, price.top >= name.bottom - 1];
+    })""")
+    check("close: in a narrow list the x ends the row and the price sits under the name", len(rows) == 2 and all(all(r) for r in rows), rows)
+    page.context.close()
+
+    page = open_page(browser, "docs/close.html", forced_colors="active")
+    page.wait_for_timeout(300)
+    found = page.evaluate("""() => {
+        const button = document.querySelector('[data-doc-preview] .dp-close');
+        const probe = document.body.appendChild(document.createElement('i'));
+        probe.style.color = 'ButtonText';
+        const line = getComputedStyle(button, '::before');
+        return [getComputedStyle(button).color, getComputedStyle(probe).color, line.borderTopColor, line.borderTopStyle, parseFloat(line.borderTopWidth)];
+    }""")
+    check("close: in forced colors the x is drawn in ButtonText", found[0] == found[1] == found[2] and found[3] == "solid" and found[4] >= 1, found)
+    page.context.close()
+
+    page = open_page(browser, "docs/close.html", java_script_enabled=False)
+    page.click(".dp-button[popovertarget=close-note]")
+    opened = page.locator("#close-note").is_visible()
+    page.click("#close-note .dp-close")
+    check("close: closes a popover with scripts off", opened and not page.locator("#close-note").is_visible(), opened)
+    page.context.close()
+
+    folder = SHOTS / "close"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, "docs/close.html", saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(500)
+                page.locator(".doc-main").screenshot(path=str(folder / f"{version}-{theme}-{look}.png"))
+                page.context.close()
+
+
+def toast(browser):
+    """Toasts: the region and its names, narrow and right-to-left screens, keyboard, modal dialogs, motion, time and colors"""
+    load = "async () => { window.dp = await import('/dist/js/depth-ui.js') }"
+
+    def ready(width=1280, height=800, **options):
+        options.setdefault("saved", {"version": "basic"})
+        options.setdefault("reduced_motion", "reduce")
+        page = open_page(browser, "docs/toast.html", width, height, **options)
+        page.wait_for_timeout(300)
+        page.evaluate(load)
+        return page
+
+    boxes = """() => [...document.querySelectorAll('.dp-toasts .dp-toast')].map((item) => {
+        const r = item.getBoundingClientRect(), text = item.querySelector('.dp-toast-text').getBoundingClientRect();
+        const x = item.querySelector('.dp-close').getBoundingClientRect();
+        return { left: r.left, right: r.right, bottom: r.bottom, text: text.width, x: [x.width, x.height, x.left, x.right],
+                 inside: item.scrollWidth <= item.clientWidth };
+    })"""
+    fill = """() => {
+        dp.toast('Your sample booking is saved.', { tone: 'ok' });
+        dp.toast('Averyveryveryverylongunbrokensampleword'.repeat(3), { tone: 'danger', action: { label: 'Try again', onClick() {} } });
+    }"""
+
+    page = ready()
+    page.evaluate(fill)
+    page.wait_for_timeout(300)
+    found = page.evaluate("""() => {
+        const region = document.querySelector('.dp-toasts');
+        return [region.matches(':popover-open'), region.getAttribute('role'), region.getAttribute('aria-label'),
+                region.querySelectorAll('[aria-live], [role=status], [role=alert]').length,
+                [...region.querySelectorAll('.dp-close')].map((x) => x.getAttribute('aria-label')),
+                document.querySelector('#dp-status').textContent];
+    }""")
+    check("toast: an open, named region with named close buttons and no live region of its own", found[:5] == [True, "region", "Messages", 0, ["Close", "Close"]], found)
+    check("toast: the status line reads both messages", found[5].startswith("Done: Your sample booking is saved.") and "Error: Avery" in found[5], found[5][:80])
+    violations = Axe().run(page).response["violations"]
+    check("toast: axe with toasts open", not violations, [v["id"] for v in violations])
+    check("toast: no errors", not page.problems, page.problems[:2])
+    page.context.close()
+
+    for width, height, direction, text in ((1280, 800, "ltr", ""), (1280, 800, "rtl", ""), (320, 700, "ltr", ""), (320, 700, "ltr", "150"), (320, 700, "rtl", "150")):
+        name = f"toast: {width}px {direction} {text}"
+        page = ready(width, height, saved={"version": "basic", "text": text})
+        page.evaluate("(d) => { document.documentElement.dir = d }", direction)
+        page.evaluate(fill)
+        page.wait_for_timeout(300)
+        found = page.evaluate(boxes)
+        check(f"{name}: inside the screen, nothing cut off", all(t["left"] >= 0 and t["right"] <= width and t["bottom"] <= height and t["inside"] for t in found), found)
+        check(f"{name}: the message has room and the x is 44px", all(t["text"] >= min(150, width / 2) and min(t["x"][:2]) >= 43.9 for t in found), found)
+        start = all(t["left"] < width - t["right"] + 1 for t in found) if direction == "ltr" else all(width - t["right"] < t["left"] + 1 for t in found)
+        check(f"{name}: sits at the start side", start or width < 500, found)
+        ends = all((t["x"][2] > (t["left"] + t["right"]) / 2) if direction == "ltr" else (t["x"][3] < (t["left"] + t["right"]) / 2) for t in found)
+        check(f"{name}: the x is at the end", ends, found)
+        over = page.evaluate("""() => {
+            const button = document.querySelector('.dp-panel-button');
+            if (!button || !button.getClientRects().length) return false;
+            const b = button.getBoundingClientRect();
+            return [...document.querySelectorAll('.dp-toasts .dp-toast')].some((t) => { const r = t.getBoundingClientRect(); return r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top });
+        }""")
+        check(f"{name}: clear of the panel button", not over)
+        page.context.close()
+
+    page = ready(height=400)
+    page.evaluate("() => { for (let i = 1; i <= 12; i++) dp.toast('Sample message ' + i) }")
+    found = page.evaluate("""() => { const r = document.querySelector('.dp-toasts'), box = r.getBoundingClientRect(), last = r.lastElementChild.getBoundingClientRect();
+        return [box.top >= 0 && box.bottom <= innerHeight, r.scrollHeight > r.clientHeight, last.bottom <= box.bottom + 1] }""")
+    check("toast: many at once scroll inside the screen, the newest in view", found == [True, True, True], found)
+    page.context.close()
+
+    page = ready()
+    page.get_by_role("button", name="Remove sample oat cookie").focus()
+    page.keyboard.press("Enter")
+    page.evaluate("() => dp.toast('Second sample message')")
+    for _ in range(80):
+        page.keyboard.press("Tab")
+        if page.evaluate("document.activeElement.matches('.dp-toast-action')"):
+            break
+    ring = page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
+    check("toast: Tab reaches the action, with a focus ring", ring == "solid", ring)
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(100)
+    check("toast: closing moves focus to the next toast", page.evaluate("document.activeElement.matches('.dp-toasts .dp-close')"))
+    page.keyboard.press("Space")
+    page.wait_for_timeout(100)
+    found = page.evaluate("[document.querySelectorAll('.dp-toasts .dp-toast').length, document.activeElement.tagName, document.querySelector('.dp-toasts').matches(':popover-open')]")
+    check("toast: after the last one, focus is not lost on <body>", found[0] == 0 and found[1] != "BODY", found)
+    page.context.close()
+
+    page = ready()
+    page.evaluate("""() => {
+        dp.toast('Before the dialog');
+        const dialog = document.body.appendChild(document.createElement('dialog'));
+        dialog.innerHTML = '<p>Sample dialog</p><button type="button">OK</button>';
+        dialog.showModal();
+    }""")
+    page.wait_for_timeout(200)
+    page.evaluate("() => dp.toast('Inside the dialog')")
+    found = page.evaluate("""() => [document.querySelector('.dp-toasts').closest('dialog') !== null,
+        [...document.querySelectorAll('.dp-toasts .dp-close')].map((x) => { const r = x.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === x })]""")
+    check("toast: under a modal dialog both toasts are on top and can be pressed", found == [True, [True, True]], found)
+    page.locator(".dp-toasts .dp-close").first.click()
+    check("toast: closing one keeps the dialog open", page.evaluate("document.querySelector('dialog').open && document.querySelectorAll('.dp-toasts .dp-toast').length === 1"))
+    page.evaluate("document.querySelector('dialog').close()")
+    page.wait_for_timeout(200)
+    found = page.evaluate("[document.querySelector('.dp-toasts').parentNode === document.body, document.querySelector('.dp-toasts .dp-toast').getClientRects().length]")
+    check("toast: the toast stays on screen after the dialog closes", found == [True, 1], found)
+    page.context.close()
+
+    for reduced, saved_motion, moves in (("no-preference", "", True), ("reduce", "", False), ("no-preference", "off", False)):
+        name = f"toast: motion {reduced} {saved_motion}"
+        page = ready(reduced_motion=reduced, saved={"version": "basic", "motion": saved_motion})
+        found = page.evaluate("""async () => {
+            const item = dp.toast('Sample');
+            await new Promise(requestAnimationFrame);
+            const entering = item.getAnimations().map((a) => a.transitionProperty).sort();
+            const gone = dp.hide(item);   // closed while still entering
+            const leaving = item.getAnimations().length;
+            await gone;
+            item.remove();
+            const next = dp.toast('Sample');
+            await dp.settled(next);
+            next.querySelector('.dp-close').click();
+            const started = performance.now();
+            while (next.isConnected && performance.now() - started < 2000) await new Promise(requestAnimationFrame);
+            return [entering, leaving > 0, next.isConnected, item.hidden];
+        }""")
+        wanted = [["opacity", "translate"] if moves else [], moves, False, True]
+        check(f"{name}: enters, leaves and can be closed while entering", found == wanted, found)
+        page.context.close()
+
+    page = ready(before=lambda page: page.clock.install())
+    page.evaluate("() => { dp.toast('Timed sample', { timed: true }); dp.toast('Sample that stays') }")
+    page.locator(".dp-toasts .dp-toast").first.hover()
+    page.clock.run_for(60000)
+    held = page.locator(".dp-toasts .dp-toast").count()
+    page.mouse.move(1270, 10)
+    page.clock.run_for(60000)
+    left = page.locator(".dp-toasts .dp-toast-text").all_inner_texts()
+    check("toast: a timed one waits under the pointer, then closes; the other stays", held == 2 and left == ["Sample that stays"], (held, left))
+    page.context.close()
+
+    page = ready()
+    example = page.locator('[data-doc-example="toast-main"]')
+    for choice in ("Error", "Hidden"):
+        example.locator(".doc-states label", has_text=choice).click()
+    code = example.locator("[data-doc-code]").inner_text()
+    check("toast: the playground changes the example and its code", "dp-toast--danger" in code and "dp-toast-action" in code and "hidden" in code
+          and example.locator(".dp-toast--danger").count() == 1 and not example.locator(".dp-toast-action").is_visible(), code[:300])
+    page.context.close()
+
+    page = ready()
+    found = page.evaluate("""async () => {
+        const region = () => document.querySelector('.dp-toasts').matches(':popover-open');
+        const next = () => new Promise(requestAnimationFrame);
+        await dp.hide(dp.toast('Hidden by its owner'));
+        await next();
+        const afterHide = [region(), document.querySelectorAll('.dp-toasts .dp-toast').length];
+        const item = dp.toast('Removed by its owner');
+        item.remove();
+        await next();
+        return [...afterHide, region()];
+    }""")
+    check("toast: the region closes when its last toast is hidden or removed by your own code", found == [False, 0, False], found)
+    page.context.close()
+
+    page = ready(forced_colors="active")
+    page.evaluate(fill)
+    found = page.evaluate("""() => [...document.querySelectorAll('.dp-toasts .dp-toast')].map((t) => {
+        const icon = getComputedStyle(t.querySelector('.dp-toast-icon'));
+        const mark = getComputedStyle(t.querySelector('.dp-toast-icon'), '::before');
+        return [getComputedStyle(t).borderTopStyle, icon.display, icon.borderTopStyle, Math.max(...['Top', 'Right', 'Left'].map((side) => parseFloat(mark['border' + side + 'Width'])))];
+    })""")
+    check("toast: in forced colors the edge, the ring and the mark are drawn", len(found) == 2 and all(f[:3] == ["solid", "block", "solid"] and f[3] >= 1 for f in found), found)
+    page.context.close()
+
+    page = open_page(browser, "docs/toast.html", java_script_enabled=False)
+    check("toast: the hand-written examples show without scripts", page.locator("[data-doc-preview] .dp-toast").first.is_visible())
+    page.context.close()
+
+    folder = SHOTS / "toast"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = ready(saved={"version": version, "theme": theme}, color_scheme=look)
+                page.evaluate(fill)
+                page.wait_for_timeout(300)
+                page.screenshot(path=str(folder / f"{version}-{theme}-{look}.png"))
+                page.context.close()
+
+
+def dialog(browser):
+    """The dialog: its name, where focus starts and returns, closing, the versions, dismiss, narrow, right-to-left and forced colors"""
+    opener = "[data-doc-preview] [data-dp-dialog={0}].dp-button:not(dialog *)"
+    state = """() => {
+        const d = document.querySelector('dialog[open]');
+        const at = document.activeElement;
+        if (!d) return { open: false, focus: at.getAttribute('data-dp-dialog'), scroll: getComputedStyle(document.documentElement).overflow };
+        const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, r.width, r.height]; };
+        const body = d.querySelector('.dp-dialog-body');
+        // The room the top layer has: the window, less any gutter kept for a scrollbar
+        const room = document.body.appendChild(document.createElement('i'));
+        room.style.cssText = 'position: fixed; inset: 0; pointer-events: none';
+        const view = [room.getBoundingClientRect().width, innerHeight];
+        room.remove();
+        return { open: true, modal: d.matches(':modal'), inside: d.contains(at), tag: at.localName,
+                 name: at.getAttribute('aria-label') || at.textContent.trim(), scroll: getComputedStyle(document.documentElement).overflow,
+                 box: box(d), view, head: box(d.querySelector('.dp-dialog-head')),
+                 foot: d.querySelector('.dp-dialog-foot') && box(d.querySelector('.dp-dialog-foot')),
+                 scrolls: body.scrollHeight > body.clientHeight, over: d.scrollWidth - d.clientWidth };
+    }"""
+
+    def show(page, name):
+        page.locator(opener.format(name)).click()
+        page.wait_for_timeout(350)
+        return page.evaluate(state)
+
+    def is_inside_window(found):
+        left, top, right, bottom = found["box"][:4]
+        return left >= -0.5 and top >= -0.5 and right <= found["view"][0] + 0.5 and bottom <= found["view"][1] + 0.5
+
+    page = open_page(browser, "docs/dialog.html", saved={"version": "basic"}, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    names = page.evaluate("""[...document.querySelectorAll('dialog.dp-dialog')].map((d) =>
+        document.getElementById(d.getAttribute('aria-labelledby'))?.textContent.trim())""")
+    check("dialog: every dialog is named by its title", len(names) == 4 and all(names), names)
+    for name, starts in (("cancel-order", "Keep order"), ("booking", "Book a sample table"), ("filters", "Close"), ("hours", "Close")):
+        found = show(page, name)
+        check(f"dialog {name}: opens as a modal with focus on {starts}", found["open"] and found["modal"] and found["inside"] and found["name"] == starts, found)
+        check(f"dialog {name}: the page behind doesn't scroll", found["scroll"] == "hidden", found["scroll"])
+        check(f"dialog {name}: the backdrop reaches the whole window", abs(found["view"][0] - page.evaluate("innerWidth")) < 1, found["view"])
+        check(f"dialog {name}: fits the window", is_inside_window(found) and found["over"] <= 0, found)
+        stayed = []
+        for _ in range(8):
+            page.keyboard.press("Tab")
+            stayed.append(page.evaluate("document.activeElement === document.body || !!document.activeElement.closest('dialog[open]')"))
+        check(f"dialog {name}: Tab never reaches the page behind", all(stayed), stayed)
+        found = Axe().run(page).response["violations"]
+        check(f"axe: dialog {name} open", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(100)
+        found = page.evaluate(state)
+        check(f"dialog {name}: Escape closes it and focus returns to the opener", not found["open"] and found["focus"] == name and found["scroll"] != "hidden", found)
+    # Every way of closing gives focus back, by mouse and by keyboard
+    for name, button in (("cancel-order", ".dp-close"), ("cancel-order", ".dp-dialog-foot .dp-button--plain"), ("filters", ".dp-dialog-foot .dp-button")):
+        for way in ("click", "Enter"):
+            show(page, name)
+            control = page.locator(f"dialog#{name} {button}")
+            control.click() if way == "click" else control.press(way)
+            page.wait_for_timeout(100)
+            found = page.evaluate(state)
+            check(f"dialog {name}: {button} closes it by {way}, focus back on the opener", not found["open"] and found["focus"] == name, found)
+    check("dialog: no errors", not page.problems, page.problems[:2])
+
+    # The dismiss button shows once the script runs, and hides what it names
+    note = page.locator("#sample-notice")
+    x = note.locator("[data-dp-dismiss]")
+    check("dismiss: the button that ships hidden is shown", x.is_visible())
+    page.evaluate("document.addEventListener('dp:dismiss', (e) => e.preventDefault(), { once: true })")
+    x.click()
+    page.wait_for_timeout(100)
+    check("dismiss: preventDefault keeps the message", note.is_visible())
+    x.press("Enter")
+    page.wait_for_timeout(100)
+    spot = page.evaluate("[document.activeElement.textContent, document.activeElement.previousElementSibling?.id]")
+    check("dismiss: hides it and leaves focus where it was, with words", not note.is_visible() and spot == ["Message dismissed", "sample-notice"], spot)
+    page.context.close()
+
+    # A button and Escape leave the same way: moving where motion is welcome, at once elsewhere
+    for reduced, saved_motion, moves in (("no-preference", "", True), ("reduce", "", False), ("no-preference", "off", False)):
+        page = open_page(browser, "docs/dialog.html", saved={"version": "basic", "motion": saved_motion}, reduced_motion=reduced)
+        page.wait_for_timeout(400)
+        for way in ("button", "Escape"):
+            show(page, "cancel-order")
+            page.evaluate("""() => {
+                const d = document.querySelector('dialog[open]');
+                window.movedOut = false;
+                new MutationObserver(() => d.hasAttribute('data-dp-leaving') && d.getAnimations().length && (window.movedOut = true))
+                    .observe(d, { attributeFilter: ['data-dp-leaving'] });
+            }""")
+            page.locator("#cancel-order .dp-close").click() if way == "button" else page.keyboard.press("Escape")
+            page.wait_for_timeout(500)
+            found = page.evaluate("""() => {
+                const d = document.getElementById('cancel-order');
+                return [window.movedOut, d.open, d.hasAttribute('data-dp-leaving'), d.inert, document.activeElement.getAttribute('data-dp-dialog')];
+            }""")
+            check(f"dialog: {way} closes with motion {reduced} {saved_motion}, focus back on the opener", found == [moves, False, False, False, "cancel-order"], found)
+        page.context.close()
+
+    for width, height, text, direction, what in ((1280, 800, "", "ltr", "wide"), (320, 640, "150", "ltr", "150% text"),
+                                                 (320, 640, "150", "rtl", "150% text, right to left"), (640, 300, "", "ltr", "short window")):
+        page = open_page(browser, "docs/dialog.html", width, height, saved={"version": "basic", "text": text}, reduced_motion="reduce")
+        page.wait_for_timeout(400)
+        page.evaluate(f"document.documentElement.dir = '{direction}'")
+        for name in ("cancel-order", "booking", "filters", "hours"):
+            found = show(page, name)
+            label = f"dialog {name}, {what}"
+            check(f"{label}: fits the window, nothing cut sideways", is_inside_window(found) and found["over"] <= 0, found)
+            if name == "booking" and height > 600:
+                page.locator("#booking-note").focus()
+                after = page.evaluate(state)
+                note = page.locator("#booking-note").bounding_box()
+                check(f"{label}: the head and foot stay, and don't cover the focused field",
+                      after["head"] == found["head"] and after["foot"] == found["foot"] and note["y"] >= after["head"][3] - 1 and note["y"] < after["foot"][1], (found, after, note))
+            if name == "filters":
+                edge = found["box"][2] - found["view"][0] if direction == "ltr" else found["box"][0]
+                gap = found["view"][0] - found["box"][2] if direction == "rtl" else found["box"][0]
+                check(f"{label}: a full-height panel at the end edge", abs(edge) < 1 and gap > 20 and found["box"][5] >= height - 1, found)
+            if name == "hours":
+                full = found["box"][4] >= found["view"][0] - 1 and found["box"][5] >= height - 1
+                check(f"{label}: the whole screen only in a narrow window", full == (width <= 640), found)
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(80)
+        # A 20rem dialog on any screen
+        page.evaluate("document.getElementById('cancel-order').style.setProperty('--dp-dialog-width', '20rem')")
+        found = show(page, "cancel-order")
+        check(f"dialog at 20rem, {what}: nothing cut sideways", is_inside_window(found) and found["over"] <= 0, found)
+        page.context.close()
+
+    page = open_page(browser, "docs/dialog.html", forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    show(page, "cancel-order")
+    edges = page.evaluate("['.dp-dialog[open]', 'dialog[open] .dp-dialog-head'].map((q) => { const s = getComputedStyle(document.querySelector(q)); return [s.borderBottomStyle, parseFloat(s.borderBottomWidth)] })")
+    check("dialog: in forced colors it keeps its border", all(style == "solid" and width >= 1 for style, width in edges), edges)
+    page.context.close()
+
+    # Without scripts the buttons close it; they open it where the browser has commands
+    page = open_page(browser, "docs/dialog.html", java_script_enabled=False)
+    if page.evaluate("'command' in HTMLButtonElement.prototype"):
+        page.locator(opener.format("cancel-order")).click()
+        check("dialog without scripts: command opens it", page.locator("#cancel-order").is_visible())
+        page.locator("#cancel-order .dp-close").click()
+        check("dialog without scripts: the form closes it", not page.locator("#cancel-order").is_visible())
+    check("dismiss without scripts: no button that does nothing", not page.locator("#sample-notice [data-dp-dismiss]").is_visible())
+    page.context.close()
+
+    out = ROOT / "tests" / "shots" / "dialog"
+    out.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, "docs/dialog.html", saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(400)
+                for surface in ("", "dp-card--deep", "dp-card--spark"):
+                    page.evaluate("(c) => { const card = document.getElementById('cancel-order').closest('.dp-card'); card.className = `dp-card ${c}` }", surface)
+                    show(page, "cancel-order")
+                    page.screenshot(path=str(out / f"{version}-{theme}-{look}{surface.replace('dp-card-', '')}.png"))
+                    found = Axe().run(page, "dialog[open]").response["violations"]
+                    check(f"axe: dialog {version} {theme} {look} {surface}", not found, [v["id"] for v in found])
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(80)
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

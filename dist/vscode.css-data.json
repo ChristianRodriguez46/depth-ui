@@ -230,6 +230,22 @@
       "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
     },
     {
+      "name": "--dp-close-size",
+      "description": "Width and height of the tap area of a close button. 44px unless you change it."
+    },
+    {
+      "name": "--dp-toast-width",
+      "description": "Widest a toast gets. 24rem unless you change it."
+    },
+    {
+      "name": "--dp-toast-in",
+      "description": "How long a toast takes to appear. 260ms unless you change it."
+    },
+    {
+      "name": "--dp-toast-out",
+      "description": "How long a toast takes to leave. 180ms unless you change it."
+    },
+    {
       "name": "--dp-radius-button",
       "description": "Corner rounding of buttons."
     },
@@ -332,6 +348,26 @@
     {
       "name": "--dp-progress-height",
       "description": "How tall a progress bar is."
+    },
+    {
+      "name": "--dp-dialog-width",
+      "description": "How wide a dialog is when there is room."
+    },
+    {
+      "name": "--dp-dialog-pad",
+      "description": "The space inside a dialog's head, body and foot."
+    },
+    {
+      "name": "--dp-dialog-in",
+      "description": "How long a dialog takes to open."
+    },
+    {
+      "name": "--dp-dialog-out",
+      "description": "How long a dialog takes to close."
+    },
+    {
+      "name": "--dp-ease-out",
+      "description": "The curve parts use as they leave."
     }
   ]
 }

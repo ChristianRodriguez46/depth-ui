@@ -24,6 +24,14 @@ A spinner (`dp-spinner`): a ring or a growing dot in the text color, which holds
 
 Progress bars (`dp-progress`): the browser's own, with a label row, tones, striped and thin versions, and a busy form that holds still with motion off.
 
+An accordion: `dp-fold` on `details`, one open at a time when folds share a `name`, with no script.
+
+Close button: `dp-close` draws its own x, with a 44px tap area or 24px as `dp-close--small`.
+
+Toasts: `dp.toast()` shows a short message with an optional button, reads it out, and keeps it until it is closed.
+
+Dialog: `dp-dialog` on the native element, with side and sheet versions, `data-dp-dialog` and `data-dp-dismiss`.
+
 Input groups, a one-time code field, a show password button and a character count.
 
 Button groups: join buttons with `dp-buttons`, and make toggles with `aria-pressed`, radios or checkboxes. The busy ring now has a faint track.

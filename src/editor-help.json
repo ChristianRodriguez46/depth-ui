@@ -2,7 +2,7 @@
     "//": "The one list the editor help is made from (tools/build.py writes dist/depth-ui.web-types.json, dist/vscode.html-data.json and dist/vscode.css-data.json). A test fails when a class, data attribute or token in src is missing here. 'internal' names are used by Depth UI itself and are not offered in the editor.",
     "internal": {
         "classes": [],
-        "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready", "data-dp-field-ready"],
+        "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready", "data-dp-shown", "data-dp-field-ready"],
         "tokens": [
             "--dp-choice-fill",
             "--dp-code-box",
@@ -32,10 +32,15 @@
             "--dp-progress-backing",
             "--dp-progress-paint",
             "--dp-progress-stripes",
-            "--dp-progress-between"
+            "--dp-progress-between",
+            "--dp-toast-mark",
+            "--dp-dialog-from",
+            "--dp-dialog-away"
         ]
     },
     "classes": {
+        "dp-fold": "One fold of an accordion. Use it on a details element with a summary, and give folds the same name to open one at a time.",
+        "dp-fold-body": "The hidden part of a dp-fold, below its summary.",
         "dp-wrap": "Centers the page content and gives it the standard width and side space.",
         "dp-section": "A band of the page with space above and below. Put a dp-section-head and your content inside.",
         "dp-section-head": "The title and intro at the top of a dp-section.",
@@ -54,6 +59,15 @@
         "dp-button": "A button, or a link that looks like one. Add dp-button--plain for a quieter one.",
         "dp-button--plain": "A quieter button with no filled background. Use with dp-button.",
         "dp-button--small": "A smaller button. Use with dp-button.",
+        "dp-close": "A close button that draws its own x. Leave it empty and name it with aria-label.",
+        "dp-close--small": "A smaller close button with a 24px tap area. Use with dp-close.",
+        "dp-toasts": "The corner of the screen that holds toasts. dp.toast() makes it for you.",
+        "dp-toast": "A short message with a close button. dp.toast() makes it for you.",
+        "dp-toast--ok": "A toast saying something worked. Use with dp-toast.",
+        "dp-toast--danger": "A toast for an error. Use with dp-toast.",
+        "dp-toast-icon": "The check or exclamation mark of a toned toast. Leave it empty and add aria-hidden.",
+        "dp-toast-text": "The message of a toast.",
+        "dp-toast-action": "The one button of a toast, such as Undo.",
         "dp-buttons": "Joins buttons into one piece. Add role=\"group\" and aria-label to name it.",
         "dp-buttons--vertical": "Stacks the buttons in a group. Use with dp-buttons.",
         "dp-card": "A box for one thing, such as a product, a person or a post.",
@@ -150,6 +164,13 @@
         "dp-progress--ok": "A progress bar in the success color.",
         "dp-progress--danger": "A progress bar in the danger color.",
         "dp-progress--spark": "A progress bar in the bright accent, on a dark track.",
+        "dp-dialog": "A dialog box on the dialog element. Open it with a data-dp-dialog button and name it with aria-labelledby.",
+        "dp-dialog-head": "The top row of a dp-dialog, with the title and the close button. It stays while the body scrolls.",
+        "dp-dialog-title": "The heading of a dp-dialog.",
+        "dp-dialog-body": "The content of a dp-dialog. This is the part that scrolls.",
+        "dp-dialog-foot": "The row of buttons at the bottom of a dp-dialog. Use with dp-actions.",
+        "dp-dialog--side": "A dialog that sits as a full-height panel at the end edge. Use with dp-dialog.",
+        "dp-dialog--sheet": "A dialog that fills the screen in a narrow window. Use with dp-dialog.",
         "dp-input-group": "One box holding an input with text, an icon or a button before or after it.",
         "dp-input-group-text": "Text inside a dp-input-group, such as a unit or a currency sign. Point to it from the input with aria-describedby.",
         "dp-input-group-icon": "An icon inside a dp-input-group. Set aria-hidden on it.",
@@ -159,6 +180,10 @@
     },
     "attributes": {
         "data-dp-leaving": { "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden." },
+        "data-dp-toasts": {
+            "description": "Put it on the html element to let toasts close by themselves. Errors and toasts with a button still stay.",
+            "values": { "timed": "Toasts close after a few seconds." }
+        },
         "data-dp-theme": {
             "description": "The color theme. Put it on the html element.",
             "values": {
@@ -214,6 +239,8 @@
         "data-dp-themed": { "description": "On an image: an address with {theme} and {look} that is filled in for the current colors." },
         "data-dp-sway": { "description": "On a dp-object image: the address of the sheet of frames that makes the object turn." },
         "data-dp-knot": { "description": "On a dp-object: draws the knot instead of a picture." },
+        "data-dp-dialog": { "description": "On a button, the id of a dialog. The button opens it, or closes it from inside." },
+        "data-dp-dismiss": { "description": "On a button, the id of the element to hide, or empty for the alert around it. Ship the button with hidden." },
         "data-dp-password-toggle": {
             "description": "A button that shows and hides the password in its dp-input-group. Give it type button and aria-pressed false."
         },
@@ -278,6 +305,10 @@
         "--dp-radius-l": "Large corner rounding.",
         "--dp-card-pad": "Space inside a card. A picture in the card bleeds out by the same amount.",
         "--dp-card-lone-max": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it.",
+        "--dp-close-size": "Width and height of the tap area of a close button. 44px unless you change it.",
+        "--dp-toast-width": "Widest a toast gets. 24rem unless you change it.",
+        "--dp-toast-in": "How long a toast takes to appear. 260ms unless you change it.",
+        "--dp-toast-out": "How long a toast takes to leave. 180ms unless you change it.",
         "--dp-radius-button": "Corner rounding of buttons.",
         "--dp-content": "The widest the page content gets.",
         "--dp-gutter": "The space at the sides of the page.",
@@ -303,6 +334,11 @@
         "--dp-spinner-size": "How wide and high a spinner is. 1.25em unless you change it.",
         "--dp-progress-fill": "The color of the filled part of a progress bar.",
         "--dp-progress-track": "The color behind the filled part of a progress bar.",
-        "--dp-progress-height": "How tall a progress bar is."
+        "--dp-progress-height": "How tall a progress bar is.",
+        "--dp-dialog-width": "How wide a dialog is when there is room.",
+        "--dp-dialog-pad": "The space inside a dialog's head, body and foot.",
+        "--dp-dialog-in": "How long a dialog takes to open.",
+        "--dp-dialog-out": "How long a dialog takes to close.",
+        "--dp-ease-out": "The curve parts use as they leave."
     }
 }
