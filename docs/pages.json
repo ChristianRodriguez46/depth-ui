@@ -27,6 +27,11 @@
             "name": "Layout",
             "pages": [
                 {
+                    "file": "layout.html",
+                    "title": "Stack, cluster, split, grid",
+                    "about": "Four classes that lay out a page by the room they have."
+                },
+                {
                     "file": "hero.html",
                     "title": "Hero",
                     "about": "The opening part of a page, with an optional picture or 3D object."
@@ -64,7 +69,12 @@
                 {
                     "file": "navigation.html",
                     "title": "Navigation",
-                    "about": "A top bar that turns into a sheet on phones."
+                    "about": "A top bar that turns into a sheet on phones, and a bottom tab bar."
+                },
+                {
+                    "file": "breadcrumb.html",
+                    "title": "Breadcrumb",
+                    "about": "A trail back up the site that wraps on a phone and mirrors right to left."
                 },
                 {
                     "file": "loading.html",

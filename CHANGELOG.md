@@ -12,6 +12,12 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 The stacking order has names: `--dp-layer-lift`, `--dp-layer-nav`, `--dp-layer-panel` and `--dp-layer-skip`.
 
+Breadcrumbs: a trail that wraps, mirrors in right-to-left and keeps its marks out of screen readers.
+
+The nav bar comes full width, centered, plain or as a bottom tab bar, with a `dp-nav-actions` slot that stays in the bar on phones.
+
+Added `dp-stack`, `dp-cluster`, `dp-split` and `dp-grid` layout classes, in a new `depth.utilities` layer after `depth.rendered`.
+
 Badges: `dp-badge` with tones, subtle and outline styles, a round shape and a dot.
 
 A spinner (`dp-spinner`): a ring or a growing dot in the text color, which holds still when motion is off.
@@ -27,7 +33,6 @@ Button groups: join buttons with `dp-buttons`, and make toggles with `aria-press
 The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".
 
 ### Fixes
-
 
 Inputs, choices and error messages stay readable on deep and spark cards.
 

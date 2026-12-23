@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Layout, Depth UI</title>
+    <meta name="description" content="Stack, cluster, split and grid layouts in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html">Start</a></li>
+                <li><a href="index.html#components">Components</a></li>
+                <li><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-menu-pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html" aria-current="page">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html" aria-current="page">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Layout</p>
+                <h1>Stack, cluster, split, grid</h1>
+                <p class="doc-head-intro">Four classes that lay out a page. Each one looks only at the room it has, so the same HTML works in a sidebar, a card, a dialog or the full page.</p>
+            </header>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset><fieldset><legend>Version</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-version" value="basic"><span>Basic</span></label><label class="dp-choice"><input type="radio" name="doc-version" value="rendered"><span>Rendered</span></label></div></fieldset><fieldset><legend>Light or dark</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-look" value=""><span>Match my device</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="light"><span>Light</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="dark"><span>Dark</span></label></div></fieldset></div>
+            <h2 id="examples">Examples</h2><p class="doc-prose">Change a setting and copy the code under it. Box width makes the preview a column, a phone or a sidebar, or drag its bottom corner to any width.</p><section class="doc-example" data-doc-example="stack" aria-labelledby="stack-title">
+    <h3 id="stack-title">Stack</h3>
+    <p class="doc-prose">One thing under another, with the same space between. Also called a vertical stack or a flow.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        {"label": "Space", "on": ".dp-stack", "set": "--dp-gap", "options": [["Normal", ""], ["Tight", "var(--dp-space-2)"], ["Roomy", "var(--dp-space-6)"]]},
+        {"label": "Line up", "on": ".dp-stack", "set": "--dp-align", "options": [["Full width", ""], ["Start", "flex-start"], ["Center", "center"]]}
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-stack">
+            <h4 class="dp-card-title">Sample opening hours</h4>
+            <div class="dp-card dp-card--compact">Weekdays, 7 to 3</div>
+            <div class="dp-card dp-card--compact">Weekends, 8 to 2</div>
+            <button type="button" class="dp-button">Get directions</button>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Stack" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    &lt;h4 class="dp-card-title"&gt;Sample opening hours&lt;/h4&gt;
+    &lt;div class="dp-card dp-card--compact"&gt;Weekdays, 7 to 3&lt;/div&gt;
+    &lt;div class="dp-card dp-card--compact"&gt;Weekends, 8 to 2&lt;/div&gt;
+    &lt;button type="button" class="dp-button"&gt;Get directions&lt;/button&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="cluster" aria-labelledby="cluster-title">
+    <h3 id="cluster-title">Cluster</h3>
+    <p class="doc-prose">Things side by side that wrap onto new lines. Also called a wrapping row or an inline stack. Use it for buttons, tags and filters.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        {"label": "Place", "on": ".dp-cluster", "set": "--dp-justify", "options": [["Start", ""], ["Center", "center"], ["End", "flex-end"], ["Spread", "space-between"]]},
+        {"label": "Space", "on": ".dp-cluster", "set": "--dp-gap", "options": [["Normal", ""], ["Tight", "var(--dp-space-2)"], ["Roomy", "var(--dp-space-6)"]]}
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <ul class="dp-cluster" data-doc-items>
+            <li><button type="button" class="dp-button dp-button--plain dp-button--small">Bread</button></li>
+            <li><button type="button" class="dp-button dp-button--plain dp-button--small">Pastry</button></li>
+            <li><button type="button" class="dp-button dp-button--plain dp-button--small">Coffee</button></li>
+            <li><button type="button" class="dp-button dp-button--plain dp-button--small">Gluten free</button></li>
+            <li><button type="button" class="dp-button dp-button--plain dp-button--small">Ready before eight</button></li>
+            <li><button type="button" class="dp-button dp-button--plain dp-button--small">Gift boxes</button></li>
+        </ul>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Cluster" data-doc-code><code>&lt;ul class="dp-cluster"&gt;
+    &lt;li&gt;&lt;button type="button" class="dp-button dp-button--plain dp-button--small"&gt;Bread&lt;/button&gt;&lt;/li&gt;
+    &lt;li&gt;&lt;button type="button" class="dp-button dp-button--plain dp-button--small"&gt;Pastry&lt;/button&gt;&lt;/li&gt;
+    &lt;li&gt;&lt;button type="button" class="dp-button dp-button--plain dp-button--small"&gt;Coffee&lt;/button&gt;&lt;/li&gt;
+    &lt;li&gt;&lt;button type="button" class="dp-button dp-button--plain dp-button--small"&gt;Gluten free&lt;/button&gt;&lt;/li&gt;
+    &lt;li&gt;&lt;button type="button" class="dp-button dp-button--plain dp-button--small"&gt;Ready before eight&lt;/button&gt;&lt;/li&gt;
+    &lt;li&gt;&lt;button type="button" class="dp-button dp-button--plain dp-button--small"&gt;Gift boxes&lt;/button&gt;&lt;/li&gt;
+&lt;/ul&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="split" aria-labelledby="split-title">
+    <h3 id="split-title">Split</h3>
+    <p class="doc-prose">A side part and a main part. Also called a sidebar layout. They share a row while the main part can have half of it, and stack when it cannot.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        {"label": "Side", "on": ".dp-split", "set": "class", "options": [["Start", ""], ["End", "dp-split--end"]]},
+        {"label": "Side width", "on": ".dp-split", "set": "--dp-side-width", "options": [["16rem", ""], ["10rem", "10rem"], ["22rem", "22rem"]]},
+        {"label": "Main needs", "on": ".dp-split", "set": "--dp-main-min", "options": [["Half", ""], ["A third", "33%"], ["Three quarters", "75%"]], "more": true},
+        {"label": "Space", "on": ".dp-split", "set": "--dp-gap", "options": [["Normal", ""], ["Tight", "var(--dp-space-2)"], ["Roomy", "var(--dp-space-6)"]], "more": true},
+        {"label": "Heights", "on": ".dp-split", "set": "--dp-align", "options": [["Equal", ""], ["Own", "flex-start"]], "more": true}
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-split">
+            <div class="dp-card dp-card--deep">
+                <h4 class="dp-card-title">Sample side</h4>
+                <p class="dp-card-text">Filters, a menu or a short note.</p>
+            </div>
+            <div class="dp-card">
+                <h4 class="dp-card-title">Sample main part</h4>
+                <p class="dp-card-text">It takes the rest of the row. Make the box narrower and the two stack on their own.</p>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Split" data-doc-code><code>&lt;div class="dp-split"&gt;
+    &lt;div class="dp-card dp-card--deep"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample side&lt;/h4&gt;
+        &lt;p class="dp-card-text"&gt;Filters, a menu or a short note.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample main part&lt;/h4&gt;
+        &lt;p class="dp-card-text"&gt;It takes the rest of the row. Make the box narrower and the two stack on their own.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="grid" aria-labelledby="grid-title">
+    <h3 id="grid-title">Grid</h3>
+    <p class="doc-prose">As many equal columns as fit. Also called an auto grid. There is no column count to set: you say how narrow a column may get.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        {"label": "Narrowest column", "on": ".dp-grid", "set": "--dp-grid-min", "options": [["12rem", "12rem"], ["8rem", "8rem"], ["20rem", "20rem"]]},
+        {"label": "Space", "on": ".dp-grid", "set": "--dp-gap", "options": [["Normal", ""], ["Tight", "var(--dp-space-2)"], ["Roomy", "var(--dp-space-6)"]]},
+        {"label": "Heights", "on": ".dp-grid", "set": "--dp-align", "options": [["Equal", ""], ["Own", "start"]], "more": true}
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-grid" style="--dp-grid-min: 12rem" data-doc-items>
+            <div class="dp-card">
+                <h4 class="dp-card-title">Sample sourdough</h4>
+                <p class="dp-card-text">Baked at five.</p>
+            </div>
+            <div class="dp-card">
+                <h4 class="dp-card-title">Sample rye</h4>
+                <p class="dp-card-text">Dark and dense, with a few seeds on the crust.</p>
+            </div>
+            <div class="dp-card dp-card--spark">
+                <h4 class="dp-card-title">Sample rolls</h4>
+                <p class="dp-card-text">By the half dozen.</p>
+            </div>
+            <div class="dp-card">
+                <h4 class="dp-card-title">Sample focaccia</h4>
+                <p class="dp-card-text">Fridays only.</p>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Grid" data-doc-code><code>&lt;div class="dp-grid" style="--dp-grid-min: 12rem"&gt;
+    &lt;div class="dp-card"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample sourdough&lt;/h4&gt;
+        &lt;p class="dp-card-text"&gt;Baked at five.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample rye&lt;/h4&gt;
+        &lt;p class="dp-card-text"&gt;Dark and dense, with a few seeds on the crust.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-card--spark"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample rolls&lt;/h4&gt;
+        &lt;p class="dp-card-text"&gt;By the half dozen.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample focaccia&lt;/h4&gt;
+        &lt;p class="dp-card-text"&gt;Fridays only.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><h2 id="pages">Whole layouts</h2><p class="doc-prose">Put one inside another. A layout never passes its settings on to the layout inside it, so each starts from its own defaults.</p><section class="doc-example" data-doc-example="holy-grail" aria-labelledby="holy-grail-title">
+    <h3 id="holy-grail-title">Holy grail</h3>
+    <p class="doc-prose">A header, a footer and three columns: one stack with two splits inside. In a narrow box everything falls into one column in reading order.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-stack">
+            <header class="dp-card dp-card--deep dp-card--compact dp-cluster" style="--dp-justify: space-between">
+                <strong>Sample Bakery</strong>
+                <span>Open today until 3</span>
+            </header>
+            <div class="dp-split" style="--dp-side-width: 9rem; --dp-main-min: 65%">
+                <nav class="dp-card dp-stack" style="--dp-gap: var(--dp-space-3)" aria-label="Sample sections">
+                    <a class="dp-link" href="#bread">Bread</a>
+                    <a class="dp-link" href="#pastry">Pastry</a>
+                    <a class="dp-link" href="#coffee">Coffee</a>
+                </nav>
+                <div>
+                  <div class="dp-split dp-split--end" style="--dp-side-width: 11rem; --dp-main-min: 60%">
+                      <article class="dp-card">
+                          <h4 class="dp-card-title">Sample bread of the week</h4>
+                          <p class="dp-card-text">A seeded loaf with a dark crust. Sample text to give the middle column something to hold.</p>
+                      </article>
+                      <div class="dp-card">
+                          <h4 class="dp-card-title">Pick up</h4>
+                          <p class="dp-card-text">Order by noon for the next day.</p>
+                      </div>
+                  </div>
+                </div>
+            </div>
+            <footer class="dp-card dp-card--compact">Sample footer: 12 Example Street</footer>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Holy grail" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    &lt;header class="dp-card dp-card--deep dp-card--compact dp-cluster" style="--dp-justify: space-between"&gt;
+        &lt;strong&gt;Sample Bakery&lt;/strong&gt;
+        &lt;span&gt;Open today until 3&lt;/span&gt;
+    &lt;/header&gt;
+    &lt;div class="dp-split" style="--dp-side-width: 9rem; --dp-main-min: 65%"&gt;
+        &lt;nav class="dp-card dp-stack" style="--dp-gap: var(--dp-space-3)" aria-label="Sample sections"&gt;
+            &lt;a class="dp-link" href="#bread"&gt;Bread&lt;/a&gt;
+            &lt;a class="dp-link" href="#pastry"&gt;Pastry&lt;/a&gt;
+            &lt;a class="dp-link" href="#coffee"&gt;Coffee&lt;/a&gt;
+        &lt;/nav&gt;
+        &lt;div&gt;
+          &lt;div class="dp-split dp-split--end" style="--dp-side-width: 11rem; --dp-main-min: 60%"&gt;
+              &lt;article class="dp-card"&gt;
+                  &lt;h4 class="dp-card-title"&gt;Sample bread of the week&lt;/h4&gt;
+                  &lt;p class="dp-card-text"&gt;A seeded loaf with a dark crust. Sample text to give the middle column something to hold.&lt;/p&gt;
+              &lt;/article&gt;
+              &lt;div class="dp-card"&gt;
+                  &lt;h4 class="dp-card-title"&gt;Pick up&lt;/h4&gt;
+                  &lt;p class="dp-card-text"&gt;Order by noon for the next day.&lt;/p&gt;
+              &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;footer class="dp-card dp-card--compact"&gt;Sample footer: 12 Example Street&lt;/footer&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="card-wall" aria-labelledby="card-wall-title">
+    <h3 id="card-wall-title">Card wall</h3>
+    <p class="doc-prose">A heading, filters and a grid: a stack, a cluster and a grid. The list items are the cards, so each row is one height.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-stack">
+            <div class="dp-cluster" style="--dp-justify: space-between">
+                <h4 class="dp-card-title">Sample shop</h4>
+                <div class="dp-cluster" style="--dp-gap: var(--dp-space-2)">
+                    <button type="button" class="dp-button dp-button--plain dp-button--small">All</button>
+                    <button type="button" class="dp-button dp-button--plain dp-button--small">Loaves</button>
+                    <button type="button" class="dp-button dp-button--plain dp-button--small">Rolls</button>
+                </div>
+            </div>
+            <ul class="dp-grid" style="--dp-grid-min: 13rem">
+                <li class="dp-card">
+                    <div class="dp-card-media">
+                        <img src="img/sample-1.svg" width="640" height="480" alt="">
+                    </div>
+                    <h4 class="dp-card-title">Sample sourdough</h4>
+                    <p class="dp-card-text">A country loaf.</p>
+                    <p class="dp-card-meta">$6.00</p>
+                </li>
+                <li class="dp-card">
+                    <div class="dp-card-media">
+                        <img src="img/sample-2.svg" width="640" height="480" alt="">
+                    </div>
+                    <h4 class="dp-card-title">Sample rye</h4>
+                    <p class="dp-card-text">Dark, with caraway. It keeps well for most of a week.</p>
+                    <p class="dp-card-meta">$7.00</p>
+                </li>
+                <li class="dp-card">
+                    <div class="dp-card-media">
+                        <img src="img/sample-3.svg" width="640" height="480" alt="">
+                    </div>
+                    <h4 class="dp-card-title">Sample seed roll</h4>
+                    <p class="dp-card-text">Soft inside.</p>
+                    <p class="dp-card-meta">$2.50</p>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Card wall" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    &lt;div class="dp-cluster" style="--dp-justify: space-between"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample shop&lt;/h4&gt;
+        &lt;div class="dp-cluster" style="--dp-gap: var(--dp-space-2)"&gt;
+            &lt;button type="button" class="dp-button dp-button--plain dp-button--small"&gt;All&lt;/button&gt;
+            &lt;button type="button" class="dp-button dp-button--plain dp-button--small"&gt;Loaves&lt;/button&gt;
+            &lt;button type="button" class="dp-button dp-button--plain dp-button--small"&gt;Rolls&lt;/button&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;ul class="dp-grid" style="--dp-grid-min: 13rem"&gt;
+        &lt;li class="dp-card"&gt;
+            &lt;div class="dp-card-media"&gt;
+                &lt;img src="img/sample-1.svg" width="640" height="480" alt=""&gt;
+            &lt;/div&gt;
+            &lt;h4 class="dp-card-title"&gt;Sample sourdough&lt;/h4&gt;
+            &lt;p class="dp-card-text"&gt;A country loaf.&lt;/p&gt;
+            &lt;p class="dp-card-meta"&gt;$6.00&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li class="dp-card"&gt;
+            &lt;div class="dp-card-media"&gt;
+                &lt;img src="img/sample-2.svg" width="640" height="480" alt=""&gt;
+            &lt;/div&gt;
+            &lt;h4 class="dp-card-title"&gt;Sample rye&lt;/h4&gt;
+            &lt;p class="dp-card-text"&gt;Dark, with caraway. It keeps well for most of a week.&lt;/p&gt;
+            &lt;p class="dp-card-meta"&gt;$7.00&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li class="dp-card"&gt;
+            &lt;div class="dp-card-media"&gt;
+                &lt;img src="img/sample-3.svg" width="640" height="480" alt=""&gt;
+            &lt;/div&gt;
+            &lt;h4 class="dp-card-title"&gt;Sample seed roll&lt;/h4&gt;
+            &lt;p class="dp-card-text"&gt;Soft inside.&lt;/p&gt;
+            &lt;p class="dp-card-meta"&gt;$2.50&lt;/p&gt;
+        &lt;/li&gt;
+    &lt;/ul&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="form-row" aria-labelledby="form-row-title">
+    <h3 id="form-row-title">Form row</h3>
+    <p class="doc-prose">Fields that sit side by side when there is room: a grid for the names, and a split that keeps the button beside its field.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <form class="dp-stack" action="#" method="get">
+            <div class="dp-grid" style="--dp-grid-min: 12rem">
+                <div class="dp-field">
+                    <label class="dp-field-label" for="layout-first">First name</label>
+                    <input class="dp-input" id="layout-first" name="first" autocomplete="given-name">
+                </div>
+                <div class="dp-field">
+                    <label class="dp-field-label" for="layout-last">Last name</label>
+                    <input class="dp-input" id="layout-last" name="last" autocomplete="family-name">
+                </div>
+            </div>
+            <div class="dp-split dp-split--end" style="--dp-side-width: 9rem; --dp-align: flex-end">
+                <div class="dp-field">
+                    <label class="dp-field-label" for="layout-email">Email</label>
+                    <input class="dp-input" id="layout-email" name="email" type="email" autocomplete="email">
+                </div>
+                <button type="button" class="dp-button">Sign up</button>
+            </div>
+        </form>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Form row" data-doc-code><code>&lt;form class="dp-stack" action="#" method="get"&gt;
+    &lt;div class="dp-grid" style="--dp-grid-min: 12rem"&gt;
+        &lt;div class="dp-field"&gt;
+            &lt;label class="dp-field-label" for="layout-first"&gt;First name&lt;/label&gt;
+            &lt;input class="dp-input" id="layout-first" name="first" autocomplete="given-name"&gt;
+        &lt;/div&gt;
+        &lt;div class="dp-field"&gt;
+            &lt;label class="dp-field-label" for="layout-last"&gt;Last name&lt;/label&gt;
+            &lt;input class="dp-input" id="layout-last" name="last" autocomplete="family-name"&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-split dp-split--end" style="--dp-side-width: 9rem; --dp-align: flex-end"&gt;
+        &lt;div class="dp-field"&gt;
+            &lt;label class="dp-field-label" for="layout-email"&gt;Email&lt;/label&gt;
+            &lt;input class="dp-input" id="layout-email" name="email" type="email" autocomplete="email"&gt;
+        &lt;/div&gt;
+        &lt;button type="button" class="dp-button"&gt;Sign up&lt;/button&gt;
+    &lt;/div&gt;
+&lt;/form&gt;</code></pre></div>
+</section><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Layout classes</caption><thead><tr><th scope="col">Class</th><th scope="col">What it does</th><th scope="col">Children</th></tr></thead><tbody><tr><th scope="row"><code>dp-stack</code></th><td data-label="What it does">One under another, each the full width.</td><td data-label="Children">Any</td></tr><tr><th scope="row"><code>dp-cluster</code></th><td data-label="What it does">Side by side, wrapping, centered on each line.</td><td data-label="Children">Any</td></tr><tr><th scope="row"><code>dp-split</code></th><td data-label="What it does">A side part and a main part.</td><td data-label="Children">Two</td></tr><tr><th scope="row"><code>dp-split--end</code></th><td data-label="What it does">Add to <code>dp-split</code> to make the last child the side.</td><td data-label="Children">Two</td></tr><tr><th scope="row"><code>dp-grid</code></th><td data-label="What it does">Equal columns, as many as fit.</td><td data-label="Children">Any</td></tr></tbody></table></div><h2 id="knobs">Settings</h2><p class="doc-prose">Set these on the element that has the layout class, in its <code>style</code> attribute or with a class of your own. They are not inherited, so setting one on <code>:root</code> or a parent does nothing.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Layout knobs</caption><thead><tr><th scope="col">Token</th><th scope="col">On</th><th scope="col">Default</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-gap</code></th><td data-label="On">All four</td><td data-label="Default"><code>--dp-space-4</code>, <code>--dp-space-3</code> on a cluster</td><td data-label="Changes">The space between children</td></tr><tr><th scope="row"><code>--dp-align</code></th><td data-label="On">All four</td><td data-label="Default"><code>stretch</code>, <code>center</code> on a cluster</td><td data-label="Changes">How children line up across the row or column</td></tr><tr><th scope="row"><code>--dp-justify</code></th><td data-label="On">Stack, cluster</td><td data-label="Default"><code>flex-start</code></td><td data-label="Changes">Where spare room goes</td></tr><tr><th scope="row"><code>--dp-grid-min</code></th><td data-label="On">Grid</td><td data-label="Default"><code>16rem</code></td><td data-label="Changes">The narrowest a column gets</td></tr><tr><th scope="row"><code>--dp-side-width</code></th><td data-label="On">Split</td><td data-label="Default"><code>16rem</code></td><td data-label="Changes">The width of the side part</td></tr><tr><th scope="row"><code>--dp-main-min</code></th><td data-label="On">Split</td><td data-label="Default"><code>50%</code></td><td data-label="Changes">The share the main part needs before the two stack</td></tr></tbody></table></div><h2 id="rules">Using them with other parts</h2><p class="doc-prose">A layout class on a part wins over that part's own <code>display</code> and space, because layouts sit in the last <a href="themes.html#layers">cascade layer</a>: <code>class="dp-card dp-cluster"</code> is a card whose contents sit in a row.</p><div class="doc-notes"><div><h3>Do</h3><ul><li>Use one layout class on an element. For a second layout, add an element inside.</li><li>Give a split exactly two children.</li><li>Put a split inside a split's part, not on the part itself. <code>&lt;div&gt;&lt;div class="dp-split"&gt;</code> keeps both sets of settings.</li></ul></div><div><h3>Don't</h3><ul><li>Put a layout class on <code>dp-tiles</code>, <code>dp-cards</code> or <code>dp-nav</code>: they already lay out their own children.</li><li>Put <code>dp-grid</code> or <code>dp-split</code> in a box that is only as wide as its contents, such as one item of a cluster. It has no width to fill there.</li></ul></div></div><h2 id="restyle">Restyle it</h2><p class="doc-prose">Give a layout a class of your own and set its settings there. Your styles beat the library's without extra weight.</p><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle a layout" data-doc-code><code>.dp-grid.shop {
+    --dp-grid-min: 14rem;
+    --dp-gap: var(--dp-space-6);
+}</code></pre></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>The layouts move nothing out of order: Tab follows the HTML.</li><li><code>dp-split--end</code> picks which child is the side. It does not move either one.</li></ul></div><div><h3>Screen readers</h3><ul><li>The classes add no roles or names. Use the element that says what the content is, such as <code>nav</code> or <code>ul</code>.</li><li>A list with a layout class loses its bullets. Safari then stops calling it a list, so add <code>role="list"</code> if that matters.</li></ul></div></div>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="support.html"><span>Previous</span> Browser support</a><a class="doc-pager-next" href="hero.html"><span>Next</span> Hero</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.3.1</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/layout.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>
