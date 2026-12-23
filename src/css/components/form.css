@@ -49,6 +49,41 @@
     }
 }
 
+/* A deep or spark card sets its own text and line colors, so an input there
+   takes the card's color too. Opaque, so a select's list stays readable. */
+.dp-card--deep .dp-input { background: var(--dp-deep); }
+.dp-card--spark .dp-input { background: var(--dp-spark); }
+
+/* The danger color is too close to these, so the thicker border uses the text color */
+:where(.dp-card--deep, .dp-card--spark) .dp-input[aria-invalid="true"] {
+    border-color: var(--dp-ink);
+    box-shadow: inset 0 0 0 2px var(--dp-ink);
+}
+
+:where(.dp-card--deep, .dp-card--spark) .dp-input:disabled { border-style: dashed; }
+
+/* Errors and choices there follow the card too. A checked chip turns the
+   card's colors round, because the action color can be the card's own. */
+:is(.dp-card--deep, .dp-card--spark) .dp-field-error { color: var(--dp-ink); }
+.dp-card--deep .dp-choice { --choice-fill: var(--dp-deep); }
+.dp-card--spark .dp-choice { --choice-fill: var(--dp-spark); }
+
+:is(.dp-card--deep, .dp-card--spark) .dp-choice {
+    & span { background: var(--choice-fill); }
+
+    & input:checked + span {
+        color: var(--choice-fill);
+        background: var(--dp-ink);
+        border-color: var(--dp-ink);
+    }
+
+    & input:disabled + span {
+        color: var(--dp-muted);
+        background: var(--choice-fill);
+        border-color: var(--dp-line);
+    }
+}
+
 textarea.dp-input {
     min-block-size: 7.5rem;
     resize: vertical;
@@ -147,6 +182,16 @@ textarea.dp-input {
 
     [data-dp-state="error"] > & { color: var(--dp-danger); }
     [data-dp-state="sent"] > & { color: var(--dp-ok); }
+}
+
+/* WebKit does not count an arrow key between radio buttons as keyboard focus,
+   so :focus-visible misses it. A click there never focuses them, so plain focus
+   is safe to ring. Only WebKit still needs -webkit-hyphens. */
+@supports (-webkit-hyphens: none) {
+    .dp-choice input:focus + span {
+        outline: 3px solid var(--dp-link);
+        outline-offset: 3px;
+    }
 }
 
 @media (forced-colors: active) {
