@@ -741,14 +741,15 @@ def docs_usability(browser):
     cards.locator(".doc-states > .doc-tools label", has_text="Plain").click()
     check("playground: the empty choice takes the style attribute out again", first.get_attribute("style") is None and "style=" not in code.inner_text())
     page.context.close()
-    # Every page's kicker and Previous/Next links follow docs/pages.json
+    # Every page's kicker, Previous/Next links and marked top link follow docs/pages.json
     nav = json.loads((ROOT / "docs" / "pages.json").read_text(encoding="utf-8"))
-    pages = [{"kicker": group["name"], **entry} for group in nav["groups"] for entry in group["pages"]]
+    pages = [{"kicker": group["name"], "group": group["name"], **entry} for group in nav["groups"] for entry in group["pages"]]
     for i, entry in enumerate(pages):
         page = open_page(browser, f"docs/{entry['file']}")
-        found = page.evaluate("[document.querySelector('.doc-head-kicker').textContent, [...document.querySelectorAll('.doc-pager a')].map((a) => a.getAttribute('href'))]")
+        found = page.evaluate("[document.querySelector('.doc-head-kicker').textContent, [...document.querySelectorAll('.doc-pager a')].map((a) => a.getAttribute('href')), [...document.querySelectorAll('body > .dp-nav .dp-nav-links a[aria-current]')].map((a) => a.textContent)]")
         links = [near["file"] for near in pages[max(i - 1, 0):i] + pages[i + 1:i + 2]]
-        check(f"docs: kicker and pager follow the page list: {entry['file']}", found == [entry["kicker"], links], found)
+        section = entry["group"] if entry["group"] in ("Start", "Themes") else "Components"
+        check(f"docs: kicker, pager and top bar follow the page list: {entry['file']}", found == [entry["kicker"], links, [section]], found)
         page.context.close()
     # A bar inside the page keeps its glass in the bar; a static bar let it cover the first screen
     page = open_page(browser, "docs/navigation.html", 1600, saved={"version": "rendered"}, color_scheme="dark")
@@ -808,6 +809,44 @@ def docs_usability(browser):
     cards.locator("[data-doc-shuffle]").click()
     after = names()
     check("docs: Shuffle puts the same cards in a new order", sorted(before) == sorted(after) and before != after, [before, after])
+    page.context.close()
+    # A part's own options change the code, so no intro may say it never does
+    # navigation.html belongs to the navbar work, which carries its own wording
+    stale = [path for path in DOCS if path != "docs/navigation.html" and "code below does not change" in (ROOT / path).read_text(encoding="utf-8")]
+    check("docs: no Examples intro says the code never changes", not stale, stale)
+    # In a narrow box only the part's own row and Content stay out of More options
+    page = open_page(browser, "docs/card.html", 375)
+    page.wait_for_timeout(500)
+    cards = page.locator('[data-doc-example="cards"]')
+    width, shuffler = cards.locator('[value="sidebar"] + span'), cards.locator("[data-doc-shuffle]")
+    own = cards.locator(".doc-states > .doc-tools legend").all_inner_texts()
+    check("playground: a narrow box keeps only the part's own row and Content open", len(own) == 2 and not width.is_visible() and not shuffler.is_visible(), own)
+    cards.locator("details.doc-more summary").click()
+    check("playground: Box width and Order wait in More options", width.is_visible() and shuffler.is_visible())
+    shuffler.focus()
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.wait_for_timeout(300)
+    check("playground: a wide box shows them again, and focus stays", cards.locator(".doc-states > .doc-tools [data-doc-shuffle]").count() == 1 and shuffler.evaluate("(button) => button === document.activeElement"))
+    page.context.close()
+    page = open_page(browser, "docs/card.html")
+    page.wait_for_timeout(500)
+    sizes = page.evaluate("""['[data-doc-shuffle]', '.doc-states .dp-choice span'].map((selector) => {
+        const part = document.querySelector('[data-doc-example="cards"] ' + selector);
+        return [getComputedStyle(part).fontSize, Math.round(part.getBoundingClientRect().height)];
+    })""")
+    check("playground: Shuffle is the size of the choices beside it", sizes[0] == sizes[1], sizes)
+    page.context.close()
+    page = open_page(browser, "docs/card.html", 375)
+    page.wait_for_timeout(500)
+    page.locator("body > .dp-nav .dp-nav-toggle").click()
+    menu = page.locator("body > .dp-nav .dp-nav-menu")
+    shown = [line.strip() for line in menu.inner_text().splitlines()]
+    check("docs: the phone menu says Start once and keeps Portfolio", shown.count("Start") == 1 and "Portfolio" in shown and "Components" in shown and shown.count("Components") == 1, shown)
+    page.context.close()
+    page = open_page(browser, "docs/card.html")
+    page.wait_for_timeout(500)
+    bar = page.locator("body > .dp-nav .dp-nav-links a:visible").all_inner_texts()
+    check("docs: the wide top bar keeps all its links", bar == ["Start", "Components", "Themes", "Portfolio"], bar)
     page.context.close()
     for path in DOCS:
         page = open_page(browser, path)

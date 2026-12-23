@@ -53,6 +53,9 @@ ul.doc-prose, ol.doc-prose { padding-inline-start: 1.25rem; }
     border-radius: var(--dp-radius);
 }
 
+/* In the phone sheet the page groups follow right below, so a top link with a group's name would say it twice */
+body > .dp-nav .dp-nav-menu:popover-open li[data-doc-repeats] { display: none; }
+
 /* ---------- Page list ---------- */
 .doc-side { display: none; }
 
@@ -232,6 +235,8 @@ ul.doc-prose, ol.doc-prose { padding-inline-start: 1.25rem; }
 .doc-more > .doc-tools { margin-block-start: var(--dp-space-3); }
 
 .doc-order { display: grid; gap: var(--dp-space-2); }
+/* Shuffle sits beside the choices, so it takes their height and weight */
+.doc-order .dp-button { min-block-size: var(--dp-target); padding-block: 0; font-weight: 500; }
 .doc-order-label { font-size: var(--dp-step-s); font-weight: 600; color: var(--dp-muted); }
 
 .doc-readout {

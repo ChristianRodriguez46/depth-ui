@@ -310,7 +310,9 @@ const TEXT = [
     '.dp-state-title',
     '.dp-state-text',
     '.dp-table td',
-    '.dp-table th'
+    '.dp-table th',
+    '.dp-fold > summary',
+    '.dp-fold-body p'
 ].join(',');
 const TITLES = '.dp-card-title, .dp-list-title, .dp-hero-title, .dp-nav-brand';
 const LONG = 'and a lot more sample words that run on, so the text has to wrap over many lines.';
@@ -518,6 +520,39 @@ function describe(example) {
     readout.textContent = states.length ? `Content: ${LABELS[content]}. ${box}` : box;
 }
 
+/* In a narrow box only the part's own row and Content stay out, so the example
+   isn't a screen of buttons away. The rest moves into More options. */
+const NARROW_REM = 34;
+
+/** @param {HTMLElement} holder - The choices of one example. @param {string} id */
+function foldWhenNarrow(holder, id) {
+    const tools = holder.querySelector('.doc-tools');
+    const folded = holder.querySelector('.doc-more > .doc-tools');
+    const extras = [holder.querySelector(`[name="doc-width-${id}"]`)?.closest('fieldset'), holder.querySelector('.doc-order')].filter(Boolean);
+    if (!folded || !extras.length) {
+        return;
+    }
+    const place = () => {
+        const narrow = holder.clientWidth < NARROW_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+        if (narrow === (extras[0].parentElement === folded)) {
+            return;
+        }
+        const had = /** @type {HTMLElement} */ (document.activeElement);
+        if (narrow) {
+            folded.prepend(...extras);
+        } else {
+            tools.append(...extras);
+        }
+        // Moving an element drops its focus, so give it back where the visitor can see it
+        if (extras.some((extra) => extra.contains(had))) {
+            holder.querySelector('details').open ||= narrow;
+            had.focus({ preventScroll: true });
+        }
+    };
+    place();
+    new ResizeObserver(() => requestAnimationFrame(place)).observe(holder);
+}
+
 for (const example of examples) {
     const { element, preview, states, id, controls } = example;
     if (!preview) {
@@ -568,7 +603,7 @@ for (const example of examples) {
     }
     if (sizable && !ORDERED.has(id) && items(preview)?.children.length > 1) {
         groups.push(
-            `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${escape(title)}</span></button></div>`
+            `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${escape(title)}</span></button></div>`
         );
     }
     // Less common controls, and the direction every part must handle, wait behind More options
@@ -584,6 +619,7 @@ for (const example of examples) {
     const moreBox = more.length ? `<details class="doc-more"><summary>More options</summary><div class="doc-tools">${more.join('')}</div></details>` : '';
     holder.innerHTML = `<div class="doc-tools">${groups.join('')}</div>${moreBox}${sizable ? '<p class="doc-readout" data-doc-readout></p>' : ''}`;
     holder.hidden = false;
+    foldWhenNarrow(holder, id);
     example.content = 'normal';
     example.readout = holder.querySelector('[data-doc-readout]');
 
@@ -653,6 +689,21 @@ if (intro && headings.length >= 3) {
     }
     nav.append(title, list);
     intro.after(nav);
+}
+
+/* ---------- The top bar shows which section you are in ----------
+   The sidebar is written from pages.json, so the group of the current page is
+   read there. A group without a top link of its own is under Components. */
+const topLinks = [...document.querySelectorAll('body > .dp-nav .dp-nav-links a')];
+const group = document.querySelector('.doc-side [aria-current="page"]')?.closest('ul').previousElementSibling.textContent;
+const sectionLink = topLinks.find((link) => link.textContent === group) ?? topLinks.find((link) => link.textContent === 'Components');
+// The phone sheet lists the groups below, so it leaves out top links with the same names (docs.css)
+const groupNames = [...document.querySelectorAll('.doc-side .doc-side-group')].map((heading) => heading.textContent);
+for (const link of topLinks) {
+    link.parentElement.toggleAttribute('data-doc-repeats', groupNames.includes(link.textContent));
+}
+if (group && sectionLink && !sectionLink.hasAttribute('aria-current')) {
+    sectionLink.setAttribute('aria-current', 'true');
 }
 
 /* ---------- The bar ---------- */
