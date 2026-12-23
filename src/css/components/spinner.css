@@ -1,0 +1,41 @@
+/* Spinner: <span class="dp-spinner" role="status"><span class="dp-hidden">Loading</span></span>
+
+   A ring in the text color, sized in em, so it matches the text around it and
+   the ring on a busy button. dp-spinner--grow is a dot that swells instead.
+   With motion off both hold still: the ring keeps its gap, the dot its halo. */
+.dp-spinner {
+    position: relative;   /* holds the hidden name */
+    display: inline-block;
+    flex: none;
+    inline-size: var(--dp-spinner-size, 1.25em);
+    block-size: var(--dp-spinner-size, 1.25em);
+    vertical-align: -0.25em;
+    border: max(2.5px, 0.12em) solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+}
+
+/* The dot wears a faint halo, so that standing still it reads as a pulse
+   caught mid-swell, not as a bullet point */
+.dp-spinner--grow {
+    background: currentColor padding-box;
+    border: 0.2em solid color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.dp-spinner--small { --dp-spinner-size: 0.875em; }
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-spinner { animation: dp-turn 0.8s linear infinite; }   /* dp-turn: button.css */
+    :root:not([data-dp-motion="off"]) .dp-spinner--grow { animation: dp-grow 0.7s ease-in-out infinite alternate; }
+}
+
+@keyframes dp-grow {
+    from { opacity: 0.3; scale: 0.4; }
+    to { opacity: 1; scale: 1; }
+}
+
+/* High contrast mode would paint the gap in the ring and drop the dot's fill.
+   Keeping the parent's forced color leaves both as drawn. */
+@media (forced-colors: active) {
+    .dp-spinner { forced-color-adjust: preserve-parent-color; }
+}

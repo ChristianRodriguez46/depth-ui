@@ -324,6 +324,18 @@
         {
           "name": "dp-backdrop",
           "description": "A wide picture behind a row of cards. Shown in Rendered only."
+        },
+        {
+          "name": "dp-spinner",
+          "description": "A small turning ring that says something is loading. Put role=\"status\" and a dp-hidden name such as Loading inside it."
+        },
+        {
+          "name": "dp-spinner--grow",
+          "description": "A dot that swells and fades instead of the ring. Use with dp-spinner."
+        },
+        {
+          "name": "dp-spinner--small",
+          "description": "A smaller spinner. Use with dp-spinner."
         }
       ]
     },

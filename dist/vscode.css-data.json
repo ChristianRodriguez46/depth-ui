@@ -248,6 +248,10 @@
     {
       "name": "--dp-skeleton-speed",
       "description": "How long the light takes to cross a skeleton."
+    },
+    {
+      "name": "--dp-spinner-size",
+      "description": "How wide and high a spinner is. 1.25em unless you change it."
     }
   ]
 }
