@@ -1036,6 +1036,7 @@ def badge_fixture(width):
         <p class="dp-actions">
             <button type="button" class="dp-button">Inbox <span class="dp-badge dp-badge--spark dp-badge--round">3<span class="dp-hidden"> unread</span></span></button>
             <button type="button" class="dp-button dp-button--plain">Messages <span class="dp-badge dp-badge--dot dp-badge--danger"><span class="dp-hidden">unread</span></span></button>
+            <button type="button" class="dp-button">Orders <span class="dp-badge" data-on-button>12</span></button>
             <button type="button" class="dp-button">Sample <span class="dp-badge" data-long>a very long badge label that cannot fit inside a narrow button</span></button>
         </p>
         <p><span class="dp-badge dp-badge--subtle" data-long>A sample label that is much too long to be a label at all</span></p>
@@ -1061,6 +1062,13 @@ BADGE_COLORS = """() => {
             return { name: `${badge.className} on ${surface.dataset.surface}`, text: rgba(style.color), fill: rgba(style.backgroundColor), under };
         });
     });
+}"""
+
+# The fill of a neutral badge, and of the filled button under it
+BADGE_ON_BUTTON = """() => {
+    const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const badge = document.querySelector('[data-on-button]');
+    return [badge, badge.parentElement].map((el) => { canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = getComputedStyle(el).backgroundColor; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data]; });
 }"""
 
 # Badges that stick out of their box or their button
@@ -1093,6 +1101,13 @@ def badge(browser):
                             for ratio in [contrast_ratio(found["text"][:3], paint_over(found["fill"], under[:3]))] if ratio < 4.5]
                     check(f"badge contrast >= 4.5: {name} {contrast}", not weak, weak[:4])
                 page.evaluate("delete document.documentElement.dataset.dpContrast")
+                faint = [(found["name"], round(ratio, 2)) for found in page.evaluate(BADGE_COLORS)
+                         if found["name"] in ("dp-badge dp-badge--spark on spark", "dp-badge dp-badge--deep on deep")
+                         for under in found["under"] for ratio in [contrast_ratio(found["fill"][:3], under[:3])] if ratio < 3]
+                check(f"badge: solid on a card of its own color stays solid: {name}", not faint, faint)
+                pill = page.evaluate(BADGE_ON_BUTTON)
+                ratio = contrast_ratio(pill[0][:3], pill[1][:3])
+                check(f"badge: a neutral count stands out on a filled button: {name}", ratio >= 3, (round(ratio, 2), pill))
                 page.screenshot(path=str(shots / f"{name}.png"), full_page=True)
                 page.context.close()
 
@@ -1124,6 +1139,12 @@ def badge(browser):
     page = badge_page(browser, window=320, saved={"text": "150"})
     outside = page.evaluate(BADGES_OUTSIDE)
     check("badge: 320px at 150% text", not outside and page.evaluate("document.documentElement.scrollWidth <= innerWidth"), outside)
+    page.context.close()
+
+    page = open_page(browser, "docs/badge.html", 320, saved={"version": "basic", "text": "150"}, reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    cut = page.evaluate("[...document.querySelectorAll('[data-doc-preview] .dp-badge--round')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent)")
+    check("badge: no count is cut in a button at 320px and 150% text", not cut, cut)
     page.context.close()
 
     page = badge_page(browser, forced_colors="active")

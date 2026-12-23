@@ -1715,6 +1715,13 @@ textarea.dp-input {
 :where(.dp-card--deep) .dp-badge { --dp-badge-under: var(--dp-deep); }
 :where(.dp-card--spark) .dp-badge { --dp-badge-under: var(--dp-spark); }
 
+/* A filled button can be close to the neutral color, so the pill takes the
+   button's own pair the other way round. A tone still wins over this. */
+:where(.dp-button:not(.dp-button--plain, :disabled, [aria-disabled="true"])) :where(:not(.dp-badge--subtle, .dp-badge--outline)).dp-badge {
+    --dp-badge-color: var(--dp-on-action);
+    --dp-badge-under: var(--dp-action);
+}
+
 /* ---------- Tones ---------- */
 /* ok and danger bring their own backing, so their text reads on any card */
 .dp-badge--ok {
@@ -1746,6 +1753,17 @@ textarea.dp-input {
     border-color: color-mix(in srgb, var(--dp-badge-on) 35%, transparent);
 }
 
+/* A solid badge on a card of its own color swaps the pair to stay solid */
+:where(.dp-card--spark) .dp-badge--spark:not(.dp-badge--subtle, .dp-badge--outline) {
+    --dp-badge-color: var(--dp-on-spark);
+    --dp-badge-on: var(--dp-spark);
+}
+
+:where(.dp-card--deep) .dp-badge--deep:not(.dp-badge--subtle, .dp-badge--outline) {
+    --dp-badge-color: var(--dp-on-deep);
+    --dp-badge-on: var(--dp-deep);
+}
+
 /* ---------- Styles ---------- */
 .dp-badge:is(.dp-badge--subtle, .dp-badge--outline) {
     color: var(--dp-badge-text, var(--dp-ink));
@@ -1763,7 +1781,10 @@ textarea.dp-input {
 }
 
 /* ---------- Shapes ---------- */
-.dp-badge--round { border-radius: 999px; }
+.dp-badge--round {
+    flex-shrink: 0; /* counts are round: a squeezed one would show the wrong number */
+    border-radius: 999px;
+}
 
 /* A dot with no words to see; its label goes in a dp-hidden span. The border
    is part of the dot, so it stays filled in high contrast mode. */
