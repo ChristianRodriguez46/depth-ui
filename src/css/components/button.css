@@ -123,26 +123,6 @@
 
 @keyframes dp-turn { to { rotate: 360deg; } }
 
-@media (forced-colors: active) {
-    .dp-button { border-color: ButtonText; }
-
-    /* Forced colors paint the label and every side of the ring, so a busy
-       button picks its own system colors to hide the one and keep the gap */
-    .dp-button[data-dp-busy] {
-        forced-color-adjust: none;
-        color: transparent;
-        background: ButtonFace;
-        border-color: ButtonText;
-
-        &::before {
-            border-color: ButtonText;
-            border-inline-end-color: transparent;
-        }
-
-        &:focus-visible { outline-color: Highlight; }
-    }
-}
-
 /* Joined buttons: <div class="dp-buttons" role="group" aria-label="...">
    The group draws the frame and rounds the outer corners. Each button draws
    its own divider into the 1px gap, so the lines stay right when a row wraps. */
@@ -238,6 +218,24 @@
 }
 
 @media (forced-colors: active) {
+    .dp-button { border-color: ButtonText; }
+
+    /* Forced colors paint the label and every side of the ring, so a busy
+       button picks its own system colors to hide the one and keep the gap */
+    .dp-button[data-dp-busy] {
+        forced-color-adjust: none;
+        color: transparent;
+        background: ButtonFace;
+        border-color: ButtonText;
+
+        &::before {
+            border-color: ButtonText;
+            border-inline-end-color: transparent;
+        }
+
+        &:focus-visible { outline-color: Highlight; }
+    }
+
     .dp-buttons {
         border-color: ButtonText;
 
