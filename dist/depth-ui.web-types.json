@@ -255,6 +255,14 @@
           "description": "A smaller button. Use with dp-button."
         },
         {
+          "name": "dp-close",
+          "description": "A close button that draws its own x. Leave it empty and name it with aria-label."
+        },
+        {
+          "name": "dp-close--small",
+          "description": "A smaller close button with a 24px tap area. Use with dp-close."
+        },
+        {
           "name": "dp-card",
           "description": "A box for one thing, such as a product, a person or a post."
         },
@@ -727,6 +735,10 @@
         {
           "name": "--dp-card-lone-max",
           "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
+        },
+        {
+          "name": "--dp-close-size",
+          "description": "Width and height of the tap area of a close button. 44px unless you change it."
         },
         {
           "name": "--dp-radius-button",

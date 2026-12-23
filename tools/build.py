@@ -27,7 +27,7 @@ RELEASE = ".".join(VERSION.split(".")[:2])  # 0.3.0 -> 0.3, as in CDN links like
 # Every file in src/css/themes/ is a theme.
 THEME_FILES = [f"themes/{p.name}" for p in sorted((SRC / "css" / "themes").glob("*.css"))]
 TOKENS = ["tokens.css", *THEME_FILES]
-COMPONENTS = ["button", "card", "list", "nav", "hero", "form", "panel", "skeleton"]
+COMPONENTS = ["button", "card", "list", "nav", "hero", "form", "panel", "skeleton", "close"]
 
 # A theme name goes into scripts and picture addresses, so it must be plain
 THEME_NAME = re.compile(r"[a-z][a-z0-9-]{0,31}")

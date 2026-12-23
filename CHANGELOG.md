@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+- Close button: `dp-close` draws its own x, with a 44px tap area or 24px as `dp-close--small`.
+
 ## 0.3.1 (2026-12-22)
 
 ### Fixes
