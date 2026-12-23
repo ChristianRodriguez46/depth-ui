@@ -1548,13 +1548,18 @@ def accordion(browser):
         const card = f.closest('.dp-card');
         return card.querySelector('h4').compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING;
     }) && !document.querySelector('summary :is(h1, h2, h3, h4, h5, h6)')"""))
+    # Reached with Tab, as a keyboard user does: after the mouse click above,
+    # Firefox rightly shows no ring on focus that a script moved
     summaries.nth(2).focus()
+    page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Tab")
+    reached = summaries.nth(2).evaluate("(s) => s === document.activeElement")
     page.keyboard.press("Enter")
     by_enter = page.evaluate(open_ones)
     page.keyboard.press("Space")
     check("fold: Enter opens a focused summary and Space closes it", by_enter == [False, False, True, False] and not any(page.evaluate(open_ones)), [by_enter, page.evaluate(open_ones)])
     ring = summaries.nth(2).evaluate("(s) => [getComputedStyle(s).outlineStyle, parseFloat(getComputedStyle(s).outlineWidth)]")
-    check("fold: the focused summary shows a ring", ring[0] == "solid" and ring[1] >= 2, ring)
+    check("fold: the focused summary shows a ring", reached and ring[0] == "solid" and ring[1] >= 2, [reached, *ring])
     closed_link = folds.nth(3).locator("a")
     closed_link.evaluate("(a) => a.focus()")
     check("fold: a link in a closed fold can't take focus", not closed_link.evaluate("(a) => a === document.activeElement"))
