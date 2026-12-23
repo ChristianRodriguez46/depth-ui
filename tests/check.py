@@ -799,6 +799,20 @@ def docs_usability(browser):
     # navigation.html belongs to the navbar work, which carries its own wording
     stale = [path for path in DOCS if path != "docs/navigation.html" and "code below does not change" in (ROOT / path).read_text(encoding="utf-8")]
     check("docs: no Examples intro says the code never changes", not stale, stale)
+    # In a narrow box only the part's own row and Content stay out of More options
+    page = open_page(browser, "docs/card.html", 375)
+    page.wait_for_timeout(500)
+    cards = page.locator('[data-doc-example="cards"]')
+    width, shuffler = cards.locator('[value="sidebar"] + span'), cards.locator("[data-doc-shuffle]")
+    own = cards.locator(".doc-states > .doc-tools legend").all_inner_texts()
+    check("playground: a narrow box keeps only the part's own row and Content open", len(own) == 2 and not width.is_visible() and not shuffler.is_visible(), own)
+    cards.locator("details.doc-more summary").click()
+    check("playground: Box width and Order wait in More options", width.is_visible() and shuffler.is_visible())
+    shuffler.focus()
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.wait_for_timeout(300)
+    check("playground: a wide box shows them again, and focus stays", cards.locator(".doc-states > .doc-tools [data-doc-shuffle]").count() == 1 and shuffler.evaluate("(button) => button === document.activeElement"))
+    page.context.close()
     for path in DOCS:
         page = open_page(browser, path)
         page.wait_for_timeout(300)

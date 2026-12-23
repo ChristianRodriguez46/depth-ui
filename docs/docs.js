@@ -518,6 +518,39 @@ function describe(example) {
     readout.textContent = states.length ? `Content: ${LABELS[content]}. ${box}` : box;
 }
 
+/* In a narrow box only the part's own row and Content stay out, so the example
+   isn't a screen of buttons away. The rest moves into More options. */
+const NARROW_REM = 34;
+
+/** @param {HTMLElement} holder - The choices of one example. @param {string} id */
+function foldWhenNarrow(holder, id) {
+    const tools = holder.querySelector('.doc-tools');
+    const folded = holder.querySelector('.doc-more > .doc-tools');
+    const extras = [holder.querySelector(`[name="doc-width-${id}"]`)?.closest('fieldset'), holder.querySelector('.doc-order')].filter(Boolean);
+    if (!folded || !extras.length) {
+        return;
+    }
+    const place = () => {
+        const narrow = holder.clientWidth < NARROW_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+        if (narrow === (extras[0].parentElement === folded)) {
+            return;
+        }
+        const had = /** @type {HTMLElement} */ (document.activeElement);
+        if (narrow) {
+            folded.prepend(...extras);
+        } else {
+            tools.append(...extras);
+        }
+        // Moving an element drops its focus, so give it back where the visitor can see it
+        if (extras.some((extra) => extra.contains(had))) {
+            holder.querySelector('details').open ||= narrow;
+            had.focus({ preventScroll: true });
+        }
+    };
+    place();
+    new ResizeObserver(() => requestAnimationFrame(place)).observe(holder);
+}
+
 for (const example of examples) {
     const { element, preview, states, id, controls } = example;
     if (!preview) {
@@ -584,6 +617,7 @@ for (const example of examples) {
     const moreBox = more.length ? `<details class="doc-more"><summary>More options</summary><div class="doc-tools">${more.join('')}</div></details>` : '';
     holder.innerHTML = `<div class="doc-tools">${groups.join('')}</div>${moreBox}${sizable ? '<p class="doc-readout" data-doc-readout></p>' : ''}`;
     holder.hidden = false;
+    foldWhenNarrow(holder, id);
     example.content = 'normal';
     example.readout = holder.querySelector('[data-doc-readout]');
 
