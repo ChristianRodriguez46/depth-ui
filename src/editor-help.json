@@ -13,6 +13,11 @@
             "--dp-split-side",
             "--dp-split-main",
             "--dp-badge-under",
+            "--dp-progress-color",
+            "--dp-progress-backing",
+            "--dp-progress-paint",
+            "--dp-progress-stripes",
+            "--dp-progress-between",
             "--dp-toast-mark",
             "--dp-dialog-from",
             "--dp-dialog-away"
