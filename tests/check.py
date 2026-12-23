@@ -1044,7 +1044,103 @@ def badge(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge)
+def spinner(browser):
+    """The spinner: its name, its motion and still form, its fit, and pictures of every theme"""
+    path = "docs/spinner.html"
+    running = "() => [...document.querySelectorAll('[data-doc-preview] .dp-spinner')].map((s) => getComputedStyle(s).animationName)"
+    for label, expected, options in (("motion on", {"dp-turn", "dp-grow"}, {}),
+                                     ("reduced motion", {"none"}, {"reduced_motion": "reduce"}),
+                                     ("motion off", {"none"}, {"saved": {"motion": "off"}})):
+        page = open_page(browser, path, **options)
+        page.wait_for_timeout(400)
+        found = set(page.evaluate(running))
+        check(f"spinner: {label} runs {sorted(expected)}", found == expected, found)
+        page.context.close()
+
+    page = open_page(browser, path, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    statuses = page.locator("[data-doc-preview] .dp-spinner[role=status]")
+    names = statuses.all_text_contents()
+    check("spinner: every status is named Loading", names and set(names) == {"Loading"}, names)
+    hidden_name = statuses.first.locator(".dp-hidden").bounding_box()
+    check("spinner: the name is not on screen", hidden_name["width"] <= 1 and hidden_name["height"] <= 1, hidden_name)
+    button = page.get_by_role("button", name="Saving order", exact=True)
+    check("spinner: a button with a spinner is named by its own text", button.count() == 1)
+    found = page.evaluate("""() => {
+        const inside = (el, box) => { const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+            return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom; };
+        const inButtons = [...document.querySelectorAll('[data-doc-preview] .dp-button .dp-spinner')];
+        const ring = document.querySelector('[data-doc-preview] .dp-button .dp-spinner');
+        const busy = ring.parentElement.cloneNode(true);
+        busy.setAttribute('data-dp-busy', '');
+        ring.parentElement.after(busy);
+        const [own, other] = [getComputedStyle(ring), getComputedStyle(busy, '::before')];
+        const width = (selector) => parseFloat(getComputedStyle(document.querySelector(`[data-doc-preview] ${selector}`)).width);
+        const result = {
+            inButtons: inButtons.every((s) => inside(s, s.parentElement)),
+            likeBusy: [own.width, own.borderTopWidth] + '' === [other.width, other.borderTopWidth] + '',
+            followsText: width('h4 .dp-spinner') !== width('p .dp-spinner'),
+            small: width('.dp-spinner--small') < width('.dp-spinner')
+        };
+        busy.remove();
+        return result;
+    }""")
+    check("spinner: it stays inside its button", found["inButtons"], found)
+    check("spinner: it matches the busy button's ring", found["likeBusy"], found)
+    check("spinner: it takes its size from the text, and small is smaller", found["followsText"] and found["small"], found)
+    page.context.close()
+
+    # A narrow box, a wide one, right to left, and large text on a small screen
+    fits = """(width) => [...document.querySelectorAll('[data-doc-preview]')].every((box) => {
+        box.style.width = width;
+        return box.scrollWidth <= box.clientWidth;
+    })"""
+    gap = "() => { const s = getComputedStyle(document.querySelector('[data-doc-preview] .dp-spinner')); return [s.borderLeftColor, s.borderRightColor].map((c) => c === 'rgba(0, 0, 0, 0)') }"
+    page = open_page(browser, path, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    for width in ("20rem", "100%"):
+        check(f"spinner: nothing overflows a {width} box", page.evaluate(fits, width))
+    check("spinner: the gap is at the end side", page.evaluate(gap) == [False, True], page.evaluate(gap))
+    page.evaluate("document.documentElement.dir = 'rtl'")
+    check("spinner: the gap mirrors right to left", page.evaluate(gap) == [True, False], page.evaluate(gap))
+    page.context.close()
+    page = open_page(browser, path, 320, saved={"text": "150"}, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    check("spinner: no sideways scroll at 320px with 150% text", over <= 0, over)
+    page.context.close()
+
+    page = open_page(browser, path, forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    if page.evaluate("matchMedia('(forced-colors: active)').matches"):
+        check("spinner: forced colors keep the gap in the ring", page.evaluate(gap) == [False, True], page.evaluate(gap))
+        found = page.evaluate("""() => [...document.querySelectorAll('[data-doc-preview] .dp-spinner')].every((s) => {
+            const style = getComputedStyle(s), color = getComputedStyle(s.parentElement).color;
+            return s.matches('.dp-spinner--grow') ? style.backgroundColor === color : style.borderTopColor === color;
+        })""")
+        check("spinner: forced colors draw it in the color of the text around it", found)
+    page.context.close()
+
+    if ENGINE != "chrome":
+        return  # one engine for the pictures, as in shots
+    folder = SHOTS / "spinner"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in VERSIONS:
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, path, 800, saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(500)
+                page.add_style_tag(content=".doc-code, .doc-states, .dp-nav, .dp-panel-button { display: none !important; }")
+                page.locator("#examples ~ .doc-example").first.scroll_into_view_if_needed()
+                top = page.locator("#spinners-title").bounding_box()
+                bottom = page.locator("#when").bounding_box()
+                scrolled = page.evaluate("scrollY")
+                page.screenshot(path=str(folder / f"{version}-{theme}-{look}.png"), full_page=True,
+                                clip={"x": 0, "y": top["y"] + scrolled, "width": 800, "height": bottom["y"] - top["y"]})
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

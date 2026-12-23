@@ -94,7 +94,10 @@
         "dp-badge--subtle": "A quieter badge with a light tint instead of a solid fill. Use with dp-badge.",
         "dp-badge--outline": "A badge with a border and no fill. Use with dp-badge.",
         "dp-badge--round": "A pill shape, or a circle for one digit. Use with dp-badge.",
-        "dp-badge--dot": "A small dot with no words to see. Put its label in a dp-hidden span inside. Use with dp-badge."
+        "dp-badge--dot": "A small dot with no words to see. Put its label in a dp-hidden span inside. Use with dp-badge.",
+        "dp-spinner": "A small turning ring that says something is loading. Put role=\"status\" and a dp-hidden name such as Loading inside it.",
+        "dp-spinner--grow": "A dot that swells and fades instead of the ring. Use with dp-spinner.",
+        "dp-spinner--small": "A smaller spinner. Use with dp-spinner."
     },
     "attributes": {
         "data-dp-theme": {
@@ -221,6 +224,7 @@
         "--dp-badge-text": "The text of a subtle or outline badge.",
         "--dp-badge-backing": "What a subtle or outline badge sits on. See-through unless the tone needs its own.",
         "--dp-badge-height": "The height of a badge. 1.6em unless you change it.",
-        "--dp-badge-max-width": "Where a long badge is cut off with an ellipsis. 12em unless you change it."
+        "--dp-badge-max-width": "Where a long badge is cut off with an ellipsis. 12em unless you change it.",
+        "--dp-spinner-size": "How wide and high a spinner is. 1.25em unless you change it."
     }
 }

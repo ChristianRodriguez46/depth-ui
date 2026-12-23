@@ -272,6 +272,10 @@
     {
       "name": "--dp-badge-max-width",
       "description": "Where a long badge is cut off with an ellipsis. 12em unless you change it."
+    },
+    {
+      "name": "--dp-spinner-size",
+      "description": "How wide and high a spinner is. 1.25em unless you change it."
     }
   ]
 }
