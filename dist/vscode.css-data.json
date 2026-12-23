@@ -292,6 +292,46 @@
     {
       "name": "--dp-breadcrumb-mark",
       "description": "The mark between two places in a breadcrumb trail, as quoted text. A chevron unless you change it."
+    },
+    {
+      "name": "--dp-badge-color",
+      "description": "The fill of a solid badge, and the tint and border of the other styles."
+    },
+    {
+      "name": "--dp-badge-on",
+      "description": "The text on a solid badge."
+    },
+    {
+      "name": "--dp-badge-text",
+      "description": "The text of a subtle or outline badge."
+    },
+    {
+      "name": "--dp-badge-backing",
+      "description": "What a subtle or outline badge sits on. See-through unless the tone needs its own."
+    },
+    {
+      "name": "--dp-badge-height",
+      "description": "The height of a badge. 1.6em unless you change it."
+    },
+    {
+      "name": "--dp-badge-max-width",
+      "description": "Where a long badge is cut off with an ellipsis. 12em unless you change it."
+    },
+    {
+      "name": "--dp-spinner-size",
+      "description": "How wide and high a spinner is. 1.25em unless you change it."
+    },
+    {
+      "name": "--dp-progress-fill",
+      "description": "The color of the filled part of a progress bar."
+    },
+    {
+      "name": "--dp-progress-track",
+      "description": "The color behind the filled part of a progress bar."
+    },
+    {
+      "name": "--dp-progress-height",
+      "description": "How tall a progress bar is."
     }
   ]
 }

@@ -18,6 +18,12 @@ The nav bar comes full width, centered, plain or as a bottom tab bar, with a `dp
 
 Added `dp-stack`, `dp-cluster`, `dp-split` and `dp-grid` layout classes, in a new `depth.utilities` layer after `depth.rendered`.
 
+Badges: `dp-badge` with tones, subtle and outline styles, a round shape and a dot.
+
+A spinner (`dp-spinner`): a ring or a growing dot in the text color, which holds still when motion is off.
+
+Progress bars (`dp-progress`): the browser's own, with a label row, tones, striped and thin versions, and a busy form that holds still with motion off.
+
 ### Changes
 
 The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".
