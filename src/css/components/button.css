@@ -39,7 +39,7 @@
             block-size: 1.25em;
             margin: auto;
             border: 2.5px solid var(--dp-on-action);
-            border-inline-end-color: transparent;
+            border-inline-end-color: color-mix(in srgb, var(--dp-on-action) 35%, transparent);
             border-radius: 50%;
         }
     }
@@ -58,7 +58,7 @@
 
     &[data-dp-busy]::before {
         border-color: var(--dp-ink);
-        border-inline-end-color: transparent;
+        border-inline-end-color: color-mix(in srgb, var(--dp-ink) 35%, transparent);
     }
 }
 
