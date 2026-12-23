@@ -482,8 +482,11 @@ export async function fill(region, options) {
         clearTimeout(timer);
     }
 
-    // "Try again" had focus and is gone now: keep the keyboard in this region
-    if (hadFocus && !region.contains(document.activeElement)) {
+    // "Try again" had focus and is gone now: keep the keyboard in this region.
+    // Safari still reports a hidden button as focused for a moment, so a
+    // focused element that can't be seen counts as gone too.
+    const focused = document.activeElement;
+    if (hadFocus && (!region.contains(focused) || focused?.checkVisibility?.() === false)) {
         if (region.dataset.dpRegion === 'error' && retry) {
             retry.focus({ preventScroll: true });
         } else {

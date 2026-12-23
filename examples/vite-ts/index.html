@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-version="rendered">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Depth UI with Vite and TypeScript</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="data:,">
+    <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+    <main id="main" tabindex="-1">
+        <section class="dp-hero dp-wrap">
+            <div class="dp-hero-copy">
+                <h1 class="dp-hero-title">Depth UI in a Vite project</h1>
+                <p class="dp-hero-text">Installed from npm and written in TypeScript. Everything on this page comes from the package.</p>
+                <div class="dp-actions">
+                    <button type="button" class="dp-button" id="look">Switch light and dark</button>
+                </div>
+            </div>
+            <div class="dp-hero-stage">
+                <div class="dp-object" data-dp-sway="/objects/cup/{theme}-{look}-sway.webp">
+                    <img src="/objects/cup/fig-light.webp" data-dp-themed="/objects/cup/{theme}-{look}.webp" width="960" height="960" alt="A cup of coffee on a saucer">
+                </div>
+            </div>
+        </section>
+
+        <div class="dp-cards dp-wrap">
+            <article class="dp-card">
+                <h2 class="dp-card-title">Cards tilt</h2>
+                <p class="dp-card-text">In Rendered, cards in a row lean toward the pointer.</p>
+            </article>
+            <article class="dp-card">
+                <h2 class="dp-card-title">The knot is drawn</h2>
+                <div class="dp-object" data-dp-knot></div>
+            </article>
+        </div>
+    </main>
+</body>
+</html>

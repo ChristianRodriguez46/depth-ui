@@ -24,6 +24,10 @@ export * as settings from './settings-api.js';
 export { isDark, prefersReducedMotion } from './settings.js';
 export { version } from './version.js';
 
+/** @typedef {import('./settings.js').Choices} Choices The settings dp.settings.set() takes, each with its values. */
+/** @typedef {keyof Choices} Setting The name of one setting, such as 'theme' or 'look'. */
+/** @typedef {import('./events.js').DpEventName} DpEventName The events Depth UI sends on document, such as 'dp:settings'. */
+
 let started = false;
 
 /* Sets up everything in part that needs a script. Each step marks what it
@@ -45,12 +49,12 @@ function setUp(part) {
  * @example dp.start({ panel: false })            // no accessibility panel
  * @example dp.start({ panel: { versions: true } }) // the panel also offers Basic and Rendered
  * @param {object} [options] - All optional.
- * @param {false | import('./panel.js').PanelOptions} [options.panel] - Settings for the accessibility and colors panel, or false to leave it out. The panel is on if left out.
+ * @param {false | import('./panel.js').PanelOptions} [options.panel] - Settings for the accessibility and colors panel, or false to leave it out. The panel is on if left out. Without the panel, visitors lose the built-in way to stop the moving effects, so a site that turns it off should offer its own motion switch (dp.settings.set({ motion: 'off' })) or keep motion off.
  * @returns {void}
  */
 export function start(options = {}) {
-    if (started) {
-        return;
+    if (started || typeof document === 'undefined') {
+        return; // on a server there is no page yet; the browser starts it later
     }
     started = true;
     startSettings();

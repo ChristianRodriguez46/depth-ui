@@ -1,6 +1,7 @@
 /* Puts a visitor's saved choices on <html> before the page is first drawn, so
-   the colors don't flash. Load it in <head> as a plain script, without defer:
-       <script src="depth-ui/js/head.js"></script> */
+   the colors don't flash. Load it near the top of <head> as a plain script,
+   with no defer and no type="module". It can also be pasted into the page
+   between script tags: nothing in this file closes one. */
 (function () {
     var root = document.documentElement;
     var names = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing'];

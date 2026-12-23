@@ -6,6 +6,9 @@ export { announce } from './status.js';
 export * as settings from './settings-api.js';
 export { isDark, prefersReducedMotion } from './settings.js';
 export { version } from './version.js';
+export type Choices = import('./settings.js').Choices;
+export type Setting = keyof Choices;
+export type DpEventName = import('./events.js').DpEventName;
 /**
  * Starts everything on the page once: saved settings, the status line for
  * screen readers, the navigation, forms with data-dp-form, 3D objects, the
@@ -15,7 +18,7 @@ export { version } from './version.js';
  * @example dp.start({ panel: false })            // no accessibility panel
  * @example dp.start({ panel: { versions: true } }) // the panel also offers Basic and Rendered
  * @param {object} [options] - All optional.
- * @param {false | import('./panel.js').PanelOptions} [options.panel] - Settings for the accessibility and colors panel, or false to leave it out. The panel is on if left out.
+ * @param {false | import('./panel.js').PanelOptions} [options.panel] - Settings for the accessibility and colors panel, or false to leave it out. The panel is on if left out. Without the panel, visitors lose the built-in way to stop the moving effects, so a site that turns it off should offer its own motion switch (dp.settings.set({ motion: 'off' })) or keep motion off.
  * @returns {void}
  */
 export declare function start(options?: {

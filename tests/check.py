@@ -24,6 +24,7 @@ failures = []
 
 
 waits = {}   # part of an address -> seconds the server holds it back
+moves = {}   # part of an address -> where the server redirects it (302)
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -34,6 +35,12 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         for part, seconds in waits.items():
             if part in self.path:
                 time.sleep(seconds)
+        for part, address in moves.items():
+            if part in self.path:
+                self.send_response(302)
+                self.send_header("Location", address)
+                self.end_headers()
+                return
         super().do_GET()
 
 
@@ -83,16 +90,17 @@ def open_page(browser, path, width=1280, height=800, saved=None, expect_errors=F
 def layout(browser):
     """Every page in both versions, light and dark, at three widths"""
     for path in ["index.html", SHOP, "examples/coffee-shop/about.html", "examples/coffee-shop/menu.html", *DOCS]:
-        for version in ("basic", "rendered"):
+        for version in VERSIONS:
             for look in ("light", "dark"):
-                for width, text in ((1280, ""), (375, ""), (320, "150")):
-                    name = f"{path} {version} {look} {width}px {text}"
-                    page = open_page(browser, path, width, saved={"version": version, "text": text}, color_scheme=look, reduced_motion="reduce")
+                for width, text, contrast in ((1280, "", ""), (375, "", ""), (320, "150", ""), (1280, "", "more")):
+                    name = f"{path} {version} {look} {width}px {text}{' more contrast' if contrast else ''}"
+                    saved = {"version": version, "text": text, "contrast": contrast}
+                    page = open_page(browser, path, width, saved=saved, color_scheme=look, reduced_motion="reduce")
                     page.wait_for_timeout(450)
                     over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
                     check(f"no sideways scroll: {name}", over <= 0, f"{over}px")
                     check(f"no errors: {name}", not page.problems, page.problems[:2])
-                    if width == 1280 or text:
+                    if width == 1280 or text:  # the axe scan: wide, large text, and stronger contrast
                         found = Axe().run(page).response["violations"]
                         check(f"axe: {name}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
                     page.context.close()
@@ -156,6 +164,30 @@ SHIFT = """new PerformanceObserver((list) => {
 
 def loading(browser):
     waits["menu.html"] = 1.5
+    # A modal dialog makes the rest of the page inert, so messages are read from inside it
+    page = open_page(browser, "docs/button.html")
+    page.wait_for_timeout(300)
+    found = page.evaluate("""async () => {
+        const dp = await import(new URL('../dist/js/depth-ui.js', location.href));
+        const dialog = document.createElement('dialog');
+        dialog.innerHTML = '<button type="button">Close</button>';
+        document.body.append(dialog);
+        const opened = new Promise((done) => dialog.addEventListener('toggle', done, { once: true }));
+        dialog.showModal();
+        await opened; // toggle comes a moment after showModal(); the library's capture listener has run by now
+        const ready = !!dialog.querySelector('[role=status]');
+        dp.announce('Saved');
+        await new Promise((done) => setTimeout(done, 200));
+        const inside = dialog.querySelector('[role=status]').textContent;
+        dp.announce('Sent');
+        dialog.close();
+        await new Promise((done) => setTimeout(done, 200));
+        return { ready, inside, page: document.getElementById('dp-status').textContent };
+    }""")
+    check("status: an open modal dialog has its own line", found["ready"], found)
+    check("status: messages are read from inside an open modal dialog", found["inside"] == "Saved", found)
+    check("status: a message said as the dialog closes is said again on the page", found["page"] == "Sent", found)
+    page.context.close()
     for version in ("basic", "rendered"):
         for width in (375, 1280):
             for text in ("", "150"):
@@ -256,10 +288,10 @@ def loading(browser):
 
     # A redirect within the site, such as a folder getting its slash, is
     # followed. One to another site is refused, even when that site allows it
+    # (made by the test server, since WebKit can't fake a redirect in a route)
     page = open_page(browser, SHOP)
     away = f"http://127.0.0.1:{elsewhere.server_port}/examples/coffee-shop/menu.html"
-    page.route("**/moved-away.html", lambda r: r.fulfill(status=302, headers={"Location": away}))
-    page.route("**/moved-here.html", lambda r: r.fulfill(status=302, headers={"Location": BASE + "examples/coffee-shop/menu.html"}))
+    moves.update({"moved-away.html": away, "moved-here.html": BASE + "examples/coffee-shop/menu.html"})
     moved = page.evaluate("""async () => {
         const { fetchHtml } = await import('/dist/js/depth-ui.js');
         const read = (address) => fetchHtml(address, '#items').then((part) => part ? 'read' : 'none', (e) => e.message);
@@ -268,6 +300,7 @@ def loading(browser):
     }""")
     check("fetchHtml follows a redirect within the site", moved[0] == "read", moved)
     check("fetchHtml refuses a redirect to another site", "only reads pages of this site" in moved[1] and moved[2] == away, moved)
+    moves.clear()
     page.context.close()
 
 
@@ -294,6 +327,14 @@ def pictures(browser):
 
 
 def forms(browser):
+    # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
+    page = open_page(browser, SHOP, 375)
+    page.evaluate("document.getElementById('name').closest('.dp-field').hidden = true")
+    page.click("#group-form [type=submit]")
+    focused = page.evaluate("[document.activeElement.id, document.activeElement.closest('form')?.id]")
+    check("form: focus skips a wrong field that is hidden", focused[0] not in ("name", "") and focused[1] == "group-form", focused)
+    page.context.close()
+
     page = open_page(browser, SHOP, 375)
     page.click("#group-form [type=submit]")
     check("form: focus goes to the first problem", page.evaluate("document.activeElement.id") == "name")
@@ -335,10 +376,15 @@ def keyboard(browser):
     page.context.close()
 
     page = open_page(browser, SHOP, 375)
-    page.keyboard.press("Tab")
-    check("keyboard: skip link is first and visible", page.evaluate("document.activeElement.className") == "dp-skip" and page.locator(".dp-skip").bounding_box()["y"] >= 0)
-    page.keyboard.press("Tab")
-    page.keyboard.press("Tab")
+    if ENGINE == "webkit":
+        # Safari's Tab skips links unless the visitor turns on "Press Tab to
+        # highlight each item", and Playwright's WebKit can't: start at Menu
+        page.locator(".dp-nav-toggle").focus()
+    else:
+        page.keyboard.press("Tab")
+        check("keyboard: skip link is first and visible", page.evaluate("document.activeElement.className") == "dp-skip" and page.locator(".dp-skip").bounding_box()["y"] >= 0)
+        page.keyboard.press("Tab")
+        page.keyboard.press("Tab")
     page.keyboard.press("Enter")
     check("keyboard: phone menu opens", page.locator(".dp-nav-menu").is_visible())
     page.keyboard.press("Tab")
@@ -358,6 +404,7 @@ def keyboard(browser):
     check("panel: opens with focus on its title", page.evaluate("document.activeElement.id") == "dp-panel-title")
     page.locator("input[name=dp-text][value='150']").check(force=True)
     page.locator("input[name=dp-look][value=dark]").check(force=True)
+    page.locator("input[name=dp-look][value=dark]").focus()  # where a keyboard user is; Safari doesn't focus a clicked radio
     page.keyboard.press("Escape")
     check("panel: Escape closes it, focus returns", "toggle" in page.evaluate("document.activeElement.className"))
     page.reload()
@@ -368,14 +415,17 @@ def keyboard(browser):
     page.context.close()
 
 
+    # A field just above the window: moving back to it must scroll it out from under the bar
     page = open_page(browser, SHOP, saved={"text": "150"})
     page.wait_for_timeout(400)
-    page.locator("#order").focus()
-    for _ in range(3):
-        page.keyboard.press("Shift+Tab")
+    page.locator("#phone").focus()
+    page.evaluate("scrollBy(0, document.getElementById('name').getBoundingClientRect().top + 40)")
+    page.wait_for_timeout(300)
+    page.keyboard.press("Shift+Tab")
     page.wait_for_timeout(900)
-    check("keyboard: the bar never covers the focused field", page.evaluate(
-        "document.activeElement.getBoundingClientRect().top >= document.querySelector('.dp-nav').getBoundingClientRect().bottom"))
+    found = page.evaluate("""[document.activeElement.id, Math.round(document.activeElement.getBoundingClientRect().top),
+        Math.round(document.querySelector('.dp-nav').getBoundingClientRect().bottom)]""")
+    check("keyboard: the bar never covers the focused field", found[0] == "name" and found[1] >= found[2], found)
     page.context.close()
 
     page = open_page(browser, SHOP, 667, 375)
@@ -432,6 +482,68 @@ def fallbacks(browser):
     check("reduced motion: the object stays still", page.locator(".dp-object[data-dp-live]").count() == 0)
     running = page.evaluate("document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).length")
     check("reduced motion: nothing keeps moving", running == 0, running)
+    page.context.close()
+
+    # A tilt card's slots rise on hover only where motion is allowed (both gates)
+    lift = "() => getComputedStyle(document.querySelector('.dp-cards .dp-card.dp-tilt .dp-card-title')).transform"
+    for label, options in (("normal motion", {}), ("device reduced motion", {"reduced_motion": "reduce"}), ("panel Stop motion", {"saved": {"motion": "off"}})):
+        page = open_page(browser, "examples/coffee-shop/about.html", saved=options.get("saved"), reduced_motion=options.get("reduced_motion", "no-preference"))
+        page.wait_for_timeout(500)
+        page.evaluate("document.querySelector('.dp-cards .dp-card').classList.add('dp-tilt')")
+        page.hover(".dp-cards .dp-card.dp-tilt")
+        page.wait_for_timeout(700)
+        moved = page.evaluate(lift) != "none"
+        check(f"tilt slots rise only with motion on: {label}", moved == (label == "normal motion"), page.evaluate(lift))
+        page.context.close()
+
+    # Behind an open modal dialog the loops rest, and go on when it closes
+    page = open_page(browser, SHOP)
+    page.wait_for_timeout(2500)  # the swaying picture's frames load when the browser is idle
+    found = page.evaluate("""async () => {
+        const frames = async () => {
+            let count = 0;
+            const real = window.requestAnimationFrame;
+            window.requestAnimationFrame = (step) => { count += 1; return real(step); };
+            await new Promise((done) => setTimeout(done, 600));
+            window.requestAnimationFrame = real;
+            return count;
+        };
+        const css = () => document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity && a.playState === 'running').length;
+        const sample = async () => ({ frames: await frames(), css: css() });
+        const before = await sample();
+        const dialog = document.createElement('dialog');
+        dialog.innerHTML = '<button type="button">Close</button>';
+        document.body.append(dialog);
+        dialog.showModal();
+        await new Promise((done) => setTimeout(done, 300));
+        const open = await sample();
+        dialog.close();
+        await new Promise((done) => setTimeout(done, 300));
+        return { before, open, after: await sample() };
+    }""")
+    check("loops run before a dialog opens (the test sees them)", found["before"]["frames"] > 5 and found["before"]["css"] > 0, found)
+    check("loops rest behind an open modal dialog", found["open"]["frames"] == 0 and found["open"]["css"] == 0, found)
+    check("loops go on when the dialog closes", found["after"]["frames"] > 5 and found["after"]["css"] > 0, found)
+    page.context.close()
+
+    # Switching light and dark while the picture sways swaps its frames without an error
+    page = open_page(browser, SHOP)
+    page.wait_for_selector("[data-dp-sway][data-dp-live]", timeout=10000)
+    page.evaluate("""async () => {
+        const { settings } = await import('/dist/js/depth-ui.js');
+        for (const look of ['dark', 'light', 'dark', 'light']) {
+            settings.set({ look });
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        }
+    }""")
+    page.wait_for_selector("[data-dp-sway][data-dp-live]", timeout=10000)
+    check("switching light and dark while the picture sways makes no error", not page.problems, page.problems[:2])
+    page.context.close()
+
+    # The lens glass is for mouse and trackpad only; phones keep the frosted glass
+    page = open_page(browser, SHOP, 390, 844, is_mobile=True, has_touch=True)
+    page.wait_for_timeout(800)
+    check("touch: no lens glass", page.locator(".dp-bend").count() == 0, page.locator(".dp-bend").count())
     page.context.close()
 
     waits.clear()
@@ -546,6 +658,18 @@ def docs_usability(browser):
     example.click()
     page.wait_for_timeout(200)
     check("docs: a link in an example goes nowhere", page.evaluate("[location.href, scrollY]") == before, before)
+    # The example bar's sheet works from the keyboard, like the page's own
+    toggle = page.locator("[data-doc-preview] .dp-nav-toggle").first
+    check("docs: the example bar shows its Menu button in the narrow box", toggle.is_visible())
+    if toggle.is_visible():
+        toggle.focus()
+        page.keyboard.press("Enter")
+        page.keyboard.press("Tab")
+        inside = page.evaluate("document.activeElement.closest('[data-doc-preview] .dp-nav-menu:popover-open') !== null")
+        check("docs keyboard: the example sheet opens and the next stop is inside it", inside)
+        page.keyboard.press("Escape")
+        back = page.evaluate("[document.querySelector('[data-doc-preview] .dp-nav-menu').matches(':popover-open'), document.activeElement.matches('.dp-nav-toggle')]")
+        check("docs keyboard: Escape closes the example sheet, focus returns to Menu", back == [False, True], back)
     page.context.close()
     # The playground: a preset narrows the box, the readout says so, the parts follow, Shuffle reorders
     page = open_page(browser, "docs/card.html", 1280)
@@ -646,14 +770,173 @@ def usability_css(browser):
             page.context.close()
 
 
-PARTS = dict(docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+    # Stronger contrast reaches parts with their own theme and the deep card's softer text
+    page = open_page(browser, "docs/card.html", saved={"contrast": "more"}, color_scheme="light", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    found = page.evaluate("""() => {
+        const preview = document.querySelector('[data-doc-preview][data-dp-theme]');
+        const deep = document.querySelector('.dp-card--deep');
+        return { themed: preview && getComputedStyle(preview).color,
+                 deep: deep && [getComputedStyle(deep.querySelector('.dp-card-title')).color, getComputedStyle(deep.querySelector('.dp-card-text')).color] };
+    }""")
+    check("contrast more: a part with its own theme gets the strong colors", found["themed"] == "rgb(0, 0, 0)", found)
+    check("contrast more: a deep card's text is as strong as its title", found["deep"] and found["deep"][0] == found["deep"][1], found)
+    page.context.close()
+
+    # The device's own "more contrast" works with nothing chosen in the panel
+    page = open_page(browser, SHOP, contrast="more", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    found = page.evaluate("""() => ({ wash: getComputedStyle(document.body, '::before').content,
+        glass: getComputedStyle(document.querySelector('.dp-nav'), '::before').backgroundColor,
+        ink: getComputedStyle(document.body).color })""")
+    check("device more contrast: no wash behind the page", found["wash"] in ("none", "normal"), found)
+    check("device more contrast: the glass is solid", "/" not in found["glass"] and "rgba" not in found["glass"], found)
+    check("device more contrast: text is black", found["ink"] == "rgb(0, 0, 0)", found)
+    page.context.close()
+
+    # Wide spacing reaches buttons and fields, which the browser resets; hidden always hides
+    page = open_page(browser, "docs/form.html", saved={"spacing": "wide"}, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    found = page.evaluate("""() => {
+        const ratio = (el) => parseFloat(getComputedStyle(el).letterSpacing) / parseFloat(getComputedStyle(el).fontSize);
+        const button = document.querySelector('.dp-button'), input = document.querySelector('.dp-input');
+        const hidden = ['<button class="dp-button" hidden>Hidden</button>', '<article class="dp-card" hidden></article>', '<div class="dp-nav" hidden></div>'].map((html) => {
+            const box = document.createElement('div'); box.innerHTML = html; document.body.append(box);
+            return getComputedStyle(box.firstElementChild).display;
+        });
+        const centered = ['dp-cards', 'dp-list', 'dp-gallery'].map((name) => {
+            const list = document.createElement('ul'); list.className = `${name} dp-wrap`; document.body.append(list);
+            const box = list.getBoundingClientRect();
+            return box.left > 0 && Math.abs(box.left - (document.documentElement.clientWidth - box.right)) < 2; // the same room on both sides
+        });
+        return { button: ratio(button), input: ratio(input), hidden, centered };
+    }""")
+    check("spacing wide: buttons get the letter spacing", abs(found["button"] - 0.12) < 0.01, found)
+    check("spacing wide: fields get the letter spacing", abs(found["input"] - 0.12) < 0.01, found)
+    check("hidden hides a card, a button and a nav", found["hidden"] == ["none", "none", "none"], found)
+    check("a card grid, list or gallery that is also .dp-wrap is centered", all(found["centered"]), found)
+    page.context.close()
+
+
+    # Every control is at least 24 x 24 px (WCAG 2.5.8), except links inside a sentence
+    small_targets = """() => [...document.querySelectorAll('a[href], button, input:not([type=radio]):not([type=checkbox]), select, textarea, summary, label:has(> input)')]
+        .filter((el) => {
+            const box = el.getBoundingClientRect();
+            if (!box.width || el.closest('[hidden], .dp-hidden')) return false;
+            const holder = el.parentElement.closest('p, li, td, dd, figcaption');
+            const inSentence = el.matches('a') && holder && holder.textContent.trim().length > el.textContent.trim().length;
+            return !inSentence && (box.width < 24 || box.height < 24);
+        })
+        .map((el) => `${el.outerHTML.slice(0, 70)} ${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`)"""
+    for path, width in ((SHOP, 375), (SHOP, 1280), ("docs/card.html", 1280), ("docs/form.html", 375)):
+        page = open_page(browser, path, width, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        if page.locator(".dp-panel-button").is_visible():
+            page.click(".dp-panel-button")
+            page.wait_for_timeout(200)
+        small = page.evaluate(small_targets)
+        check(f"targets are at least 24px: {path} {width}px with the panel open", not small, small)
+        page.context.close()
+
+
+def contrast(browser):
+    """Every text and surface pair, computed by the browser itself (light-dark, color-mix and all)"""
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    fails = page.evaluate("""() => {
+        const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const rgba = (c) => { probe.clearRect(0, 0, 1, 1); probe.fillStyle = '#000'; probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); return [...probe.getImageData(0, 0, 1, 1).data]; };
+        const over = ([r, g, b, a], [R, G, B]) => [r, g, b].map((v, i) => Math.round(v * a / 255 + [R, G, B][i] * (1 - a / 255)));
+        const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+        const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const el = document.createElement('i');
+        document.body.append(el);
+        const token = (name) => { el.style.color = `var(${name})`; return rgba(getComputedStyle(el).color); };
+        const root = document.documentElement;
+        const text = ['--dp-ink', '--dp-muted', '--dp-link', '--dp-danger', '--dp-ok'];
+        const fails = [];
+        for (const version of ['basic', 'rendered']) for (const theme of ['fig', 'orchard', 'harbor']) for (const look of ['light', 'dark']) for (const more of [false, true]) {
+            Object.assign(root.dataset, { dpVersion: version, dpTheme: theme, dpLook: look });
+            if (more) root.dataset.dpContrast = 'more'; else delete root.dataset.dpContrast;
+            const name = `${version} ${theme} ${look}${more ? ' more contrast' : ''}`;
+            const pairs = [];
+            for (const t of text) for (const s of ['--dp-ground', '--dp-raised', '--dp-sunken']) pairs.push([token(t), token(s), 4.5, `${t} on ${s}`]);
+            for (const s of ['--dp-ground', '--dp-raised']) pairs.push([token('--dp-line'), token(s), 3, `--dp-line on ${s}`]);
+            for (const [ink, surface] of [['--dp-on-deep', '--dp-deep'], ['--dp-on-deep-muted', '--dp-deep'], ['--dp-on-spark', '--dp-spark'], ['--dp-on-action', '--dp-action']]) {
+                pairs.push([token(ink), token(surface), 4.5, `${ink} on ${surface}`]);
+            }
+            if (version === 'rendered') {
+                // The glass on the bar, the hero note and the panel button, over either end of the color wash
+                for (const wash of ['--dp-wash-from', '--dp-wash-to']) for (const t of ['--dp-ink', '--dp-muted', '--dp-link']) {
+                    pairs.push([token(t), over(token('--dp-glass'), token(wash)), 4.5, `${t} on glass over ${wash}`]);
+                }
+            }
+            for (const [a, b, need, what] of pairs) {
+                const found = ratio(a, b);
+                if (found < need) fails.push(`${name}: ${what} ${found.toFixed(2)} < ${need}`);
+            }
+        }
+        return fails;
+    }""")
+    check("contrast: every text and surface pair passes (3 themes x 2 looks x 2 versions x 2 contrast settings)", not fails, fails)
+    page.context.close()
+
+
+SHOTS = ROOT / "tests" / "shots"
+
+
+def shots(browser):
+    """Pictures to look at by eye, with no pass or fail. CI keeps them as an artifact.
+    Chrome's forced-colors emulation flips the media query (so Rendered steps back
+    to Basic) but doesn't repaint in system colors: check those on a real device."""
+    if ENGINE != "chrome":
+        return  # one engine for the pictures, so they compare from run to run
+    SHOTS.mkdir(exist_ok=True)
+    for old in SHOTS.glob("*.png"):
+        old.unlink()
+    wanted = []
+    for version in ("basic", "rendered"):
+        for look in ("light", "dark"):
+            wanted.append((f"front-{version}-{look}", "index.html", 1280, {"version": version}, {"color_scheme": look}))
+            wanted.append((f"cards-{version}-{look}", "docs/card.html", 1280, {"version": version}, {"color_scheme": look}))
+    wanted.append(("shop-forced-colors", SHOP, 1280, None, {"forced_colors": "active"}))
+    wanted.append(("shop-320px", SHOP, 320, {"version": "rendered"}, {}))
+    wanted.append(("shop-more-contrast-dark", SHOP, 1280, {"version": "rendered", "contrast": "more"}, {"color_scheme": "dark"}))
+    for name, path, width, saved, options in wanted:
+        page = open_page(browser, path, width, 900, saved=saved, reduced_motion="reduce", **options)
+        page.wait_for_timeout(800)
+        page.screenshot(path=str(SHOTS / f"{name}.png"), full_page=True)
+        page.context.close()
+    missing = [name for name, *_ in wanted if not (SHOTS / f"{name}.png").exists()]
+    check(f"shots: {len(wanted)} pictures saved in tests/shots", not missing, missing)
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+# python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
+# Chrome by default. Firefox and WebKit are Playwright's own builds
+# (python -m playwright install firefox webkit). --version limits the layout
+# part to one version, and --skip runs every part but those named: CI uses
+# both to run the parts side by side.
+def option(name, default):
+    return next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{name}=")), default)
+
+
+ENGINE = option("browser", "chrome")
+VERSIONS = option("version", "basic,rendered").split(",")
+asked = [a for a in sys.argv[1:] if not a.startswith("-")]
+skipped = [name for name in option("skip", "").split(",") if name]
+# A typo must not quietly skip a part
+wrong = [name for name in asked + skipped if name not in PARTS] + [v for v in VERSIONS if v not in ("basic", "rendered")]
+wrong += [] if ENGINE in ("chrome", "firefox", "webkit") else [ENGINE]
+if wrong:
+    sys.exit(f"Unknown part, version or browser: {', '.join(wrong)}")
 with sync_playwright() as p:
-    chrome = p.chromium.launch(channel="chrome")
+    browser = p.chromium.launch(channel="chrome") if ENGINE == "chrome" else getattr(p, ENGINE).launch()
     for part_name, part in PARTS.items():
-        if not [a for a in sys.argv[1:] if a != "-v"] or part_name in sys.argv:
-            print(f"-- {part_name}")
-            part(chrome)
-    chrome.close()
+        if (not asked or part_name in asked) and part_name not in skipped:
+            print(f"-- {part_name} ({ENGINE})")
+            part(browser)
+    browser.close()
 
 print(f"\n{len(failures)} failed" if failures else "\nAll checks passed")
 sys.exit(bool(failures))

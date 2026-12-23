@@ -1,4 +1,4 @@
-/* Depth UI 0.3.0, MIT license. Made by tools/build.py; edit src/ instead. */
+/* Depth UI 0.3.1, MIT license. Made by tools/build.py; edit src/ instead. */
 @layer depth.tokens, depth.base, depth.components, depth.rendered;
 @layer depth.rendered {
 /* Rendered: the same components with depth. Load it after depth-ui.css. It
@@ -24,6 +24,12 @@
             &[data-dp-contrast="more"],
             &[data-dp-contrast="more"] [data-dp-theme] { --dp-glass: var(--dp-raised); }
 
+            /* The same when the device asks for more contrast and nothing is chosen in the panel */
+            @media (prefers-contrast: more) {
+                &:not([data-dp-contrast]),
+                &:not([data-dp-contrast]) [data-dp-theme] { --dp-glass: var(--dp-raised); }
+            }
+
             & textarea.dp-input { border-radius: var(--dp-radius); }
 
             /* One color flows into another behind the page. A fixed layer,
@@ -35,6 +41,10 @@
                 z-index: -1;
                 background: linear-gradient(135deg, var(--dp-wash-from), var(--dp-wash-to));
                 pointer-events: none;
+            }
+
+            @media (prefers-contrast: more) {
+                &:not([data-dp-contrast]) body::before { content: none; } /* no wash when the device asks for more contrast */
             }
 
             /* ---------- Glass ---------- */
@@ -53,7 +63,6 @@
                     background: radial-gradient(120% 90% at 15% 0%, light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.09)), transparent 60%), var(--dp-glass);
                     border-radius: inherit;
                     box-shadow: inset 0 1px 0 var(--dp-glass-rim), inset 0 0 0 1px var(--dp-glass-edge), var(--dp-shadow);
-                    -webkit-backdrop-filter: blur(16px) saturate(170%);
                     backdrop-filter: blur(16px) saturate(170%);
                     pointer-events: none;
                 }
@@ -64,7 +73,6 @@
                     &::before,
                     &.dp-bend::before {
                         background: var(--dp-raised);
-                        -webkit-backdrop-filter: none;
                         backdrop-filter: none;
                     }
                 }
@@ -127,6 +135,10 @@
                 mask: linear-gradient(transparent, #000 22% 78%, transparent);
             }
 
+            @media (prefers-contrast: more) {
+                &:not([data-dp-contrast]) .dp-backdrop { display: none; } /* nor a picture behind the text */
+            }
+
             /* Two thin wisps over something hot: class="dp-object dp-steam" */
             @media (prefers-reduced-motion: no-preference) {
                 &:not([data-dp-motion="off"]) .dp-steam:not([data-dp-state="loading"])::after {
@@ -151,17 +163,23 @@
                 box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), var(--dp-shadow);
             }
 
-            /* tilt.js turns the card; its slots sit at different heights */
+            /* tilt.js turns the card (only where motion is allowed) */
             & .dp-card.dp-tilt {
                 transform: perspective(60rem) rotateX(var(--dp-tilt-x, 0deg)) rotateY(var(--dp-tilt-y, 0deg));
                 transform-style: preserve-3d;
+            }
 
-                & :is(.dp-card-title, .dp-card-text, .dp-card-meta, .dp-card-action) { transition: transform var(--dp-slow) var(--dp-ease); }
+            /* Its slots rise to different heights on hover or focus. That is
+               movement too, so it waits for both the device and the panel. */
+            @media (prefers-reduced-motion: no-preference) {
+                &:not([data-dp-motion="off"]) .dp-card.dp-tilt {
+                    & :is(.dp-card-title, .dp-card-text, .dp-card-meta, .dp-card-action) { transition: transform var(--dp-slow) var(--dp-ease); }
 
-                &:is(:hover, :has(:focus-visible)) {
-                    & .dp-card-text { transform: translateZ(1.1rem); }
-                    & :is(.dp-card-title, .dp-card-meta) { transform: translateZ(2rem); }
-                    & .dp-card-action { transform: translateZ(2.6rem); }
+                    &:is(:hover, :has(:focus-visible)) {
+                        & .dp-card-text { transform: translateZ(1.1rem); }
+                        & :is(.dp-card-title, .dp-card-meta) { transform: translateZ(2rem); }
+                        & .dp-card-action { transform: translateZ(2.6rem); }
+                    }
                 }
             }
 
@@ -179,6 +197,11 @@
                     animation: dp-shine 6s 1.5s ease-in-out infinite;
                 }
             }
+
+            /* Behind an open modal dialog the loops rest; inside it they go on.
+               !important: the loops' own rules are more specific, and nothing
+               else sets the play state. */
+            &:has(dialog:modal) :is(.dp-steam, .dp-hero .dp-button):not(dialog *)::after { animation-play-state: paused !important; }
         }
     }
 }

@@ -96,6 +96,20 @@
     background: var(--dp-deep);
 }
 
+/* Stronger contrast, from the panel or the device: the deep card's softer
+   text and lines go full strength */
+[data-dp-contrast="more"] .dp-card--deep {
+    --dp-muted: var(--dp-on-deep);
+    --dp-line: var(--dp-on-deep);
+}
+
+@media (prefers-contrast: more) {
+    :root:not([data-dp-contrast]) .dp-card--deep {
+        --dp-muted: var(--dp-on-deep);
+        --dp-line: var(--dp-on-deep);
+    }
+}
+
 .dp-card--spark {
     --dp-ink: var(--dp-on-spark);
     --dp-muted: var(--dp-on-spark);
@@ -110,7 +124,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
     gap: var(--dp-space-4);
-    margin: 0;
+    margin-block: 0; /* only the list's own margin, so .dp-wrap can still center it */
     padding: 0;
     list-style: none;
 

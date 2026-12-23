@@ -26,6 +26,11 @@ function run(text, page = { 'data-dp-theme': 'fig' }) {
     return { attributes: Object.fromEntries(root.attributeMap), defaults: window.depthDefaults };
 }
 
+test('head.js can be pasted into a page between script tags', () => {
+    // An HTML parser ends a script at the first </script, even inside a comment
+    assert.doesNotMatch(script, /<\/script|<!--/i);
+});
+
 test("head.js puts saved choices on <html> and keeps the page's own", () => {
     const { attributes, defaults } = run('{"theme":"orchard","look":"dark","text":"150"}');
     assert.deepEqual(attributes, { 'data-dp-theme': 'orchard', 'data-dp-look': 'dark', 'data-dp-text': '150' });

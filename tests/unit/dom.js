@@ -115,12 +115,15 @@ const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 const dashed = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-/* One simple selector: tag, #id, .class, [name], [name="value"], [name^="value"], :not(simple) */
+/* One simple selector: tag, #id, .class, [name], [name="value"], [name^="value"], :modal, :not(simple) */
 function matchesCompound(element, compound) {
-    const parts = compound.match(/:not\([^)]*\)|\[[^\]]+\]|[.#]?[\w-]+|\*/g) ?? [];
+    const parts = compound.match(/:not\([^)]*\)|:modal|\[[^\]]+\]|[.#]?[\w-]+|\*/g) ?? [];
     return parts.every((part) => {
         if (part === '*') {
             return true;
+        }
+        if (part === ':modal') {
+            return element.modal === true;
         }
         if (part.startsWith(':not(')) {
             return !matchesCompound(element, part.slice(5, -1));
@@ -141,6 +144,13 @@ function matchesCompound(element, compound) {
         }
         return element.localName === part.toLowerCase();
     });
+}
+
+/** An event whose target is element, with more fields, such as newState. */
+function eventFrom(element, type, fields = {}) {
+    const event = new Event(type);
+    Object.defineProperty(event, 'target', { value: element });
+    return Object.assign(event, fields);
 }
 
 class FakeElement extends FakeNode {
@@ -267,6 +277,20 @@ class FakeElement extends FakeNode {
 
     focus() {
         this.ownerDocument.activeElement = this;
+    }
+
+    /* A dialog: open it as a modal, or close it. Like the browser, toggle and
+       close don't bubble, so they are sent to the page for capture listeners. */
+    showModal() {
+        this.setAttribute('open', '');
+        this.modal = true;
+        this.ownerDocument.dispatchEvent(eventFrom(this, 'toggle', { newState: 'open' }));
+    }
+
+    close() {
+        this.removeAttribute('open');
+        this.modal = false;
+        this.ownerDocument.dispatchEvent(eventFrom(this, 'close'));
     }
 
     getContext() {

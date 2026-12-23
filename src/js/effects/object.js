@@ -12,6 +12,7 @@
    everything else, and the visitor is not saving data. Without motion the
    still picture stays. */
 import { prefersReducedMotion, themed } from '../settings.js';
+import { behindModal, watchModals } from './modal.js';
 
 // The sheet from render-kit/pack.py: 7 across, 5 down, 480 px each
 const ACROSS = 7;
@@ -103,7 +104,7 @@ export function sway(holder) {
     }
 
     function run() {
-        if (!request && sheet && onScreen && !prefersReducedMotion() && !document.hidden) {
+        if (!request && sheet && onScreen && !prefersReducedMotion() && !document.hidden && !behindModal(holder)) {
             request = requestAnimationFrame(step);
         }
     }
@@ -116,6 +117,8 @@ export function sway(holder) {
         }
         if (address !== wanted) {
             wanted = address;
+            cancelAnimationFrame(request); // a frame already asked for would draw with no sheet
+            request = 0;
             sheet = null;
             delete holder.dataset.dpLive; // the still picture shows meanwhile
             const image = new Image();
@@ -171,10 +174,12 @@ export function sway(holder) {
     stage.addEventListener('pointerleave', leave);
     document.addEventListener('dp:settings', changed);
     document.addEventListener('visibilitychange', run);
+    const unwatch = watchModals(run); // rests behind an open dialog, goes on when it closes
 
     return () => {
         watcher.disconnect();
         cancelAnimationFrame(request);
+        unwatch();
         onScreen = false;
         wanted = '-';
         stage.removeEventListener('pointermove', lean);
