@@ -42,11 +42,6 @@
         outline-offset: 3px;
     }
 
-    &:has(> .dp-input[aria-invalid="true"]) {
-        border-color: var(--dp-danger);
-        box-shadow: inset 0 0 0 1px var(--dp-danger);
-    }
-
     &:has(> .dp-input:disabled) {
         background: var(--dp-sunken);
         border-style: dashed;
@@ -88,7 +83,7 @@
     &:hover { --code-line: var(--dp-ink); }
 
     &:has(> [aria-invalid="true"]) {
-        --code-line: var(--dp-danger);
+        --code-line: var(--wrong-edge, var(--dp-danger));
         --code-edge: 3px;
     }
 
@@ -157,22 +152,13 @@
 
     &[data-dp-over] {
         font-weight: 700;
-        color: var(--dp-danger);
+        color: var(--wrong-edge, var(--dp-danger));
     }
 }
 
 /* A deep or spark card sets its own text color, so the boxes there are clear */
 :where(.dp-card--deep, .dp-card--spark) .dp-input-group { --field-fill: transparent; }
 :where(.dp-card--deep, .dp-card--spark) .dp-one-time-code { --code-fill: transparent; }
-:where(.dp-card--deep, .dp-card--spark) .dp-field-count[data-dp-over] { color: var(--dp-ink); }
-
-/* The danger color is too close to those cards, so a wrong box takes the text color */
-:where(.dp-card--deep, .dp-card--spark) .dp-input-group:has(> .dp-input[aria-invalid="true"]) {
-    border-color: var(--dp-ink);
-    box-shadow: inset 0 0 0 2px var(--dp-ink);
-}
-
-:where(.dp-card--deep, .dp-card--spark) .dp-one-time-code:has(> [aria-invalid="true"]) { --code-line: var(--dp-ink); }
 
 @media (forced-colors: active) {
     .dp-input-group:has(> .dp-input[aria-invalid="true"]) { border-width: 3px; }

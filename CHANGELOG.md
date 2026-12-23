@@ -24,6 +24,11 @@ Input groups, a one-time code field, a show password button and a character coun
 
 The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".
 
+### Fixes
+
+
+Inputs, choices and error messages stay readable on deep and spark cards.
+
 ## 0.3.1 (2026-12-22)
 
 ### Fixes
