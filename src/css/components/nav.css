@@ -8,7 +8,7 @@
        column turns the links into the Menu sheet, not just a small screen */
     container: dp-nav / inline-size;
     position: sticky;
-    inset-block-start: var(--dp-space-3);
+    inset-block-start: max(var(--dp-space-3), env(safe-area-inset-top)); /* clear of a notch */
     z-index: 50;
     display: flex;
     flex-wrap: wrap; /* if even the name's longest word and the menu can't share a row */
@@ -133,8 +133,10 @@
 
         .dp-nav-menu[popover] {
             position: fixed;
-            inset: var(--dp-space-3) var(--dp-space-3) auto;
-            max-block-size: calc(100dvh - 1.5rem);
+            /* Clear of a phone's notch, rounded corners and home bar, on pages with viewport-fit=cover */
+            inset: max(var(--dp-space-3), env(safe-area-inset-top)) max(var(--dp-space-3), env(safe-area-inset-right)) auto
+                max(var(--dp-space-3), env(safe-area-inset-left));
+            max-block-size: calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
             padding: var(--dp-space-4);
             overflow-y: auto;
             overscroll-behavior: contain;

@@ -38,8 +38,14 @@
       "types": "./dist/js/auto.d.ts",
       "default": "./dist/js/auto.js"
     },
-    "./css": "./dist/depth-ui.css",
-    "./rendered.css": "./dist/depth-ui-rendered.css",
+    "./css": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/depth-ui.css"
+    },
+    "./rendered.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/depth-ui-rendered.css"
+    },
     "./dist/*": "./dist/*"
   },
   "files": [
@@ -48,7 +54,7 @@
   "scripts": {
     "build": "python tools/build.py && npm run build:types",
     "build:types": "tsc -p tsconfig.types.json",
-    "check:types": "tsc -p tsconfig.json",
+    "check:types": "tsc -p tsconfig.json && tsc -p tests/types/tsconfig.json",
     "test:unit": "node --test \"tests/unit/*.test.js\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

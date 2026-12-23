@@ -171,6 +171,8 @@ def main():
         layer("components", [f"components/{c}.css" for c in COMPONENTS]),
     ]))
     write("depth-ui-rendered.css", head + order + layer("rendered", ["rendered.css"]))
+    # TypeScript wants a type file for import 'depth-ui/css'; a stylesheet exports nothing
+    write("css.d.ts", "/* Lets TypeScript accept import 'depth-ui/css' and 'depth-ui/rendered.css'. */\nexport {};\n")
     shutil.copytree(SRC / "js", DIST / "js")
     shutil.copytree(SRC / "fonts", DIST / "fonts")
     shutil.copy(ROOT / "LICENSE", DIST / "LICENSE")

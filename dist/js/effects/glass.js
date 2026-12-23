@@ -1,7 +1,8 @@
 /* Glass: makes the glass parts bend what is behind them near the rim, like a
    lens. Chromium browsers only (Chrome, Edge, Opera): Safari and Firefox don't
    draw SVG filters in backdrop-filter (checked December 2026), so they keep
-   the frosted glass from rendered.css. */
+   the frosted glass from rendered.css. Phones and tablets keep it too: the
+   lens is worked out again behind the sticky bar on every scroll. */
 const PARTS = '.dp-nav, .dp-hero-note, .dp-panel-button';
 const BEZEL = 24; // how far in from the rim the bend reaches, in px
 const SVG = 'http://www.w3.org/2000/svg';
@@ -9,6 +10,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 const supported = () =>
     Boolean(navigator.userAgentData?.brands.some(({ brand }) => brand === 'Chromium')) &&
     CSS.supports('backdrop-filter', 'url(#x)') &&
+    matchMedia('(hover: hover) and (pointer: fine)').matches &&
     !matchMedia('(prefers-reduced-transparency: reduce)').matches;
 
 /* A picture of a rounded rectangle in which red and green say how far to push

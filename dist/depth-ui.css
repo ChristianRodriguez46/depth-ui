@@ -68,7 +68,8 @@
     --dp-radius-button: 0.625rem;
 
     --dp-content: 72rem;
-    --dp-gutter: clamp(1rem, 4vw, 2.5rem);
+    /* Never less than a phone's notch or rounded corner on the side, on pages with viewport-fit=cover */
+    --dp-gutter: max(clamp(1rem, 4vw, 2.5rem), env(safe-area-inset-left), env(safe-area-inset-right));
     --dp-target: 2.75rem;       /* smallest size of anything you tap: 44px */
 
     /* Motion */
@@ -372,6 +373,11 @@
     border-block-start: 1px solid var(--dp-hair);
 }
 
+/* hidden always hides, also on a part whose class sets display, such as a
+   card or a button. !important, because a later layer would win otherwise.
+   hidden="until-found" keeps the browser's own way: find in page opens it. */
+[hidden]:not([hidden="until-found"]) { display: none !important; }
+
 /* Read out by screen readers, not shown */
 .dp-hidden {
     position: absolute;
@@ -417,14 +423,20 @@
 /* Every text link, in the header, menu, page, footer and panel; buttons keep their look */
 [data-dp-links="underline"] a:not(.dp-button) { text-decoration: underline !important; }   /* !important so the components, a later layer, cannot take it off */
 
-/* The spacing WCAG 1.4.12 asks every page to withstand */
-[data-dp-spacing="wide"] body {
-    line-height: 1.8;
-    letter-spacing: 0.12em;
-    word-spacing: 0.16em;
+/* The spacing WCAG 1.4.12 asks every page to withstand. Letter and word
+   spacing go on every element, !important, because the browser resets them
+   on buttons and fields, and titles and labels set their own. */
+[data-dp-spacing="wide"] body { line-height: 1.8; }
+
+[data-dp-spacing="wide"] :is(body, body *) {
+    letter-spacing: 0.12em !important;
+    word-spacing: 0.16em !important;
 }
 
-[data-dp-contrast="more"] {
+/* Stronger contrast, from the panel. It reaches into parts with their own
+   theme too, which set their own colors otherwise. */
+[data-dp-contrast="more"],
+[data-dp-contrast="more"] [data-dp-theme] {
     --dp-ground: #fff;
     --dp-raised: #fff;
     --dp-sunken: #f0f0f0;
@@ -435,7 +447,8 @@
 }
 
 @supports (color: light-dark(#fff, #000)) {
-    [data-dp-contrast="more"] {
+    [data-dp-contrast="more"],
+    [data-dp-contrast="more"] [data-dp-theme] {
         --dp-ground: light-dark(#fff, #000);
         --dp-raised: light-dark(#fff, #0d0d10);
         --dp-sunken: light-dark(#f0f0f0, #1c1c20);
@@ -444,10 +457,28 @@
         --dp-line: light-dark(#3a3a40, #c4c4cc);
         --dp-hair: light-dark(#6a6a70, #9a9aa2);
     }
+
+    /* The same colors when the device asks for more contrast and the visitor
+       hasn't chosen in the panel. Kept beside the block above on purpose. */
+    @media (prefers-contrast: more) {
+        /* jscpd:ignore-start */
+        :root:not([data-dp-contrast]),
+        :root:not([data-dp-contrast]) [data-dp-theme] {
+            --dp-ground: light-dark(#fff, #000);
+            --dp-raised: light-dark(#fff, #0d0d10);
+            --dp-sunken: light-dark(#f0f0f0, #1c1c20);
+            --dp-ink: light-dark(#000, #fff);
+            --dp-muted: light-dark(#26262a, #e6e6ea);
+            --dp-line: light-dark(#3a3a40, #c4c4cc);
+            --dp-hair: light-dark(#6a6a70, #9a9aa2);
+        }
+        /* jscpd:ignore-end */
+    }
 }
 
 @media print {
-    .dp-nav, .dp-panel, .dp-panel-button { display: none; }
+    /* !important, because the components' own display comes in a later layer */
+    .dp-nav, .dp-panel, .dp-panel-button { display: none !important; }
 }
 }
 
@@ -657,6 +688,20 @@
     background: var(--dp-deep);
 }
 
+/* Stronger contrast, from the panel or the device: the deep card's softer
+   text and lines go full strength */
+[data-dp-contrast="more"] .dp-card--deep {
+    --dp-muted: var(--dp-on-deep);
+    --dp-line: var(--dp-on-deep);
+}
+
+@media (prefers-contrast: more) {
+    :root:not([data-dp-contrast]) .dp-card--deep {
+        --dp-muted: var(--dp-on-deep);
+        --dp-line: var(--dp-on-deep);
+    }
+}
+
 .dp-card--spark {
     --dp-ink: var(--dp-on-spark);
     --dp-muted: var(--dp-on-spark);
@@ -671,7 +716,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
     gap: var(--dp-space-4);
-    margin: 0;
+    margin-block: 0; /* only the list's own margin, so .dp-wrap can still center it */
     padding: 0;
     list-style: none;
 
@@ -717,7 +762,7 @@
    Slots in each row: -title, -text, -end (a price, a time). In a narrow
    space the end value drops under the title. */
 .dp-list {
-    margin: 0;
+    margin-block: 0;
     padding: 0;
     list-style: none;
     border-block-start: 1px solid var(--dp-hair);
@@ -791,7 +836,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
     gap: var(--dp-space-3);
-    margin: 0;
+    margin-block: 0;
     padding: 0;
     list-style: none;
 }
@@ -833,7 +878,7 @@
        column turns the links into the Menu sheet, not just a small screen */
     container: dp-nav / inline-size;
     position: sticky;
-    inset-block-start: var(--dp-space-3);
+    inset-block-start: max(var(--dp-space-3), env(safe-area-inset-top)); /* clear of a notch */
     z-index: 50;
     display: flex;
     flex-wrap: wrap; /* if even the name's longest word and the menu can't share a row */
@@ -958,8 +1003,10 @@
 
         .dp-nav-menu[popover] {
             position: fixed;
-            inset: var(--dp-space-3) var(--dp-space-3) auto;
-            max-block-size: calc(100dvh - 1.5rem);
+            /* Clear of a phone's notch, rounded corners and home bar, on pages with viewport-fit=cover */
+            inset: max(var(--dp-space-3), env(safe-area-inset-top)) max(var(--dp-space-3), env(safe-area-inset-right)) auto
+                max(var(--dp-space-3), env(safe-area-inset-left));
+            max-block-size: calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
             padding: var(--dp-space-4);
             overflow-y: auto;
             overscroll-behavior: contain;

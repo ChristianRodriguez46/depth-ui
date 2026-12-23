@@ -11,8 +11,18 @@
 #      and no code written twice (npm run check:duplicates, jscpd).
 #   6. The unit tests, in Node (npm run test:unit).
 #   7. dist/ (type files too) and the theme list in src/js were rebuilt from src/.
-#   8. Every page in Chrome: layout, themes, keyboard, loading, forms,
-#      pictures, fallbacks and an accessibility scan (tests/check.py).
+#
+# The browsers job checks every page in Chrome, Firefox and WebKit (Safari's
+# engine): layout, themes, keyboard, loading, forms, pictures, fallbacks and an
+# accessibility scan (tests/check.py). Each browser runs as three jobs side by
+# side: the layout part for Basic, the layout part for Rendered, and every
+# other part. Nothing is skipped; the split only makes the run shorter. The
+# Chrome screenshots are kept as an artifact, to look at by eye.
+#
+# The package job checks the npm package the way someone installs it: npm pack,
+# then the tarball in a small Vite and TypeScript project (examples/vite-ts),
+# type-checked, imported in Node, built, served and opened in Chrome
+# (tests/package.py).
 name: test
 on:
   pull_request:
@@ -86,8 +96,64 @@ jobs:
             exit 1
           fi
 
-      - name: Browser tests
+  browsers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chrome, firefox, webkit]
+        group: [layout-basic, layout-rendered, others]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: ${{ matrix.group }} in ${{ matrix.engine }}
+        env:
+          ENGINE: ${{ matrix.engine }}
+          GROUP: ${{ matrix.group }}
+        run: |
+          python -m pip install --quiet --require-hashes -r tests/requirements.txt
+          python -m playwright install --with-deps "$ENGINE"
+          case "$GROUP" in
+            layout-basic) python tests/check.py layout --version=basic --browser="$ENGINE" ;;
+            layout-rendered) python tests/check.py layout --version=rendered --browser="$ENGINE" ;;
+            others) python tests/check.py --skip=layout --browser="$ENGINE" ;;
+            *) echo "::error::Unknown group $GROUP"; exit 1 ;;
+          esac
+
+      - name: Keep the screenshots
+        if: always() && matrix.engine == 'chrome' && matrix.group == 'others'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: tests/shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: examples/vite-ts/package-lock.json
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: The package in a Vite TypeScript project
         run: |
           python -m pip install --quiet --require-hashes -r tests/requirements.txt
           python -m playwright install --with-deps chrome
-          python tests/check.py
+          python tests/package.py

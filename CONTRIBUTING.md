@@ -27,9 +27,10 @@ python tests/clean.py      # nothing private in the files
 python -m pip install --require-hashes -r tests/requirements.txt
 python -m playwright install chrome
 python tests/check.py      # every page in Chrome
+python tests/package.py    # the npm package in a Vite and TypeScript project
 ```
 
-`python tests/check.py layout keyboard` runs only some parts: loading, pictures, forms, keyboard, fallbacks, themes and layout.
+`python tests/check.py layout keyboard` runs only some parts: contrast, shots (pictures in `tests/shots/`, to look at by eye), docs_usability, usability_css, loading, pictures, forms, keyboard, fallbacks, themes, columns and layout. Add `--browser=webkit` or `--browser=firefox` to run them in Playwright's WebKit or Firefox instead of Chrome, after `python -m playwright install webkit firefox`. CI runs all three, each as three jobs side by side: `layout --version=basic`, `layout --version=rendered`, and `--skip=layout` for every other part. A misspelled part or version stops the run rather than skipping anything. In WebKit, Tab skips links, the way Safari does by default, so the keyboard checks start at the Menu button there.
 
 `knip.json` lists the files a site or a page loads first. A file the library loads with `import()` goes there too, since knip can't follow it. When two copies are needed on purpose, put `jscpd:ignore-start` and `jscpd:ignore-end` comments around one of them and say why.
 
@@ -58,6 +59,8 @@ Match the code around you. `.editorconfig` sets the basics, and most editors rea
 Components use only tokens, never fixed colors, so a theme restyles everything.
 
 Hyphens name the part, two hyphens name its version. Never a version of a version, like `dp-button--small--plain`.
+
+A class says what a part is, `--` says which version of it, and `data-dp-*` says a state or a behavior. Never two spellings for one thing. Names already released stay as they are.
 
 ## JavaScript
 
@@ -99,6 +102,18 @@ A theme name is lower-case letters, digits and hyphens, starting with a letter. 
 - Reduced motion: nothing moves on its own when a visitor asks for less motion.
 - A fallback: without JavaScript, WebGL or a new CSS feature the page still works.
 - Its docs page, with a live example, the code and a Restyle it table.
+
+## When a part is done
+
+Check these for a new part, and for a changed one:
+
+- [ ] A docs page that shows it as it is now.
+- [ ] A browser check in `tests/check.py`.
+- [ ] Types: JSDoc on anything it exports.
+- [ ] Its name in the API test, `tests/unit/api.test.js`.
+- [ ] Its entries in `src/editor-help.json`.
+- [ ] A look in Basic and Rendered, in all three themes, light and dark.
+- [ ] A look on a deep card and on a spark card (`dp-card--deep`, `dp-card--spark`).
 
 ## Commits
 

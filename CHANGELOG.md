@@ -2,6 +2,46 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### Fixes
+
+`dp.announce()` and everything that uses it (form messages, loading news) went quiet while a modal dialog was open. A modal makes the rest of the page inert, and screen readers skip inert content, so the one status line at the end of `<body>` couldn't be heard. Now each modal dialog gets its own line as it opens, messages go to the dialog on top, and a message said just as the dialog closes is said again on the page.
+
+`import 'depth-ui/auto'` no longer crashes a server render (Next, Astro and the like) with "window is not defined". `start()` now does nothing where there's no page, so the browser can still start it once the page loads.
+
+Rendered effects now load in bundlers. Each effect file was loaded through an `import()` with a variable path, which Vite, Rollup and webpack can't follow, so glass, tilt, the swaying picture and the knot could quietly fail to start in a bundled site. Each one is now a written-out `import()`, which works the same from the CDN.
+
+TypeScript projects can `import 'depth-ui/css'` and `'depth-ui/rendered.css'` without a "cannot find module" error. The `Choices` and `Setting` types are exported, so you can type your own settings code, and `document.addEventListener('dp:settings', ...)` knows the event.
+
+The parts of a tilt card (title, text, meta, button) no longer rise toward you on hover when motion is off, from the device setting or the panel's "Stop motion". The card itself already stayed still; its parts didn't.
+
+The lens effect on glass, which bends what's behind the bar near its edge, now runs only with a mouse or trackpad. Phones and tablets keep the frosted glass, so the sticky bar doesn't redo the lens on every scroll.
+
+Rendered's browser floor is now written down: Chrome or Edge 123, Firefox 120, Safari 18. Older browsers keep the Basic look, as before. Two `-webkit-backdrop-filter` lines that could never apply are gone.
+
+Stronger contrast now does its whole job. It follows the visitor's device setting ("Increase contrast" and the like) when nothing is chosen in the panel, it reaches parts that carry their own `data-dp-theme`, and a deep card's softer text and lines go full strength. With the device setting, Rendered also turns the glass solid and drops the color wash and backdrop picture, as the panel switch already did.
+
+"Wider text spacing" now reaches buttons, fields, titles and labels. The browser resets letter and word spacing on buttons and fields, and titles set their own, so before this only body text spread out.
+
+`hidden` always hides now, on any part. A card, a button or a nav sets its own `display`, which beat the browser's built-in rule, so `<button class="dp-button" hidden>` still showed. Printing hides the nav and panel again for the same reason.
+
+When a form with `data-dp-form` has problems, focus goes to the first wrong field that can be seen, so a field in a closed fold or a hidden panel no longer leaves focus nowhere.
+
+The decorative loops (the steam, the light across the hero button, the swaying picture and the 3D knot) rest while a modal dialog is open, and go on when it closes. The page behind a dialog is inert and dimmed, so moving it only cost battery. A loop inside the dialog keeps going.
+
+On a page with `viewport-fit=cover`, the side margins, the sticky bar and the phone menu sheet now stay clear of a phone's notch, rounded corners and home bar, as the panel button already did. Pages without it look the same as before.
+
+`head.js` can now be pasted into a page between script tags. Its opening comment held a closing `</script>` tag, which ended the script early and printed the rest of the file on the page.
+
+A card grid, list or gallery that also has `dp-wrap` is centered again. Their list reset cleared every margin, including the side margins `dp-wrap` centers with, so `<ul class="dp-cards dp-wrap">` sat against the left edge. They reset only the top and bottom margins now.
+
+In Safari, focus stays in a loading region after "Try again" works. Safari still reported the hidden button as focused for a moment, so the region didn't take focus and the keyboard was sent back to the top of the page.
+
+Switching light and dark, or the theme, while a picture sways no longer throws an error. A frame that was already on its way drew from a sheet that had just been taken away.
+
+In Safari, moving back to a form field above the window no longer leaves its top edge under the sticky bar. Safari scrolls a field to its text rather than its edge, so the room kept under the bar now counts the gap above the bar and grows with the text size.
+
 ## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.

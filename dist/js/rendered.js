@@ -32,8 +32,9 @@ async function turnOn(part) {
     const all = (selector) =>
         [...(part instanceof Element && part.matches(selector) ? [part] : []), ...part.querySelectorAll(selector)].filter((element) => element.isConnected); // effects need the page around them
     /* Starts an effect for each key that has none yet. The key is taken at
-       once, so a second call while the file downloads can't start it again. */
-    const use = (keys, file, begin) => {
+       once, so a second call while the file downloads can't start it again.
+       load is a written-out import(), so bundlers such as Vite see each file. */
+    const use = (keys, load, begin) => {
         const fresh = keys.filter((key) => !running.has(key));
         if (!fresh.length) {
             return;
@@ -41,7 +42,7 @@ async function turnOn(part) {
         const ticket = () => {};
         fresh.forEach((key) => running.set(key, ticket));
         jobs.push(
-            import(file)
+            load()
                 .then((module) => fresh.map((key) => [key, ticket, begin(module, key)]))
                 .catch((error) => {
                     console.error('[depth-ui] An effect did not start.', error);
@@ -57,11 +58,27 @@ async function turnOn(part) {
         newGlass.forEach((element) => glassed.add(element));
         running.get('glass')?.();
         running.delete('glass');
-        use(['glass'], './effects/glass.js', ({ glass }) => glass());
+        use(
+            ['glass'],
+            () => import('./effects/glass.js'),
+            ({ glass }) => glass()
+        );
     }
-    use(['tilt'], './effects/tilt.js', ({ tilt }) => tilt()); // it watches for new cards itself
-    use(all('[data-dp-sway]'), './effects/object.js', ({ sway }, holder) => sway(holder));
-    use(all('[data-dp-knot]'), './effects/knot.js', ({ knot }, holder) => knot(holder));
+    use(
+        ['tilt'],
+        () => import('./effects/tilt.js'),
+        ({ tilt }) => tilt()
+    ); // it watches for new cards itself
+    use(
+        all('[data-dp-sway]'),
+        () => import('./effects/object.js'),
+        ({ sway }, holder) => sway(holder)
+    );
+    use(
+        all('[data-dp-knot]'),
+        () => import('./effects/knot.js'),
+        ({ knot }, holder) => knot(holder)
+    );
 
     for (const started of await Promise.all(jobs)) {
         for (const [key, ticket, stop] of started) {
