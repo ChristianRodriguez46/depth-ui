@@ -43,7 +43,7 @@
 }
 
 /* A line in the menu opens the panel too. It shows whenever the bar has its
-   Menu button, which follows the bar's own width (nav.css, 44rem). The round
+   Menu button, which follows the bar's own width (nav.css, 52rem). The round
    button goes only on a phone-sized screen (47.99rem, the room rule above):
    with big text on a wider screen the bar can be a Menu button while the
    round button stays, and both open the panel. */
@@ -53,7 +53,7 @@
     .dp-panel-button[data-dp-in-menu] { display: none; }
 }
 
-@container dp-nav (max-width: 44rem) {
+@container dp-nav (max-width: 52rem) {
     .dp-panel-line {
         display: flex;
         align-items: center;
