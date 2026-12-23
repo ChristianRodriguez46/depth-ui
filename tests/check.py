@@ -458,6 +458,24 @@ def fallbacks(browser):
     check("reduced motion: nothing keeps moving", running == 0, running)
     page.context.close()
 
+    # A tilt card's slots rise on hover only where motion is allowed (both gates)
+    lift = "() => getComputedStyle(document.querySelector('.dp-cards .dp-card.dp-tilt .dp-card-title')).transform"
+    for label, options in (("normal motion", {}), ("device reduced motion", {"reduced_motion": "reduce"}), ("panel Stop motion", {"saved": {"motion": "off"}})):
+        page = open_page(browser, "examples/coffee-shop/about.html", saved=options.get("saved"), reduced_motion=options.get("reduced_motion", "no-preference"))
+        page.wait_for_timeout(500)
+        page.evaluate("document.querySelector('.dp-cards .dp-card').classList.add('dp-tilt')")
+        page.hover(".dp-cards .dp-card.dp-tilt")
+        page.wait_for_timeout(700)
+        moved = page.evaluate(lift) != "none"
+        check(f"tilt slots rise only with motion on: {label}", moved == (label == "normal motion"), page.evaluate(lift))
+        page.context.close()
+
+    # The lens glass is for mouse and trackpad only; phones keep the frosted glass
+    page = open_page(browser, SHOP, 390, 844, is_mobile=True, has_touch=True)
+    page.wait_for_timeout(800)
+    check("touch: no lens glass", page.locator(".dp-bend").count() == 0, page.locator(".dp-bend").count())
+    page.context.close()
+
     waits.clear()
     page = open_page(browser, SHOP, java_script_enabled=False)
     check("no JavaScript: a real link to the menu", page.locator("#food-region [data-dp-content] a").is_visible())
