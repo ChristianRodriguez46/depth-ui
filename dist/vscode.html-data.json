@@ -42,6 +42,26 @@
           "description": "A link that looks like a link in the theme's link color."
         },
         {
+          "name": "dp-stack",
+          "description": "Layout: puts its children one under another. Set --dp-gap, --dp-align or --dp-justify on it."
+        },
+        {
+          "name": "dp-cluster",
+          "description": "Layout: puts its children side by side and wraps them, for buttons, tags and filters."
+        },
+        {
+          "name": "dp-split",
+          "description": "Layout: a side part and a main part, two children, that stack when the main part gets too narrow."
+        },
+        {
+          "name": "dp-split--end",
+          "description": "Makes the last child of a dp-split the side part."
+        },
+        {
+          "name": "dp-grid",
+          "description": "Layout: as many equal columns as fit, each at least --dp-grid-min wide."
+        },
+        {
           "name": "dp-actions",
           "description": "A row for the buttons under a title or text. It wraps on narrow screens."
         },

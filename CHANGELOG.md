@@ -20,6 +20,12 @@ The nav bar comes full width, centered, plain or as a bottom tab bar, with a `dp
 
 The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".
 
+## Unreleased
+
+### New
+
+- Added `dp-stack`, `dp-cluster`, `dp-split` and `dp-grid` layout classes, in a new `depth.utilities` layer after `depth.rendered`.
+
 ## 0.3.1 (2026-12-22)
 
 ### Fixes

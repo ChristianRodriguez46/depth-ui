@@ -27,6 +27,11 @@
             "name": "Layout",
             "pages": [
                 {
+                    "file": "layout.html",
+                    "title": "Stack, cluster, split, grid",
+                    "about": "Four classes that lay out a page by the room they have."
+                },
+                {
                     "file": "hero.html",
                     "title": "Hero",
                     "about": "The opening part of a page, with an optional picture or 3D object."

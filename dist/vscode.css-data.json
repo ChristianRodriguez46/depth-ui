@@ -2,6 +2,30 @@
   "version": 1.1,
   "properties": [
     {
+      "name": "--dp-gap",
+      "description": "Space between the children of a dp-stack, dp-cluster, dp-split or dp-grid. Not inherited."
+    },
+    {
+      "name": "--dp-align",
+      "description": "How the children of a layout line up across it, such as start, center or stretch. Not inherited."
+    },
+    {
+      "name": "--dp-justify",
+      "description": "How a dp-stack or dp-cluster shares spare room, such as center or space-between. Not inherited."
+    },
+    {
+      "name": "--dp-grid-min",
+      "description": "The narrowest a dp-grid column gets. Default 16rem. Not inherited."
+    },
+    {
+      "name": "--dp-side-width",
+      "description": "The width of the side part of a dp-split. Default 16rem. Not inherited."
+    },
+    {
+      "name": "--dp-main-min",
+      "description": "The share of a dp-split the main part needs to stay beside the side part. Default 50%. Not inherited."
+    },
+    {
       "name": "--dp-ink",
       "description": "The main text color."
     },
