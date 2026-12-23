@@ -1246,6 +1246,7 @@ def dialog(browser):
         found = show(page, name)
         check(f"dialog {name}: opens as a modal with focus on {starts}", found["open"] and found["modal"] and found["inside"] and found["name"] == starts, found)
         check(f"dialog {name}: the page behind doesn't scroll", found["scroll"] == "hidden", found["scroll"])
+        check(f"dialog {name}: the backdrop reaches the whole window", abs(found["view"][0] - page.evaluate("innerWidth")) < 1, found["view"])
         check(f"dialog {name}: fits the window", is_inside_window(found) and found["over"] <= 0, found)
         stayed = []
         for _ in range(8):
