@@ -38,6 +38,8 @@ A card grid, list or gallery that also has `dp-wrap` is centered again. Their li
 
 In Safari, focus stays in a loading region after "Try again" works. Safari still reported the hidden button as focused for a moment, so the region didn't take focus and the keyboard was sent back to the top of the page.
 
+Switching light and dark, or the theme, while a picture sways no longer throws an error. A frame that was already on its way drew from a sheet that had just been taken away.
+
 ## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.

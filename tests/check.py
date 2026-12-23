@@ -523,6 +523,20 @@ def fallbacks(browser):
     check("loops go on when the dialog closes", found["after"]["frames"] > 5 and found["after"]["css"] > 0, found)
     page.context.close()
 
+    # Switching light and dark while the picture sways swaps its frames without an error
+    page = open_page(browser, SHOP)
+    page.wait_for_selector("[data-dp-sway][data-dp-live]", timeout=10000)
+    page.evaluate("""async () => {
+        const { settings } = await import('/dist/js/depth-ui.js');
+        for (const look of ['dark', 'light', 'dark', 'light']) {
+            settings.set({ look });
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        }
+    }""")
+    page.wait_for_selector("[data-dp-sway][data-dp-live]", timeout=10000)
+    check("switching light and dark while the picture sways makes no error", not page.problems, page.problems[:2])
+    page.context.close()
+
     # The lens glass is for mouse and trackpad only; phones keep the frosted glass
     page = open_page(browser, SHOP, 390, 844, is_mobile=True, has_touch=True)
     page.wait_for_timeout(800)
