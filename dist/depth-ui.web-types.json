@@ -197,6 +197,22 @@
             "kind": "plain",
             "type": "string"
           }
+        },
+        {
+          "name": "data-dp-password-toggle",
+          "description": "A button that shows and hides the password in its dp-input-group. Give it type button and aria-pressed false.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-over",
+          "description": "Set by the script on a dp-field-count when the text is longer than maxlength.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
         }
       ]
     },
@@ -521,6 +537,30 @@
         {
           "name": "dp-backdrop",
           "description": "A wide picture behind a row of cards. Shown in Rendered only."
+        },
+        {
+          "name": "dp-input-group",
+          "description": "One box holding an input with text, an icon or a button before or after it."
+        },
+        {
+          "name": "dp-input-group-text",
+          "description": "Text inside a dp-input-group, such as a unit or a currency sign. Point to it from the input with aria-describedby."
+        },
+        {
+          "name": "dp-input-group-icon",
+          "description": "An icon inside a dp-input-group. Set aria-hidden on it."
+        },
+        {
+          "name": "dp-one-time-code",
+          "description": "Draws the input inside as a box for each digit. maxlength, from 4 to 8, sets how many."
+        },
+        {
+          "name": "dp-one-time-code-input",
+          "description": "The one real input of a dp-one-time-code. Set dir ltr, inputmode numeric and autocomplete one-time-code."
+        },
+        {
+          "name": "dp-field-count",
+          "description": "Shows how much of the field's maxlength is used, such as 42 / 60."
         }
       ],
       "properties": [

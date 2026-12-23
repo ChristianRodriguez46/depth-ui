@@ -13,6 +13,7 @@ import { startNav } from './nav.js';
 import { startRendered, refreshRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
 import { startForm } from './form.js';
+import { startFields } from './field.js';
 import { addSettingsPanel } from './panel.js';
 
 export * as skeletons from './skeletons.js';
@@ -38,6 +39,7 @@ function setUp(part) {
     all('.dp-nav').forEach((nav) => startNav(nav));
     all('form[data-dp-form]').forEach(startForm);
     all('.dp-object').forEach(watchPicture);
+    startFields(part);
     refreshRendered(part);
 }
 

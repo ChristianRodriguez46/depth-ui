@@ -80,6 +80,11 @@
                     "file": "form.html",
                     "title": "Form",
                     "about": "Fields, choices, checks and a message for each step of sending."
+                },
+                {
+                    "file": "fields.html",
+                    "title": "Field extras",
+                    "about": "Input groups, a one-time code field, a password button and a character count."
                 }
             ]
         },

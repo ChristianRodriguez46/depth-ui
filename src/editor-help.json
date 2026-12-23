@@ -2,7 +2,7 @@
     "//": "The one list the editor help is made from (tools/build.py writes dist/depth-ui.web-types.json, dist/vscode.html-data.json and dist/vscode.css-data.json). A test fails when a class, data attribute or token in src is missing here. 'internal' names are used by Depth UI itself and are not offered in the editor.",
     "internal": {
         "classes": [],
-        "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready"],
+        "attributes": ["data-dp-busy", "data-dp-field-ready", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready"],
         "tokens": ["--dp-tilt-x", "--dp-tilt-y", "--dp-last-line", "--dp-lines", "--dp-shimmer", "--dp-nav-space"]
     },
     "classes": {
@@ -85,7 +85,13 @@
         "dp-tilt": "Makes a dp-card tilt towards the pointer. Rendered only.",
         "dp-bend": "Makes glass bend what is behind it, in browsers that can. Rendered only.",
         "dp-has-backdrop": "Marks a part that has a dp-backdrop picture behind its content.",
-        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only."
+        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only.",
+        "dp-input-group": "One box holding an input with text, an icon or a button before or after it.",
+        "dp-input-group-text": "Text inside a dp-input-group, such as a unit or a currency sign. Point to it from the input with aria-describedby.",
+        "dp-input-group-icon": "An icon inside a dp-input-group. Set aria-hidden on it.",
+        "dp-one-time-code": "Draws the input inside as a box for each digit. maxlength, from 4 to 8, sets how many.",
+        "dp-one-time-code-input": "The one real input of a dp-one-time-code. Set dir ltr, inputmode numeric and autocomplete one-time-code.",
+        "dp-field-count": "Shows how much of the field's maxlength is used, such as 42 / 60."
     },
     "attributes": {
         "data-dp-leaving": { "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden." },
@@ -143,7 +149,11 @@
         "data-dp-shape": { "description": "Shows a skeleton block in the shape of this element while loading." },
         "data-dp-themed": { "description": "On an image: an address with {theme} and {look} that is filled in for the current colors." },
         "data-dp-sway": { "description": "On a dp-object image: the address of the sheet of frames that makes the object turn." },
-        "data-dp-knot": { "description": "On a dp-object: draws the knot instead of a picture." }
+        "data-dp-knot": { "description": "On a dp-object: draws the knot instead of a picture." },
+        "data-dp-password-toggle": {
+            "description": "A button that shows and hides the password in its dp-input-group. Give it type button and aria-pressed false."
+        },
+        "data-dp-over": { "description": "Set by the script on a dp-field-count when the text is longer than maxlength." }
     },
     "tokens": {
         "--dp-ink": "The main text color.",
