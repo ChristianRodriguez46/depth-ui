@@ -415,14 +415,17 @@ def keyboard(browser):
     page.context.close()
 
 
+    # A field just above the window: moving back to it must scroll it out from under the bar
     page = open_page(browser, SHOP, saved={"text": "150"})
     page.wait_for_timeout(400)
-    page.locator("#order").focus()
-    for _ in range(3):
-        page.keyboard.press("Shift+Tab")
+    page.locator("#phone").focus()
+    page.evaluate("scrollBy(0, document.getElementById('name').getBoundingClientRect().top + 40)")
+    page.wait_for_timeout(300)
+    page.keyboard.press("Shift+Tab")
     page.wait_for_timeout(900)
-    check("keyboard: the bar never covers the focused field", page.evaluate(
-        "document.activeElement.getBoundingClientRect().top >= document.querySelector('.dp-nav').getBoundingClientRect().bottom"))
+    found = page.evaluate("""[document.activeElement.id, Math.round(document.activeElement.getBoundingClientRect().top),
+        Math.round(document.querySelector('.dp-nav').getBoundingClientRect().bottom)]""")
+    check("keyboard: the bar never covers the focused field", found[0] == "name" and found[1] >= found[2], found)
     page.context.close()
 
     page = open_page(browser, SHOP, 667, 375)

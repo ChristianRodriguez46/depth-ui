@@ -40,6 +40,8 @@ In Safari, focus stays in a loading region after "Try again" works. Safari still
 
 Switching light and dark, or the theme, while a picture sways no longer throws an error. A frame that was already on its way drew from a sheet that had just been taken away.
 
+In Safari, moving back to a form field above the window no longer leaves its top edge under the sticky bar. Safari scrolls a field to its text rather than its edge, so the room kept under the bar now counts the gap above the bar and grows with the text size.
+
 ## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.
