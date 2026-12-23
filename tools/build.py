@@ -11,6 +11,7 @@ src/js/themes.js and src/js/head.js, so adding a theme means only its CSS,
 and writes the version from package.json into the docs, the README and
 src/js/version.js, so no page shows an old release.
 """
+import html
 import json
 import re
 import shutil
@@ -102,6 +103,56 @@ def stamp_versions():
         update(page, text)
 
 
+def write_docs_nav():
+    """Writes every docs page's sidebar and the overview list on index.html from docs/pages.json.
+
+    One list, so the groups and their order are the same on every page. A page
+    in docs/ that the list leaves out (or a listed page that is gone) stops the
+    build, so no page is left where the nav can't reach it.
+    """
+    docs = ROOT / "docs"
+    nav = json.loads((docs / "pages.json").read_text(encoding="utf-8"))
+    groups = [group for group in nav["groups"] if group["pages"]]
+    listed = [page["file"] for group in groups for page in group["pages"]]
+    present = sorted(path.name for path in docs.glob("*.html"))
+    orphans = [name for name in present if name not in listed and name not in nav["unlisted"]]
+    missing = [name for name in listed if name not in present]
+    if orphans or missing:
+        sys.exit(f"docs/pages.json: add {orphans} to a group" if orphans else f"docs/pages.json lists pages that don't exist: {missing}")
+
+    current_mark = ' aria-current="page"'
+
+    def side(current):
+        return "".join(
+            f'<p class="doc-side-group">{html.escape(group["name"])}</p><ul class="doc-pages">'
+            + "".join(
+                f'<li><a href="{page["file"]}"{current_mark if page["file"] == current else ""}>{html.escape(page["title"])}</a></li>'
+                for page in group["pages"]
+            )
+            + "</ul>"
+            for group in groups
+        )
+
+    overview = "".join(
+        f'<h3 class="doc-group-title">{html.escape(group["name"])}</h3><ul class="dp-list dp-list--columns">'
+        + "".join(
+            f'<li class="dp-list-item"><h4 class="dp-list-title"><a href="{page["file"]}">{html.escape(page["title"])}</a></h4>'
+            f'<p class="dp-list-text">{html.escape(page["about"])}</p></li>'
+            for page in group["pages"]
+        )
+        + "</ul>"
+        for group in groups[1:]  # the Start pages are the page you are on and its neighbors
+    )
+    for name in listed:
+        page = docs / name
+        text = page.read_text(encoding="utf-8")
+        text = re.sub(r'(<div class="doc-menu-pages">).*?(</div>)', lambda m: m.group(1) + side(name) + m.group(2), text, count=1, flags=re.S)
+        text = re.sub(r'(<nav class="doc-side" aria-label="All pages">).*?(</nav>)', lambda m: m.group(1) + side(name) + m.group(2), text, count=1, flags=re.S)
+        if name == "index.html":
+            text = re.sub(r'(<h2 id="components">[^<]*</h2>).*?(<h2 id="support">)', lambda m: m.group(1) + overview + m.group(2), text, count=1, flags=re.S)
+        update(page, text)
+
+
 def write_editor_data(version):
     """Writes the files that give editors hover help and autocomplete, from src/editor-help.json."""
     help_ = json.loads((SRC / "editor-help.json").read_text(encoding="utf-8"))
@@ -160,6 +211,7 @@ def main():
 
     shutil.rmtree(DIST, ignore_errors=True)
     DIST.mkdir()
+    write_docs_nav()
     stamp_versions()
 
     head = f"/* Depth UI {VERSION}, MIT license. Made by tools/build.py; edit src/ instead. */\n"

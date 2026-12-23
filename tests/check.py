@@ -8,6 +8,7 @@ choices, reduced motion, no JavaScript and high contrast mode.
 """
 import re
 import functools
+import json
 import http.server
 import sys
 import threading
@@ -89,6 +90,10 @@ def open_page(browser, path, width=1280, height=800, saved=None, expect_errors=F
 
 def layout(browser):
     """Every page in both versions, light and dark, at three widths"""
+    nav = json.loads((ROOT / "docs" / "pages.json").read_text(encoding="utf-8"))
+    listed = {page["file"] for group in nav["groups"] for page in group["pages"]} | set(nav["unlisted"])
+    orphans = sorted(Path(path).name for path in DOCS if Path(path).name not in listed)
+    check("docs: every page is in docs/pages.json, so the nav reaches it", not orphans, orphans)
     for path in ["index.html", SHOP, "examples/coffee-shop/about.html", "examples/coffee-shop/menu.html", *DOCS]:
         for version in VERSIONS:
             for look in ("light", "dark"):
