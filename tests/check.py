@@ -164,8 +164,9 @@ def loading(browser):
         const dialog = document.createElement('dialog');
         dialog.innerHTML = '<button type="button">Close</button>';
         document.body.append(dialog);
+        const opened = new Promise((done) => dialog.addEventListener('toggle', done, { once: true }));
         dialog.showModal();
-        await new Promise(requestAnimationFrame);
+        await opened; // toggle comes a moment after showModal(); the library's capture listener has run by now
         const ready = !!dialog.querySelector('[role=status]');
         dp.announce('Saved');
         await new Promise((done) => setTimeout(done, 200));
