@@ -189,7 +189,7 @@ dp.start();
 | `dp.skeletons.cards()`, `.list()`, `.table()`, `.form()`, `.nav()`, `.gallery()`, `.hero()` | Ready-made skeletons. |
 | `dp.enhanceForm(form, { send, sent, failed })` | Checks a form's answers in the page and shows sending, sent and failed. |
 | `dp.addSettingsPanel(options)` | Adds the accessibility panel, if `start()` left it out. |
-| `dp.announce(message)` | Reads a short message out to screen readers. |
+| `dp.announce(message)` | Reads a short message out to screen readers, from inside an open modal dialog too. |
 | `dp.settings.get(name)`, `.set(choices)`, `.reset()` | Reads and changes the visitor's settings, such as theme and look. |
 | `dp.isDark()`, `dp.prefersReducedMotion()` | Whether the page is dark now, and whether things should stay still. |
 | `dp.version` | The Depth UI version, such as `'0.3.0'`. |

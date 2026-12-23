@@ -156,6 +156,29 @@ SHIFT = """new PerformanceObserver((list) => {
 
 def loading(browser):
     waits["menu.html"] = 1.5
+    # A modal dialog makes the rest of the page inert, so messages are read from inside it
+    page = open_page(browser, "docs/button.html")
+    page.wait_for_timeout(300)
+    found = page.evaluate("""async () => {
+        const dp = await import(new URL('../dist/js/depth-ui.js', location.href));
+        const dialog = document.createElement('dialog');
+        dialog.innerHTML = '<button type="button">Close</button>';
+        document.body.append(dialog);
+        dialog.showModal();
+        await new Promise(requestAnimationFrame);
+        const ready = !!dialog.querySelector('[role=status]');
+        dp.announce('Saved');
+        await new Promise((done) => setTimeout(done, 200));
+        const inside = dialog.querySelector('[role=status]').textContent;
+        dp.announce('Sent');
+        dialog.close();
+        await new Promise((done) => setTimeout(done, 200));
+        return { ready, inside, page: document.getElementById('dp-status').textContent };
+    }""")
+    check("status: an open modal dialog has its own line", found["ready"], found)
+    check("status: messages are read from inside an open modal dialog", found["inside"] == "Saved", found)
+    check("status: a message said as the dialog closes is said again on the page", found["page"] == "Sent", found)
+    page.context.close()
     for version in ("basic", "rendered"):
         for width in (375, 1280):
             for text in ("", "150"):
