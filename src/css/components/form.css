@@ -162,6 +162,16 @@ textarea.dp-input {
     [data-dp-state="sent"] > & { color: var(--dp-ok); }
 }
 
+/* WebKit does not count an arrow key between radio buttons as keyboard focus,
+   so :focus-visible misses it. A click there never focuses them, so plain focus
+   is safe to ring. Only WebKit still needs -webkit-hyphens. */
+@supports (-webkit-hyphens: none) {
+    .dp-choice input:focus + span {
+        outline: 3px solid var(--dp-link);
+        outline-offset: 3px;
+    }
+}
+
 @media (forced-colors: active) {
     .dp-choice input:checked + span { outline: 3px solid Highlight; }
 }

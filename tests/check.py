@@ -396,6 +396,23 @@ def forms(browser):
 
 
 def keyboard(browser):
+    # Arrow keys move between choices, and the ring goes with them (WebKit drops :focus-visible there)
+    page = open_page(browser, "docs/form.html")
+    ring = "getComputedStyle(document.activeElement.nextElementSibling).outlineStyle"
+    page.focus("#doc-note")
+    page.keyboard.press("Shift+Tab")
+    if ENGINE == "webkit":  # its Shift+Tab may pass over radios, so start on one by script
+        page.locator("input[name=people]").first.focus()
+    for key in ("ArrowRight", "ArrowDown", "ArrowLeft"):
+        page.keyboard.press(key)
+        state = page.evaluate(f"[document.activeElement.name, {ring}]")
+        check(f"choices: the ring follows {key}", state == ["people", "solid"], state)
+    page.locator("#doc-note").click()
+    page.locator("input[name=people]").nth(1).click()
+    if ENGINE == "webkit":
+        check("choices: a click draws no ring", page.locator("input[name=people] + span").nth(1).evaluate("(e) => getComputedStyle(e).outlineStyle") == "none")
+    page.context.close()
+
     page = open_page(browser, SHOP, 1280)
     page.wait_for_timeout(500)
     reached = False
