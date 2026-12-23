@@ -813,6 +813,14 @@ def docs_usability(browser):
     page.wait_for_timeout(300)
     check("playground: a wide box shows them again, and focus stays", cards.locator(".doc-states > .doc-tools [data-doc-shuffle]").count() == 1 and shuffler.evaluate("(button) => button === document.activeElement"))
     page.context.close()
+    page = open_page(browser, "docs/card.html")
+    page.wait_for_timeout(500)
+    sizes = page.evaluate("""['[data-doc-shuffle]', '.doc-states .dp-choice span'].map((selector) => {
+        const part = document.querySelector('[data-doc-example="cards"] ' + selector);
+        return [getComputedStyle(part).fontSize, Math.round(part.getBoundingClientRect().height)];
+    })""")
+    check("playground: Shuffle is the size of the choices beside it", sizes[0] == sizes[1], sizes)
+    page.context.close()
     for path in DOCS:
         page = open_page(browser, path)
         page.wait_for_timeout(300)

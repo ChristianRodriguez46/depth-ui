@@ -601,7 +601,7 @@ for (const example of examples) {
     }
     if (sizable && !ORDERED.has(id) && items(preview)?.children.length > 1) {
         groups.push(
-            `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${escape(title)}</span></button></div>`
+            `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${escape(title)}</span></button></div>`
         );
     }
     // Less common controls, and the direction every part must handle, wait behind More options
