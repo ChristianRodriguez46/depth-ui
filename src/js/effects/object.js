@@ -117,6 +117,8 @@ export function sway(holder) {
         }
         if (address !== wanted) {
             wanted = address;
+            cancelAnimationFrame(request); // a frame already asked for would draw with no sheet
+            request = 0;
             sheet = null;
             delete holder.dataset.dpLive; // the still picture shows meanwhile
             const image = new Image();
