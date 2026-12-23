@@ -8,6 +8,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 - Badges: `dp-badge` with tones, subtle and outline styles, a round shape and a dot.
 - A spinner (`dp-spinner`): a ring or a growing dot in the text color, which holds still when motion is off.
+- Progress bars (`dp-progress`): the browser's own, with a label row, tones, striped and thin versions, and a busy form that holds still with motion off.
 
 ## 0.3.1 (2026-12-22)
 

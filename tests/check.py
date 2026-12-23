@@ -6,6 +6,7 @@ Looks at: errors, sideways scroll, accessibility (axe), the jump when a
 skeleton is replaced, the loading states, the form, the keyboard, saved
 choices, reduced motion, no JavaScript and high contrast mode.
 """
+import base64
 import re
 import functools
 import json
@@ -1385,7 +1386,135 @@ def motion(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion)
+# The colors along the middle of a screenshot: at these fractions of the bar's width
+SAMPLE = """async ([data, at]) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, 0, 0);
+    return at.map((x) => [...context.getImageData(Math.floor(x * (image.width - 1)), Math.floor(image.height / 2), 1, 1).data].slice(0, 3));
+}"""
+
+
+def bar_colors(page, bar, at):
+    bar.scroll_into_view_if_needed()
+    return page.evaluate(SAMPLE, [base64.b64encode(bar.screenshot()).decode(), at])
+
+
+def ratio(a, b):
+    """WCAG contrast between two colors"""
+    def light(color):
+        r, g, b = [v / 255 / 12.92 if v / 255 <= 0.03928 else ((v / 255 + 0.055) / 1.055) ** 2.4 for v in color]
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    high, low = sorted([light(a), light(b)], reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+# Every tone and style on a page card, a deep card and a spark card, all half full
+PROGRESS_MATRIX = """() => {
+    const tones = ['', 'ok', 'danger', 'spark', 'striped', 'striped dp-progress--spark', 'thin'];
+    document.querySelector('main').innerHTML = ['', 'dp-card--deep', 'dp-card--spark'].map((card) =>
+        `<div class="dp-card ${card}" style="inline-size: 24rem">` + tones.map((tone, i) =>
+            `<progress class="dp-progress ${tone ? `dp-progress--${tone}` : ''}" aria-label="Bar ${i}" max="100" value="50"></progress>`).join('') + '</div>').join('');
+}"""
+
+
+def progress(browser):
+    """Progress bars: names and values, contrast, right to left, the busy form, narrow boxes"""
+    page = open_page(browser, "docs/progress.html", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    bar = page.get_by_role("progressbar", name="Uploading sample photos")
+    check("progress: the label names the bar", bar.count() == 1)
+    check("progress: the value is on the element", bar.evaluate("(b) => [b.value, b.max, b.position]") == [40, 100, 0.4])
+    unnamed = page.evaluate("[...document.querySelectorAll('progress')].filter((b) => !b.labels.length).length")
+    check("progress: every bar on the page has a label", unnamed == 0, unnamed)
+    start, end = bar_colors(page, bar, [0.2, 0.8])
+    check("progress: it fills from the start side", ratio(start, end) >= 3, [start, end])
+    bar.evaluate("(b) => (b.closest('[data-doc-preview]').dir = 'rtl')")
+    mirrored = bar_colors(page, bar, [0.2, 0.8])
+    check("progress: right to left it fills from the right", mirrored == [end, start], [mirrored, start, end])
+
+    busy = page.get_by_role("progressbar", name="Preparing your sample order")
+    check("progress: a busy bar has no value", busy.evaluate("(b) => !b.hasAttribute('value') && b.matches(':indeterminate')"))
+    still = busy.evaluate("(b) => [b.getAnimations().length, getComputedStyle(b).backgroundImage]")
+    check("progress: with reduced motion the busy bar is still stripes", still[0] == 0 and still[1].startswith("repeating-linear-gradient"), still)
+    first = bar_colors(page, busy, [x / 40 for x in range(41)])
+    page.wait_for_timeout(300)
+    check("progress: the still stripes show and do not move", len({tuple(c) for c in first}) > 1 and first == bar_colors(page, busy, [x / 40 for x in range(41)]))
+    page.context.close()
+
+    for name, saved, moves in (("motion allowed", None, True), ("Stop motion", {"motion": "off"}, False)):
+        page = open_page(browser, "docs/progress.html", saved=saved, reduced_motion="no-preference")
+        page.wait_for_timeout(500)
+        running = page.locator("#busy").evaluate("(b) => b.getAnimations().map((a) => a.animationName)")
+        check(f"progress: {name}: the busy band {'moves' if moves else 'holds still'}", running == (["dp-progress-band"] if moves else []), running)
+        if moves:
+            busy = page.locator("#busy")
+            busy.scroll_into_view_if_needed()
+            seen = set()
+            for moment in (300, 750, 1200):
+                busy.evaluate("(b, t) => b.getAnimations().forEach((a) => { a.pause(); a.currentTime = t; })", moment)
+                seen.add(str(bar_colors(page, busy, [x / 20 for x in range(21)])))
+            check("progress: the band is in a new place as time passes", len(seen) == 3, len(seen))
+        page.context.close()
+
+    page = open_page(browser, "docs/progress.html", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    page.evaluate(PROGRESS_MATRIX)
+    bars = page.locator("main progress")
+    low = []
+    for theme in ("fig", "orchard", "harbor"):
+        for version in ("basic", "rendered"):
+            for look in ("light", "dark"):
+                page.evaluate("([theme, version, look]) => Object.assign(document.documentElement.dataset, { dpTheme: theme, dpVersion: version, dpLook: look })", [theme, version, look])
+                for i in range(bars.count()):
+                    # seven points on each half, so both colors of a stripe are met
+                    colors = bar_colors(page, bars.nth(i), [0.08 + x * 0.05 for x in range(7)] + [0.75])
+                    worst = min(ratio(c, colors[-1]) for c in colors[:-1])
+                    if worst < 3:
+                        low.append(f"{theme} {version} {look} bar {i}: {worst:.2f}")
+    check("progress: the fill has 3:1 against its track, every tone, theme, look and card", not low, low[:8])
+    # A fill in the block's own color would read as a hole in the card, so the track rings it
+    rings = page.evaluate("[...document.querySelectorAll('main .dp-card')].map((card) => getComputedStyle(card.querySelector('progress')).boxShadow !== 'none')")
+    check("progress: on a deep or spark card the track rings the fill", rings == [False, True, True], rings)
+    page.context.close()
+
+    for width, saved, label in ((1280, None, "wide"), (320, {"text": "150"}, "320px at 150% text")):
+        page = open_page(browser, "docs/progress.html", width, saved=saved, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        for box in (["20rem", "100%"] if width == 1280 else ["100%"]):
+            over = page.evaluate("""(box) => [...document.querySelectorAll('[data-doc-preview]')].flatMap((preview) => {
+                preview.style.width = box;
+                return [...preview.querySelectorAll('.dp-progress, .dp-progress-label')].filter((el) => el.getBoundingClientRect().width > preview.clientWidth || el.scrollWidth > el.clientWidth + 1).map((el) => el.outerHTML.slice(0, 60));
+            })""", box)
+            check(f"progress: nothing spills in a {box} box, {label}", not over, over[:3])
+        check(f"progress: no sideways scroll, {label}", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        check(f"progress: no errors, {label}", not page.problems, page.problems[:2])
+        page.context.close()
+
+    page = open_page(browser, "docs/progress.html", forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    edge = page.locator("#upload").evaluate("(b) => [getComputedStyle(b).borderTopWidth, getComputedStyle(b).forcedColorAdjust]")
+    check("progress: forced colors give the track an outline and keep the system colors", edge[0] == "1px" and edge[1] in ("none", None), edge)  # WebKit has no forced-color-adjust
+    start, end = bar_colors(page, page.locator("#upload"), [0.2, 0.8])
+    check("progress: forced colors keep the filled part apart from the track", ratio(start, end) >= 3, [start, end])
+    page.context.close()
+
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, "docs/progress.html", saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(400)
+                folder = SHOTS / "progress"
+                folder.mkdir(parents=True, exist_ok=True)
+                page.locator(".doc-main").screenshot(path=str(folder / f"{version}-{theme}-{look}.png"))
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

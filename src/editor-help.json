@@ -97,7 +97,14 @@
         "dp-badge--dot": "A small dot with no words to see. Put its label in a dp-hidden span inside. Use with dp-badge.",
         "dp-spinner": "A small turning ring that says something is loading. Put role=\"status\" and a dp-hidden name such as Loading inside it.",
         "dp-spinner--grow": "A dot that swells and fades instead of the ring. Use with dp-spinner.",
-        "dp-spinner--small": "A smaller spinner. Use with dp-spinner."
+        "dp-spinner--small": "A smaller spinner. Use with dp-spinner.",
+        "dp-progress": "A progress bar. Put it on a progress element with a label.",
+        "dp-progress-label": "The row above a progress bar, holding its label and the value as text.",
+        "dp-progress--striped": "Draws stripes along the filled part of a progress bar.",
+        "dp-progress--thin": "A slimmer progress bar.",
+        "dp-progress--ok": "A progress bar in the success color.",
+        "dp-progress--danger": "A progress bar in the danger color.",
+        "dp-progress--spark": "A progress bar in the bright accent, on a dark track."
     },
     "attributes": {
         "data-dp-leaving": { "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden." },
@@ -230,6 +237,9 @@
         "--dp-badge-backing": "What a subtle or outline badge sits on. See-through unless the tone needs its own.",
         "--dp-badge-height": "The height of a badge. 1.6em unless you change it.",
         "--dp-badge-max-width": "Where a long badge is cut off with an ellipsis. 12em unless you change it.",
-        "--dp-spinner-size": "How wide and high a spinner is. 1.25em unless you change it."
+        "--dp-spinner-size": "How wide and high a spinner is. 1.25em unless you change it.",
+        "--dp-progress-fill": "The color of the filled part of a progress bar.",
+        "--dp-progress-track": "The color behind the filled part of a progress bar.",
+        "--dp-progress-height": "How tall a progress bar is."
     }
 }

@@ -70,6 +70,11 @@
                     "file": "spinner.html",
                     "title": "Spinner",
                     "about": "A small turning ring that says something is on its way."
+                },
+                {
+                    "file": "progress.html",
+                    "title": "Progress",
+                    "about": "The browser's own progress bar with a label, in tones, striped, thin or busy."
                 }
             ]
         },

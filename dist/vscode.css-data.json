@@ -292,6 +292,18 @@
     {
       "name": "--dp-spinner-size",
       "description": "How wide and high a spinner is. 1.25em unless you change it."
+    },
+    {
+      "name": "--dp-progress-fill",
+      "description": "The color of the filled part of a progress bar."
+    },
+    {
+      "name": "--dp-progress-track",
+      "description": "The color behind the filled part of a progress bar."
+    },
+    {
+      "name": "--dp-progress-height",
+      "description": "How tall a progress bar is."
     }
   ]
 }
