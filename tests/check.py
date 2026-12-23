@@ -1160,7 +1160,123 @@ def motion(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout)
+def accordion(browser):
+    """Folds: one open at a time, keyboard, narrow and wide boxes, right to left, large text, forced colors, motion and no script"""
+    path, scene = "docs/accordion.html", '[data-doc-example="fold-shop"] [data-doc-preview]'
+    open_ones = f"[...document.querySelectorAll('{scene} .dp-fold')].map((f) => f.open)"
+
+    page = open_page(browser, path, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    folds = page.locator(f"{scene} .dp-fold")
+    summaries = page.locator(f"{scene} summary")
+    summaries.nth(1).click()
+    check("fold: folds with one name open one at a time", page.evaluate(open_ones) == [False, True, False, False], page.evaluate(open_ones))
+    check("fold: every group on the page has its own name", page.evaluate("new Set([...document.querySelectorAll('[data-doc-preview] .dp-fold')].map((f) => f.name)).size === 4"))
+    check("fold: a heading comes before the group, and none sits in a summary", page.evaluate("""[...document.querySelectorAll('[data-doc-preview] .dp-fold')].every((f) => {
+        const card = f.closest('.dp-card');
+        return card.querySelector('h4').compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING;
+    }) && !document.querySelector('summary :is(h1, h2, h3, h4, h5, h6)')"""))
+    summaries.nth(2).focus()
+    page.keyboard.press("Enter")
+    by_enter = page.evaluate(open_ones)
+    page.keyboard.press("Space")
+    check("fold: Enter opens a focused summary and Space closes it", by_enter == [False, False, True, False] and not any(page.evaluate(open_ones)), [by_enter, page.evaluate(open_ones)])
+    ring = summaries.nth(2).evaluate("(s) => [getComputedStyle(s).outlineStyle, parseFloat(getComputedStyle(s).outlineWidth)]")
+    check("fold: the focused summary shows a ring", ring[0] == "solid" and ring[1] >= 2, ring)
+    closed_link = folds.nth(3).locator("a")
+    closed_link.evaluate("(a) => a.focus()")
+    check("fold: a link in a closed fold can't take focus", not closed_link.evaluate("(a) => a === document.activeElement"))
+    marker = lambda i: summaries.nth(i).evaluate("(s) => getComputedStyle(s, '::after').rotate")
+    summaries.nth(0).click()
+    check("fold: the chevron points the other way when open", marker(0) == "225deg" and marker(1) == "45deg", [marker(0), marker(1)])
+    still = folds.nth(0).evaluate("(f) => [getComputedStyle(f.querySelector('summary'), '::after').transitionDuration, getComputedStyle(f, '::details-content').overflow]")
+    check("fold: with less motion nothing eases and nothing is clipped", still[0] == "0s" and still[1] in ("visible", ""), still)
+
+    wide = page.locator(scene)
+    for width in ("", "20rem"):
+        wide.evaluate("(box, width) => box.style.inlineSize = width", width)
+        small = summaries.evaluate_all("(all) => all.map((s) => Math.round(s.getBoundingClientRect().height)).filter((h) => h < 44)")
+        over = wide.evaluate("(box) => box.scrollWidth - box.clientWidth")
+        check(f"fold: summaries are 44px or taller and fit a {width or 'wide'} box", not small and over <= 0, [small, over])
+    page.evaluate("document.documentElement.dir = 'rtl'")
+    side = summaries.nth(0).evaluate("(s) => [parseFloat(getComputedStyle(s, '::after').left), parseFloat(getComputedStyle(s, '::after').right), parseFloat(getComputedStyle(s).paddingLeft), parseFloat(getComputedStyle(s).paddingRight)]")
+    check("fold: right to left, the chevron and its room move to the left", side[0] < side[1] and side[2] > side[3], side)
+    check("fold: no errors", not page.problems, page.problems[:2])
+    page.context.close()
+
+    page = open_page(browser, path, 320, saved={"text": "150"}, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    page.evaluate(f"""document.querySelector('{scene} summary').append(' Averyveryveryverylongunbrokensampleword')""")
+    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    inside = page.locator(f"{scene} summary").first.evaluate("(s) => s.scrollWidth - s.clientWidth")
+    check("fold: at 320px and 150% text a long word wraps inside its summary", over <= 0 and inside <= 0, [over, inside])
+    page.context.close()
+
+    page = open_page(browser, path, forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    lines = page.locator(f"{scene} .dp-fold").first.evaluate("""(f) => {
+        const probe = (el, pseudo, side) => getComputedStyle(el, pseudo)[side];
+        return [probe(f, null, 'borderBottomColor'), probe(f.querySelector('summary'), '::after', 'borderBottomColor'), probe(document.body, null, 'backgroundColor')];
+    }""")
+    check("fold: in forced colors the line and chevron stand out from the page", ENGINE != "chrome" or (lines[0] != lines[2] and lines[1] != lines[2] and "rgba(0, 0, 0, 0)" not in lines[:2]), lines)
+    page.context.close()
+
+    # Motion allowed: the height eases where the browser can, a focus ring fits in the clip, and Stop motion stills it
+    for motion in ("", "off"):
+        page = open_page(browser, path, saved={"motion": motion}, reduced_motion="no-preference")
+        page.wait_for_timeout(500)
+        fold = page.locator(f"{scene} .dp-fold").nth(1)
+        smooth = page.evaluate("CSS.supports('interpolate-size: allow-keywords') && CSS.supports('selector(::details-content)')")
+        heights = fold.evaluate("""async (f) => {
+            const seen = [];
+            f.querySelector('summary').click();
+            for (const start = performance.now(); performance.now() - start < 600;) {
+                await new Promise(requestAnimationFrame);
+                seen.push(Math.round(f.getBoundingClientRect().height));
+            }
+            return seen;
+        }""")
+        between = [h for h in heights if h < heights[-1] - 1 and h > heights[-1] / 2]
+        check(f"fold: {'Stop motion opens it at once' if motion else 'the answer slides open where the browser can'}", not between if motion or not smooth else bool(between), heights[:8])
+        if not motion and smooth:
+            link = page.locator(f"{scene} .dp-fold").nth(3)
+            link.locator("summary").click()
+            link.locator("a").focus()
+            page.wait_for_timeout(400)
+            fits = link.evaluate("""(f) => {
+                const a = f.querySelector('a'), style = getComputedStyle(a), box = getComputedStyle(f, '::details-content');
+                const body = getComputedStyle(f.querySelector('.dp-fold-body'));
+                const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+                const padding = Math.min(...['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(body[`padding${side}`])));
+                return [ring, padding, box.overflowClipMargin || ''];
+            }""")
+            # WebKit has no overflow-clip-margin, so the padding has to do it alone
+            margin = not page.evaluate("CSS.supports('overflow-clip-margin: 1px')") or fits[2] == "8px"
+            check("fold: a focus ring fits inside the answer's padding and the clip has a margin", fits[0] <= fits[1] and margin, fits)
+        page.context.close()
+
+    page = open_page(browser, path, java_script_enabled=False)
+    summaries = page.locator(f"{scene} summary")
+    summaries.nth(1).click()
+    page.wait_for_timeout(500)  # the height is still easing right after the click
+    opened = page.locator(f"{scene} .dp-fold[open]").count()
+    answer = page.locator(f"{scene} .dp-fold").nth(1).locator(".dp-fold-body").is_visible()
+    check("fold: with no script it opens, one at a time", opened == 1 and answer, [opened, answer])
+    page.context.close()
+
+    folder = SHOTS / "accordion"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, path, 900, saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(500)
+                for example in ("fold-tones", "fold-shop"):
+                    page.locator(f'[data-doc-example="{example}"] [data-doc-preview]').screenshot(path=str(folder / f"{example}-{version}-{theme}-{look}.png"))
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout, accordion=accordion)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

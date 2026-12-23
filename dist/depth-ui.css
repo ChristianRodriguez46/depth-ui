@@ -1685,4 +1685,80 @@ textarea.dp-input {
     [data-dp-state="loading"] :is(.dp-card-media, .dp-gallery-item, .dp-object, .dp-button, .dp-input)::before,
     [data-dp-state="loading"] .dp-input { outline: 1px solid GrayText; outline-offset: -1px; }
 }
+
+/* Folds (an accordion): <details class="dp-fold"> with a <summary> and a
+   dp-fold-body. Folds that share a name attribute open one at a time, with no
+   script. Each draws its own line, so they stack in any order and layout. */
+.dp-fold {
+    min-inline-size: 0;
+    border-block-end: 1px solid var(--dp-hair);
+
+    /* A block, not flex: text with a link or <code> in it stays one sentence */
+    & > summary {
+        display: block;
+        position: relative;
+        min-block-size: var(--dp-target);
+        padding-block: var(--dp-space-3);
+        padding-inline: var(--dp-space-2) calc(var(--dp-space-2) + 1.75em);
+        font-weight: 600;
+        overflow-wrap: anywhere;
+        list-style: none;
+        border-radius: var(--dp-radius-s);
+        cursor: pointer;
+
+        &::-webkit-details-marker { display: none; }
+        &:hover { background: var(--dp-tint); }
+
+        /* The marker: a chevron from two borders, down when closed and up
+           when open. Physical sides, so it keeps its shape right to left. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            inset-inline-end: calc(var(--dp-space-2) + 0.25em);
+            inline-size: 0.5em;
+            block-size: 0.5em;
+            margin-block: auto;
+            border: solid currentColor;
+            border-width: 0 0.13em 0.13em 0;
+            rotate: 45deg;
+        }
+    }
+
+    &[open] > summary::after { rotate: 225deg; }
+}
+
+/* The padding holds a focus ring on every side, so the clip never cuts one,
+   also where overflow-clip-margin is missing */
+.dp-fold-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--dp-space-3);
+    padding-block: var(--dp-space-2) var(--dp-space-4);
+    padding-inline: var(--dp-space-2);
+    color: var(--dp-muted);
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-fold {
+        & > summary::after { transition: rotate var(--dp-fast) var(--dp-ease); }
+
+        /* Height opens and closes smoothly where the browser can reach "auto".
+           Elsewhere the fold just opens. */
+        @supports (interpolate-size: allow-keywords) {
+            interpolate-size: allow-keywords;
+
+            &::details-content {
+                block-size: 0;
+                overflow: clip;
+                overflow-clip-margin: 0.5rem; /* room for a focus ring at the edge */
+                /* motion exception (property): the answer's height is the one fold move that opacity and transforms cannot make */
+                transition: block-size var(--dp-fast) var(--dp-ease), content-visibility var(--dp-fast) allow-discrete;
+            }
+
+            &[open]::details-content { block-size: auto; }
+        }
+    }
+}
 }
