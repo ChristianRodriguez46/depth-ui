@@ -52,6 +52,14 @@ class FakeNode extends EventTarget {
         this.append(...items);
     }
 
+    /* Puts the items right after this node, under the same parent */
+    after(...items) {
+        const parent = this.parentNode;
+        const rest = parent.childNodes.splice(parent.childNodes.indexOf(this) + 1);
+        rest.forEach((node) => (node.parentNode = null)); // already out of the list
+        parent.append(...items, ...rest);
+    }
+
     remove() {
         if (this.parentNode) {
             const siblings = this.parentNode.childNodes;
@@ -115,15 +123,18 @@ const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 const dashed = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-/* One simple selector: tag, #id, .class, [name], [name="value"], [name^="value"], :modal, :not(simple) */
+/* One simple selector: tag, #id, .class, [name], [name="value"], [name^="value"], :modal, :popover-open, :not(simple) */
 function matchesCompound(element, compound) {
-    const parts = compound.match(/:not\([^)]*\)|:modal|\[[^\]]+\]|[.#]?[\w-]+|\*/g) ?? [];
+    const parts = compound.match(/:not\([^)]*\)|:modal|:popover-open|\[[^\]]+\]|[.#]?[\w-]+|\*/g) ?? [];
     return parts.every((part) => {
         if (part === '*') {
             return true;
         }
         if (part === ':modal') {
             return element.modal === true;
+        }
+        if (part === ':popover-open') {
+            return element.popoverOpen === true;
         }
         if (part.startsWith(':not(')) {
             return !matchesCompound(element, part.slice(5, -1));
@@ -169,6 +180,8 @@ class FakeElement extends FakeNode {
         };
         this.offsetHeight = 0;
         this.inert = false;
+        /** What getAnimations() gives back; a test fills it in */
+        this.animations = [];
         this.innerHTMLWrites = [];
         const element = this;
         this.dataset = new Proxy(
@@ -279,6 +292,10 @@ class FakeElement extends FakeNode {
         this.ownerDocument.activeElement = this;
     }
 
+    getAnimations() {
+        return this.animations;
+    }
+
     /* A dialog: open it as a modal, or close it. Like the browser, toggle and
        close don't bubble, so they are sent to the page for capture listeners. */
     showModal() {
@@ -291,6 +308,18 @@ class FakeElement extends FakeNode {
         this.removeAttribute('open');
         this.modal = false;
         this.ownerDocument.dispatchEvent(eventFrom(this, 'close'));
+    }
+
+    get open() {
+        return this.hasAttribute('open');
+    }
+
+    showPopover() {
+        this.popoverOpen = true;
+    }
+
+    hidePopover() {
+        this.popoverOpen = false;
     }
 
     getContext() {
@@ -315,6 +344,7 @@ class FakeDocument extends FakeNode {
         this.activeElement = this.body;
         this.baseURI = 'https://shop.example/';
         this.hidden = false;
+        this.timeline = {};
     }
 
     createElement(tag) {

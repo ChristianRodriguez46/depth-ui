@@ -1000,7 +1000,103 @@ def shots(browser):
     check(f"shots: {len(wanted)} pictures saved in tests/shots", not missing, missing)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout)
+def motion(browser):
+    """settled() waits for a real transition only where motion is allowed; hide() keeps focus where the part was"""
+    for name, reduce, saved in (("motion on", "no-preference", None), ("reduced motion", "reduce", None), ("Stop motion", "no-preference", {"motion": "off"})):
+        page = open_page(browser, "docs/button.html", saved=saved, reduced_motion=reduce)
+        page.wait_for_timeout(300)
+        running, left = page.evaluate("""async () => {
+            const dp = await import(new URL('../dist/js/depth-ui.js', location.href).href);
+            const button = document.querySelector('.doc-main .dp-button:not(.dp-button--plain)');
+            button.style.backgroundColor = 'rgb(200, 0, 0)';
+            const running = button.getAnimations().length;
+            await dp.settled(button);
+            return [running, button.getAnimations().length];
+        }""")
+        expected = 1 if name == "motion on" else 0
+        check(f"motion: {name} gives {expected} transition to wait for", running == expected and left == 0, (running, left))
+        page.context.close()
+
+    page = open_page(browser, "docs/button.html", reduced_motion="reduce")
+    gone = page.evaluate("""async () => {
+        const dp = await import(new URL('../dist/js/depth-ui.js', location.href).href);
+        const notice = document.createElement('div');
+        notice.innerHTML = '<p>Saved.</p><button type="button">Close</button>';
+        document.querySelector('.doc-main').prepend(notice);
+        notice.querySelector('button').focus();
+        await dp.hide(notice, { said: 'Message dismissed' });
+        const spot = document.activeElement;
+        return { hidden: notice.hidden, said: spot.textContent, after: notice.nextElementSibling === spot, leaving: notice.hasAttribute('data-dp-leaving') };
+    }""")
+    check("motion: hide() hides the part and keeps focus where it was", gone == {"hidden": True, "said": "Message dismissed", "after": True, "leaving": False}, gone)
+    page.keyboard.press("Tab")
+    check("motion: the focus spot goes once focus moves on", page.evaluate("!document.querySelector('.doc-main > span.dp-hidden[tabindex]')"))
+    page.context.close()
+
+    page = open_page(browser, "docs/button.html", reduced_motion="no-preference")
+    page.wait_for_timeout(300)
+    found = page.evaluate("""async () => {
+        const dp = await import(new URL('../dist/js/depth-ui.js', location.href).href);
+        const style = document.createElement('style');
+        style.textContent = `
+            .t-part { transition: opacity 0.2s; }
+            .t-part[data-dp-leaving] { opacity: 0; }
+            .t-toast { animation: t-count 8s; }
+            @keyframes t-count { from { translate: 0 1px; } }`;
+        document.head.append(style);
+        const main = document.querySelector('.doc-main');
+        const found = {};
+        const make = (tag, attributes) => {
+            const part = document.createElement(tag);
+            for (const [name, value] of Object.entries(attributes)) part.setAttribute(name, value);
+            part.innerHTML = '<p>Saved.</p><button type="button">Close</button>';
+            main.prepend(part);
+            return part;
+        };
+
+        const toast = make('div', { class: 't-part t-toast' });
+        toast.getAnimations()[0].pause();
+        const started = performance.now();
+        const done = dp.hide(toast);
+        await done;
+        found.toast = toast.hidden && performance.now() - started < 2000;
+
+        for (const [name, tag, attributes, show, isOpen] of [
+            ['dialog', 'dialog', { class: 't-part' }, (part) => part.showModal(), (part) => part.open],
+            ['popover', 'div', { class: 't-part', popover: 'auto' }, (part) => part.showPopover(), (part) => part.matches(':popover-open')],
+            ['manual popover', 'div', { class: 't-part', popover: 'manual' }, (part) => part.showPopover(), (part) => part.matches(':popover-open')],
+        ]) {
+            const opener = make('div', {}).querySelector('button');
+            const part = make(tag, attributes);
+            opener.focus();
+            show(part);
+            part.querySelector('button').focus();
+            const hiding = dp.hide(part, { said: 'Closed' });
+            const moving = part.getAnimations().length;
+            await hiding;
+            const active = document.activeElement;
+            found[name] = { moving, open: isOpen(part), hidden: part.hidden,
+                focus: active === opener ? 'opener' : active.textContent === 'Closed' ? 'spot' : active.localName };
+            part.remove();
+        }
+
+        const list = make('ul', {});
+        list.innerHTML = '<li><button type="button">Remove</button></li>';
+        list.querySelector('button').focus();
+        await dp.hide(list.firstElementChild);
+        found.row = list.nextElementSibling === document.activeElement;
+        return found;
+    }""")
+    check("motion: hide() does not wait for a paused countdown", found["toast"], found)
+    for name, focus in (("dialog", "opener"), ("popover", "opener"), ("manual popover", "spot")):
+        expected = {"moving": 1, "open": False, "hidden": False, "focus": focus}
+        check(f"motion: hide() closes a {name} after its motion and keeps focus", found[name] == expected, found[name])
+    check("motion: the focus spot for a list item goes after the list", found["row"], found)
+    check("motion: no errors from hide()", not page.problems, page.problems[:2])
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, motion=motion, layout=layout)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
