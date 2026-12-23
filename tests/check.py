@@ -727,14 +727,15 @@ def docs_usability(browser):
     cards.locator(".doc-states > .doc-tools label", has_text="Plain").click()
     check("playground: the empty choice takes the style attribute out again", first.get_attribute("style") is None and "style=" not in code.inner_text())
     page.context.close()
-    # Every page's kicker and Previous/Next links follow docs/pages.json
+    # Every page's kicker, Previous/Next links and marked top link follow docs/pages.json
     nav = json.loads((ROOT / "docs" / "pages.json").read_text(encoding="utf-8"))
-    pages = [{"kicker": group["name"], **entry} for group in nav["groups"] for entry in group["pages"]]
+    pages = [{"kicker": group["name"], "group": group["name"], **entry} for group in nav["groups"] for entry in group["pages"]]
     for i, entry in enumerate(pages):
         page = open_page(browser, f"docs/{entry['file']}")
-        found = page.evaluate("[document.querySelector('.doc-head-kicker').textContent, [...document.querySelectorAll('.doc-pager a')].map((a) => a.getAttribute('href'))]")
+        found = page.evaluate("[document.querySelector('.doc-head-kicker').textContent, [...document.querySelectorAll('.doc-pager a')].map((a) => a.getAttribute('href')), [...document.querySelectorAll('body > .dp-nav .dp-nav-links a[aria-current]')].map((a) => a.textContent)]")
         links = [near["file"] for near in pages[max(i - 1, 0):i] + pages[i + 1:i + 2]]
-        check(f"docs: kicker and pager follow the page list: {entry['file']}", found == [entry["kicker"], links], found)
+        section = entry["group"] if entry["group"] in ("Start", "Themes") else "Components"
+        check(f"docs: kicker, pager and top bar follow the page list: {entry['file']}", found == [entry["kicker"], links, [section]], found)
         page.context.close()
     # A bar inside the page keeps its glass in the bar; a static bar let it cover the first screen
     page = open_page(browser, "docs/navigation.html", 1600, saved={"version": "rendered"}, color_scheme="dark")

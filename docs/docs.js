@@ -689,6 +689,16 @@ if (intro && headings.length >= 3) {
     intro.after(nav);
 }
 
+/* ---------- The top bar shows which section you are in ----------
+   The sidebar is written from pages.json, so the group of the current page is
+   read there. A group without a top link of its own is under Components. */
+const topLinks = [...document.querySelectorAll('body > .dp-nav .dp-nav-links a')];
+const group = document.querySelector('.doc-side [aria-current="page"]')?.closest('ul').previousElementSibling.textContent;
+const sectionLink = topLinks.find((link) => link.textContent === group) ?? topLinks.find((link) => link.textContent === 'Components');
+if (group && sectionLink && !sectionLink.hasAttribute('aria-current')) {
+    sectionLink.setAttribute('aria-current', 'true');
+}
+
 /* ---------- The bar ---------- */
 const bar = document.querySelector('[data-doc-bar]');
 if (bar) {
