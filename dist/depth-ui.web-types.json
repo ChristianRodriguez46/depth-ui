@@ -255,6 +255,14 @@
           "description": "A smaller button. Use with dp-button."
         },
         {
+          "name": "dp-buttons",
+          "description": "Joins buttons into one piece. Add role=\"group\" and aria-label to name it."
+        },
+        {
+          "name": "dp-buttons--vertical",
+          "description": "Stacks the buttons in a group. Use with dp-buttons."
+        },
+        {
           "name": "dp-card",
           "description": "A box for one thing, such as a product, a person or a post."
         },

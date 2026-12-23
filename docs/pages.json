@@ -47,6 +47,11 @@
                     "about": "Buttons and arrow links, in two sizes, with a working state."
                 },
                 {
+                    "file": "button-group.html",
+                    "title": "Button group",
+                    "about": "Joined buttons, and buttons that stay on."
+                },
+                {
                     "file": "card.html",
                     "title": "Card",
                     "about": "A picture, a title, some text and a link. Cards sit in a grid or in tiles."

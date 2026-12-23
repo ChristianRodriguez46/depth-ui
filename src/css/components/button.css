@@ -107,3 +107,141 @@
 @media (forced-colors: active) {
     .dp-button { border-color: ButtonText; }
 }
+
+/* Joined buttons: <div class="dp-buttons" role="group" aria-label="...">
+   The group draws the frame and rounds the outer corners. Each button draws
+   its own divider into the 1px gap, so the lines stay right when a row wraps. */
+.dp-buttons {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    max-inline-size: 100%;
+    overflow: clip;
+    border: 1.5px solid var(--dp-line);
+    border-radius: var(--dp-radius-button);
+
+    & > .dp-button {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+        border: 0;
+        border-radius: 0;
+        box-shadow: 0 0 0 1px var(--dp-line);
+
+        &:active { translate: none; }
+
+        /* The frame clips anything outside it, so the ring sits inside */
+        &:is(:focus-visible, :has(:focus-visible)) {
+            outline: 3px solid currentColor;
+            outline-offset: -5px;
+        }
+    }
+}
+
+.dp-buttons--vertical {
+    flex-direction: column;
+    flex-wrap: nowrap;
+}
+
+/* Toggles: <button aria-pressed> or a <label> around a radio or checkbox.
+   Outlined when off, filled when on. The off state copies the plain button's
+   look and ring on purpose, so it needs no dp-button--plain. */
+/* jscpd:ignore-start */
+.dp-button:is([aria-pressed], :has(> input)) {
+    color: var(--dp-ink);
+    background: transparent;
+    border-color: var(--dp-line);
+
+    &:hover {
+        background: var(--dp-tint);
+        border-color: var(--dp-ink);
+    }
+}
+
+.dp-button[aria-pressed="false"][data-dp-busy]::before {
+    border-color: var(--dp-ink);
+    border-inline-end-color: color-mix(in srgb, var(--dp-ink) 35%, transparent);
+}
+/* jscpd:ignore-end */
+
+.dp-button:is([aria-pressed="true"], :has(> input:checked)) {
+    color: var(--dp-on-action);
+    background: var(--dp-action);
+    border-color: transparent;
+
+    &:hover {
+        background: var(--dp-action-hover);
+        border-color: transparent;
+    }
+}
+
+/* A deep or spark card can be the action color itself, so a toggle there
+   fills with the card's text color and writes in the card's color */
+.dp-card--deep .dp-button:is([aria-pressed], :has(> input)) {
+    --dp-action: var(--dp-on-deep);
+    --dp-action-hover: color-mix(in srgb, var(--dp-on-deep) 85%, var(--dp-deep));
+    --dp-on-action: var(--dp-deep);
+}
+
+.dp-card--spark .dp-button:is([aria-pressed], :has(> input)) {
+    --dp-action: var(--dp-on-spark);
+    --dp-action-hover: color-mix(in srgb, var(--dp-on-spark) 85%, var(--dp-spark));
+    --dp-on-action: var(--dp-spark);
+}
+
+/* Saving a toggle: the same turning ring, in ink while it is off */
+.dp-button:is([aria-pressed], :has(> input))[data-dp-busy] { color: transparent; }
+
+.dp-button:is([aria-pressed], :has(> input)):is(:disabled, [aria-disabled="true"], :has(> input:disabled)) {
+    color: var(--dp-muted);
+    background: var(--dp-sunken);
+    cursor: not-allowed;
+
+    &:is([aria-pressed="true"], :has(> input:checked)) { text-decoration: underline 0.15em; }
+}
+
+/* The input stays focusable and takes the click, unseen, over its label. A
+   browser without :has() shows the input instead, so the choice is never hidden. */
+@supports selector(:has(*)) {
+    .dp-button > input:is([type="radio"], [type="checkbox"]) {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        margin: 0;
+        appearance: none;
+        opacity: 0;
+        cursor: inherit;
+    }
+
+    .dp-button:has(> input:focus-visible) {
+        outline: 3px solid var(--dp-link);
+        outline-offset: 3px;
+    }
+
+    /* WebKit gives a radio reached with the arrow keys no :focus-visible. It
+       doesn't focus one on a click either, so :focus is safe there. Only WebKit
+       knows hanging-punctuation. */
+    @supports (hanging-punctuation: first) {
+        .dp-button:has(> input:focus) { outline: 3px solid var(--dp-link); outline-offset: 3px; }
+        .dp-buttons > .dp-button:has(> input:focus) { outline-color: currentColor; outline-offset: -5px; }
+    }
+}
+
+@media (forced-colors: active) {
+    .dp-buttons {
+        border-color: ButtonText;
+
+        & > .dp-button {
+            box-shadow: none;
+            outline: 1px solid ButtonText;
+        }
+    }
+
+    .dp-button:is([aria-pressed="true"], :has(> input:checked)),
+    .dp-button:is([aria-pressed="true"], :has(> input:checked)):hover {
+        forced-color-adjust: none;
+        color: HighlightText;
+        background: Highlight;
+    }
+}
