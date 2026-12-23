@@ -176,7 +176,8 @@ Anyone can check out any commit, and it builds, runs and passes the checks. A co
 2. `testing` is checked: the tests, and the pages in Chrome, Firefox and Safari. Anything found is fixed on a `fix/<name>` branch from `testing` until everything passes.
 3. When everything passes, one commit on `testing` sets the version: the number in `package.json`, and "Unreleased" in `CHANGELOG.md` becomes the number and the date. Then run `python tools/build.py`, so the docs show it.
 4. A pull request brings `testing` into `main`. GitHub then publishes the release, its zip and the website on its own. The release page lists an integrity hash for every file in `dist/` (`tools/hashes.py`).
-5. The next change on `development` starts a new "Unreleased" heading at the top of the changelog.
+5. The same workflow stages the version on npm. Staged means npm holds it back until a maintainer approves it with two-factor, on the package's page on npmjs.com or with `npm stage list depth-ui` and then `npm stage approve <id>`. Only then does `npm install depth-ui` get it. The workflow can stage but not publish, so nothing reaches npm users without a person saying yes.
+6. The next change on `development` starts a new "Unreleased" heading at the top of the changelog.
 
 If an urgent fix reaches `main` while `testing` already has a version commit waiting, the pull request from `main` into `testing` shows a conflict in `package.json` and `CHANGELOG.md`. Keep both changes: the fix's changelog line, and the higher version.
 

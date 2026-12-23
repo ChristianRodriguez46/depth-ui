@@ -8,6 +8,12 @@
 #   3. In a fresh job that runs no npm, makes the zip and the text, and publishes both.
 #      The tag is made too, if it isn't there yet.
 #      The text ends with a SHA-384 hash of every file in dist/, for CDN links with integrity.
+#   4. Stages the version on npm. A staged version stays hidden until a maintainer approves
+#      it with two-factor, on npmjs.com (the package's Staged tab) or with
+#      `npm stage list depth-ui` and `npm stage approve <id>`. The trusted publisher on
+#      npmjs.com allows this workflow to stage, not to publish, so a stolen token can't
+#      put a version in front of users. This step also runs when the GitHub release was
+#      already there and npm doesn't have the version yet.
 #
 # If it fails, the line in red says why. Fix it, push again, and it starts over.
 name: release
@@ -109,3 +115,52 @@ jobs:
           { echo; python3 "$RUNNER_TEMP/hashes.py" "$VERSION"; } >> "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" "release/depth-ui-$VERSION.zip" \
             --title "Depth UI $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --target "$(git rev-parse HEAD)"
+
+  # Stages the version on npm through trusted publishing: no npm token, only a short-lived
+  # OIDC token. It runs npm itself and no package code, from the release's tag.
+  npm:
+    needs: [version, check, release]
+    # Also when the release was already made (check and release skipped), but never after a failure
+    if: >-
+      !cancelled() && needs.version.result == 'success' &&
+      needs.check.result != 'failure' && needs.release.result != 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # trusted publishing
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+
+      - name: Stage the version on npm
+        run: |
+          set -o pipefail # so a failed stage isn't hidden by tee
+          name=$(jq -r .name package.json)
+          if [ "$(npm view "$name@$VERSION" version 2> /dev/null)" = "$VERSION" ]; then
+            echo "$name $VERSION is already on npm. Nothing to do."
+            exit 0
+          fi
+          # The files as released: the tag the release job made
+          if ! git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::There is no tag v$VERSION to stage from."
+            exit 1
+          fi
+          git checkout -q "v$VERSION"
+          npm install --global --ignore-scripts "npm@^11.15.0" # staging needs 11.15 or later
+          if ! npm stage publish --ignore-scripts 2>&1 | tee "$RUNNER_TEMP/stage.log"; then
+            if grep -qi "already staged\|already exists as a staged" "$RUNNER_TEMP/stage.log"; then
+              echo "::notice::$name $VERSION is staged already and waits for approval on npmjs.com."
+              exit 0
+            fi
+            echo "::error::npm didn't take the staged version. The lines above say why."
+            exit 1
+          fi
+          echo "::notice::$name $VERSION is staged. Approve it on npmjs.com to make it public."
