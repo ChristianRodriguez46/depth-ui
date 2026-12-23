@@ -264,6 +264,10 @@
     {
       "name": "--dp-skeleton-speed",
       "description": "How long the light takes to cross a skeleton."
+    },
+    {
+      "name": "--dp-breadcrumb-mark",
+      "description": "The mark between two places in a breadcrumb trail, as quoted text. A chevron unless you change it."
     }
   ]
 }

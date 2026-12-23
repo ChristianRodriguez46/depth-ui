@@ -53,6 +53,11 @@
         "dp-nav-toggle": "The button that opens the menu on a phone.",
         "dp-nav-menu": "The menu that opens on a phone. Holds the links and a dp-nav-close button.",
         "dp-nav-close": "The button that closes the phone menu.",
+        "dp-nav-actions": "What stays in the navigation bar on a phone, such as a button or a search field.",
+        "dp-nav--full": "A navigation bar from edge to edge, with no gap around it.",
+        "dp-nav--center": "A navigation bar with the name in the middle.",
+        "dp-nav--plain": "A navigation bar with no background, for the top of a hero.",
+        "dp-nav--bottom": "A tab bar of icons and labels at the bottom of a phone screen.",
         "dp-hero": "The big opening part of a page, with a title, text, buttons and a picture or object.",
         "dp-hero-copy": "The text side of a dp-hero.",
         "dp-hero-title": "The big title in a dp-hero.",
@@ -85,7 +90,10 @@
         "dp-tilt": "Makes a dp-card tilt towards the pointer. Rendered only.",
         "dp-bend": "Makes glass bend what is behind it, in browsers that can. Rendered only.",
         "dp-has-backdrop": "Marks a part that has a dp-backdrop picture behind its content.",
-        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only."
+        "dp-backdrop": "A wide picture behind a row of cards. Shown in Rendered only.",
+        "dp-breadcrumb": "The path to the current page. Use on a nav with a name, such as aria-label Breadcrumb.",
+        "dp-breadcrumb-list": "The ordered list inside dp-breadcrumb, from the start page to this one.",
+        "dp-breadcrumb-item": "One place in a breadcrumb trail, holding its link. Give the last link aria-current page."
     },
     "attributes": {
         "data-dp-leaving": { "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden." },
@@ -211,6 +219,7 @@
         "--dp-skeleton": "The color of skeleton shapes.",
         "--dp-skeleton-light": "The color of the light that passes over skeletons.",
         "--dp-skeleton-delay": "How long a load takes before skeletons show. Fast loads show none.",
-        "--dp-skeleton-speed": "How long the light takes to cross a skeleton."
+        "--dp-skeleton-speed": "How long the light takes to cross a skeleton.",
+        "--dp-breadcrumb-mark": "The mark between two places in a breadcrumb trail, as quoted text. A chevron unless you change it."
     }
 }

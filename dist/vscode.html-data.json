@@ -194,6 +194,26 @@
           "description": "The button that closes the phone menu."
         },
         {
+          "name": "dp-nav-actions",
+          "description": "What stays in the navigation bar on a phone, such as a button or a search field."
+        },
+        {
+          "name": "dp-nav--full",
+          "description": "A navigation bar from edge to edge, with no gap around it."
+        },
+        {
+          "name": "dp-nav--center",
+          "description": "A navigation bar with the name in the middle."
+        },
+        {
+          "name": "dp-nav--plain",
+          "description": "A navigation bar with no background, for the top of a hero."
+        },
+        {
+          "name": "dp-nav--bottom",
+          "description": "A tab bar of icons and labels at the bottom of a phone screen."
+        },
+        {
           "name": "dp-hero",
           "description": "The big opening part of a page, with a title, text, buttons and a picture or object."
         },
@@ -324,6 +344,18 @@
         {
           "name": "dp-backdrop",
           "description": "A wide picture behind a row of cards. Shown in Rendered only."
+        },
+        {
+          "name": "dp-breadcrumb",
+          "description": "The path to the current page. Use on a nav with a name, such as aria-label Breadcrumb."
+        },
+        {
+          "name": "dp-breadcrumb-list",
+          "description": "The ordered list inside dp-breadcrumb, from the start page to this one."
+        },
+        {
+          "name": "dp-breadcrumb-item",
+          "description": "One place in a breadcrumb trail, holding its link. Give the last link aria-current page."
         }
       ]
     },

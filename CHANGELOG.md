@@ -12,6 +12,10 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 The stacking order has names: `--dp-layer-lift`, `--dp-layer-nav`, `--dp-layer-panel` and `--dp-layer-skip`.
 
+Breadcrumbs: a trail that wraps, mirrors in right-to-left and keeps its marks out of screen readers.
+
+The nav bar comes full width, centered, plain or as a bottom tab bar, with a `dp-nav-actions` slot that stays in the bar on phones.
+
 ### Changes
 
 The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".
