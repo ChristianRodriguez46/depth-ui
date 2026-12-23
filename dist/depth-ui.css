@@ -1541,8 +1541,8 @@
 /* A wrong answer, in a plain input or in the box of an input group (field.css) */
 .dp-input[aria-invalid="true"],
 .dp-input-group:has(> .dp-input[aria-invalid="true"]) {
-    border-color: var(--wrong-edge, var(--dp-danger));
-    box-shadow: inset 0 0 0 var(--wrong-width, 1px) var(--wrong-edge, var(--dp-danger));
+    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
+    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
 }
 
 /* A deep or spark card sets its own text and line colors, so an input there
@@ -1553,8 +1553,8 @@
 /* The danger color is too close to these, so anything wrong there takes the
    text color and a thicker edge. field.css reads them too. */
 :where(.dp-card--deep, .dp-card--spark) {
-    --wrong-edge: var(--dp-ink);
-    --wrong-width: 2px;
+    --dp-field-wrong-edge: var(--dp-ink);
+    --dp-field-wrong-width: 2px;
 }
 
 :where(.dp-card--deep, .dp-card--spark) .dp-input:disabled { border-style: dashed; }
@@ -1562,21 +1562,21 @@
 /* Errors and choices there follow the card too. A checked chip turns the
    card's colors round, because the action color can be the card's own. */
 :is(.dp-card--deep, .dp-card--spark) .dp-field-error { color: var(--dp-ink); }
-.dp-card--deep .dp-choice { --choice-fill: var(--dp-deep); }
-.dp-card--spark .dp-choice { --choice-fill: var(--dp-spark); }
+.dp-card--deep .dp-choice { --dp-choice-fill: var(--dp-deep); }
+.dp-card--spark .dp-choice { --dp-choice-fill: var(--dp-spark); }
 
 :is(.dp-card--deep, .dp-card--spark) .dp-choice {
-    & span { background: var(--choice-fill); }
+    & span { background: var(--dp-choice-fill); }
 
     & input:checked + span {
-        color: var(--choice-fill);
+        color: var(--dp-choice-fill);
         background: var(--dp-ink);
         border-color: var(--dp-ink);
     }
 
     & input:disabled + span {
         color: var(--dp-muted);
-        background: var(--choice-fill);
+        background: var(--dp-choice-fill);
         border-color: var(--dp-line);
     }
 }
@@ -2379,7 +2379,7 @@ textarea.dp-input {
    - .dp-one-time-code: one real input drawn as a box for each digit;
    - the show password button and .dp-field-count (field.js). */
 .dp-input-group {
-    --field-fill: var(--dp-raised);
+    --dp-input-group-fill: var(--dp-raised);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -2387,7 +2387,7 @@ textarea.dp-input {
     min-inline-size: 0;
     min-block-size: 3rem;
     padding-inline: 0.9rem;
-    background: var(--field-fill);
+    background: var(--dp-input-group-fill);
     border: 1.5px solid var(--dp-line);
     border-radius: var(--dp-radius-button);
 
@@ -2443,59 +2443,59 @@ textarea.dp-input {
 
 /* ---------- One-time code ---------- */
 .dp-one-time-code {
-    --code-length: 6;
-    --code-line: var(--dp-line);
-    --code-fill: var(--dp-raised);
-    --code-edge: 1.5px;
+    --dp-code-length: 6;
+    --dp-code-line: var(--dp-line);
+    --dp-code-fill: var(--dp-raised);
+    --dp-code-edge: 1.5px;
     container-type: inline-size;
     inline-size: 100%;
     min-inline-size: 0;
 
-    &:has(> :is([maxlength="4"], [data-dp-code-length="4"])) { --code-length: 4; }
-    &:has(> :is([maxlength="5"], [data-dp-code-length="5"])) { --code-length: 5; }
-    &:has(> :is([maxlength="7"], [data-dp-code-length="7"])) { --code-length: 7; }
-    &:has(> :is([maxlength="8"], [data-dp-code-length="8"])) { --code-length: 8; }
+    &:has(> :is([maxlength="4"], [data-dp-code-length="4"])) { --dp-code-length: 4; }
+    &:has(> :is([maxlength="5"], [data-dp-code-length="5"])) { --dp-code-length: 5; }
+    &:has(> :is([maxlength="7"], [data-dp-code-length="7"])) { --dp-code-length: 7; }
+    &:has(> :is([maxlength="8"], [data-dp-code-length="8"])) { --dp-code-length: 8; }
 
-    &:hover { --code-line: var(--dp-ink); }
+    &:hover { --dp-code-line: var(--dp-ink); }
 
     &:has(> [aria-invalid="true"]) {
-        --code-line: var(--wrong-edge, var(--dp-danger));
-        --code-edge: 3px;
+        --dp-code-line: var(--dp-field-wrong-edge, var(--dp-danger));
+        --dp-code-edge: 3px;
     }
 
-    &:has(> :disabled) { --code-fill: var(--dp-sunken); }
+    &:has(> :disabled) { --dp-code-fill: var(--dp-sunken); }
 }
 
 /* Each digit is 1ch wide and followed by the same space, so a box every
    "cell" lines up with it. The space shrinks before the field gets too wide. */
 .dp-one-time-code-input {
-    --code-space: clamp(0.2em, calc((100cqi - 0.5em - var(--code-length) * 1ch) / (var(--code-length) + 0.5)), 1em);
-    --code-cell: calc(1ch + var(--code-space));
-    --code-gap: min(0.35rem, var(--code-space) / 2);
-    --code-side: var(--code-line);
-    --code-row: calc(var(--code-length) * var(--code-cell) - var(--code-gap));
-    --code-box: calc(var(--code-cell) - var(--code-gap));
+    --dp-code-space: clamp(0.2em, calc((100cqi - 0.5em - var(--dp-code-length) * 1ch) / (var(--dp-code-length) + 0.5)), 1em);
+    --dp-code-cell: calc(1ch + var(--dp-code-space));
+    --dp-code-gap: min(0.35rem, var(--dp-code-space) / 2);
+    --dp-code-side: var(--dp-code-line);
+    --dp-code-row: calc(var(--dp-code-length) * var(--dp-code-cell) - var(--dp-code-gap));
+    --dp-code-box: calc(var(--dp-code-cell) - var(--dp-code-gap));
     direction: ltr; /* a code reads left to right in every language */
-    inline-size: calc(var(--code-length) * var(--code-cell) + var(--code-space) / 2 + 0.5em);
+    inline-size: calc(var(--dp-code-length) * var(--dp-code-cell) + var(--dp-code-space) / 2 + 0.5em);
     block-size: 3.5rem;
     padding: 0;
-    padding-inline: calc(var(--code-space) / 2) 0.5em; /* the room at the end stops the digits scrolling when full */
+    padding-inline: calc(var(--dp-code-space) / 2) 0.5em; /* the room at the end stops the digits scrolling when full */
     font: 600 1.5rem / 1 ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
-    letter-spacing: var(--code-space);
+    letter-spacing: var(--dp-code-space);
     color: var(--dp-ink);
     background:
-        repeating-linear-gradient(90deg, var(--code-side) 0 var(--code-box), transparent 0 var(--code-cell))
-            left calc(var(--code-gap) / 2) top / var(--code-row) var(--code-edge) no-repeat,
-        repeating-linear-gradient(90deg, var(--code-line) 0 var(--code-box), transparent 0 var(--code-cell))
-            left calc(var(--code-gap) / 2) bottom / var(--code-row) var(--code-edge) no-repeat,
+        repeating-linear-gradient(90deg, var(--dp-code-side) 0 var(--dp-code-box), transparent 0 var(--dp-code-cell))
+            left calc(var(--dp-code-gap) / 2) top / var(--dp-code-row) var(--dp-code-edge) no-repeat,
+        repeating-linear-gradient(90deg, var(--dp-code-line) 0 var(--dp-code-box), transparent 0 var(--dp-code-cell))
+            left calc(var(--dp-code-gap) / 2) bottom / var(--dp-code-row) var(--dp-code-edge) no-repeat,
         repeating-linear-gradient(90deg,
-                var(--code-side) 0 var(--code-edge),
-                transparent 0 calc(var(--code-box) - var(--code-edge)),
-                var(--code-side) 0 var(--code-box),
-                transparent 0 var(--code-cell))
-            left calc(var(--code-gap) / 2) top / var(--code-row) 100% no-repeat,
-        repeating-linear-gradient(90deg, var(--code-fill) 0 var(--code-box), transparent 0 var(--code-cell))
-            left calc(var(--code-gap) / 2) top / var(--code-row) 100% no-repeat;
+                var(--dp-code-side) 0 var(--dp-code-edge),
+                transparent 0 calc(var(--dp-code-box) - var(--dp-code-edge)),
+                var(--dp-code-side) 0 var(--dp-code-box),
+                transparent 0 var(--dp-code-cell))
+            left calc(var(--dp-code-gap) / 2) top / var(--dp-code-row) 100% no-repeat,
+        repeating-linear-gradient(90deg, var(--dp-code-fill) 0 var(--dp-code-box), transparent 0 var(--dp-code-cell))
+            left calc(var(--dp-code-gap) / 2) top / var(--dp-code-row) 100% no-repeat;
     border: 0;
     border-radius: 0; /* a rounded corner would cut into the first box */
 
@@ -2505,9 +2505,9 @@ textarea.dp-input {
 /* The panel's wide spacing sets every letter spacing to 0.12em, so the boxes
    follow it. There is no room for sides then: each digit gets a line under it. */
 [data-dp-spacing="wide"] .dp-one-time-code-input {
-    --code-space: 0.12em;
-    --code-gap: 0.1em;
-    --code-side: transparent;
+    --dp-code-space: 0.12em;
+    --dp-code-gap: 0.1em;
+    --dp-code-side: transparent;
 }
 
 /* ---------- Show password and character count ---------- */
@@ -2528,13 +2528,13 @@ textarea.dp-input {
 
     &[data-dp-over] {
         font-weight: 700;
-        color: var(--wrong-edge, var(--dp-danger));
+        color: var(--dp-field-wrong-edge, var(--dp-danger));
     }
 }
 
 /* A deep or spark card sets its own text color, so the boxes there are clear */
-:where(.dp-card--deep, .dp-card--spark) .dp-input-group { --field-fill: transparent; }
-:where(.dp-card--deep, .dp-card--spark) .dp-one-time-code { --code-fill: transparent; }
+:where(.dp-card--deep, .dp-card--spark) .dp-input-group { --dp-input-group-fill: transparent; }
+:where(.dp-card--deep, .dp-card--spark) .dp-one-time-code { --dp-code-fill: transparent; }
 
 @media (forced-colors: active) {
     .dp-input-group:has(> .dp-input[aria-invalid="true"]) { border-width: 3px; }
@@ -2544,12 +2544,12 @@ textarea.dp-input {
     .dp-one-time-code-input {
         forced-color-adjust: none;
         color: CanvasText;
-        --code-line: CanvasText;
-        --code-side: CanvasText;
-        --code-fill: transparent;
+        --dp-code-line: CanvasText;
+        --dp-code-side: CanvasText;
+        --dp-code-fill: transparent;
     }
 
-    [data-dp-spacing="wide"] .dp-one-time-code-input { --code-side: transparent; }
+    [data-dp-spacing="wide"] .dp-one-time-code-input { --dp-code-side: transparent; }
 
     [data-dp-password-toggle][aria-pressed="true"] {
         forced-color-adjust: none;

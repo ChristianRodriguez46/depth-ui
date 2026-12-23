@@ -1976,7 +1976,7 @@ def fields(browser):
     page = open_page(browser, path)
     spaced(page)
     check("fields: wide spacing turns the boxes into lines", page.evaluate(
-        "getComputedStyle(document.getElementById('doc-code')).getPropertyValue('--code-space').trim()") == "0.12em")
+        "getComputedStyle(document.getElementById('doc-code')).getPropertyValue('--dp-code-space').trim()") == "0.12em")
     page.context.close()
 
     page = open_page(browser, path)
@@ -2040,7 +2040,7 @@ def fields(browser):
     edge = "getComputedStyle(document.getElementById('{}').parentElement).borderTopWidth + getComputedStyle(document.getElementById('{}').parentElement).borderTopColor"
     check("fields: a wrong answer marks the whole box", page.evaluate(edge.format("doc-weight", "doc-weight")) != page.evaluate(edge.format("doc-promo", "doc-promo")))
     check("fields: a wrong code is marked on the boxes", page.evaluate(
-        "getComputedStyle(document.getElementById('doc-confirm').parentElement).getPropertyValue('--code-edge').trim()") == "3px")
+        "getComputedStyle(document.getElementById('doc-confirm').parentElement).getPropertyValue('--dp-code-edge').trim()") == "3px")
     check("fields: focus goes into the first wrong box", page.evaluate("document.activeElement.id") == "doc-weight")
     ring = "getComputedStyle(document.getElementById('doc-weight').parentElement).outlineStyle"
     page.keyboard.press("Shift")
@@ -2053,7 +2053,7 @@ def fields(browser):
     for tone in ("deep", "spark"):
         marks = page.evaluate("""(tone) => { const code = document.getElementById(`doc-${tone}-code`), input = document.getElementById(`doc-${tone}-amount`);
             code.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-invalid', 'true');
-            return [getComputedStyle(input.parentElement).borderTopColor, getComputedStyle(code.parentElement).getPropertyValue('--code-line').trim(),
+            return [getComputedStyle(input.parentElement).borderTopColor, getComputedStyle(code.parentElement).getPropertyValue('--dp-code-line').trim(),
                 getComputedStyle(code).color, getComputedStyle(code.parentElement).getPropertyValue('--dp-ink').trim()] }""", tone)
         check(f"fields: a wrong box on a {tone} card takes the text color", marks[0] == marks[2] and marks[1] == marks[3], marks)
     page.context.close()

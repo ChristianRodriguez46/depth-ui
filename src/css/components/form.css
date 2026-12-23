@@ -47,8 +47,8 @@
 /* A wrong answer, in a plain input or in the box of an input group (field.css) */
 .dp-input[aria-invalid="true"],
 .dp-input-group:has(> .dp-input[aria-invalid="true"]) {
-    border-color: var(--wrong-edge, var(--dp-danger));
-    box-shadow: inset 0 0 0 var(--wrong-width, 1px) var(--wrong-edge, var(--dp-danger));
+    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
+    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
 }
 
 /* A deep or spark card sets its own text and line colors, so an input there
@@ -59,8 +59,8 @@
 /* The danger color is too close to these, so anything wrong there takes the
    text color and a thicker edge. field.css reads them too. */
 :where(.dp-card--deep, .dp-card--spark) {
-    --wrong-edge: var(--dp-ink);
-    --wrong-width: 2px;
+    --dp-field-wrong-edge: var(--dp-ink);
+    --dp-field-wrong-width: 2px;
 }
 
 :where(.dp-card--deep, .dp-card--spark) .dp-input:disabled { border-style: dashed; }
@@ -68,21 +68,21 @@
 /* Errors and choices there follow the card too. A checked chip turns the
    card's colors round, because the action color can be the card's own. */
 :is(.dp-card--deep, .dp-card--spark) .dp-field-error { color: var(--dp-ink); }
-.dp-card--deep .dp-choice { --choice-fill: var(--dp-deep); }
-.dp-card--spark .dp-choice { --choice-fill: var(--dp-spark); }
+.dp-card--deep .dp-choice { --dp-choice-fill: var(--dp-deep); }
+.dp-card--spark .dp-choice { --dp-choice-fill: var(--dp-spark); }
 
 :is(.dp-card--deep, .dp-card--spark) .dp-choice {
-    & span { background: var(--choice-fill); }
+    & span { background: var(--dp-choice-fill); }
 
     & input:checked + span {
-        color: var(--choice-fill);
+        color: var(--dp-choice-fill);
         background: var(--dp-ink);
         border-color: var(--dp-ink);
     }
 
     & input:disabled + span {
         color: var(--dp-muted);
-        background: var(--choice-fill);
+        background: var(--dp-choice-fill);
         border-color: var(--dp-line);
     }
 }
