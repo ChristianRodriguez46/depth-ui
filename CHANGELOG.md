@@ -7,6 +7,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 ### New
 
 - Breadcrumbs: a trail that wraps, mirrors in right-to-left and keeps its marks out of screen readers.
+- The nav bar comes full width, centered, plain or as a bottom tab bar, with a `dp-nav-actions` slot that stays in the bar on phones.
 
 ## 0.3.1 (2026-12-22)
 

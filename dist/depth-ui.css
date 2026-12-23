@@ -878,7 +878,9 @@
     }
 }
 
-/* Navigation. Slots: -brand, and in -menu the -links and one .dp-button.
+/* Navigation. Slots: -brand, in -menu the -links and one .dp-button, and
+   -actions for what stays in the bar. Versions: --full, --center, --plain
+   and --bottom, a tab bar for phones.
    On phones the links open in a sheet. The sheet is a popover, so the menu
    button works without JavaScript, closes with Escape and gives focus back on
    its own. For one or two short links leave the popover attribute out, and
@@ -976,7 +978,7 @@
     }
 }
 
-.dp-nav-menu .dp-button {
+:is(.dp-nav-menu, .dp-nav-actions) .dp-button {
     color: var(--dp-deep);
     background: var(--dp-on-deep);
 
@@ -1066,6 +1068,163 @@
 @media (forced-colors: active) {
     .dp-nav, .dp-nav-menu:popover-open { border: 1px solid CanvasText; }
     .dp-nav-links a[aria-current] { outline: 2px solid Highlight; }
+}
+
+/* ---------- Actions: what stays in the bar on a phone, after the menu ---------- */
+.dp-nav-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--dp-space-2);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+
+    /* Rendered sets --dp-nav-ink, and there the light button needs an edge on the glass */
+    & .dp-button { border-color: var(--dp-nav-ink, transparent); }
+
+    & .dp-input {
+        inline-size: 12rem;
+        max-inline-size: 100%;
+        min-inline-size: 0;
+        min-block-size: var(--dp-target);
+    }
+}
+
+/* A search field gets a line of its own rather than squeezing the name */
+@container dp-nav (max-width: 34rem) {
+    .dp-nav-actions:has(.dp-input) {
+        flex: 1 0 100%;
+
+        & .dp-input { flex: 1 1 8rem; }
+    }
+}
+
+/* ---------- Full: edge to edge, with its content in line with the page ---------- */
+.dp-nav--full {
+    inset-block-start: 0;
+    inline-size: 100%;
+    margin: 0;
+    padding-block-start: max(var(--dp-space-2), env(safe-area-inset-top));
+    padding-inline: max(var(--dp-gutter), (100% - var(--dp-content)) / 2);
+    /* !important: Rendered rounds every bar from a later layer */
+    border-radius: 0 !important;
+}
+
+/* ---------- Center: menu at the start, name in the middle, actions at the end ---------- */
+.dp-nav--center {
+    display: grid;
+    grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+    padding-inline: var(--dp-space-2);
+
+    & > * { grid-row: 1; }
+
+    & > .dp-nav-brand {
+        grid-column: 2;
+        justify-content: center;
+        margin-inline: 0;
+        text-align: center;
+    }
+
+    /* No justify-self on the menu: it would shrink the open sheet */
+    & > .dp-nav-menu { grid-column: 1; }
+    & > .dp-nav-toggle { grid-column: 1; justify-self: start; }
+    & > .dp-nav-actions { grid-column: 3; justify-self: end; }
+}
+
+/* Too narrow for three in a row: the name goes on top. A grid can't turn into
+   a flex row here, as a bar can't ask about its own width for itself. */
+@container dp-nav (max-width: 26rem) {
+    .dp-nav--center:has(.dp-nav-actions) {
+        & > .dp-nav-brand { grid-column: 1 / -1; }
+        & > :is(.dp-nav-toggle, .dp-nav-menu, .dp-nav-actions) { grid-row: 2; }
+    }
+}
+
+/* Narrower still, a line for each */
+@container dp-nav (max-width: 16rem) {
+    .dp-nav--center:has(.dp-nav-actions) {
+        & > :is(.dp-nav-toggle, .dp-nav-menu, .dp-nav-actions) {
+            grid-column: 1 / -1;
+            justify-self: center;
+        }
+
+        & > .dp-nav-actions { grid-row: 3; }
+    }
+}
+
+/* ---------- Plain: no surface, for the top of a hero ---------- */
+.dp-nav--plain {
+    --dp-nav-ink: var(--dp-ink);
+    /* With nothing behind it, it can't stay over the page while it scrolls */
+    position: relative;
+    inset-block-start: 0;
+    padding-inline: 0; /* in line with the text under it */
+    background: transparent;
+
+    &::before { display: none; } /* Rendered's glass */
+
+    /* The main button keeps the action colors, as there is no dark bar to invert */
+    & :is(.dp-nav-menu, .dp-nav-actions) .dp-button {
+        --dp-on-deep: var(--dp-action);
+        --dp-deep: var(--dp-on-action);
+        border-color: var(--dp-ink); /* an edge on a card of the action's own color */
+    }
+}
+
+/* ---------- Bottom: a tab bar of icons and labels, at the end of the page ---------- */
+.dp-nav--bottom {
+    position: sticky;
+    inset-block: auto max(var(--dp-space-3), env(safe-area-inset-bottom)); /* clear of the home bar */
+    inline-size: min(36rem, 100% - 2 * var(--dp-space-3));
+    margin: var(--dp-space-3) auto max(var(--dp-space-3), env(safe-area-inset-bottom));
+    padding: var(--dp-space-2);
+
+    & .dp-nav-links {
+        flex: 1;
+
+        /* Tabs share the row evenly and wrap before a word would break */
+        & > li {
+            display: grid;
+            flex: 1 1 0;
+            min-inline-size: min-content;
+        }
+
+        & a {
+            flex-direction: column;
+            justify-content: center;
+            gap: var(--dp-space-1);
+            min-block-size: 3.5rem;
+            padding: var(--dp-space-1);
+            font-size: var(--dp-step-s);
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        & svg {
+            flex: none;
+            inline-size: 1.5em;
+            block-size: 1.5em;
+        }
+    }
+
+    @media (max-height: 32rem) { position: relative; inset-block-end: auto; }
+}
+
+:where(main, article, aside, dialog, .dp-card, .dp-hero) .dp-nav--bottom {
+    position: relative;
+    inset-block-end: auto;
+    inline-size: 100%;
+    margin: 0;
+}
+
+/* Room at the end of the page, so a focused field never hides under the tab bar */
+:root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
+    scroll-padding-bottom: 7rem;
+}
+
+@media (forced-colors: active) {
+    .dp-nav--plain { border: 0; }
 }
 
 /* Hero. Slots: -title, -text, actions, -stage (a picture or an object) and
