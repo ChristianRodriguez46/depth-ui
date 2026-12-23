@@ -8,6 +8,12 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 `dp.announce()` and everything that uses it (form messages, loading news) went quiet while a modal dialog was open. A modal makes the rest of the page inert, and screen readers skip inert content, so the one status line at the end of `<body>` couldn't be heard. Now each modal dialog gets its own line as it opens, messages go to the dialog on top, and a message said just as the dialog closes is said again on the page.
 
+`import 'depth-ui/auto'` no longer crashes a server render (Next, Astro and the like) with "window is not defined". `start()` now does nothing where there's no page, so the browser can still start it once the page loads.
+
+Rendered effects now load in bundlers. Each effect file was loaded through an `import()` with a variable path, which Vite, Rollup and webpack can't follow, so glass, tilt, the swaying picture and the knot could quietly fail to start in a bundled site. Each one is now a written-out `import()`, which works the same from the CDN.
+
+TypeScript projects can `import 'depth-ui/css'` and `'depth-ui/rendered.css'` without a "cannot find module" error. The `Choices` and `Setting` types are exported, so you can type your own settings code, and `document.addEventListener('dp:settings', ...)` knows the event.
+
 ## 0.3.0 (2026-12-22)
 
 This round is about making the parts easier to drop anywhere and easier to learn, plus a security tightening you'll want if you use `dp.fetchHtml`.

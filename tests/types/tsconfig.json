@@ -1,0 +1,13 @@
+{
+    "//": "Type-checks usage.ts the way a TypeScript project uses the package: by name, strict, with no Vite types. It writes nothing.",
+    "compilerOptions": {
+        "strict": true,
+        "noEmit": true,
+        "target": "es2022",
+        "module": "es2022",
+        "moduleResolution": "bundler",
+        "lib": ["es2022", "dom", "dom.iterable"],
+        "types": []
+    },
+    "files": ["usage.ts"]
+}

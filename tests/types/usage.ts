@@ -1,0 +1,30 @@
+// Compiled with tsc --noEmit as part of npm run check, never run. It imports the
+// package by name, as a TypeScript project does, so a change to the JSDoc that
+// breaks users' types fails the check.
+import 'depth-ui/css';
+import 'depth-ui/rendered.css';
+import * as dp from 'depth-ui';
+import type { Choices, Setting } from 'depth-ui';
+
+dp.start({ panel: { versions: true } });
+dp.settings.set({ theme: 'ocean', look: 'dark' });
+// @ts-expect-error: not a look Depth UI has
+dp.settings.set({ look: 'dim' });
+
+const saved: Choices = { version: 'rendered', text: '130' };
+const name: Setting = 'contrast';
+dp.settings.set(saved);
+const value: string = dp.settings.get(name);
+
+document.addEventListener('dp:settings', (event) => {
+    const changed: CustomEvent<null> = event;
+    dp.announce(changed.type + value);
+});
+
+// fill() passes the source's data on to render and isEmpty
+dp.fill(document.body, {
+    name: 'the menu',
+    source: async () => [{ title: 'Latte' }],
+    isEmpty: (items) => items.length === 0,
+    render: (items) => items.map((item) => item.title).join(', ')
+});
