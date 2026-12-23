@@ -57,6 +57,11 @@
                     "about": "A short status, count or tag, sized from the text around it."
                 },
                 {
+                    "file": "button-group.html",
+                    "title": "Button group",
+                    "about": "Joined buttons, and buttons that stay on."
+                },
+                {
                     "file": "card.html",
                     "title": "Card",
                     "about": "A picture, a title, some text and a link. Cards sit in a grid or in tiles."
@@ -125,6 +130,11 @@
                     "file": "form.html",
                     "title": "Form",
                     "about": "Fields, choices, checks and a message for each step of sending."
+                },
+                {
+                    "file": "fields.html",
+                    "title": "Field extras",
+                    "about": "Input groups, a one-time code field, a password button and a character count."
                 }
             ]
         },
