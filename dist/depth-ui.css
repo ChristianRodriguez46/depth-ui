@@ -1225,6 +1225,19 @@
     }
 }
 
+/* A deep or spark card sets its own text and line colors, so an input there
+   takes the card's color too. Opaque, so a select's list stays readable. */
+.dp-card--deep .dp-input { background: var(--dp-deep); }
+.dp-card--spark .dp-input { background: var(--dp-spark); }
+
+/* The danger color is too close to these, so the thicker border uses the text color */
+:where(.dp-card--deep, .dp-card--spark) .dp-input[aria-invalid="true"] {
+    border-color: var(--dp-ink);
+    box-shadow: inset 0 0 0 2px var(--dp-ink);
+}
+
+:where(.dp-card--deep, .dp-card--spark) .dp-input:disabled { border-style: dashed; }
+
 textarea.dp-input {
     min-block-size: 7.5rem;
     resize: vertical;

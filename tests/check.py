@@ -332,6 +332,31 @@ def pictures(browser):
 
 
 def forms(browser):
+    # Fields on a deep or spark card take the card's colors: text, placeholder and borders stay readable
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    fails = page.evaluate("() => {" + COLOR_MATH + """
+        const controls = '<input class="dp-input" value="a" placeholder="b"><textarea class="dp-input">a</textarea><select class="dp-input"><option>a</option></select>'
+            + '<input class="dp-input" value="a" disabled><input class="dp-input" value="a" aria-invalid="true">';
+        const holder = document.createElement('div');
+        holder.innerHTML = ['deep', 'spark'].map((tone) => `<div class="dp-card dp-card--${tone}">${controls}</div>`).join('');
+        document.body.append(holder);
+        const fails = new Set();
+        eachSetting((version, name) => {
+            for (const control of holder.querySelectorAll('.dp-input')) {
+                const style = getComputedStyle(control), fill = rgba(style.backgroundColor);
+                const pairs = [['text', style.color, 4.5], ['border', style.borderTopColor, 3]];
+                if (control.placeholder) pairs.push(['placeholder', getComputedStyle(control, '::placeholder').color, 4.5]);
+                for (const [what, color, need] of pairs) {
+                    const found = fill[3] < 255 ? 0 : ratio(over(rgba(color), fill), fill);
+                    if (found < need) fails.add(`${name} ${control.parentElement.classList[1]} ${control.outerHTML.slice(1, 40)}: ${what} ${found.toFixed(2)} < ${need}`);
+                }
+            }
+        });
+        return [...fails];
+    }""")
+    check("form: fields on deep and spark cards are readable", not fails, (len(fails), fails[:6]))
+    page.context.close()
+
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)
     page.evaluate("document.getElementById('name').closest('.dp-field').hidden = true")
@@ -967,26 +992,35 @@ def usability_css(browser):
         page.context.close()
 
 
-def contrast(browser):
-    """Every text and surface pair, computed by the browser itself (light-dark, color-mix and all)"""
-    page = open_page(browser, SHOP, reduced_motion="reduce")
-    page.wait_for_timeout(500)
-    fails = page.evaluate("""() => {
+# For scripts that measure contrast in the page: rgba(), over(), lum() and ratio()
+COLOR_MATH = """
         const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
         const rgba = (c) => { probe.clearRect(0, 0, 1, 1); probe.fillStyle = '#000'; probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); return [...probe.getImageData(0, 0, 1, 1).data]; };
         const over = ([r, g, b, a], [R, G, B]) => [r, g, b].map((v, i) => Math.round(v * a / 255 + [R, G, B][i] * (1 - a / 255)));
         const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
         const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const eachSetting = (measure) => {
+            const root = document.documentElement;
+            for (const version of ['basic', 'rendered']) for (const theme of ['fig', 'orchard', 'harbor']) for (const look of ['light', 'dark']) for (const more of [false, true]) {
+                Object.assign(root.dataset, { dpVersion: version, dpTheme: theme, dpLook: look });
+                if (more) root.dataset.dpContrast = 'more'; else delete root.dataset.dpContrast;
+                measure(version, `${version} ${theme} ${look}${more ? ' more contrast' : ''}`);
+            }
+        };
+"""
+
+
+def contrast(browser):
+    """Every text and surface pair, computed by the browser itself (light-dark, color-mix and all)"""
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    fails = page.evaluate("() => {" + COLOR_MATH + """
         const el = document.createElement('i');
         document.body.append(el);
         const token = (name) => { el.style.color = `var(${name})`; return rgba(getComputedStyle(el).color); };
-        const root = document.documentElement;
         const text = ['--dp-ink', '--dp-muted', '--dp-link', '--dp-danger', '--dp-ok'];
         const fails = [];
-        for (const version of ['basic', 'rendered']) for (const theme of ['fig', 'orchard', 'harbor']) for (const look of ['light', 'dark']) for (const more of [false, true]) {
-            Object.assign(root.dataset, { dpVersion: version, dpTheme: theme, dpLook: look });
-            if (more) root.dataset.dpContrast = 'more'; else delete root.dataset.dpContrast;
-            const name = `${version} ${theme} ${look}${more ? ' more contrast' : ''}`;
+        eachSetting((version, name) => {
             const pairs = [];
             for (const t of text) for (const s of ['--dp-ground', '--dp-raised', '--dp-sunken']) pairs.push([token(t), token(s), 4.5, `${t} on ${s}`]);
             for (const s of ['--dp-ground', '--dp-raised']) pairs.push([token('--dp-line'), token(s), 3, `--dp-line on ${s}`]);
@@ -1003,7 +1037,7 @@ def contrast(browser):
                 const found = ratio(a, b);
                 if (found < need) fails.push(`${name}: ${what} ${found.toFixed(2)} < ${need}`);
             }
-        }
+        });
         return fails;
     }""")
     check("contrast: every text and surface pair passes (3 themes x 2 looks x 2 versions x 2 contrast settings)", not fails, fails)
