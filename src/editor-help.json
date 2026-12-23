@@ -6,6 +6,8 @@
         "tokens": ["--dp-tilt-x", "--dp-tilt-y", "--dp-last-line", "--dp-lines", "--dp-shimmer", "--dp-nav-space"]
     },
     "classes": {
+        "dp-fold": "One fold of an accordion. Use it on a details element with a summary, and give folds the same name to open one at a time.",
+        "dp-fold-body": "The hidden part of a dp-fold, below its summary.",
         "dp-wrap": "Centers the page content and gives it the standard width and side space.",
         "dp-section": "A band of the page with space above and below. Put a dp-section-head and your content inside.",
         "dp-section-head": "The title and intro at the top of a dp-section.",

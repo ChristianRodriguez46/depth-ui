@@ -60,6 +60,11 @@
                     "file": "loading.html",
                     "title": "Loading",
                     "about": "Shapes that hold the place of content, plus empty and error messages."
+                },
+                {
+                    "file": "accordion.html",
+                    "title": "Accordion",
+                    "about": "Folds that open one at a time, built on the browser's own details element."
                 }
             ]
         },

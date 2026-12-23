@@ -6,6 +6,14 @@
       "description": "Depth UI classes start with dp-.",
       "values": [
         {
+          "name": "dp-fold",
+          "description": "One fold of an accordion. Use it on a details element with a summary, and give folds the same name to open one at a time."
+        },
+        {
+          "name": "dp-fold-body",
+          "description": "The hidden part of a dp-fold, below its summary."
+        },
+        {
           "name": "dp-wrap",
           "description": "Centers the page content and gives it the standard width and side space."
         },
