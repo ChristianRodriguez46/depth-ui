@@ -53,6 +53,9 @@ ul.doc-prose, ol.doc-prose { padding-inline-start: 1.25rem; }
     border-radius: var(--dp-radius);
 }
 
+/* In the phone sheet the page groups follow right below, so a top link with a group's name would say it twice */
+body > .dp-nav .dp-nav-menu:popover-open li[data-doc-repeats] { display: none; }
+
 /* ---------- Page list ---------- */
 .doc-side { display: none; }
 

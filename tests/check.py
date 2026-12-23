@@ -822,6 +822,18 @@ def docs_usability(browser):
     })""")
     check("playground: Shuffle is the size of the choices beside it", sizes[0] == sizes[1], sizes)
     page.context.close()
+    page = open_page(browser, "docs/card.html", 375)
+    page.wait_for_timeout(500)
+    page.locator("body > .dp-nav .dp-nav-toggle").click()
+    menu = page.locator("body > .dp-nav .dp-nav-menu")
+    shown = [line.strip() for line in menu.inner_text().splitlines()]
+    check("docs: the phone menu says Start once and keeps Portfolio", shown.count("Start") == 1 and "Portfolio" in shown and "Components" in shown and shown.count("Components") == 1, shown)
+    page.context.close()
+    page = open_page(browser, "docs/card.html")
+    page.wait_for_timeout(500)
+    bar = page.locator("body > .dp-nav .dp-nav-links a:visible").all_inner_texts()
+    check("docs: the wide top bar keeps all its links", bar == ["Start", "Components", "Themes", "Portfolio"], bar)
+    page.context.close()
     for path in DOCS:
         page = open_page(browser, path)
         page.wait_for_timeout(300)

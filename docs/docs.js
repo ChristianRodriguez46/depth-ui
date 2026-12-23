@@ -695,6 +695,11 @@ if (intro && headings.length >= 3) {
 const topLinks = [...document.querySelectorAll('body > .dp-nav .dp-nav-links a')];
 const group = document.querySelector('.doc-side [aria-current="page"]')?.closest('ul').previousElementSibling.textContent;
 const sectionLink = topLinks.find((link) => link.textContent === group) ?? topLinks.find((link) => link.textContent === 'Components');
+// The phone sheet lists the groups below, so it leaves out top links with the same names (docs.css)
+const groupNames = [...document.querySelectorAll('.doc-side .doc-side-group')].map((heading) => heading.textContent);
+for (const link of topLinks) {
+    link.parentElement.toggleAttribute('data-doc-repeats', groupNames.includes(link.textContent));
+}
 if (group && sectionLink && !sectionLink.hasAttribute('aria-current')) {
     sectionLink.setAttribute('aria-current', 'true');
 }
