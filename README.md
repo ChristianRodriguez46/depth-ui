@@ -50,7 +50,7 @@ Pick one of three ways: the CDN (below), the zip, or npm. They all give you the 
 </html>
 ```
 
-`auto.js` already calls `dp.start()` for you and adds the accessibility panel, so don't call `start()` again. Use `depth-ui.js` instead, and call `dp.start()` yourself, when you want options such as `{ panel: false }` or the Basic / Rendered choice in the panel, or when you want to call the other functions.
+`auto.js` already calls `dp.start()` for you and adds the accessibility panel, so don't call `start()` again. Use `depth-ui.js` instead, and call `dp.start()` yourself, when you want options such as `{ panel: false }` or the Basic / Rendered choice in the panel, or when you want to call the other functions. Without the panel, visitors lose the built-in way to stop the moving effects, so a site that turns it off should offer its own motion switch (`dp.settings.set({ motion: 'off' })`) or keep motion off.
 
 The version is after `@`. `@0.3` takes the newest 0.3 release, so you get fixes but nothing that could break your page. `@0.3.0` stays on exactly that release.
 
@@ -71,11 +71,13 @@ import * as dp from 'depth-ui';       // the functions, if you want to call them
 import 'depth-ui/auto';               // or: switch everything on by itself
 ```
 
-With TypeScript, `import 'depth-ui/css'` can show an error outside Vite, because TypeScript does not know what a CSS import is. Vite's client types (`vite/client`) already cover it. Otherwise add this to a `.d.ts` file in your project: `declare module 'depth-ui/css';` (or `declare module '*.css';`, which also covers `depth-ui/rendered.css`).
+With TypeScript no extra file is needed: `depth-ui/css` and `depth-ui/rendered.css` come with their own types. The exception is the old `"moduleResolution": "node"` setting (also called `node10`). There, add `declare module 'depth-ui/css';` and `declare module 'depth-ui/rendered.css';` to a `.d.ts` file.
 
-The colors-without-flashing script is a plain file, so link it in the `head` of your HTML: `node_modules/depth-ui/dist/js/head.js`, or copy it to your public folder. The package marks its CSS and its `auto` and `head` scripts as having side effects, so a bundler keeps them even when nothing is imported by name.
+The colors-without-flashing script, `head.js`, is a plain file that goes at the top of `head`. A link to `node_modules/depth-ui/dist/js/head.js` only works while a dev server such as `vite dev` is running, and is gone from the built site. For a build, copy the file into your public folder and link the copy, or have the build write it into the page. [Start a project](https://christianrodriguez46.github.io/depth-ui/docs/start.html) shows both with Vite. The package marks its CSS and its `auto` and `head` scripts as having side effects, so a bundler keeps them even when nothing is imported by name.
 
 The package holds only `dist`, the same as the zip. The finished pictures in `assets/` are not in it. Take them from the CDN, for example `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/assets/objects/` and `.../assets/backdrops/`, or copy the folders from this repo.
+
+We build and test the npm package with Vite, in TypeScript ([examples/vite-ts](examples/vite-ts)) and in JavaScript (the steps on the docs' Start a project page, exactly as written there). Other bundlers and frameworks, such as React, Svelte, Next or Astro, are best effort: the same imports should work, but we do not test them there. If the npm import breaks (a type error, an error when a server imports it, or effects missing from the built site), that is a bug, so please [report it](https://github.com/ChristianRodriguez46/depth-ui/issues).
 
 ## Help in your editor
 
@@ -180,7 +182,7 @@ dp.start();
 
 | Name | What it does |
 |---|---|
-| `dp.start(options)` | Starts everything on the page once: saved settings, navigation, forms with `data-dp-form`, 3D objects, the accessibility panel, Rendered. `{ panel: false }` leaves the panel out. |
+| `dp.start(options)` | Starts everything on the page once: saved settings, navigation, forms with `data-dp-form`, 3D objects, the accessibility panel, Rendered. `{ panel: false }` leaves the panel out; then give visitors your own motion switch (`dp.settings.set({ motion: 'off' })`) or keep motion off. |
 | `dp.refresh(part)` | Sets up content added later, inside `part`. Safe to call again: nothing is set up twice. It also stops the effects of parts you took off the page. |
 | `dp.fill(element, { name, source, skeleton, render, isEmpty, count })` | Loads content into a region, with a skeleton, the empty state and the error state. |
 | `dp.showState(element, state)` | Sets a region to `'loading'`, `'ready'`, `'empty'` or `'error'` by hand. |
