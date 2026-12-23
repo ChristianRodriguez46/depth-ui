@@ -15,6 +15,14 @@
           }
         },
         {
+          "name": "data-dp-toasts",
+          "description": "Put it on the html element to let toasts close by themselves. Errors and toasts with a button still stay. Values: timed.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
           "name": "data-dp-theme",
           "description": "The color theme. Put it on the html element. Values: fig, harbor, orchard.",
           "value": {
@@ -197,11 +205,35 @@
             "kind": "plain",
             "type": "string"
           }
+        },
+        {
+          "name": "data-dp-dialog",
+          "description": "On a button, the id of a dialog. The button opens it, or closes it from inside.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-dismiss",
+          "description": "On a button, the id of the element to hide, or empty for the alert around it. Ship the button with hidden.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
         }
       ]
     },
     "css": {
       "classes": [
+        {
+          "name": "dp-fold",
+          "description": "One fold of an accordion. Use it on a details element with a summary, and give folds the same name to open one at a time."
+        },
+        {
+          "name": "dp-fold-body",
+          "description": "The hidden part of a dp-fold, below its summary."
+        },
         {
           "name": "dp-wrap",
           "description": "Centers the page content and gives it the standard width and side space."
@@ -273,6 +305,42 @@
         {
           "name": "dp-button--small",
           "description": "A smaller button. Use with dp-button."
+        },
+        {
+          "name": "dp-close",
+          "description": "A close button that draws its own x. Leave it empty and name it with aria-label."
+        },
+        {
+          "name": "dp-close--small",
+          "description": "A smaller close button with a 24px tap area. Use with dp-close."
+        },
+        {
+          "name": "dp-toasts",
+          "description": "The corner of the screen that holds toasts. dp.toast() makes it for you."
+        },
+        {
+          "name": "dp-toast",
+          "description": "A short message with a close button. dp.toast() makes it for you."
+        },
+        {
+          "name": "dp-toast--ok",
+          "description": "A toast saying something worked. Use with dp-toast."
+        },
+        {
+          "name": "dp-toast--danger",
+          "description": "A toast for an error. Use with dp-toast."
+        },
+        {
+          "name": "dp-toast-icon",
+          "description": "The check or exclamation mark of a toned toast. Leave it empty and add aria-hidden."
+        },
+        {
+          "name": "dp-toast-text",
+          "description": "The message of a toast."
+        },
+        {
+          "name": "dp-toast-action",
+          "description": "The one button of a toast, such as Undo."
         },
         {
           "name": "dp-card",
@@ -649,6 +717,34 @@
         {
           "name": "dp-progress--spark",
           "description": "A progress bar in the bright accent, on a dark track."
+        },
+        {
+          "name": "dp-dialog",
+          "description": "A dialog box on the dialog element. Open it with a data-dp-dialog button and name it with aria-labelledby."
+        },
+        {
+          "name": "dp-dialog-head",
+          "description": "The top row of a dp-dialog, with the title and the close button. It stays while the body scrolls."
+        },
+        {
+          "name": "dp-dialog-title",
+          "description": "The heading of a dp-dialog."
+        },
+        {
+          "name": "dp-dialog-body",
+          "description": "The content of a dp-dialog. This is the part that scrolls."
+        },
+        {
+          "name": "dp-dialog-foot",
+          "description": "The row of buttons at the bottom of a dp-dialog. Use with dp-actions."
+        },
+        {
+          "name": "dp-dialog--side",
+          "description": "A dialog that sits as a full-height panel at the end edge. Use with dp-dialog."
+        },
+        {
+          "name": "dp-dialog--sheet",
+          "description": "A dialog that fills the screen in a narrow window. Use with dp-dialog."
         }
       ],
       "properties": [
@@ -881,6 +977,22 @@
           "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
         },
         {
+          "name": "--dp-close-size",
+          "description": "Width and height of the tap area of a close button. 44px unless you change it."
+        },
+        {
+          "name": "--dp-toast-width",
+          "description": "Widest a toast gets. 24rem unless you change it."
+        },
+        {
+          "name": "--dp-toast-in",
+          "description": "How long a toast takes to appear. 260ms unless you change it."
+        },
+        {
+          "name": "--dp-toast-out",
+          "description": "How long a toast takes to leave. 180ms unless you change it."
+        },
+        {
           "name": "--dp-radius-button",
           "description": "Corner rounding of buttons."
         },
@@ -983,6 +1095,26 @@
         {
           "name": "--dp-progress-height",
           "description": "How tall a progress bar is."
+        },
+        {
+          "name": "--dp-dialog-width",
+          "description": "How wide a dialog is when there is room."
+        },
+        {
+          "name": "--dp-dialog-pad",
+          "description": "The space inside a dialog's head, body and foot."
+        },
+        {
+          "name": "--dp-dialog-in",
+          "description": "How long a dialog takes to open."
+        },
+        {
+          "name": "--dp-dialog-out",
+          "description": "How long a dialog takes to close."
+        },
+        {
+          "name": "--dp-ease-out",
+          "description": "The curve parts use as they leave."
         }
       ]
     }

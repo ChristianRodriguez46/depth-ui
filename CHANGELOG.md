@@ -24,6 +24,14 @@ A spinner (`dp-spinner`): a ring or a growing dot in the text color, which holds
 
 Progress bars (`dp-progress`): the browser's own, with a label row, tones, striped and thin versions, and a busy form that holds still with motion off.
 
+An accordion: `dp-fold` on `details`, one open at a time when folds share a `name`, with no script.
+
+Close button: `dp-close` draws its own x, with a 44px tap area or 24px as `dp-close--small`.
+
+Toasts: `dp.toast()` shows a short message with an optional button, reads it out, and keeps it until it is closed.
+
+Dialog: `dp-dialog` on the native element, with side and sheet versions, `data-dp-dialog` and `data-dp-dismiss`.
+
 ### Changes
 
 The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".

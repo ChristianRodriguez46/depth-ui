@@ -62,6 +62,11 @@
                     "about": "A picture, a title, some text and a link. Cards sit in a grid or in tiles."
                 },
                 {
+                    "file": "close.html",
+                    "title": "Close button",
+                    "about": "A button that draws its own x, for closing a card, a message or a panel."
+                },
+                {
                     "file": "navigation.html",
                     "title": "Navigation",
                     "about": "A top bar that turns into a sheet on phones, and a bottom tab bar."
@@ -75,6 +80,11 @@
                     "file": "loading.html",
                     "title": "Loading",
                     "about": "Shapes that hold the place of content, plus empty and error messages."
+                },
+                {
+                    "file": "accordion.html",
+                    "title": "Accordion",
+                    "about": "Folds that open one at a time, built on the browser's own details element."
                 },
                 {
                     "file": "spinner.html",
@@ -95,6 +105,16 @@
                     "file": "panel.html",
                     "title": "Accessibility panel",
                     "about": "A panel where visitors choose colors, text size and motion."
+                },
+                {
+                    "file": "toast.html",
+                    "title": "Toast",
+                    "about": "Short messages in a corner of the screen that stay until you close them."
+                },
+                {
+                    "file": "dialog.html",
+                    "title": "Dialog",
+                    "about": "A box over the page for one task: a question, a form or a side panel."
                 }
             ]
         },

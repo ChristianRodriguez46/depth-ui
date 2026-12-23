@@ -83,6 +83,11 @@
     --dp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     --dp-fast: 0.18s;
     --dp-slow: 0.45s;
+    --dp-ease-out: cubic-bezier(0.4, 0, 1, 1); /* for what leaves */
+    --dp-toast-in: 260ms;
+    --dp-toast-out: 180ms;
+    --dp-dialog-in: 280ms;
+    --dp-dialog-out: 180ms;
 }
 
 /* Worked out from the theme's colors, again wherever those colors change */
@@ -1554,17 +1559,22 @@ textarea.dp-input {
     }
 }
 
+/* The raised surface the panel and dialogs share, written once here. Each
+   sets its own size and shadow: the dialog's are in dialog.css. */
+.dp-panel, .dp-dialog {
+    overscroll-behavior: contain;
+    color: var(--dp-ink);
+    background: var(--dp-raised);
+    border: 1px solid var(--dp-hair);
+    border-radius: var(--dp-radius-l);
+}
+
 .dp-panel {
     inline-size: min(25rem, 100vw - 2rem);
     max-block-size: calc(100dvh - 2rem);
     margin: 0;
     padding: var(--dp-space-5);
     overflow-y: auto;
-    overscroll-behavior: contain;
-    color: var(--dp-ink);
-    background: var(--dp-raised);
-    border: 1px solid var(--dp-hair);
-    border-radius: var(--dp-radius-l);
     box-shadow: 0 1.5rem 4rem -1rem rgb(0 0 0 / 0.5);
 
     &:popover-open {
@@ -2169,6 +2179,466 @@ textarea.dp-input {
         --dp-progress-track: Canvas;
         forced-color-adjust: none;
         border: 1px solid CanvasText;
+    }
+}
+
+/* Folds (an accordion): <details class="dp-fold"> with a <summary> and a
+   dp-fold-body. Folds that share a name attribute open one at a time, with no
+   script. Each draws its own line, so they stack in any order and layout. */
+.dp-fold {
+    min-inline-size: 0;
+    border-block-end: 1px solid var(--dp-hair);
+
+    /* A block, not flex: text with a link or <code> in it stays one sentence */
+    & > summary {
+        display: block;
+        position: relative;
+        min-block-size: var(--dp-target);
+        padding-block: var(--dp-space-3);
+        padding-inline: var(--dp-space-2) calc(var(--dp-space-2) + 1.75em);
+        font-weight: 600;
+        overflow-wrap: anywhere;
+        list-style: none;
+        border-radius: var(--dp-radius-s);
+        cursor: pointer;
+
+        &::-webkit-details-marker { display: none; }
+        &:hover { background: var(--dp-tint); }
+
+        /* The marker: a chevron from two borders, down when closed and up
+           when open. Physical sides, so it keeps its shape right to left. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            inset-inline-end: calc(var(--dp-space-2) + 0.25em);
+            inline-size: 0.5em;
+            block-size: 0.5em;
+            margin-block: auto;
+            border: solid currentColor;
+            border-width: 0 0.13em 0.13em 0;
+            rotate: 45deg;
+        }
+    }
+
+    &[open] > summary::after { rotate: 225deg; }
+}
+
+/* The padding holds a focus ring on every side, so the clip never cuts one,
+   also where overflow-clip-margin is missing */
+.dp-fold-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--dp-space-3);
+    padding-block: var(--dp-space-2) var(--dp-space-4);
+    padding-inline: var(--dp-space-2);
+    color: var(--dp-muted);
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-fold {
+        & > summary::after { transition: rotate var(--dp-fast) var(--dp-ease); }
+
+        /* Height opens and closes smoothly where the browser can reach "auto".
+           Elsewhere the fold just opens. */
+        @supports (interpolate-size: allow-keywords) {
+            interpolate-size: allow-keywords;
+
+            &::details-content {
+                block-size: 0;
+                overflow: clip;
+                overflow-clip-margin: 0.5rem; /* room for a focus ring at the edge */
+                /* motion exception (property): the answer's height is the one fold move that opacity and transforms cannot make */
+                transition: block-size var(--dp-fast) var(--dp-ease), content-visibility var(--dp-fast) allow-discrete;
+            }
+
+            &[open]::details-content { block-size: auto; }
+        }
+    }
+}
+
+/* Close. <button type="button" class="dp-close" aria-label="Close">, with
+   nothing inside: the x is two borders, which high contrast mode keeps. The
+   button is the tap area, larger than the x, so it can sit tight in a corner. */
+.dp-close {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--dp-close-size, var(--dp-target));
+    block-size: var(--dp-close-size, var(--dp-target));
+    padding: 0;
+    vertical-align: middle;
+    font: 400 var(--dp-step-0) / 1 var(--dp-font-text);
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: var(--dp-radius-button);
+    cursor: pointer;
+
+    &::before,
+    &::after {
+        content: "";
+        grid-area: 1 / 1;
+        inline-size: 1.1em;
+        border-block-start: 0.15em solid;
+        rotate: 45deg;
+    }
+
+    &::after { rotate: -45deg; }
+    &:hover { background: var(--dp-tint); }
+    &:active { background: var(--dp-hair); }
+}
+
+/* 24px, the least WCAG 2.2 asks of a target */
+.dp-close--small {
+    --dp-close-size: 1.5rem;
+    font-size: var(--dp-step-s);
+}
+
+/* A quarter turn lands on the same x, so it only shows while it moves; the
+   hover tint is what says it for anyone who asked for less motion. The strokes
+   shrink on press, not the button: the tap area stays. */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-close {
+        &::before,
+        &::after { transition: rotate 0.2s var(--dp-ease), scale 0.2s var(--dp-ease); }
+
+        &:hover::before { rotate: 135deg; }
+        &:hover::after { rotate: 45deg; }
+
+        &:active::before,
+        &:active::after { scale: 0.92; }
+    }
+}
+
+@media (forced-colors: active) {
+    .dp-close { color: ButtonText; }
+}
+
+/* Toast: a short message in a corner. toast.js makes the region, and each
+   <div class="dp-toast"> in it holds an icon, the text, at most one action and
+   a dp-close. The region is a popover, so it sits above the page; it starts at
+   the bottom start corner, clear of the panel button at the end. */
+.dp-toasts {
+    position: fixed;
+    inset: auto;
+    inset-inline-start: max(var(--dp-space-4), env(safe-area-inset-left));
+    inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom));
+    z-index: var(--dp-layer-panel);
+    flex-direction: column;
+    gap: var(--dp-space-3);
+    inline-size: min(var(--dp-toast-width, 24rem), 100% - 2 * var(--dp-space-4));
+    max-block-size: calc(100% - 2 * var(--dp-space-4));
+    margin: 0;
+    padding: 0;
+    overflow: hidden auto;
+    color: var(--dp-ink);
+    background: none;
+    border: 0;
+    container-type: inline-size;
+
+    /* A closed popover must stay hidden */
+    &:popover-open { display: flex; }
+}
+
+/* A narrow screen: the message goes above the panel button, not over it */
+:root:has(.dp-panel-button:not([data-dp-in-menu])) .dp-toasts {
+    inset-block-end: calc(4.5rem + env(safe-area-inset-bottom));
+    max-block-size: calc(100% - 6rem);
+}
+
+.dp-toast {
+    --dp-toast-mark: currentColor;
+    display: grid;
+    flex: none;
+    grid-template-areas:
+        "icon text close"
+        ". action close";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: start;
+    padding: var(--dp-space-2);
+    padding-inline-start: var(--dp-space-4);
+    color: var(--dp-ink);
+    background: var(--dp-raised);
+    border: 1px solid var(--dp-hair);
+    border-radius: var(--dp-radius);
+    box-shadow: var(--dp-shadow, 0 0.75rem 1.5rem -1rem color-mix(in srgb, var(--dp-deep) 45%, transparent));
+
+    & .dp-close { grid-area: close; }
+
+    /* On a deep or spark card it takes the card's own surface and text color */
+    :where(.dp-card--deep, .dp-card--spark) & {
+        background: none;
+        border-color: var(--dp-line);
+        box-shadow: none;
+    }
+}
+
+/* Very narrow, as on a small phone with large text: the message gets the full width */
+@container (inline-size < 15rem) {
+    .dp-toast {
+        grid-template-areas:
+            "icon . close"
+            "text text text"
+            "action action action";
+
+        & .dp-toast-text { padding-block: 0 var(--dp-space-2); }
+    }
+}
+
+.dp-toast--ok { --dp-toast-mark: var(--dp-ok); }
+.dp-toast--danger { --dp-toast-mark: var(--dp-danger); }
+
+:where(.dp-card--deep, .dp-card--spark) :is(.dp-toast--ok, .dp-toast--danger) { --dp-toast-mark: currentColor; }
+
+.dp-toast-text {
+    grid-area: text;
+    margin: 0;
+    /* One line of text sits level with the close button */
+    padding-block: calc((var(--dp-target) - 1.5em) / 2);
+    padding-inline-end: var(--dp-space-2);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.dp-toast-action {
+    grid-area: action;
+    justify-self: start;
+    margin-block-end: var(--dp-space-2);
+}
+
+/* A ring with a check or an exclamation mark, so the tone is not only a color.
+   Drawn with borders, which high contrast mode keeps. */
+.dp-toast-icon {
+    display: none;
+    grid-area: icon;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin-block-start: calc((var(--dp-target) - 1.25rem) / 2);
+    margin-inline-end: var(--dp-space-3);
+    color: var(--dp-toast-mark);
+    border: 2px solid;
+    border-radius: 50%;
+}
+
+:is(.dp-toast--ok, .dp-toast--danger) .dp-toast-icon { display: block; }
+
+.dp-toast--ok .dp-toast-icon::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.15rem;
+    inset-inline-start: 0.35rem;
+    inline-size: 0.2rem;
+    block-size: 0.5rem;
+    border: solid;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+}
+
+.dp-toast--danger .dp-toast-icon {
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        inset-inline-start: calc(50% - 1px);
+        border-inline-start: 2px solid;
+    }
+
+    &::before {
+        inset-block-start: 0.18rem;
+        block-size: 0.45rem;
+    }
+
+    &::after {
+        inset-block-end: 0.18rem;
+        block-size: 2px;
+    }
+}
+
+/* It rises into place and sinks away. With motion off it is simply there, and
+   then simply gone. data-dp-shown marks one that moved, so it doesn't enter twice. */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-toast {
+        transition:
+            opacity var(--dp-toast-in) var(--dp-ease),
+            translate var(--dp-toast-in) var(--dp-ease);
+
+        .dp-toasts &:not([data-dp-shown]) {
+            @starting-style {
+                opacity: 0;
+                translate: 0 0.75rem;
+            }
+        }
+
+        &[data-dp-leaving] {
+            opacity: 0;
+            translate: 0 0.5rem;
+            transition-duration: var(--dp-toast-out);
+            transition-timing-function: var(--dp-ease-out);
+        }
+    }
+}
+
+/* Dialog, on the native element:
+
+     <dialog class="dp-dialog" aria-labelledby="hours-title">
+         <div class="dp-dialog-head"> a dp-dialog-title and a dp-close </div>
+         <div class="dp-dialog-body"> </div>
+         <div class="dp-dialog-foot dp-actions"> </div>
+     </dialog>
+
+   The browser gives it the top layer, the focus trap and Escape. The body is
+   what scrolls, so the head and foot stay and never cover what has focus. */
+.dp-dialog {
+    --dp-dialog-pad: min(var(--dp-space-5), 5vw);
+    /* Where it opens from and leaves to */
+    --dp-dialog-from: 1.03;
+    --dp-dialog-away: 0 0;
+    inline-size: min(var(--dp-dialog-width, 32rem), 100% - 2 * var(--dp-space-3));
+    max-inline-size: none; /* the browser's own cap takes much of a phone at large text */
+    max-block-size: calc(100dvh - 2 * var(--dp-space-4));
+    padding: 0;
+    font: 400 var(--dp-step-0) / 1.55 var(--dp-font-text);
+    text-align: start;
+    /* Colors, edge and corners: the surface it shares with the panel, in panel.css */
+    box-shadow: inset 0 1px 0 var(--dp-glass-rim, transparent), var(--dp-shadow, 0 0 transparent);
+
+    &[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* A form around the body and foot takes no box of its own */
+    & > form:not(.dp-dialog-body, .dp-dialog-foot) { display: contents; }
+
+    &::backdrop { background: rgb(0 0 0 / 0.55); }
+}
+
+/* In a deep or spark card the dialog has that card's text colors, so it takes its background too */
+:where(.dp-card--deep) .dp-dialog { background: var(--dp-deep); }
+:where(.dp-card--spark) .dp-dialog { background: var(--dp-spark); }
+
+@supports (color: light-dark(#fff, #000)) {
+    .dp-dialog::backdrop { background: light-dark(color-mix(in srgb, var(--dp-deep) 55%, transparent), rgb(0 0 0 / 0.65)); }
+}
+
+/* The page behind stays put. No room is kept for its scrollbar: a kept strip
+   can't be dimmed, since the backdrop stops short of it. */
+:root:has(.dp-dialog:modal) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+}
+
+.dp-dialog-head,
+.dp-dialog-foot {
+    flex: none;
+    padding: var(--dp-space-3) var(--dp-dialog-pad);
+}
+
+.dp-dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dp-space-3);
+    /* The empty part of the close button's tap area counts as padding, so the x lines up with the text */
+    padding-inline-end: calc(var(--dp-dialog-pad) - var(--dp-space-3));
+    border-block-end: 1px solid var(--dp-hair);
+}
+
+/* Two classes, so a page's own heading rules don't push the title around */
+.dp-dialog .dp-dialog-title {
+    min-inline-size: 0;
+    margin: 0;
+    font-size: var(--dp-step-1);
+}
+
+.dp-dialog-body {
+    display: grid;
+    align-content: start;
+    gap: var(--dp-space-4);
+    /* Keeps a few lines in view on a very short screen; the whole dialog scrolls then */
+    min-block-size: 5rem;
+    padding: var(--dp-dialog-pad);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    &:focus-visible { outline-offset: -3px; }
+}
+
+.dp-dialog-foot {
+    justify-content: flex-end;
+    border-block-start: 1px solid var(--dp-hair);
+}
+
+/* At full height the body takes the room, so the foot sits at the bottom */
+:is(.dp-dialog--side, .dp-dialog--sheet) .dp-dialog-body { flex-grow: 1; }
+
+/* A panel at the end edge, the full height of the window */
+.dp-dialog--side {
+    --dp-dialog-from: 1;
+    --dp-dialog-away: 100% 0;
+    inline-size: min(var(--dp-dialog-width, 24rem), 100% - var(--dp-space-7));
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    margin-block: 0;
+    margin-inline: auto 0;
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+
+    &:dir(rtl) { --dp-dialog-away: -100% 0; }
+}
+
+/* The whole screen in a narrow window. A width query, because a dialog is
+   sized by the window, not by the box its HTML sits in. */
+@media (max-width: 40rem) {
+    .dp-dialog--sheet {
+        inline-size: 100%;
+        block-size: 100dvh;
+        max-block-size: 100dvh;
+        margin: 0;
+        padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+        border-radius: 0;
+    }
+}
+
+/* Closing with a script button moves it out; Escape closes at once */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-dialog {
+        transition:
+            opacity var(--dp-dialog-in) var(--dp-ease),
+            scale var(--dp-dialog-in) var(--dp-ease),
+            translate var(--dp-dialog-in) var(--dp-ease);
+
+        &::backdrop { transition: opacity var(--dp-dialog-in) var(--dp-ease); }
+
+        @starting-style {
+            &[open] {
+                opacity: 0;
+                scale: var(--dp-dialog-from);
+                translate: var(--dp-dialog-away);
+            }
+
+            &[open]::backdrop { opacity: 0; }
+        }
+
+        &[data-dp-leaving] {
+            opacity: 0;
+            scale: var(--dp-dialog-from);
+            translate: var(--dp-dialog-away);
+            transition-duration: var(--dp-dialog-out);
+            transition-timing-function: var(--dp-ease-out);
+
+            &::backdrop {
+                opacity: 0;
+                transition-duration: var(--dp-dialog-out);
+            }
+        }
     }
 }
 }
