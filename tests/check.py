@@ -343,6 +343,13 @@ def forms(browser):
         holder.innerHTML = ['deep', 'spark'].map((tone) => `<div class="dp-card dp-card--${tone}">${controls}</div>`).join('');
         document.body.append(holder);
         const fails = new Set();
+        const resolve = (card, color) => { const probe = card.appendChild(document.createElement('i')); probe.style.color = color;
+            const found = rgba(getComputedStyle(probe).color); probe.remove(); return found; };
+        // What is behind a chip or an error: the card's color, or both ends of the gradient a Rendered deep card paints instead
+        const surfaces = (card) => {
+            const own = rgba(getComputedStyle(card).backgroundColor);
+            return own[3] === 255 ? [own] : ['var(--dp-deep)', 'color-mix(in oklab, var(--dp-deep) 88%, #fff)'].map((color) => resolve(card, color));
+        };
         eachSetting((version, name) => {
             for (const control of holder.querySelectorAll('.dp-input')) {
                 const style = getComputedStyle(control), fill = rgba(style.backgroundColor);
@@ -354,14 +361,16 @@ def forms(browser):
                 }
             }
             for (const mark of holder.querySelectorAll('.dp-choice span, .dp-field-error')) {
-                const style = getComputedStyle(mark), card = rgba(getComputedStyle(mark.closest('.dp-card')).backgroundColor);
-                const chip = mark.matches('span'), own = rgba(style.backgroundColor), fill = chip ? own : card;
+                const style = getComputedStyle(mark), chip = mark.matches('span'), own = rgba(style.backgroundColor);
                 const state = chip ? [...mark.previousElementSibling.attributes].map((a) => a.name).filter((n) => n !== 'type').join(' ') : 'error';
-                const pairs = [['text', ratio(rgba(style.color), fill), 4.5]];
-                if (chip) pairs.push(['border', ratio(rgba(style.borderTopColor), card), 3]);
-                if (state === 'checked') pairs.push(['checked against the card', ratio(fill, card), 3]);
-                for (const [what, found, need] of pairs) {
-                    if (fill[3] < 255 || found < need) fails.add(`${name} ${mark.closest('.dp-card').classList[1]} ${state || 'choice'}: ${what} ${found.toFixed(2)} < ${need}`);
+                for (const card of surfaces(mark.closest('.dp-card'))) {
+                    const fill = chip ? own : card;
+                    const pairs = [['text', ratio(rgba(style.color), fill), 4.5]];
+                    if (chip) pairs.push(['border', ratio(rgba(style.borderTopColor), card), 3]);
+                    if (state === 'checked') pairs.push(['checked against the card', ratio(fill, card), 3]);
+                    for (const [what, found, need] of pairs) {
+                        if (fill[3] < 255 || found < need) fails.add(`${name} ${mark.closest('.dp-card').classList[1]} ${state || 'choice'}: ${what} ${found.toFixed(2)} < ${need}`);
+                    }
                 }
             }
         });
