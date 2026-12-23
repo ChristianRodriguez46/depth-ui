@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+- An accordion: `dp-fold` on `details`, one open at a time when folds share a `name`, with no script.
+
 ## 0.3.1 (2026-12-22)
 
 ### Fixes
