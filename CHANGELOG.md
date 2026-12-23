@@ -18,6 +18,8 @@ A spinner (`dp-spinner`): a ring or a growing dot in the text color, which holds
 
 Progress bars (`dp-progress`): the browser's own, with a label row, tones, striped and thin versions, and a busy form that holds still with motion off.
 
+Input groups, a one-time code field, a show password button and a character count.
+
 ### Changes
 
 The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".

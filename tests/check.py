@@ -1539,7 +1539,160 @@ def progress(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress)
+def fields(browser):
+    """docs/fields.html: input groups, the one-time code field, the password button and the count"""
+    path = "docs/fields.html"
+    fits = """(box) => [...document.querySelectorAll('.doc-preview .dp-input-group, .doc-preview .dp-one-time-code-input')]
+        .filter((e) => { const outer = e.closest('.dp-field').getBoundingClientRect(), r = e.getBoundingClientRect();
+            return r.left < outer.left - 0.5 || r.right > outer.right + 0.5 || e.scrollWidth > e.clientWidth }).map((e) => e.outerHTML.slice(0, 80))"""
+    # Full codes must not scroll, and the input must be exactly as wide as its boxes plus the room at the end
+    lined_up = """() => [...document.querySelectorAll('.dp-one-time-code-input')].map((input) => {
+        const length = Number(input.dataset.dpCodeLength);
+        input.value = '0'.repeat(length);
+        input.focus(); input.setSelectionRange(length, length);
+        const style = getComputedStyle(input), em = parseFloat(style.fontSize), space = parseFloat(style.letterSpacing);
+        const pen = document.createElement('canvas').getContext('2d');
+        pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const off = input.offsetWidth - (length * (pen.measureText('0').width + space) + space / 2 + em / 2);
+        return { id: input.id, scrolled: input.scrollLeft, off: Math.round(off * 10) / 10 };
+    }).filter((one) => one.scrolled || Math.abs(one.off) > 2)"""
+    spaced = lambda page: page.evaluate("document.documentElement.setAttribute('data-dp-spacing', 'wide')")
+    for name, width, saved, prepare in (
+        ("wide", 1280, None, None),
+        ("a 20rem box", 1280, None, "document.querySelectorAll('.doc-preview').forEach((e) => e.style.inlineSize = '20rem')"),
+        ("320px at 150% text", 320, {"text": "150"}, None),
+        ("320px at 150% text, wide spacing", 320, {"text": "150", "spacing": "wide"}, None),
+        ("right to left", 375, None, "document.documentElement.dir = 'rtl'"),
+    ):
+        page = open_page(browser, path, width, saved=saved)
+        if prepare:
+            page.evaluate(prepare)
+        page.wait_for_timeout(300)
+        check(f"fields: everything stays in its field, {name}", not page.evaluate(fits), page.evaluate(fits))
+        narrow = page.evaluate("""[...document.querySelectorAll('.dp-input-group:has(> .dp-button:not([hidden])) > .dp-input')]
+            .map((e) => e.clientWidth / parseFloat(getComputedStyle(document.documentElement).fontSize)).filter((rem) => rem < 5.9)""")
+        check(f"fields: an input beside a button keeps room to read it, {name}", not narrow, narrow)
+        check(f"fields: code boxes follow the digits, {name}", not page.evaluate(lined_up), page.evaluate(lined_up))
+        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        check(f"fields: no sideways scroll, {name}", over <= 0, over)
+        check(f"fields: no errors, {name}", not page.problems, page.problems[:2])
+        page.context.close()
+
+    page = open_page(browser, path)
+    spaced(page)
+    check("fields: wide spacing turns the boxes into lines", page.evaluate(
+        "getComputedStyle(document.getElementById('doc-code')).getPropertyValue('--code-space').trim()") == "0.12em")
+    page.context.close()
+
+    page = open_page(browser, path)
+    page.locator("[data-doc-example=groups] details").evaluate("(e) => e.open = true")
+    for choice in page.locator("[data-doc-example=groups] [name^=doc-play-groups]").all():
+        choice.evaluate("(e) => e.click()")
+    check("fields: the playground has its controls", page.locator("[data-doc-example=groups] [name^=doc-play-groups]").count() == 10)
+    check("fields: no errors from the playground", not page.problems, page.problems[:2])
+    page.reload()
+    check("fields: the unit is read with the field", page.evaluate(
+        "document.getElementById('doc-weight').getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).textContent).join()") == "kg")
+    code = page.locator("#doc-code")
+    check("fields: the code field says what it takes", page.evaluate("""() => { const c = document.getElementById('doc-code');
+        return [c.dir, c.inputMode, c.autocomplete, c.dataset.dpCodeLength, c.getAttribute('maxlength')].join() }""") == "ltr,numeric,one-time-code,6,")
+    # A real paste: put the text on the clipboard from a field, then paste it into the code
+    for pasted, kept in (("123-456", "123456"), (" 123 456 ", "123456"), ("abc", "")):
+        page.evaluate("""(text) => { const from = document.createElement('textarea'); from.value = text;
+            document.body.append(from); from.select(); document.execCommand('copy'); from.remove() }""", pasted)
+        code.fill("")
+        code.click()
+        page.keyboard.press("ControlOrMeta+V")
+        check(f"fields: pasting {pasted!r} into the code leaves {kept!r}", code.input_value() == kept, code.input_value())
+    code.fill("")
+    code.press_sequentially("12a345678")
+    check("fields: typing past the end of the code adds nothing", code.input_value() == "123456", code.input_value())
+    code.press("Home")
+    code.press("ArrowRight")
+    code.press("Delete")
+    code.press_sequentially("x")
+    where = code.evaluate("(e) => [e.value, e.selectionStart]")
+    check("fields: a letter typed inside a code leaves the caret in place", where == ["13456", 1], where)
+
+    button = page.get_by_role("button", name="Show password", exact=True)
+    page.fill("#doc-password", "sample-pass")
+    page.focus("#doc-password")
+    page.keyboard.press("Tab")
+    if ENGINE != "webkit":  # Tab skips buttons in Safari by default
+        check("fields: Tab goes from the password to its button", button.evaluate("(e) => e === document.activeElement"))
+    button.focus()
+    for pressed, kind in (("true", "text"), ("false", "password")):
+        page.keyboard.press("Space")
+        state = (button.get_attribute("aria-pressed"), page.get_attribute("#doc-password", "type"))
+        check(f"fields: Space sets the password button to {pressed}", state == (pressed, kind), state)
+    box = button.bounding_box()
+    check("fields: the password button is at least 44px high", box["height"] >= 43.5 and box["width"] >= 44, box)
+
+    count = page.locator("#doc-bio-count")
+    check("fields: the count starts from the text", count.inner_text() == "26 / 60", count.inner_text())
+    said = "() => document.getElementById('dp-status').textContent"
+    page.fill("#doc-bio", "x" * 30)
+    page.wait_for_timeout(200)
+    check("fields: nothing is said far from the limit", "character" not in page.evaluate(said), page.evaluate(said))
+    page.fill("#doc-bio", "x" * 52)
+    page.wait_for_timeout(200)
+    check("fields: said close to the limit", page.evaluate(said) == "8 characters left", page.evaluate(said))
+    page.evaluate("(() => { const b = document.getElementById('doc-bio'); b.value = 'x'.repeat(72); b.dispatchEvent(new Event('input', { bubbles: true })) })()")
+    page.wait_for_timeout(200)
+    check("fields: said over the limit", page.evaluate(said) == "12 characters over the limit" and count.get_attribute("data-dp-over") == "", page.evaluate(said))
+
+    page.click("form[data-dp-form] [type=submit]")
+    edge = "getComputedStyle(document.getElementById('{}').parentElement).borderTopWidth + getComputedStyle(document.getElementById('{}').parentElement).borderTopColor"
+    check("fields: a wrong answer marks the whole box", page.evaluate(edge.format("doc-weight", "doc-weight")) != page.evaluate(edge.format("doc-promo", "doc-promo")))
+    check("fields: a wrong code is marked on the boxes", page.evaluate(
+        "getComputedStyle(document.getElementById('doc-confirm').parentElement).getPropertyValue('--code-edge').trim()") == "3px")
+    check("fields: focus goes into the first wrong box", page.evaluate("document.activeElement.id") == "doc-weight")
+    ring = "getComputedStyle(document.getElementById('doc-weight').parentElement).outlineStyle"
+    page.keyboard.press("Shift")
+    check("fields: the focus ring goes around the box", page.evaluate(ring) == "solid", page.evaluate(ring))
+    found = Axe().run(page).response["violations"]
+    check("axe: fields with problems", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+    page.context.close()
+
+    page = open_page(browser, path, reduced_motion="reduce")
+    for tone in ("deep", "spark"):
+        marks = page.evaluate("""(tone) => { const code = document.getElementById(`doc-${tone}-code`), input = document.getElementById(`doc-${tone}-amount`);
+            code.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-invalid', 'true');
+            return [getComputedStyle(input.parentElement).borderTopColor, getComputedStyle(code.parentElement).getPropertyValue('--code-line').trim(),
+                getComputedStyle(code).color, getComputedStyle(code.parentElement).getPropertyValue('--dp-ink').trim()] }""", tone)
+        check(f"fields: a wrong box on a {tone} card takes the text color", marks[0] == marks[2] and marks[1] == marks[3], marks)
+    page.context.close()
+
+    page = open_page(browser, path, java_script_enabled=False)
+    check("fields: no password button without the script", not page.locator("[data-dp-password-toggle]").first.is_visible())
+    check("fields: the count keeps its own words without the script", page.locator("#doc-bio-count").inner_text() == "Up to 60 characters")
+    page.locator("#doc-code").press_sequentially("12345678")
+    check("fields: the code keeps its length without the script", page.locator("#doc-code").input_value() == "123456", page.locator("#doc-code").input_value())
+    page.context.close()
+
+    if ENGINE == "chrome":  # WebKit has no forced colors
+        page = open_page(browser, path, forced_colors="active")
+        page.get_by_role("button", name="Show password", exact=True).click()
+        check("fields: the pressed password button shows in forced colors", page.evaluate("""() => { const b = document.querySelector('[data-dp-password-toggle]');
+            return getComputedStyle(b).backgroundColor !== getComputedStyle(document.body).backgroundColor }"""))
+        # The boxes are a background picture, which forced colors can drop: look at the pixels
+        empty = page.locator("#doc-code")
+        boxed = empty.screenshot()
+        empty.evaluate("(e) => e.style.background = 'none'")
+        check("fields: the code boxes are drawn in forced colors", boxed != empty.screenshot())
+        page.locator(".doc-main").screenshot(path=str(SHOTS / "fields" / "forced-colors.png"))
+        page.context.close()
+
+    for version in VERSIONS:
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, path, saved={"version": version, "theme": theme, "look": look}, reduced_motion="reduce")
+                page.wait_for_timeout(300)
+                page.locator(".doc-main").screenshot(path=str(SHOTS / "fields" / f"{version}-{theme}-{look}.png"))
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
