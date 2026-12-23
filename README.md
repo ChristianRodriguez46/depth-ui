@@ -30,9 +30,9 @@ Pick one of three ways: the CDN (below), the zip, or npm. They all give you the 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My site</title>
-    <script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/head.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/depth-ui.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/depth-ui-rendered.css">
+    <script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/js/head.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/depth-ui.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/depth-ui-rendered.css">
     <link rel="stylesheet" href="my-site.css">
 </head>
 <body>
@@ -45,16 +45,16 @@ Pick one of three ways: the CDN (below), the zip, or npm. They all give you the 
             </div>
         </section>
     </main>
-    <script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/auto.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/js/auto.js"></script>
 </body>
 </html>
 ```
 
 `auto.js` already calls `dp.start()` for you and adds the accessibility panel, so don't call `start()` again. Use `depth-ui.js` instead, and call `dp.start()` yourself, when you want options such as `{ panel: false }` or the Basic / Rendered choice in the panel, or when you want to call the other functions.
 
-The version is after `@`. `@0.2` takes the newest 0.2 release, so you get fixes but nothing that could break your page. `@0.2.0` stays on exactly that release.
+The version is after `@`. `@0.3` takes the newest 0.3 release, so you get fixes but nothing that could break your page. `@0.3.0` stays on exactly that release.
 
-**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest). Make a folder named `depth-ui` in your site and unzip into it. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
+**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest). Make a folder named `depth-ui` in your site and unzip into it. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
 
 **Using npm?** Install the package:
 
@@ -75,7 +75,7 @@ With TypeScript, `import 'depth-ui/css'` can show an error outside Vite, because
 
 The colors-without-flashing script is a plain file, so link it in the `head` of your HTML: `node_modules/depth-ui/dist/js/head.js`, or copy it to your public folder. The package marks its CSS and its `auto` and `head` scripts as having side effects, so a bundler keeps them even when nothing is imported by name.
 
-The package holds only `dist`, the same as the zip. The finished pictures in `assets/` are not in it. Take them from the CDN, for example `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/assets/objects/` and `.../assets/backdrops/`, or copy the folders from this repo.
+The package holds only `dist`, the same as the zip. The finished pictures in `assets/` are not in it. Take them from the CDN, for example `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/assets/objects/` and `.../assets/backdrops/`, or copy the folders from this repo.
 
 ## Help in your editor
 
@@ -157,7 +157,7 @@ python -m http.server
 </div>
 
 <script type="module">
-    import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
+    import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/js/depth-ui.js';
     dp.start();
     dp.fill(document.getElementById('menu'), {
         name: 'the menu',
@@ -174,7 +174,7 @@ The skeleton appears only when loading takes longer than 0.2 seconds. Screen rea
 Import everything as `dp`. Nothing runs until you call it, so the import is also safe on a server. Named imports work too: `import { start, fill } from '...'`.
 
 ```js
-import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.2/dist/js/depth-ui.js';
+import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/js/depth-ui.js';
 dp.start();
 ```
 
