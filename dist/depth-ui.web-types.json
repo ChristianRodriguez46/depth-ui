@@ -521,6 +521,82 @@
         {
           "name": "dp-backdrop",
           "description": "A wide picture behind a row of cards. Shown in Rendered only."
+        },
+        {
+          "name": "dp-badge",
+          "description": "A short status, count or tag, sized from the text around it. Solid and neutral unless you add a tone or a style."
+        },
+        {
+          "name": "dp-badge--ok",
+          "description": "A badge for something that went well or is open. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--danger",
+          "description": "A badge for a problem or something urgent. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--spark",
+          "description": "A badge in the bright accent color of the theme. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--deep",
+          "description": "A badge in the dark, deep color of the theme. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--subtle",
+          "description": "A quieter badge with a light tint instead of a solid fill. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--outline",
+          "description": "A badge with a border and no fill. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--round",
+          "description": "A pill shape, or a circle for one digit. Use with dp-badge."
+        },
+        {
+          "name": "dp-badge--dot",
+          "description": "A small dot with no words to see. Put its label in a dp-hidden span inside. Use with dp-badge."
+        },
+        {
+          "name": "dp-spinner",
+          "description": "A small turning ring that says something is loading. Put role=\"status\" and a dp-hidden name such as Loading inside it."
+        },
+        {
+          "name": "dp-spinner--grow",
+          "description": "A dot that swells and fades instead of the ring. Use with dp-spinner."
+        },
+        {
+          "name": "dp-spinner--small",
+          "description": "A smaller spinner. Use with dp-spinner."
+        },
+        {
+          "name": "dp-progress",
+          "description": "A progress bar. Put it on a progress element with a label."
+        },
+        {
+          "name": "dp-progress-label",
+          "description": "The row above a progress bar, holding its label and the value as text."
+        },
+        {
+          "name": "dp-progress--striped",
+          "description": "Draws stripes along the filled part of a progress bar."
+        },
+        {
+          "name": "dp-progress--thin",
+          "description": "A slimmer progress bar."
+        },
+        {
+          "name": "dp-progress--ok",
+          "description": "A progress bar in the success color."
+        },
+        {
+          "name": "dp-progress--danger",
+          "description": "A progress bar in the danger color."
+        },
+        {
+          "name": "dp-progress--spark",
+          "description": "A progress bar in the bright accent, on a dark track."
         }
       ],
       "properties": [
@@ -787,6 +863,46 @@
         {
           "name": "--dp-skeleton-speed",
           "description": "How long the light takes to cross a skeleton."
+        },
+        {
+          "name": "--dp-badge-color",
+          "description": "The fill of a solid badge, and the tint and border of the other styles."
+        },
+        {
+          "name": "--dp-badge-on",
+          "description": "The text on a solid badge."
+        },
+        {
+          "name": "--dp-badge-text",
+          "description": "The text of a subtle or outline badge."
+        },
+        {
+          "name": "--dp-badge-backing",
+          "description": "What a subtle or outline badge sits on. See-through unless the tone needs its own."
+        },
+        {
+          "name": "--dp-badge-height",
+          "description": "The height of a badge. 1.6em unless you change it."
+        },
+        {
+          "name": "--dp-badge-max-width",
+          "description": "Where a long badge is cut off with an ellipsis. 12em unless you change it."
+        },
+        {
+          "name": "--dp-spinner-size",
+          "description": "How wide and high a spinner is. 1.25em unless you change it."
+        },
+        {
+          "name": "--dp-progress-fill",
+          "description": "The color of the filled part of a progress bar."
+        },
+        {
+          "name": "--dp-progress-track",
+          "description": "The color behind the filled part of a progress bar."
+        },
+        {
+          "name": "--dp-progress-height",
+          "description": "How tall a progress bar is."
         }
       ]
     }

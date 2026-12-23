@@ -31,6 +31,7 @@ Where everything is.
 | Unit tests, in Node | `tests/unit/` (`npm run test:unit`) |
 | Publishing a release | `.github/workflows/release.yml`, `tools/notes.py`, `tools/hashes.py` |
 | What changed, what is next | `CHANGELOG.md`, `ROADMAP.md` |
+| Ideas the parts follow from other projects | `CREDITS.md` |
 | How to suggest a change, names, rules | `CONTRIBUTING.md`, `.editorconfig` |
 | How to report a security problem | `SECURITY.md` |
 | Updates of packages and actions | `.github/dependabot.yml` |

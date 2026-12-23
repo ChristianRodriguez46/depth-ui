@@ -47,6 +47,11 @@
                     "about": "Buttons and arrow links, in two sizes, with a working state."
                 },
                 {
+                    "file": "badge.html",
+                    "title": "Badge",
+                    "about": "A short status, count or tag, sized from the text around it."
+                },
+                {
                     "file": "card.html",
                     "title": "Card",
                     "about": "A picture, a title, some text and a link. Cards sit in a grid or in tiles."
@@ -60,6 +65,16 @@
                     "file": "loading.html",
                     "title": "Loading",
                     "about": "Shapes that hold the place of content, plus empty and error messages."
+                },
+                {
+                    "file": "spinner.html",
+                    "title": "Spinner",
+                    "about": "A small turning ring that says something is on its way."
+                },
+                {
+                    "file": "progress.html",
+                    "title": "Progress",
+                    "about": "The browser's own progress bar with a label, in tones, striped, thin or busy."
                 }
             ]
         },
