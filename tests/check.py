@@ -1283,19 +1283,25 @@ def dialog(browser):
     check("dismiss: hides it and leaves focus where it was, with words", not note.is_visible() and spot == ["Message dismissed", "sample-notice"], spot)
     page.context.close()
 
-    # A script close moves out only where motion is welcome; then it is closed
+    # A button and Escape leave the same way: moving where motion is welcome, at once elsewhere
     for reduced, saved_motion, moves in (("no-preference", "", True), ("reduce", "", False), ("no-preference", "off", False)):
         page = open_page(browser, "docs/dialog.html", saved={"version": "basic", "motion": saved_motion}, reduced_motion=reduced)
         page.wait_for_timeout(400)
-        show(page, "cancel-order")
-        found = page.evaluate("""async () => {
-            const d = document.querySelector('dialog[open]');
-            d.querySelector('.dp-close').click();
-            const leaving = d.hasAttribute('data-dp-leaving') && d.getAnimations().length > 0;
-            await new Promise((done) => setTimeout(done, 500));
-            return [leaving, d.open, d.hasAttribute('data-dp-leaving'), d.inert];
-        }""")
-        check(f"dialog: closing with motion {reduced} {saved_motion}", found == [moves, False, False, False], found)
+        for way in ("button", "Escape"):
+            show(page, "cancel-order")
+            page.evaluate("""() => {
+                const d = document.querySelector('dialog[open]');
+                window.movedOut = false;
+                new MutationObserver(() => d.hasAttribute('data-dp-leaving') && d.getAnimations().length && (window.movedOut = true))
+                    .observe(d, { attributeFilter: ['data-dp-leaving'] });
+            }""")
+            page.locator("#cancel-order .dp-close").click() if way == "button" else page.keyboard.press("Escape")
+            page.wait_for_timeout(500)
+            found = page.evaluate("""() => {
+                const d = document.getElementById('cancel-order');
+                return [window.movedOut, d.open, d.hasAttribute('data-dp-leaving'), d.inert, document.activeElement.getAttribute('data-dp-dialog')];
+            }""")
+            check(f"dialog: {way} closes with motion {reduced} {saved_motion}, focus back on the opener", found == [moves, False, False, False, "cancel-order"], found)
         page.context.close()
 
     for width, height, text, direction, what in ((1280, 800, "", "ltr", "wide"), (320, 640, "150", "ltr", "150% text"),

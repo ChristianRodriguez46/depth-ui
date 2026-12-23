@@ -1,5 +1,5 @@
 /**
- * Starts listening for data-dp-dialog and data-dp-dismiss buttons, once.
+ * Starts listening for data-dp-dialog and data-dp-dismiss buttons and for Escape on a dialog, once.
  * @example startDialogs();
  * @returns {void}
  */

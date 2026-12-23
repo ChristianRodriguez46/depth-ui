@@ -1,11 +1,12 @@
-/* Dialogs and dismiss buttons. One click listener serves the whole page, so
-   buttons added later work too.
+/* Dialogs and dismiss buttons. The listeners serve the whole page, so dialogs
+   and buttons added later work too.
 
      <button type="button" data-dp-dialog="hours">    opens <dialog id="hours">
      <button type="button" data-dp-dialog="hours">    inside that dialog, closes it
      <button type="button" data-dp-dismiss="notice" hidden>    hides #notice
 
-   A data-dp-dismiss with no value hides the .dp-alert around the button. */
+   A data-dp-dismiss with no value hides the .dp-alert around the button.
+   Escape on a .dp-dialog closes it with the same leaving motion as a button. */
 import { hide } from './motion.js';
 
 let started = false;
@@ -54,8 +55,26 @@ function handleClick(event) {
     }
 }
 
+/* Escape, or closedby's click outside. The browser only lets some of these be
+   prevented; the others close at once. */
+function leaveInstead(event) {
+    if (event.cancelable && !event.defaultPrevented) {
+        event.preventDefault();
+        hide(/** @type {HTMLElement} */ (event.target));
+    }
+}
+
+/* cancel doesn't bubble, so the page hears it in the capture phase. The answer
+   waits on the dialog itself, after the page's own listeners there, so one
+   that keeps the dialog open is obeyed. A file input's cancel is not a dialog's. */
+function handleCancel(event) {
+    if (event.target?.matches?.('.dp-dialog')) {
+        event.target.addEventListener('cancel', leaveInstead, { once: true });
+    }
+}
+
 /**
- * Starts listening for data-dp-dialog and data-dp-dismiss buttons, once.
+ * Starts listening for data-dp-dialog and data-dp-dismiss buttons and for Escape on a dialog, once.
  * @example startDialogs();
  * @returns {void}
  */
@@ -63,6 +82,7 @@ export function startDialogs() {
     if (!started) {
         started = true;
         document.addEventListener('click', handleClick);
+        document.addEventListener('cancel', handleCancel, true);
     }
 }
 

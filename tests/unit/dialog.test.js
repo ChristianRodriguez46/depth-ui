@@ -35,8 +35,9 @@ function fresh() {
     warnings.length = 0;
 }
 
-test('one click listener, however often it is started', () => {
+test('one listener of each kind, however often it is started', () => {
     assert.equal(document.listening.click, 1);
+    assert.equal(document.listening.cancel, 1);
 });
 
 test('a button opens its dialog and keeps focus on record for the way back', () => {
@@ -172,3 +173,64 @@ test('a click on anything else, or on the page itself, is left alone', () => {
     }
     assert.equal(warnings.length, 0);
 });
+
+/** Presses Escape, as the browser would: the page hears cancel first, then the dialog. */
+function escape(dialog, { cancelable = true } = {}) {
+    const first = new Event('cancel', { cancelable });
+    Object.defineProperty(first, 'target', { value: dialog });
+    document.dispatchEvent(first);
+    const event = new Event('cancel', { cancelable });
+    dialog.dispatchEvent(event);
+    return event;
+}
+
+function openDialog(attributes = { class: 'dp-dialog' }) {
+    fresh();
+    const dialog = add(['dialog', attributes]);
+    dialog.showModal();
+    return dialog;
+}
+
+test('Escape closes through the leaving motion', async () => {
+    const dialog = openDialog();
+    let finish;
+    const finished = new Promise((resolve) => (finish = resolve));
+    const motion = {
+        playState: 'running',
+        playbackRate: 1,
+        timeline: document.timeline,
+        effect: { getComputedTiming: () => ({ endTime: 5000 }) },
+        currentTime: 0,
+        finished
+    };
+    dialog.getAnimations = () => (dialog.hasAttribute('data-dp-leaving') ? [motion] : []);
+    assert.equal(escape(dialog).defaultPrevented, true);
+    await done();
+    assert.equal(dialog.open, true, 'still on its way out');
+    assert.equal(dialog.hasAttribute('data-dp-leaving'), true);
+    motion.playState = 'finished';
+    finish();
+    await done();
+    assert.equal(dialog.open, false);
+});
+
+test('a page that prevents cancel keeps its dialog open', async () => {
+    const dialog = openDialog();
+    dialog.addEventListener('cancel', (event) => event.preventDefault());
+    escape(dialog);
+    await done();
+    assert.equal(dialog.open, true);
+    assert.equal(dialog.hasAttribute('data-dp-leaving'), false);
+});
+
+for (const [name, attributes, options] of [
+    ['a cancel the browser will not let be prevented', { class: 'dp-dialog' }, { cancelable: false }],
+    ["a dialog that is not Depth UI's", {}, {}]
+]) {
+    test(`${name} is left to the browser`, async () => {
+        const dialog = openDialog(attributes);
+        assert.equal(escape(dialog, options).defaultPrevented, false);
+        await done();
+        assert.equal(dialog.hasAttribute('data-dp-leaving'), false);
+    });
+}
