@@ -1096,6 +1096,48 @@ def motion(browser):
     page.context.close()
 
 
+# The WCAG contrast ratio of two CSS colors, to one decimal
+CONTRAST = """(one, two) => {
+    const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const light = (color) => {
+        paint.clearRect(0, 0, 1, 1);
+        paint.fillStyle = color;
+        paint.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [low, high] = [light(one), light(two)].sort((a, b) => a - b);
+    return Math.round(((high + 0.05) / (low + 0.05)) * 10) / 10;
+}"""
+
+# Each filled button on a colored card against the card, and a disabled one's label against its fill
+FILLED_ON_CARDS = """() => {
+    const ratio = """ + CONTRAST + """;
+    return [...document.querySelectorAll('.dp-card .dp-button')].map((button) => {
+        const card = button.closest('.dp-card');
+        const own = getComputedStyle(button);
+        const against = button.disabled ? own.color : getComputedStyle(card).backgroundColor;
+        return [card.classList[1], button.textContent, ratio(own.backgroundColor, against)];
+    });
+}"""
+
+
+def button_on_cards(browser):
+    """On a deep or spark card, filled buttons stand apart and a disabled label stays readable"""
+    cards = "".join(f"""<div class="dp-card dp-card--{kind}"><a class="dp-button" href="#order">Link</a><button class="dp-button">Solid</button>
+        <button class="dp-button" aria-pressed="true">On</button><button class="dp-button" disabled>Disabled</button></div>""" for kind in ("deep", "spark"))
+    for version in VERSIONS:
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, SHOP, saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(300)
+                page.evaluate("(html) => { document.body.innerHTML = html; }", cards)
+                found = page.evaluate(FILLED_ON_CARDS)
+                check(f"button: filled buttons stand apart on deep and spark cards, {theme} {version} {look}",
+                      len(found) == 8 and all(ratio >= 3 for *_, ratio in found), [f for f in found if f[2] < 3])
+                page.context.close()
+
+
 # What a busy button shows: its label's color, and the two colors of its ring
 BUSY_LOOK = """(button) => {
     const ring = getComputedStyle(button, '::before');
@@ -1106,6 +1148,7 @@ BUSY_LOOK = """(button) => {
 
 def button(browser):
     """A busy button hides its label under a ring with a visible gap, in forced colors too"""
+    button_on_cards(browser)
     markup = """<button class="dp-button">Solid</button><button class="dp-button dp-button--plain">Plain</button>
         <button class="dp-button" aria-pressed="true">On</button><button class="dp-button" aria-pressed="false">Off</button>
         <button class="dp-button" aria-pressed="false" disabled>Unavailable</button>
@@ -1134,21 +1177,13 @@ def button(browser):
 
 # The contrast between a chosen toggle's fill and what surrounds its group
 CHOSEN_CONTRAST = """() => {
-    const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-    const light = (color) => {
-        paint.clearRect(0, 0, 1, 1);
-        paint.fillStyle = color;
-        paint.fillRect(0, 0, 1, 1);
-        const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
+    const ratio = """ + CONTRAST + """;
     return [...document.querySelectorAll('.doc-main .dp-buttons')].flatMap((group) => {
         const chosen = group.querySelector('[aria-pressed="true"], label:has(input:checked)');
         if (!chosen) return [];
         let around = group.parentElement;
         while (getComputedStyle(around).backgroundColor === 'rgba(0, 0, 0, 0)') around = around.parentElement;
-        const [low, high] = [light(getComputedStyle(chosen).backgroundColor), light(getComputedStyle(around).backgroundColor)].sort((a, b) => a - b);
-        return [[group.getAttribute('aria-label'), Math.round(((high + 0.05) / (low + 0.05)) * 10) / 10]];
+        return [[group.getAttribute('aria-label'), ratio(getComputedStyle(chosen).backgroundColor, getComputedStyle(around).backgroundColor)]];
     });
 }"""
 

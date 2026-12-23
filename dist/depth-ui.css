@@ -562,6 +562,23 @@
     font-size: var(--dp-step-s);
 }
 
+/* A deep or spark card can be the action color itself, so a filled button or
+   toggle there fills with the card's text color and writes in the card's color.
+   A disabled one gets a faint fill of the card, so its label stays readable. */
+.dp-card--deep .dp-button {
+    --dp-action: var(--dp-on-deep);
+    --dp-action-hover: color-mix(in srgb, var(--dp-on-deep) 85%, var(--dp-deep));
+    --dp-on-action: var(--dp-deep);
+    --dp-sunken: color-mix(in srgb, var(--dp-on-deep) 12%, var(--dp-deep));
+}
+
+.dp-card--spark .dp-button {
+    --dp-action: var(--dp-on-spark);
+    --dp-action-hover: color-mix(in srgb, var(--dp-on-spark) 85%, var(--dp-spark));
+    --dp-on-action: var(--dp-spark);
+    --dp-sunken: color-mix(in srgb, var(--dp-on-spark) 12%, var(--dp-spark));
+}
+
 /* A text link with an arrow, for the action on a card */
 .dp-link {
     display: inline-flex;
@@ -671,20 +688,6 @@
         background: var(--dp-action-hover);
         border-color: transparent;
     }
-}
-
-/* A deep or spark card can be the action color itself, so a toggle there
-   fills with the card's text color and writes in the card's color */
-.dp-card--deep .dp-button:is([aria-pressed], :has(> input)) {
-    --dp-action: var(--dp-on-deep);
-    --dp-action-hover: color-mix(in srgb, var(--dp-on-deep) 85%, var(--dp-deep));
-    --dp-on-action: var(--dp-deep);
-}
-
-.dp-card--spark .dp-button:is([aria-pressed], :has(> input)) {
-    --dp-action: var(--dp-on-spark);
-    --dp-action-hover: color-mix(in srgb, var(--dp-on-spark) 85%, var(--dp-spark));
-    --dp-on-action: var(--dp-spark);
 }
 
 /* Saving a toggle that is on: the label hides here too */
