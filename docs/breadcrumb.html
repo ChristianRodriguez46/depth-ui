@@ -44,9 +44,15 @@
             <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset><fieldset><legend>Version</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-version" value="basic"><span>Basic</span></label><label class="dp-choice"><input type="radio" name="doc-version" value="rendered"><span>Rendered</span></label></div></fieldset><fieldset><legend>Light or dark</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-look" value=""><span>Match my device</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="light"><span>Light</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="dark"><span>Dark</span></label></div></fieldset></div>
             <h2 id="examples">Examples</h2><p class="doc-prose">Box width makes the preview a column, a phone or a sidebar, or drag its bottom corner to any width: the trail follows the width of its own box, not the window.</p><section class="doc-example" data-doc-example="trail" aria-labelledby="trail-title">
     <h3 id="trail-title">A trail</h3>
-    <p class="doc-prose">Each place is a link. The last one is this page, so it reads as where you are.</p>
+    <p class="doc-prose">Each place is a link. The last one is this page, so it reads as where you are. The trail takes its colors from the card it sits on.</p>
     <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+      { "label": "Card", "on": ".dp-card", "set": "class", "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]] }
+    ] }
+    </script>
     <div class="doc-preview" data-dp-content data-doc-preview>
+    <div class="dp-card">
     <nav class="dp-breadcrumb" aria-label="Breadcrumb">
         <ol class="dp-breadcrumb-list">
             <li class="dp-breadcrumb-item"><a href="#home">Home</a></li>
@@ -56,14 +62,49 @@
         </ol>
     </nav>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A trail" data-doc-code><code>&lt;nav class="dp-breadcrumb" aria-label="Breadcrumb"&gt;
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A trail" data-doc-code><code>&lt;div class="dp-card"&gt;
+&lt;nav class="dp-breadcrumb" aria-label="Breadcrumb"&gt;
     &lt;ol class="dp-breadcrumb-list"&gt;
         &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#home"&gt;Home&lt;/a&gt;&lt;/li&gt;
         &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#lighting"&gt;Lighting&lt;/a&gt;&lt;/li&gt;
         &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#bedroom"&gt;Bedroom&lt;/a&gt;&lt;/li&gt;
         &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#lamp" aria-current="page"&gt;Sample red lamp&lt;/a&gt;&lt;/li&gt;
     &lt;/ol&gt;
-&lt;/nav&gt;</code></pre></div>
+&lt;/nav&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="page-head" aria-labelledby="page-head-title">
+    <h3 id="page-head-title">At the top of a page</h3>
+    <p class="doc-prose">The trail sits above the title, so people see where they are before they read on.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+    <div class="dp-card">
+    <nav class="dp-breadcrumb" aria-label="Breadcrumb for the product page">
+        <ol class="dp-breadcrumb-list">
+            <li class="dp-breadcrumb-item"><a href="#home">Home</a></li>
+            <li class="dp-breadcrumb-item"><a href="#lighting">Lighting</a></li>
+            <li class="dp-breadcrumb-item"><a href="#bedroom">Bedroom</a></li>
+            <li class="dp-breadcrumb-item"><a href="#lamp" aria-current="page">Sample red lamp</a></li>
+        </ol>
+    </nav>
+        <h4 class="dp-card-title">Sample red lamp</h4>
+        <p class="dp-card-text">A small lamp for a bedside table, with warm light and a cloth cord.</p>
+        <p class="dp-card-action"><a class="dp-button" href="#ask">Ask about this lamp</a></p>
+    </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for At the top of a page" data-doc-code><code>&lt;div class="dp-card"&gt;
+&lt;nav class="dp-breadcrumb" aria-label="Breadcrumb for the product page"&gt;
+    &lt;ol class="dp-breadcrumb-list"&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#home"&gt;Home&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#lighting"&gt;Lighting&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#bedroom"&gt;Bedroom&lt;/a&gt;&lt;/li&gt;
+        &lt;li class="dp-breadcrumb-item"&gt;&lt;a href="#lamp" aria-current="page"&gt;Sample red lamp&lt;/a&gt;&lt;/li&gt;
+    &lt;/ol&gt;
+&lt;/nav&gt;
+    &lt;h4 class="dp-card-title"&gt;Sample red lamp&lt;/h4&gt;
+    &lt;p class="dp-card-text"&gt;A small lamp for a bedside table, with warm light and a cloth cord.&lt;/p&gt;
+    &lt;p class="dp-card-action"&gt;&lt;a class="dp-button" href="#ask"&gt;Ask about this lamp&lt;/a&gt;&lt;/p&gt;
+&lt;/div&gt;</code></pre></div>
 </section><section class="doc-example" data-doc-example="long" aria-labelledby="long-title">
     <h3 id="long-title">Long names and many levels</h3>
     <p class="doc-prose">The trail wraps onto more lines and long words break. It never scrolls sideways. Try the Sidebar width.</p>

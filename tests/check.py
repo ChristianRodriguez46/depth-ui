@@ -1000,6 +1000,14 @@ def breadcrumb(browser):
     check("breadcrumb forced colors: marks and the current page remain", "none" not in found["marks"][1:] and found["weights"][-1] == "600", found)
     page.context.close()
 
+    page = open_page(browser, path)
+    missing = page.evaluate("""() => [...document.querySelectorAll('script[data-doc-play]')].flatMap((block) => {
+        const preview = block.closest('[data-doc-example]').querySelector('[data-doc-preview]');
+        return JSON.parse(block.textContent).controls.map((control) => control.on).filter((on) => on && !preview.querySelector(on));
+    })""")
+    check("breadcrumb docs: every playground control finds its element", not missing, missing)
+    page.context.close()
+
     folder = SHOTS / "breadcrumb"
     folder.mkdir(parents=True, exist_ok=True)
     for version in ("basic", "rendered"):
