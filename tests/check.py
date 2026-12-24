@@ -67,6 +67,11 @@ threading.Thread(target=elsewhere.serve_forever, daemon=True).start()
 BASE = f"http://127.0.0.1:{server.server_port}/"
 
 
+def note(name, detail=""):
+    """A known difference in this engine: always printed, never a pass or a fail"""
+    print(f"NOTE  {name}  {detail}")
+
+
 def check(name, passed, detail=""):
     if not passed:
         failures.append(name)
@@ -433,7 +438,13 @@ def keyboard(browser):
     page.locator("#doc-note").click()
     page.locator("input[name=people]").nth(1).click()
     if ENGINE == "webkit":
-        check("choices: a click draws no ring", page.locator("input[name=people] + span").nth(1).evaluate("(e) => getComputedStyle(e).outlineStyle") == "none")
+        # WebKit rings a focused radio, as its arrow keys give no :focus-visible. Safari doesn't
+        # focus a radio on a click, so no ring shows; WebKit on Linux does, and the keyboard ring wins.
+        ring = page.locator("input[name=people] + span").nth(1).evaluate("(e) => getComputedStyle(e).outlineStyle")
+        if page.locator("input[name=people]").nth(1).evaluate("(e) => e === document.activeElement"):
+            note("choices: a click focused the radio in this WebKit, so the keyboard ring shows (known: WebKit on Linux)", ring)
+        else:
+            check("choices: a click draws no ring", ring == "none", ring)
     page.context.close()
 
     page = open_page(browser, SHOP, 1280)
@@ -2213,8 +2224,10 @@ def fields(browser):
     check("fields: the unit is read with the field", page.evaluate(
         "document.getElementById('doc-weight').getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).textContent).join()") == "kg")
     code = page.locator("#doc-code")
-    check("fields: the code field says what it takes", page.evaluate("""() => { const c = document.getElementById('doc-code');
-        return [c.dir, c.inputMode, c.autocomplete, c.dataset.dpCodeLength, c.getAttribute('maxlength')].join() }""") == "ltr,numeric,one-time-code,6,")
+    # Attributes, as written in the page: Firefox's autocomplete property is empty for a token it doesn't fill itself
+    said = page.evaluate("""() => { const c = document.getElementById('doc-code');
+        return [c.dir, c.getAttribute('inputmode'), c.getAttribute('autocomplete'), c.dataset.dpCodeLength, c.getAttribute('maxlength')].join() }""")
+    check("fields: the code field says what it takes", said == "ltr,numeric,one-time-code,6,", said)
     # A real paste: put the text on the clipboard from a field, then paste it into the code
     for pasted, kept in (("123-456", "123456"), (" 123 456 ", "123456"), ("abc", "")):
         page.evaluate("""(text) => { const from = document.createElement('textarea'); from.value = text;
@@ -2473,7 +2486,11 @@ def button_group(browser):
     small = page.locator('[data-doc-preview] label:has(input[value="small"])')
     small.click()
     check("button group: a choice works without JavaScript", page.locator('[data-doc-preview] input[value="small"]').is_checked())
-    check("button group: a click draws no focus ring", small.evaluate("(e) => getComputedStyle(e).outlineStyle") == "none")
+    ring = small.evaluate("(e) => getComputedStyle(e).outlineStyle")
+    if ENGINE == "webkit" and small.locator("input").evaluate("(e) => e === document.activeElement"):  # as for choices
+        note("button group: a click focused the choice in this WebKit, so the keyboard ring shows (known: WebKit on Linux)", ring)
+    else:
+        check("button group: a click draws no focus ring", ring == "none", ring)
     page.locator('[data-doc-preview] label:has(input[value="family"])').click(force=True)
     check("button group: a disabled choice cannot be chosen", not page.locator('[data-doc-preview] input[value="family"]').is_checked())
     page.context.close()

@@ -40,6 +40,8 @@ Button groups: join buttons with `dp-buttons`, and make toggles with `aria-press
 
 The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".
 
+In WebKit, radio buttons and button-group choices show the focus ring whenever they have focus, because WebKit gives the arrow keys no keyboard focus style. Safari doesn't focus them on a click, but WebKit on Linux does, so there a click shows the ring too.
+
 ### Fixes
 
 Inputs, choices and error messages stay readable on deep and spark cards.
