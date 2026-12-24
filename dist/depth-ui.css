@@ -1,4 +1,4 @@
-/* Depth UI 0.3.1, MIT license. Made by tools/build.py; edit src/ instead. */
+/* Depth UI 0.4.0, MIT license. Made by tools/build.py; edit src/ instead. */
 @layer depth.tokens, depth.base, depth.components, depth.rendered, depth.utilities;
 /* Fonts. All are under the SIL Open Font License (fonts/OFL.txt). A browser
    downloads only the ones a page really uses. */
