@@ -11,14 +11,17 @@ const NAMES = [
     'fetchHtml',
     'fetchJson',
     'fill',
+    'hide',
     'html',
     'isDark',
     'prefersReducedMotion',
     'refresh',
     'settings',
+    'settled',
     'showState',
     'skeletons',
     'start',
+    'toast',
     'version'
 ];
 const OLD = ['load', 'setState', 'getJson', 'getPart', 'form', 'panel', 'say', 'get', 'set', 'reset', 'isStill'];

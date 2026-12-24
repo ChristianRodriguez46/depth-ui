@@ -20,31 +20,41 @@
 
     <header class="dp-nav">
         <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
         <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
         <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
             <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
             <ul class="dp-nav-links">
-                <li><a href="index.html">Start</a></li>
-                <li><a href="index.html#components">Components</a></li>
-                <li><a href="themes.html">Themes</a></li>
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
                 <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
             </ul>
-            <div class="doc-menu-pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="navigation.html" aria-current="page">Navigation</a></li><li><a href="hero.html">Hero</a></li><li><a href="form.html">Form</a></li><li><a href="loading.html">Loading</a></li><li><a href="panel.html">Accessibility panel</a></li><li><a href="object.html">3D object</a></li></ul><p class="doc-side-group">Customize</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.3.1</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html" aria-current="page">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
         </nav>
     </header>
 
     <div class="doc-layout dp-wrap">
-        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="navigation.html" aria-current="page">Navigation</a></li><li><a href="hero.html">Hero</a></li><li><a href="form.html">Form</a></li><li><a href="loading.html">Loading</a></li><li><a href="panel.html">Accessibility panel</a></li><li><a href="object.html">3D object</a></li></ul><p class="doc-side-group">Customize</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html" aria-current="page">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#examples">Example</a></li><li><a href="#versions">Versions</a></li><li><a href="#scenes">In a page</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#do">Do and don’t</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#access">Keyboard and screen readers</a></li></ul></nav>
         <main class="doc-main" id="main" tabindex="-1">
             <header class="doc-head">
                 <p class="doc-head-kicker">Components</p>
                 <h1>Navigation</h1>
-                <p class="doc-head-intro">A bar at the top with the name and the links. On a phone the links open in a sheet.</p>
+                <p class="doc-head-intro">A bar with the name and the links, also called a navbar, top bar or app bar, and at the bottom of a phone a tab bar. On a phone the top bar’s links open in a sheet.</p>
             </header>
-            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset><fieldset><legend>Version</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-version" value="basic"><span>Basic</span></label><label class="dp-choice"><input type="radio" name="doc-version" value="rendered"><span>Rendered</span></label></div></fieldset><fieldset><legend>Light or dark</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-look" value=""><span>Match my device</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="light"><span>Light</span></label><label class="dp-choice"><input type="radio" name="doc-look" value="dark"><span>Dark</span></label></div></fieldset></div>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#examples">Example</a></li><li><a href="#versions">Versions</a></li><li><a href="#scenes">In a page</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#do">Do and don’t</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#access">Keyboard and screen readers</a></li></ul></nav>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div>
             <h2 id="examples">Example</h2><p class="doc-prose">The bar goes by its own width. When it gets narrower than about 52rem it swaps the links for a Menu button. That happens on a phone, in a narrow column, and also when someone turns the text size up, so the links never wrap onto a second row. Make the window narrow to see it. The top of this page is the same part.</p><p class="doc-prose">Try the part before you use it. Content swaps in very long text, very short text and more. Box width makes the preview a column, a phone or a sidebar, or drag its bottom corner to any width: the parts follow the width of their own box, not the window. Where an example has several items, Shuffle puts them in a new order. The code below does not change: it is the normal version.</p><section class="doc-example" data-doc-example="nav" data-doc-states="long short one many loading" aria-labelledby="nav-title">
     <h3 id="nav-title">Navigation bar</h3>
     
+    <script type="application/json" data-doc-play>{"controls": [{"label": "Version", "on": ".dp-nav", "set": "class", "options": [["Floating", ""], ["Full", "dp-nav--full"], ["Center", "dp-nav--center"], ["Plain", "dp-nav--plain"]]}, {"label": "Actions", "on": ".dp-nav-actions", "set": "hidden", "options": [["Shown", ""], ["Hidden", true]]}]}</script>
     <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
         <header class="dp-nav">
@@ -59,9 +69,12 @@
                 </ul>
                 <a class="dp-button dp-button--small" href="#groups">Order for a group</a>
             </nav>
+            <div class="dp-nav-actions">
+                <a class="dp-button dp-button--small" href="#cart">Cart (2)</a>
+            </div>
         </header>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Navigation bar" data-doc-code><code>&lt;header class="dp-nav"&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Navigation bar" data-doc-code><code>&lt;header class="dp-nav dp-nav--plain"&gt;
     &lt;a class="dp-nav-brand" href="#top"&gt;Sample Coffee Shop&lt;/a&gt;
     &lt;button type="button" class="dp-nav-toggle" popovertarget="sample-menu"&gt;Menu&lt;/button&gt;
     &lt;nav class="dp-nav-menu" id="sample-menu" popover aria-label="Sample main"&gt;
@@ -73,12 +86,381 @@
         &lt;/ul&gt;
         &lt;a class="dp-button dp-button--small" href="#groups"&gt;Order for a group&lt;/a&gt;
     &lt;/nav&gt;
+    &lt;div class="dp-nav-actions"&gt;
+        &lt;a class="dp-button dp-button--small" href="#cart"&gt;Cart (2)&lt;/a&gt;
+    &lt;/div&gt;
 &lt;/header&gt;</code></pre></div>
-</section><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Navigation classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-nav</code></th><td data-label="What goes in it">The bar. Use <code>header</code>. It stays at the top while the page scrolls. Put one inside an article, a sidebar or a card and it becomes part of that box instead: it fills the box and scrolls with it, and the page's own bar keeps its job.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-nav-brand</code></th><td data-label="What goes in it">The name or logo, as a link to the home page.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-nav-toggle</code></th><td data-label="What goes in it">The Menu button for phones. Its <code>popovertarget</code> is the id of the menu.</td><td data-label="Needed">Required for phones</td></tr><tr><th scope="row"><code>dp-nav-menu</code></th><td data-label="What goes in it">A <code>nav</code> with the <code>popover</code> attribute and an <code>aria-label</code>. It holds everything that goes in the sheet.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-nav-close</code></th><td data-label="What goes in it">A Close button inside the menu, with <code>popovertargetaction="hide"</code>.</td><td data-label="Needed">Required for phones</td></tr><tr><th scope="row"><code>dp-nav-links</code></th><td data-label="What goes in it">A <code>ul</code> of <code>li</code> with a link in each. Put <code>aria-current="page"</code> on the link of the page you are on. Links to parts of the same page, like <code>#food</code>, get <code>aria-current="location"</code> by themselves while that part is in view.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-button</code></th><td data-label="What goes in it">An action after the links, such as ordering. Use <code>dp-button--small</code>.</td><td data-label="Needed">Optional</td></tr></tbody></table></div><h2 id="restyle">Restyle it</h2><p class="doc-prose">This part takes its look from these tokens. Set them on <code>.dp-nav</code> to change only this part, or on <code>:root</code> to change the whole site. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-action</code></th><td data-label="Changes">The main button</td></tr><tr><th scope="row"><code>--dp-action-hover</code></th><td data-label="Changes">The main button under the pointer</td></tr><tr><th scope="row"><code>--dp-content</code></th><td data-label="Changes">Widest the page gets</td></tr><tr><th scope="row"><code>--dp-deep</code></th><td data-label="Changes">Dark blocks</td></tr><tr><th scope="row"><code>--dp-ease</code></th><td data-label="Changes">How movements speed up and slow down</td></tr><tr><th scope="row"><code>--dp-font-text</code></th><td data-label="Changes">Font for text</td></tr><tr><th scope="row"><code>--dp-font-title</code></th><td data-label="Changes">Font for titles</td></tr><tr><th scope="row"><code>--dp-gutter</code></th><td data-label="Changes">Space at the sides of the page</td></tr><tr><th scope="row"><code>--dp-ink</code></th><td data-label="Changes">Main text</td></tr><tr><th scope="row"><code>--dp-link</code></th><td data-label="Changes">Links</td></tr><tr><th scope="row"><code>--dp-nav-ink</code></th><td data-label="Changes">Text in the navigation bar</td></tr><tr><th scope="row"><code>--dp-on-action</code></th><td data-label="Changes">Text on the main button</td></tr><tr><th scope="row"><code>--dp-on-deep</code></th><td data-label="Changes">Text on a dark block</td></tr><tr><th scope="row"><code>--dp-on-spark</code></th><td data-label="Changes">Text on the accent</td></tr><tr><th scope="row"><code>--dp-radius-button</code></th><td data-label="Changes">Corners of buttons and fields</td></tr><tr><th scope="row"><code>--dp-radius-l</code></th><td data-label="Changes">Large rounded corners</td></tr><tr><th scope="row"><code>--dp-raised</code></th><td data-label="Changes">Cards, fields and the panel</td></tr><tr><th scope="row"><code>--dp-spark</code></th><td data-label="Changes">The bright accent</td></tr><tr><th scope="row"><code>--dp-target</code></th><td data-label="Changes">Smallest size of anything you tap</td></tr><tr><th scope="row"><code>--dp-title-weight</code></th><td data-label="Changes">Weight of titles</td></tr><tr><th scope="row"><code>--dp-space-2</code>, <code>--dp-space-3</code>, <code>--dp-space-4</code>, <code>--dp-space-5</code></th><td data-label="Changes">Space, from small to large</td></tr><tr><th scope="row"><code>--dp-step-0</code>, <code>--dp-step-2</code></th><td data-label="Changes">Text sizes, from small to large</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-nav {
+</section><h2 id="versions">Versions</h2><p class="doc-prose">Each version is one more class on the same <code>header</code>. The top bars keep the Menu sheet for narrow boxes, and every version follows the reading direction and works with large text. What you want to keep in the bar, even on a phone, goes in <code>dp-nav-actions</code> after the menu.</p><section class="doc-example" data-doc-example="nav-full" aria-labelledby="nav-full-title">
+    <h3 id="nav-full-title">Full width, with search</h3>
+    <p class="doc-prose"><code>dp-nav--full</code> runs from edge to edge and sticks to the very top. Its content stays in line with the rest of the page. The search field gets its own line when the bar is narrow.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <header class="dp-nav dp-nav--full">
+            <a class="dp-nav-brand" href="#top">Sample Coffee Shop</a>
+            <button type="button" class="dp-nav-toggle" popovertarget="full-menu">Menu</button>
+            <nav class="dp-nav-menu" id="full-menu" popover aria-label="Full sample">
+                <button type="button" class="dp-nav-close" popovertarget="full-menu" popovertargetaction="hide">Close</button>
+                <ul class="dp-nav-links">
+                    <li><a href="#coffee" aria-current="page">Coffee</a></li>
+                    <li><a href="#visit">Visit</a></li>
+                </ul>
+            </nav>
+            <div class="dp-nav-actions">
+                <input class="dp-input" type="search" aria-label="Search the menu" placeholder="Search">
+            </div>
+        </header>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Full width, with search" data-doc-code><code>&lt;header class="dp-nav dp-nav--full"&gt;
+    &lt;a class="dp-nav-brand" href="#top"&gt;Sample Coffee Shop&lt;/a&gt;
+    &lt;button type="button" class="dp-nav-toggle" popovertarget="full-menu"&gt;Menu&lt;/button&gt;
+    &lt;nav class="dp-nav-menu" id="full-menu" popover aria-label="Full sample"&gt;
+        &lt;button type="button" class="dp-nav-close" popovertarget="full-menu" popovertargetaction="hide"&gt;Close&lt;/button&gt;
+        &lt;ul class="dp-nav-links"&gt;
+            &lt;li&gt;&lt;a href="#coffee" aria-current="page"&gt;Coffee&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;a href="#visit"&gt;Visit&lt;/a&gt;&lt;/li&gt;
+        &lt;/ul&gt;
+    &lt;/nav&gt;
+    &lt;div class="dp-nav-actions"&gt;
+        &lt;input class="dp-input" type="search" aria-label="Search the menu" placeholder="Search"&gt;
+    &lt;/div&gt;
+&lt;/header&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="nav-center" aria-labelledby="nav-center-title">
+    <h3 id="nav-center-title">Name in the middle</h3>
+    <p class="doc-prose"><code>dp-nav--center</code> puts the name in the middle, the menu at the start and the actions at the end. It suits two or three short links.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <header class="dp-nav dp-nav--center">
+            <a class="dp-nav-brand" href="#top">Sample Coffee Shop</a>
+            <button type="button" class="dp-nav-toggle" popovertarget="center-menu">Menu</button>
+            <nav class="dp-nav-menu" id="center-menu" popover aria-label="Center sample">
+                <button type="button" class="dp-nav-close" popovertarget="center-menu" popovertargetaction="hide">Close</button>
+                <ul class="dp-nav-links">
+                    <li><a href="#coffee" aria-current="page">Coffee</a></li>
+                    <li><a href="#visit">Visit</a></li>
+                </ul>
+            </nav>
+            <div class="dp-nav-actions">
+                <a class="dp-button dp-button--small" href="#cart">Cart (2)</a>
+            </div>
+        </header>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Name in the middle" data-doc-code><code>&lt;header class="dp-nav dp-nav--center"&gt;
+    &lt;a class="dp-nav-brand" href="#top"&gt;Sample Coffee Shop&lt;/a&gt;
+    &lt;button type="button" class="dp-nav-toggle" popovertarget="center-menu"&gt;Menu&lt;/button&gt;
+    &lt;nav class="dp-nav-menu" id="center-menu" popover aria-label="Center sample"&gt;
+        &lt;button type="button" class="dp-nav-close" popovertarget="center-menu" popovertargetaction="hide"&gt;Close&lt;/button&gt;
+        &lt;ul class="dp-nav-links"&gt;
+            &lt;li&gt;&lt;a href="#coffee" aria-current="page"&gt;Coffee&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;a href="#visit"&gt;Visit&lt;/a&gt;&lt;/li&gt;
+        &lt;/ul&gt;
+    &lt;/nav&gt;
+    &lt;div class="dp-nav-actions"&gt;
+        &lt;a class="dp-button dp-button--small" href="#cart"&gt;Cart (2)&lt;/a&gt;
+    &lt;/div&gt;
+&lt;/header&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="nav-plain" aria-labelledby="nav-plain-title">
+    <h3 id="nav-plain-title">No surface, over a hero</h3>
+    <p class="doc-prose"><code>dp-nav--plain</code> takes the color of the text around it and scrolls away with the page. Over a dark picture, set <code>--dp-nav-ink</code> to a light color and check the contrast.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <header class="dp-nav dp-nav--plain">
+            <a class="dp-nav-brand" href="#top">Sample Coffee Shop</a>
+            <button type="button" class="dp-nav-toggle" popovertarget="plain-menu">Menu</button>
+            <nav class="dp-nav-menu" id="plain-menu" popover aria-label="Plain sample">
+                <button type="button" class="dp-nav-close" popovertarget="plain-menu" popovertargetaction="hide">Close</button>
+                <ul class="dp-nav-links">
+                    <li><a href="#coffee" aria-current="page">Coffee</a></li>
+                    <li><a href="#visit">Visit</a></li>
+                </ul>
+            </nav>
+            <div class="dp-nav-actions">
+                <a class="dp-button dp-button--small" href="#cart">Cart (2)</a>
+            </div>
+        </header>
+        <div class="dp-hero">
+            <div class="dp-hero-copy">
+                <p class="dp-hero-title">Sample bread, baked today</p>
+                <p class="dp-hero-text">A sample hero under a plain bar.</p>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for No surface, over a hero" data-doc-code><code>&lt;header class="dp-nav dp-nav--plain"&gt;
+    &lt;a class="dp-nav-brand" href="#top"&gt;Sample Coffee Shop&lt;/a&gt;
+    &lt;button type="button" class="dp-nav-toggle" popovertarget="plain-menu"&gt;Menu&lt;/button&gt;
+    &lt;nav class="dp-nav-menu" id="plain-menu" popover aria-label="Plain sample"&gt;
+        &lt;button type="button" class="dp-nav-close" popovertarget="plain-menu" popovertargetaction="hide"&gt;Close&lt;/button&gt;
+        &lt;ul class="dp-nav-links"&gt;
+            &lt;li&gt;&lt;a href="#coffee" aria-current="page"&gt;Coffee&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;a href="#visit"&gt;Visit&lt;/a&gt;&lt;/li&gt;
+        &lt;/ul&gt;
+    &lt;/nav&gt;
+    &lt;div class="dp-nav-actions"&gt;
+        &lt;a class="dp-button dp-button--small" href="#cart"&gt;Cart (2)&lt;/a&gt;
+    &lt;/div&gt;
+&lt;/header&gt;
+&lt;div class="dp-hero"&gt;
+    &lt;div class="dp-hero-copy"&gt;
+        &lt;p class="dp-hero-title"&gt;Sample bread, baked today&lt;/p&gt;
+        &lt;p class="dp-hero-text"&gt;A sample hero under a plain bar.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="nav-bottom" aria-labelledby="nav-bottom-title">
+    <h3 id="nav-bottom-title">Tab bar at the bottom</h3>
+    <p class="doc-prose"><code>dp-nav--bottom</code> is for a phone: an icon and a label for each of up to five places. Put it at the end of the page, after your content. It stays in view, clear of the home bar, and needs no Menu button.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <nav class="dp-nav dp-nav--bottom" aria-label="Bottom sample">
+            <ul class="dp-nav-links">
+                <li>
+                    <a href="#home" aria-current="page">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
+                        Home
+                    </a>
+                </li>
+                <li>
+                    <a href="#search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+                        Search
+                    </a>
+                </li>
+                <li>
+                    <a href="#orders">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6"/></svg>
+                        Orders
+                    </a>
+                </li>
+                <li>
+                    <a href="#account">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg>
+                        Account
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tab bar at the bottom" data-doc-code><code>&lt;nav class="dp-nav dp-nav--bottom" aria-label="Bottom sample"&gt;
+    &lt;ul class="dp-nav-links"&gt;
+        &lt;li&gt;
+            &lt;a href="#home" aria-current="page"&gt;
+                &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/&gt;&lt;/svg&gt;
+                Home
+            &lt;/a&gt;
+        &lt;/li&gt;
+        &lt;li&gt;
+            &lt;a href="#search"&gt;
+                &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;circle cx="11" cy="11" r="6"/&gt;&lt;path d="m16 16 4 4"/&gt;&lt;/svg&gt;
+                Search
+            &lt;/a&gt;
+        &lt;/li&gt;
+        &lt;li&gt;
+            &lt;a href="#orders"&gt;
+                &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6"/&gt;&lt;/svg&gt;
+                Orders
+            &lt;/a&gt;
+        &lt;/li&gt;
+        &lt;li&gt;
+            &lt;a href="#account"&gt;
+                &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;circle cx="12" cy="8" r="4"/&gt;&lt;path d="M5 20c1-4 4-6 7-6s6 2 7 6"/&gt;&lt;/svg&gt;
+                Account
+            &lt;/a&gt;
+        &lt;/li&gt;
+    &lt;/ul&gt;
+&lt;/nav&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="nav-cards" aria-labelledby="nav-cards-title">
+    <h3 id="nav-cards-title">On a deep card and a spark card</h3>
+    <p class="doc-prose">A bar inside a card belongs to the card. On a colored card use the plain version, which takes the card’s text color.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-card dp-card--deep">
+            <header class="dp-nav dp-nav--plain">
+                <a class="dp-nav-brand" href="#top">Sample Coffee Shop</a>
+                <button type="button" class="dp-nav-toggle" popovertarget="deep-menu">Menu</button>
+                <nav class="dp-nav-menu" id="deep-menu" popover aria-label="Deep card sample">
+                    <button type="button" class="dp-nav-close" popovertarget="deep-menu" popovertargetaction="hide">Close</button>
+                    <ul class="dp-nav-links">
+                        <li><a href="#coffee" aria-current="page">Coffee</a></li>
+                        <li><a href="#visit">Visit</a></li>
+                    </ul>
+                </nav>
+                <div class="dp-nav-actions">
+                    <a class="dp-button dp-button--small" href="#cart">Cart (2)</a>
+                </div>
+            </header>
+        </div>
+        <div class="dp-card dp-card--spark" style="margin-block-start: var(--dp-space-3)">
+            <header class="dp-nav dp-nav--plain">
+                <a class="dp-nav-brand" href="#top">Sample Coffee Shop</a>
+                <button type="button" class="dp-nav-toggle" popovertarget="spark-menu">Menu</button>
+                <nav class="dp-nav-menu" id="spark-menu" popover aria-label="Spark card sample">
+                    <button type="button" class="dp-nav-close" popovertarget="spark-menu" popovertargetaction="hide">Close</button>
+                    <ul class="dp-nav-links">
+                        <li><a href="#coffee" aria-current="page">Coffee</a></li>
+                        <li><a href="#visit">Visit</a></li>
+                    </ul>
+                </nav>
+                <div class="dp-nav-actions">
+                    <a class="dp-button dp-button--small" href="#cart">Cart (2)</a>
+                </div>
+            </header>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On a deep card and a spark card" data-doc-code><code>&lt;div class="dp-card dp-card--deep"&gt;
+    &lt;header class="dp-nav dp-nav--plain"&gt;
+        &lt;a class="dp-nav-brand" href="#top"&gt;Sample Coffee Shop&lt;/a&gt;
+        &lt;button type="button" class="dp-nav-toggle" popovertarget="deep-menu"&gt;Menu&lt;/button&gt;
+        &lt;nav class="dp-nav-menu" id="deep-menu" popover aria-label="Deep card sample"&gt;
+            &lt;button type="button" class="dp-nav-close" popovertarget="deep-menu" popovertargetaction="hide"&gt;Close&lt;/button&gt;
+            &lt;ul class="dp-nav-links"&gt;
+                &lt;li&gt;&lt;a href="#coffee" aria-current="page"&gt;Coffee&lt;/a&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;a href="#visit"&gt;Visit&lt;/a&gt;&lt;/li&gt;
+            &lt;/ul&gt;
+        &lt;/nav&gt;
+        &lt;div class="dp-nav-actions"&gt;
+            &lt;a class="dp-button dp-button--small" href="#cart"&gt;Cart (2)&lt;/a&gt;
+        &lt;/div&gt;
+    &lt;/header&gt;
+&lt;/div&gt;
+&lt;div class="dp-card dp-card--spark" style="margin-block-start: var(--dp-space-3)"&gt;
+    &lt;header class="dp-nav"&gt;
+        &lt;a class="dp-nav-brand" href="#top"&gt;Sample Coffee Shop&lt;/a&gt;
+        &lt;button type="button" class="dp-nav-toggle" popovertarget="spark-menu"&gt;Menu&lt;/button&gt;
+        &lt;nav class="dp-nav-menu" id="spark-menu" popover aria-label="Spark card sample"&gt;
+            &lt;button type="button" class="dp-nav-close" popovertarget="spark-menu" popovertargetaction="hide"&gt;Close&lt;/button&gt;
+            &lt;ul class="dp-nav-links"&gt;
+                &lt;li&gt;&lt;a href="#coffee" aria-current="page"&gt;Coffee&lt;/a&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;a href="#visit"&gt;Visit&lt;/a&gt;&lt;/li&gt;
+            &lt;/ul&gt;
+        &lt;/nav&gt;
+        &lt;div class="dp-nav-actions"&gt;
+            &lt;a class="dp-button dp-button--small" href="#cart"&gt;Cart (2)&lt;/a&gt;
+        &lt;/div&gt;
+    &lt;/header&gt;
+&lt;/div&gt;</code></pre></div>
+</section><h2 id="scenes">In a page</h2><section class="doc-example" data-doc-example="nav-shop" aria-labelledby="nav-shop-title">
+    <h3 id="nav-shop-title">A shop header</h3>
+    <p class="doc-prose">A centered name, the two places people look for, and the cart where it can always be reached.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <header class="dp-nav dp-nav--center dp-nav--full">
+            <a class="dp-nav-brand" href="#top">Sample Bakery</a>
+            <button type="button" class="dp-nav-toggle" popovertarget="shop-menu">Menu</button>
+            <nav class="dp-nav-menu" id="shop-menu" popover aria-label="Shop">
+                <button type="button" class="dp-nav-close" popovertarget="shop-menu" popovertargetaction="hide">Close</button>
+                <ul class="dp-nav-links">
+                    <li><a href="#bread" aria-current="page">Bread</a></li>
+                    <li><a href="#visit">Visit</a></li>
+                </ul>
+            </nav>
+            <div class="dp-nav-actions">
+                <a class="dp-button dp-button--small" href="#cart">Cart (2)</a>
+            </div>
+        </header>
+        <div class="dp-card dp-card--spark" style="margin-block-start: var(--dp-space-3)">
+            <h3 class="dp-card-title">Sample weekend box</h3>
+            <p class="dp-card-text">Order by Thursday, pick it up on Saturday.</p>
+            <p class="dp-card-action"><a class="dp-link" href="#box">See what is in it</a></p>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A shop header" data-doc-code><code>&lt;header class="dp-nav dp-nav--center dp-nav--full"&gt;
+    &lt;a class="dp-nav-brand" href="#top"&gt;Sample Bakery&lt;/a&gt;
+    &lt;button type="button" class="dp-nav-toggle" popovertarget="shop-menu"&gt;Menu&lt;/button&gt;
+    &lt;nav class="dp-nav-menu" id="shop-menu" popover aria-label="Shop"&gt;
+        &lt;button type="button" class="dp-nav-close" popovertarget="shop-menu" popovertargetaction="hide"&gt;Close&lt;/button&gt;
+        &lt;ul class="dp-nav-links"&gt;
+            &lt;li&gt;&lt;a href="#bread" aria-current="page"&gt;Bread&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;a href="#visit"&gt;Visit&lt;/a&gt;&lt;/li&gt;
+        &lt;/ul&gt;
+    &lt;/nav&gt;
+    &lt;div class="dp-nav-actions"&gt;
+        &lt;a class="dp-button dp-button--small" href="#cart"&gt;Cart (2)&lt;/a&gt;
+    &lt;/div&gt;
+&lt;/header&gt;
+&lt;div class="dp-card dp-card--spark" style="margin-block-start: var(--dp-space-3)"&gt;
+    &lt;h3 class="dp-card-title"&gt;Sample weekend box&lt;/h3&gt;
+    &lt;p class="dp-card-text"&gt;Order by Thursday, pick it up on Saturday.&lt;/p&gt;
+    &lt;p class="dp-card-action"&gt;&lt;a class="dp-link" href="#box"&gt;See what is in it&lt;/a&gt;&lt;/p&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="nav-app" aria-labelledby="nav-app-title">
+    <h3 id="nav-app-title">An app on a small phone</h3>
+    <p class="doc-prose">A full bar for the name, the content, and a tab bar at the end. The box is about the width of the smallest phones.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview style="max-inline-size: 22rem">
+        <header class="dp-nav dp-nav--full">
+            <a class="dp-nav-brand" href="#top">Sample Orders</a>
+        </header>
+        <div class="dp-card" style="margin-block-start: var(--dp-space-3)">
+            <h3 class="dp-card-title">Order 12 is ready</h3>
+            <p class="dp-card-text">Two sample loaves, waiting at the counter.</p>
+        </div>
+        <nav class="dp-nav dp-nav--bottom" aria-label="Orders app">
+            <ul class="dp-nav-links">
+                <li>
+                    <a href="#home" aria-current="page">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
+                        Home
+                    </a>
+                </li>
+                <li>
+                    <a href="#search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+                        Search
+                    </a>
+                </li>
+                <li>
+                    <a href="#orders">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6"/></svg>
+                        Orders
+                    </a>
+                </li>
+                <li>
+                    <a href="#account">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg>
+                        Account
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for An app on a small phone" data-doc-code><code>&lt;header class="dp-nav dp-nav--full"&gt;
+    &lt;a class="dp-nav-brand" href="#top"&gt;Sample Orders&lt;/a&gt;
+&lt;/header&gt;
+&lt;div class="dp-card" style="margin-block-start: var(--dp-space-3)"&gt;
+    &lt;h3 class="dp-card-title"&gt;Order 12 is ready&lt;/h3&gt;
+    &lt;p class="dp-card-text"&gt;Two sample loaves, waiting at the counter.&lt;/p&gt;
+&lt;/div&gt;
+&lt;nav class="dp-nav dp-nav--bottom" aria-label="Orders app"&gt;
+    &lt;ul class="dp-nav-links"&gt;
+        &lt;li&gt;
+            &lt;a href="#home" aria-current="page"&gt;
+                &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/&gt;&lt;/svg&gt;
+                Home
+            &lt;/a&gt;
+        &lt;/li&gt;
+        &lt;li&gt;
+            &lt;a href="#search"&gt;
+                &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;circle cx="11" cy="11" r="6"/&gt;&lt;path d="m16 16 4 4"/&gt;&lt;/svg&gt;
+                Search
+            &lt;/a&gt;
+        &lt;/li&gt;
+        &lt;li&gt;
+            &lt;a href="#orders"&gt;
+                &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6"/&gt;&lt;/svg&gt;
+                Orders
+            &lt;/a&gt;
+        &lt;/li&gt;
+        &lt;li&gt;
+            &lt;a href="#account"&gt;
+                &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;circle cx="12" cy="8" r="4"/&gt;&lt;path d="M5 20c1-4 4-6 7-6s6 2 7 6"/&gt;&lt;/svg&gt;
+                Account
+            &lt;/a&gt;
+        &lt;/li&gt;
+    &lt;/ul&gt;
+&lt;/nav&gt;</code></pre></div>
+</section><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Navigation classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-nav</code></th><td data-label="What goes in it">The bar. Use <code>header</code>. It stays at the top while the page scrolls. Put one inside an article, a sidebar or a card and it becomes part of that box instead: it fills the box and scrolls with it, and the page's own bar keeps its job.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-nav-brand</code></th><td data-label="What goes in it">The name or logo, as a link to the home page.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-nav-toggle</code></th><td data-label="What goes in it">The Menu button for phones. Its <code>popovertarget</code> is the id of the menu.</td><td data-label="Needed">Required for phones</td></tr><tr><th scope="row"><code>dp-nav-menu</code></th><td data-label="What goes in it">A <code>nav</code> with the <code>popover</code> attribute and an <code>aria-label</code>. It holds everything that goes in the sheet.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-nav-close</code></th><td data-label="What goes in it">A Close button inside the menu, with <code>popovertargetaction="hide"</code>.</td><td data-label="Needed">Required for phones</td></tr><tr><th scope="row"><code>dp-nav-links</code></th><td data-label="What goes in it">A <code>ul</code> of <code>li</code> with a link in each. Put <code>aria-current="page"</code> on the link of the page you are on. Links to parts of the same page, like <code>#food</code>, get <code>aria-current="location"</code> by themselves while that part is in view.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-button</code></th><td data-label="What goes in it">An action after the links, such as ordering. Use <code>dp-button--small</code>.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-nav-actions</code></th><td data-label="What goes in it">What stays in the bar on a phone: a button, a search field with its own label, or a count. Put it after the menu. A <code>dp-button</code> here looks like the one in the menu.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-nav--full</code></th><td data-label="What goes in it">Edge to edge, with square corners and no gap above.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-nav--center</code></th><td data-label="What goes in it">The name in the middle, the menu at the start, the actions at the end.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-nav--plain</code></th><td data-label="What goes in it">No surface. The text takes the page’s color, and the bar scrolls away.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-nav--bottom</code></th><td data-label="What goes in it">A tab bar. Use <code>nav</code> with an <code>aria-label</code>, then <code>dp-nav-links</code> with an icon (<code>aria-hidden="true"</code>) and a label in each link. No <code>popover</code>, no toggle.</td><td data-label="Needed">Optional</td></tr></tbody></table></div><h2 id="do">Do and don’t</h2><div class="doc-notes"><div><h3>Do</h3><ul><li>Give every tab a word under its icon.</li><li>Keep the one action people need most, such as the cart, in <code>dp-nav-actions</code>.</li><li>Use <code>dp-nav--plain</code> over a calm background you have checked for contrast.</li></ul></div><div><h3>Don’t</h3><ul><li>Don’t put more than five places in a tab bar. Link to a page that lists the rest.</li><li>Don’t use icons on their own: people have to guess what they mean.</li><li>Don’t use a plain bar over a busy photo.</li></ul></div></div><h2 id="restyle">Restyle it</h2><p class="doc-prose">This part takes its look from these tokens. Set them on <code>.dp-nav</code> to change only this part, or on <code>:root</code> to change the whole site. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-action</code></th><td data-label="Changes">The main button</td></tr><tr><th scope="row"><code>--dp-action-hover</code></th><td data-label="Changes">The main button under the pointer</td></tr><tr><th scope="row"><code>--dp-content</code></th><td data-label="Changes">Widest the page gets</td></tr><tr><th scope="row"><code>--dp-deep</code></th><td data-label="Changes">Dark blocks</td></tr><tr><th scope="row"><code>--dp-ease</code></th><td data-label="Changes">How movements speed up and slow down</td></tr><tr><th scope="row"><code>--dp-font-text</code></th><td data-label="Changes">Font for text</td></tr><tr><th scope="row"><code>--dp-font-title</code></th><td data-label="Changes">Font for titles</td></tr><tr><th scope="row"><code>--dp-gutter</code></th><td data-label="Changes">Space at the sides of the page</td></tr><tr><th scope="row"><code>--dp-ink</code></th><td data-label="Changes">Main text</td></tr><tr><th scope="row"><code>--dp-link</code></th><td data-label="Changes">Links</td></tr><tr><th scope="row"><code>--dp-nav-ink</code></th><td data-label="Changes">Text in the navigation bar</td></tr><tr><th scope="row"><code>--dp-on-action</code></th><td data-label="Changes">Text on the main button</td></tr><tr><th scope="row"><code>--dp-on-deep</code></th><td data-label="Changes">Text on a dark block</td></tr><tr><th scope="row"><code>--dp-on-spark</code></th><td data-label="Changes">Text on the accent</td></tr><tr><th scope="row"><code>--dp-radius-button</code></th><td data-label="Changes">Corners of buttons and fields</td></tr><tr><th scope="row"><code>--dp-radius-l</code></th><td data-label="Changes">Large rounded corners</td></tr><tr><th scope="row"><code>--dp-raised</code></th><td data-label="Changes">Cards, fields and the panel</td></tr><tr><th scope="row"><code>--dp-spark</code></th><td data-label="Changes">The bright accent</td></tr><tr><th scope="row"><code>--dp-target</code></th><td data-label="Changes">Smallest size of anything you tap</td></tr><tr><th scope="row"><code>--dp-title-weight</code></th><td data-label="Changes">Weight of titles</td></tr><tr><th scope="row"><code>--dp-space-2</code>, <code>--dp-space-3</code>, <code>--dp-space-4</code>, <code>--dp-space-5</code></th><td data-label="Changes">Space, from small to large</td></tr><tr><th scope="row"><code>--dp-step-0</code>, <code>--dp-step-2</code></th><td data-label="Changes">Text sizes, from small to large</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-nav {
     --dp-deep: #102a43;
     --dp-radius-l: 0;
-}</code></pre></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul class=""><li>On a phone, Menu opens the sheet and moves focus into it. Escape closes it and gives focus back to Menu. The menu button works without JavaScript.</li><li>Links that point to parts of the same page close the sheet. The link of the part in view gets <code>aria-current</code>.</li></ul></div><div><h3>Screen readers</h3><ul class=""><li>Give the <code>nav</code> an <code>aria-label</code>. If a page has more than one navigation, give each a different one.</li><li>Mark the current page with <code>aria-current="page"</code> so it is announced as well as colored.</li><li>Add a skip link before the bar: <code>&lt;a class="dp-skip" href="#main"&gt;Skip to the page&lt;/a&gt;</code>.</li></ul></div></div>
-            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="list.html"><span>Previous</span> List, table, gallery</a><a class="doc-pager-next" href="hero.html"><span>Next</span> Hero</a></nav>
+}</code></pre></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul class=""><li>On a phone, Menu opens the sheet and moves focus into it. Escape closes it and gives focus back to Menu. The menu button works without JavaScript.</li><li>Links that point to parts of the same page close the sheet. The link of the part in view gets <code>aria-current</code>.</li><li>A tab bar is a row of plain links: Tab moves through them. Focused fields scroll clear of it.</li></ul></div><div><h3>Screen readers</h3><ul class=""><li>Give the <code>nav</code> an <code>aria-label</code>. If a page has more than one navigation, give each a different one.</li><li>Mark the current page with <code>aria-current="page"</code> so it is announced as well as colored.</li><li>Add a skip link before the bar: <code>&lt;a class="dp-skip" href="#main"&gt;Skip to the page&lt;/a&gt;</code>.</li></ul></div></div>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="close.html"><span>Previous</span> Close button</a><a class="doc-pager-next" href="breadcrumb.html"><span>Next</span> Breadcrumb</a></nav>
             <footer class="doc-footer dp-footer">
                 <p>Depth UI <span data-doc-version>0.3.1</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/navigation.html">Edit this page on GitHub</a></p>
                 <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>

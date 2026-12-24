@@ -1,0 +1,183 @@
+/* Field extras, for use inside .dp-field (form.css):
+   - .dp-input-group: text, an icon or a button inside the box of one input;
+   - .dp-one-time-code: one real input drawn as a box for each digit;
+   - the show password button and .dp-field-count (field.js). */
+.dp-input-group {
+    --dp-input-group-fill: var(--dp-raised);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--dp-space-2);
+    min-inline-size: 0;
+    min-block-size: 3rem;
+    padding-inline: 0.9rem;
+    background: var(--dp-input-group-fill);
+    border: 1.5px solid var(--dp-line);
+    border-radius: var(--dp-radius-button);
+
+    &:hover { border-color: var(--dp-ink); }
+
+    /* The box is the field, so the input inside has none of its own. A narrow
+       box puts a button on a second line before the input gets too small. */
+    & > .dp-input {
+        flex: 1 1 3rem;
+        inline-size: auto;
+        min-inline-size: 0;
+        min-block-size: calc(3rem - 3px);
+        padding-inline: 0;
+        background: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+
+        /* the ring goes around the whole box instead */
+        &:focus-visible { outline: 0; }
+    }
+
+    /* Next to a button the input asks for more room, so what you type stays readable */
+    &:has(> .dp-button) > .dp-input { flex-basis: 6rem; }
+
+    &:has(> .dp-input:focus-visible) {
+        outline: 3px solid var(--dp-link);
+        outline-offset: 3px;
+    }
+
+    &:has(> .dp-input:disabled) {
+        background: var(--dp-sunken);
+        border-style: dashed;
+    }
+
+    & > .dp-button {
+        flex: none;
+        margin-block: var(--dp-space-1);
+        margin-inline: auto -0.5rem; /* at the end also when it takes a second line */
+        border-radius: calc(var(--dp-radius-button) - 0.2rem);
+    }
+}
+
+.dp-input-group-text { color: var(--dp-muted); }
+
+.dp-input-group-icon {
+    display: grid;
+    flex: none;
+    color: var(--dp-muted);
+
+    & > svg { inline-size: 1.25em; block-size: 1.25em; }
+}
+
+/* ---------- One-time code ---------- */
+.dp-one-time-code {
+    --dp-code-length: 6;
+    --dp-code-line: var(--dp-line);
+    --dp-code-fill: var(--dp-raised);
+    --dp-code-edge: 1.5px;
+    container-type: inline-size;
+    inline-size: 100%;
+    min-inline-size: 0;
+
+    &:has(> :is([maxlength="4"], [data-dp-code-length="4"])) { --dp-code-length: 4; }
+    &:has(> :is([maxlength="5"], [data-dp-code-length="5"])) { --dp-code-length: 5; }
+    &:has(> :is([maxlength="7"], [data-dp-code-length="7"])) { --dp-code-length: 7; }
+    &:has(> :is([maxlength="8"], [data-dp-code-length="8"])) { --dp-code-length: 8; }
+
+    &:hover { --dp-code-line: var(--dp-ink); }
+
+    &:has(> [aria-invalid="true"]) {
+        --dp-code-line: var(--dp-field-wrong-edge, var(--dp-danger));
+        --dp-code-edge: 3px;
+    }
+
+    &:has(> :disabled) { --dp-code-fill: var(--dp-sunken); }
+}
+
+/* Each digit is 1ch wide and followed by the same space, so a box every
+   "cell" lines up with it. The space shrinks before the field gets too wide. */
+.dp-one-time-code-input {
+    --dp-code-space: clamp(0.2em, calc((100cqi - 0.5em - var(--dp-code-length) * 1ch) / (var(--dp-code-length) + 0.5)), 1em);
+    --dp-code-cell: calc(1ch + var(--dp-code-space));
+    --dp-code-gap: min(0.35rem, var(--dp-code-space) / 2);
+    --dp-code-side: var(--dp-code-line);
+    --dp-code-row: calc(var(--dp-code-length) * var(--dp-code-cell) - var(--dp-code-gap));
+    --dp-code-box: calc(var(--dp-code-cell) - var(--dp-code-gap));
+    direction: ltr; /* a code reads left to right in every language */
+    inline-size: calc(var(--dp-code-length) * var(--dp-code-cell) + var(--dp-code-space) / 2 + 0.5em);
+    block-size: 3.5rem;
+    padding: 0;
+    padding-inline: calc(var(--dp-code-space) / 2) 0.5em; /* the room at the end stops the digits scrolling when full */
+    font: 600 1.5rem / 1 ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+    letter-spacing: var(--dp-code-space);
+    color: var(--dp-ink);
+    background:
+        repeating-linear-gradient(90deg, var(--dp-code-side) 0 var(--dp-code-box), transparent 0 var(--dp-code-cell))
+            left calc(var(--dp-code-gap) / 2) top / var(--dp-code-row) var(--dp-code-edge) no-repeat,
+        repeating-linear-gradient(90deg, var(--dp-code-line) 0 var(--dp-code-box), transparent 0 var(--dp-code-cell))
+            left calc(var(--dp-code-gap) / 2) bottom / var(--dp-code-row) var(--dp-code-edge) no-repeat,
+        repeating-linear-gradient(90deg,
+                var(--dp-code-side) 0 var(--dp-code-edge),
+                transparent 0 calc(var(--dp-code-box) - var(--dp-code-edge)),
+                var(--dp-code-side) 0 var(--dp-code-box),
+                transparent 0 var(--dp-code-cell))
+            left calc(var(--dp-code-gap) / 2) top / var(--dp-code-row) 100% no-repeat,
+        repeating-linear-gradient(90deg, var(--dp-code-fill) 0 var(--dp-code-box), transparent 0 var(--dp-code-cell))
+            left calc(var(--dp-code-gap) / 2) top / var(--dp-code-row) 100% no-repeat;
+    border: 0;
+    border-radius: 0; /* a rounded corner would cut into the first box */
+
+    &:disabled { cursor: not-allowed; }
+}
+
+/* The panel's wide spacing sets every letter spacing to 0.12em, so the boxes
+   follow it. There is no room for sides then: each digit gets a line under it. */
+[data-dp-spacing="wide"] .dp-one-time-code-input {
+    --dp-code-space: 0.12em;
+    --dp-code-gap: 0.1em;
+    --dp-code-side: transparent;
+}
+
+/* ---------- Show password and character count ---------- */
+/* Without the script the button could do nothing, so it isn't shown */
+:root:not([data-dp-field-ready]) [data-dp-password-toggle] { display: none; }
+
+[data-dp-password-toggle][aria-pressed="true"] {
+    color: var(--dp-on-action);
+    background: var(--dp-action);
+    border-color: var(--dp-action);
+}
+
+.dp-field-count {
+    justify-self: start;
+    font-size: max(1rem, var(--dp-step-s));
+    font-variant-numeric: tabular-nums;
+    color: var(--dp-muted);
+
+    &[data-dp-over] {
+        font-weight: 700;
+        color: var(--dp-field-wrong-edge, var(--dp-danger));
+    }
+}
+
+/* A deep or spark card sets its own text color, so the boxes there are clear */
+:where(.dp-card--deep, .dp-card--spark) .dp-input-group { --dp-input-group-fill: transparent; }
+:where(.dp-card--deep, .dp-card--spark) .dp-one-time-code { --dp-code-fill: transparent; }
+
+@media (forced-colors: active) {
+    .dp-input-group:has(> .dp-input[aria-invalid="true"]) { border-width: 3px; }
+
+    /* Forced colors leave out background pictures on a field, and the boxes
+       are one. So the field keeps its own, drawn in the system colors. */
+    .dp-one-time-code-input {
+        forced-color-adjust: none;
+        color: CanvasText;
+        --dp-code-line: CanvasText;
+        --dp-code-side: CanvasText;
+        --dp-code-fill: transparent;
+    }
+
+    [data-dp-spacing="wide"] .dp-one-time-code-input { --dp-code-side: transparent; }
+
+    [data-dp-password-toggle][aria-pressed="true"] {
+        forced-color-adjust: none;
+        color: HighlightText;
+        background: Highlight;
+    }
+}

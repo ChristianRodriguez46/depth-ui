@@ -3,6 +3,11 @@
 // types import DpEventName from this file, which brings the listing along.
 
 declare global {
+    interface GlobalEventHandlersEventMap {
+        /** A data-dp-dismiss button was pressed, sent on the element about to be hidden. preventDefault() keeps it. */
+        'dp:dismiss': CustomEvent<null>;
+    }
+
     interface DocumentEventMap {
         /** A setting changed: theme, look, version or another. Read the new values with dp.settings.get(). */
         'dp:settings': CustomEvent<null>;
@@ -10,4 +15,4 @@ declare global {
 }
 
 /** The events Depth UI sends on document. */
-export type DpEventName = 'dp:settings';
+export type DpEventName = 'dp:settings' | 'dp:dismiss';

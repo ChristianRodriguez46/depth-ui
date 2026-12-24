@@ -30,7 +30,7 @@ python tests/check.py      # every page in Chrome
 python tests/package.py    # the npm package in a Vite and TypeScript project
 ```
 
-`python tests/check.py layout keyboard` runs only some parts: contrast, shots (pictures in `tests/shots/`, to look at by eye), docs_usability, usability_css, loading, pictures, forms, keyboard, fallbacks, themes, columns and layout. Add `--browser=webkit` or `--browser=firefox` to run them in Playwright's WebKit or Firefox instead of Chrome, after `python -m playwright install webkit firefox`. CI runs all three, each as three jobs side by side: `layout --version=basic`, `layout --version=rendered`, and `--skip=layout` for every other part. A misspelled part or version stops the run rather than skipping anything. In WebKit, Tab skips links, the way Safari does by default, so the keyboard checks start at the Menu button there.
+`python tests/check.py layout keyboard` runs only some parts: contrast, shots (pictures in `tests/shots/`, to look at by eye), docs_usability, usability_css, loading, pictures, forms, keyboard, fallbacks, themes, columns, motion and layout. Add `--browser=webkit` or `--browser=firefox` to run them in Playwright's WebKit or Firefox instead of Chrome, after `python -m playwright install webkit firefox`. CI runs all three, each as three jobs side by side: `layout --version=basic`, `layout --version=rendered`, and `--skip=layout` for every other part. A misspelled part or version stops the run rather than skipping anything. In WebKit, Tab skips links, the way Safari does by default, so the keyboard checks start at the Menu button there.
 
 `knip.json` lists the files a site or a page loads first. A file the library loads with `import()` goes there too, since knip can't follow it. When two copies are needed on purpose, put `jscpd:ignore-start` and `jscpd:ignore-end` comments around one of them and say why.
 
@@ -61,6 +61,20 @@ Components use only tokens, never fixed colors, so a theme restyles everything.
 Hyphens name the part, two hyphens name its version. Never a version of a version, like `dp-button--small--plain`.
 
 A class says what a part is, `--` says which version of it, and `data-dp-*` says a state or a behavior. Never two spellings for one thing. Names already released stay as they are.
+
+## Cascade layers
+
+The library's CSS sits in layers, listed here from weakest to strongest. `tools/build.py` holds the order in `ORDER`.
+
+| Layer | Holds |
+|---|---|
+| `depth.tokens` | The tokens and the themes |
+| `depth.base` | Page defaults and the helper classes |
+| `depth.components` | The parts, one file each in `src/css/components/` |
+| `depth.rendered` | What the Rendered version adds |
+| `depth.utilities` | Classes you put on a part to change how it sits, such as the layouts. One file each in `src/css/utilities/` |
+
+`depth.utilities` comes last so that a class you add on purpose wins: `dp-card dp-stack` takes the stack's `display` and `gap`, not the card's. Only put a class there when it is meant to beat the part it sits on. A part's own styles belong in `depth.components`.
 
 ## JavaScript
 
