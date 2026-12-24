@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Progress, Depth UI</title>
+    <meta name="description" content="Progress bars in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.4.0</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html" aria-current="page">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html" aria-current="page">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#do">Do and don&#x27;t</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#access">Keyboard and screen readers</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Components</p>
+                <h1>Progress</h1>
+                <p class="doc-head-intro">A progress bar says how far a task has got: an upload, a step count, a goal. Also called a progress meter or loading bar. It is the browser's own <code>progress</code> element, so its value is read out without any script.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#do">Do and don&#x27;t</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#access">Keyboard and screen readers</a></li></ul></nav>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div>
+            <h2 id="examples">Examples</h2><p class="doc-prose">Try the part before you use it. The code below each example is the HTML to copy.</p><section class="doc-example" data-doc-example="bar" aria-labelledby="bar-title">
+    <h3 id="bar-title">A bar with its label</h3>
+    <p class="doc-prose">The row above holds the label and, if you like, the value as text. The bar is as wide as its box.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        { "label": "Tone", "on": ".dp-progress", "set": "class",
+          "options": [["Plain", ""], ["Ok", "dp-progress--ok"], ["Danger", "dp-progress--danger"], ["Spark", "dp-progress--spark"]] },
+        { "label": "Style", "on": ".dp-progress", "set": "class",
+          "options": [["Plain", ""], ["Striped", "dp-progress--striped"], ["Thin", "dp-progress--thin"]] },
+        { "label": "Height", "on": ".dp-progress", "set": "--dp-progress-height",
+          "options": [["Normal", ""], ["Tall", "1.25rem"]], "more": true }
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div>
+            <div class="dp-progress-label"><label for="upload">Uploading sample photos</label><span>40%</span></div>
+            <progress class="dp-progress" id="upload" max="100" value="40">40%</progress>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A bar with its label" data-doc-code><code>&lt;div&gt;
+    &lt;div class="dp-progress-label"&gt;&lt;label for="upload"&gt;Uploading sample photos&lt;/label&gt;&lt;span&gt;40%&lt;/span&gt;&lt;/div&gt;
+    &lt;progress class="dp-progress" id="upload" max="100" value="40"&gt;40%&lt;/progress&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="tones" aria-labelledby="tones-title">
+    <h3 id="tones-title">Tones and styles</h3>
+    <p class="doc-prose">Pick a tone for what the bar means, and say the same thing in words, so color is never the only sign.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div>
+            <div class="dp-progress-label"><label for="tone-ok">Upload finished</label><span>Done</span></div>
+            <progress class="dp-progress dp-progress--ok" id="tone-ok" max="100" value="100">100%</progress>
+        </div>
+        <div>
+            <div class="dp-progress-label"><label for="tone-danger">Storage almost full</label><span>92%</span></div>
+            <progress class="dp-progress dp-progress--danger" id="tone-danger" max="100" value="92">92%</progress>
+        </div>
+        <div>
+            <div class="dp-progress-label"><label for="tone-spark">Sample goal</label><span>65%</span></div>
+            <progress class="dp-progress dp-progress--spark" id="tone-spark" max="100" value="65">65%</progress>
+        </div>
+        <div>
+            <div class="dp-progress-label"><label for="tone-striped">Copying sample files</label><span>55%</span></div>
+            <progress class="dp-progress dp-progress--striped" id="tone-striped" max="100" value="55">55%</progress>
+        </div>
+        <div>
+            <div class="dp-progress-label"><label for="tone-thin">Profile filled in</label><span>30%</span></div>
+            <progress class="dp-progress dp-progress--thin" id="tone-thin" max="100" value="30">30%</progress>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tones and styles" data-doc-code><code>&lt;div&gt;
+    &lt;div class="dp-progress-label"&gt;&lt;label for="tone-ok"&gt;Upload finished&lt;/label&gt;&lt;span&gt;Done&lt;/span&gt;&lt;/div&gt;
+    &lt;progress class="dp-progress dp-progress--ok" id="tone-ok" max="100" value="100"&gt;100%&lt;/progress&gt;
+&lt;/div&gt;
+&lt;div&gt;
+    &lt;div class="dp-progress-label"&gt;&lt;label for="tone-danger"&gt;Storage almost full&lt;/label&gt;&lt;span&gt;92%&lt;/span&gt;&lt;/div&gt;
+    &lt;progress class="dp-progress dp-progress--danger" id="tone-danger" max="100" value="92"&gt;92%&lt;/progress&gt;
+&lt;/div&gt;
+&lt;div&gt;
+    &lt;div class="dp-progress-label"&gt;&lt;label for="tone-spark"&gt;Sample goal&lt;/label&gt;&lt;span&gt;65%&lt;/span&gt;&lt;/div&gt;
+    &lt;progress class="dp-progress dp-progress--spark" id="tone-spark" max="100" value="65"&gt;65%&lt;/progress&gt;
+&lt;/div&gt;
+&lt;div&gt;
+    &lt;div class="dp-progress-label"&gt;&lt;label for="tone-striped"&gt;Copying sample files&lt;/label&gt;&lt;span&gt;55%&lt;/span&gt;&lt;/div&gt;
+    &lt;progress class="dp-progress dp-progress--striped" id="tone-striped" max="100" value="55"&gt;55%&lt;/progress&gt;
+&lt;/div&gt;
+&lt;div&gt;
+    &lt;div class="dp-progress-label"&gt;&lt;label for="tone-thin"&gt;Profile filled in&lt;/label&gt;&lt;span&gt;30%&lt;/span&gt;&lt;/div&gt;
+    &lt;progress class="dp-progress dp-progress--thin" id="tone-thin" max="100" value="30"&gt;30%&lt;/progress&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="busy" aria-labelledby="busy-title">
+    <h3 id="busy-title">No known end</h3>
+    <p class="doc-prose">Leave out <code>value</code> when you cannot tell how long it takes. A band crosses the track. With motion off, or reduced motion on the device, you get still stripes.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div>
+            <div class="dp-progress-label"><label for="busy">Preparing your sample order</label><span>Working</span></div>
+            <progress class="dp-progress" id="busy">Working</progress>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for No known end" data-doc-code><code>&lt;div&gt;
+    &lt;div class="dp-progress-label"&gt;&lt;label for="busy"&gt;Preparing your sample order&lt;/label&gt;&lt;span&gt;Working&lt;/span&gt;&lt;/div&gt;
+    &lt;progress class="dp-progress" id="busy"&gt;Working&lt;/progress&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="blocks" aria-labelledby="blocks-title">
+    <h3 id="blocks-title">On color blocks</h3>
+    <p class="doc-prose">On a deep or spark card the track turns into a plain surface, so every tone stays easy to see.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-tiles">
+            <div class="dp-card dp-card--deep">
+                <div>
+                    <div class="dp-progress-label"><label for="deep">Sample backup</label><span>70%</span></div>
+                    <progress class="dp-progress" id="deep" max="100" value="70">70%</progress>
+                </div>
+            </div>
+            <div class="dp-card dp-card--spark">
+                <div>
+                    <div class="dp-progress-label"><label for="spark">Sample stamp card</label><span>6 of 10</span></div>
+                    <progress class="dp-progress" id="spark" max="10" value="6">6 of 10</progress>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On color blocks" data-doc-code><code>&lt;div class="dp-tiles"&gt;
+    &lt;div class="dp-card dp-card--deep"&gt;
+        &lt;div&gt;
+            &lt;div class="dp-progress-label"&gt;&lt;label for="deep"&gt;Sample backup&lt;/label&gt;&lt;span&gt;70%&lt;/span&gt;&lt;/div&gt;
+            &lt;progress class="dp-progress" id="deep" max="100" value="70"&gt;70%&lt;/progress&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-card--spark"&gt;
+        &lt;div&gt;
+            &lt;div class="dp-progress-label"&gt;&lt;label for="spark"&gt;Sample stamp card&lt;/label&gt;&lt;span&gt;6 of 10&lt;/span&gt;&lt;/div&gt;
+            &lt;progress class="dp-progress" id="spark" max="10" value="6"&gt;6 of 10&lt;/progress&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="scene" aria-labelledby="scene-title">
+    <h3 id="scene-title">Sending menu photos</h3>
+    <p class="doc-prose">A small upload card: one photo is done, one is on its way and the last is waiting for the server.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <article class="dp-card">
+            <h3 class="dp-card-title">Sample menu photos</h3>
+            <p class="dp-card-text">2 of 3 photos still to finish.</p>
+            <div>
+                <div class="dp-progress-label"><label for="photo-bread">bread.jpg</label><span>Uploaded</span></div>
+                <progress class="dp-progress dp-progress--ok dp-progress--thin" id="photo-bread" max="100" value="100">Uploaded</progress>
+            </div>
+            <div>
+                <div class="dp-progress-label"><label for="photo-rolls">seed-rolls.jpg</label><span>45%</span></div>
+                <progress class="dp-progress dp-progress--thin" id="photo-rolls" max="100" value="45">45%</progress>
+            </div>
+            <div>
+                <div class="dp-progress-label"><label for="photo-rye">rye.jpg</label><span>Waiting</span></div>
+                <progress class="dp-progress dp-progress--thin" id="photo-rye">Waiting</progress>
+            </div>
+            <p class="dp-card-action"><button type="button" class="dp-button dp-button--plain">Cancel upload</button></p>
+        </article>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Sending menu photos" data-doc-code><code>&lt;article class="dp-card"&gt;
+    &lt;h3 class="dp-card-title"&gt;Sample menu photos&lt;/h3&gt;
+    &lt;p class="dp-card-text"&gt;2 of 3 photos still to finish.&lt;/p&gt;
+    &lt;div&gt;
+        &lt;div class="dp-progress-label"&gt;&lt;label for="photo-bread"&gt;bread.jpg&lt;/label&gt;&lt;span&gt;Uploaded&lt;/span&gt;&lt;/div&gt;
+        &lt;progress class="dp-progress dp-progress--ok dp-progress--thin" id="photo-bread" max="100" value="100"&gt;Uploaded&lt;/progress&gt;
+    &lt;/div&gt;
+    &lt;div&gt;
+        &lt;div class="dp-progress-label"&gt;&lt;label for="photo-rolls"&gt;seed-rolls.jpg&lt;/label&gt;&lt;span&gt;45%&lt;/span&gt;&lt;/div&gt;
+        &lt;progress class="dp-progress dp-progress--thin" id="photo-rolls" max="100" value="45"&gt;45%&lt;/progress&gt;
+    &lt;/div&gt;
+    &lt;div&gt;
+        &lt;div class="dp-progress-label"&gt;&lt;label for="photo-rye"&gt;rye.jpg&lt;/label&gt;&lt;span&gt;Waiting&lt;/span&gt;&lt;/div&gt;
+        &lt;progress class="dp-progress dp-progress--thin" id="photo-rye"&gt;Waiting&lt;/progress&gt;
+    &lt;/div&gt;
+    &lt;p class="dp-card-action"&gt;&lt;button type="button" class="dp-button dp-button--plain"&gt;Cancel upload&lt;/button&gt;&lt;/p&gt;
+&lt;/article&gt;</code></pre></div>
+</section><h2 id="do">Do and don't</h2><div class="doc-notes"><div><h3>Do</h3><ul><li>Name what is moving: "Uploading sample photos".</li><li>Change the <code>value</code> and the text beside it together.</li><li>Use a bar with no value only until you know the total.</li></ul></div><div><h3>Don't</h3><ul><li>Don't rely on a red or green bar alone. Write "Almost full" or "Done" too.</li><li>Don't announce every percent. A few points, such as start, half and done, are enough.</li><li>Don't use it for a level that goes up and down, such as disk space over time. That is the <code>meter</code> element.</li></ul></div></div><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Progress classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-progress</code></th><td data-label="What goes in it">On a <code>progress</code> element. Set <code>max</code> and <code>value</code>, and write the value inside for very old browsers.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-progress-label</code></th><td data-label="What goes in it">A <code>div</code> above the bar with a <code>label</code> and, if you like, a <code>span</code> with the value.</td><td data-label="Needed">Optional, but the bar needs a name</td></tr><tr><th scope="row"><code>value</code></th><td data-label="What goes in it">How far it has got. Leave it out when there is no known end.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-progress--striped</code></th><td data-label="What goes in it">Stripes along the filled part.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-progress--thin</code></th><td data-label="What goes in it">A slimmer bar.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-progress--ok, dp-progress--danger, dp-progress--spark</code></th><td data-label="What goes in it">The success color, the danger color or the bright accent on a dark track. Pick one.</td><td data-label="Needed">Optional</td></tr></tbody></table></div><h2 id="restyle">Restyle it</h2><p class="doc-prose">Set these tokens on <code>.dp-progress</code> to change only this part, or on <code>:root</code> to change the whole site. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>. A tone you pick yourself needs at least 3:1 contrast against the track.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-progress-fill</code></th><td data-label="Changes">The filled part. Default is <code>--dp-action</code>.</td></tr><tr><th scope="row"><code>--dp-progress-track</code></th><td data-label="Changes">The track behind it. Default is a light tint of the text color.</td></tr><tr><th scope="row"><code>--dp-progress-height</code></th><td data-label="Changes">How tall the bar is. Default <code>0.75rem</code>.</td></tr><tr><th scope="row"><code>--dp-action</code></th><td data-label="Changes">The default fill</td></tr><tr><th scope="row"><code>--dp-tint</code></th><td data-label="Changes">The default track</td></tr><tr><th scope="row"><code>--dp-ok</code>, <code>--dp-danger</code>, <code>--dp-spark</code></th><td data-label="Changes">The tones</td></tr><tr><th scope="row"><code>--dp-deep</code></th><td data-label="Changes">The track of the spark tone</td></tr><tr><th scope="row"><code>--dp-raised</code></th><td data-label="Changes">The track on a deep or spark card</td></tr><tr><th scope="row"><code>--dp-ink</code>, <code>--dp-muted</code></th><td data-label="Changes">The label and the value text</td></tr><tr><th scope="row"><code>--dp-space-1</code>, <code>--dp-space-2</code>, <code>--dp-space-3</code></th><td data-label="Changes">Space in and under the label row</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-progress {
+    --dp-progress-fill: var(--dp-link);
+    --dp-progress-height: 1rem;
+}</code></pre></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>A progress bar is not a tab stop. Nothing in it needs a keyboard.</li><li>Give the Cancel or Retry button beside it a clear name.</li></ul></div><div><h3>Screen readers</h3><ul><li>The <code>label</code> names the bar, and the browser reads its value from <code>value</code> and <code>max</code>.</li><li>A value change is not announced on its own. Say the important moments with <code>dp.announce('Upload finished')</code>.</li><li>In high contrast mode the track gets an outline and the filled part is drawn in the system text color, which always stands out from the page color.</li></ul></div></div>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="spinner.html"><span>Previous</span> Spinner</a><a class="doc-pager-next" href="panel.html"><span>Next</span> Accessibility panel</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.4.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/progress.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>

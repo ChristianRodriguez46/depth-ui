@@ -1,4 +1,11 @@
 /**
+ * The open modal dialog that has focus or was opened last, else <body>: where
+ * something new can be seen and heard.
+ * @example topHost().append(line)
+ * @returns {Element}
+ */
+export declare function topHost(): Element;
+/**
  * Adds the hidden status line to the page and starts following modal dialogs, once.
  * @returns {void}
  */

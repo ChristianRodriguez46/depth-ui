@@ -1,0 +1,118 @@
+/* Badge. <span class="dp-badge">: a short status, count or tag. It is sized
+   from the text around it. Tones set the colors, a style says how they are
+   used: solid by default, --subtle or --outline. */
+.dp-badge {
+    position: relative; /* holds the dp-hidden text inside */
+    display: inline-block;
+    min-inline-size: var(--dp-badge-height, 1.6em); /* lets a flex row shrink a long one */
+    /* No percentage here: with one, a long label would widen the grid or row around it */
+    max-inline-size: min(var(--dp-badge-max-width, 12em), 100cqi);
+    padding-inline: 0.55em;
+    overflow: hidden;
+    overflow: clip; /* unlike hidden, keeps the badge on the text's baseline */
+    font: 600 clamp(0.75rem, 0.75em, 1rem) / var(--dp-badge-height, 1.6em) var(--dp-font-text);
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: var(--dp-badge-on, var(--dp-badge-under, var(--dp-raised)));
+    background: var(--dp-badge-color, var(--dp-muted));
+    border: 1px solid transparent; /* high contrast mode draws it */
+    border-radius: min(var(--dp-radius-s), 0.35em);
+}
+
+/* On a deep or spark card the neutral badge's text takes the card's own color */
+:where(.dp-card--deep) .dp-badge { --dp-badge-under: var(--dp-deep); }
+:where(.dp-card--spark) .dp-badge { --dp-badge-under: var(--dp-spark); }
+
+/* A filled button can be close to the neutral color, so the pill takes the
+   button's own pair the other way round. A tone still wins over this. */
+:where(.dp-button:not(.dp-button--plain, :disabled, [aria-disabled="true"])) :where(:not(.dp-badge--subtle, .dp-badge--outline)).dp-badge {
+    --dp-badge-color: var(--dp-on-action);
+    --dp-badge-under: var(--dp-action);
+}
+
+/* ---------- Tones ---------- */
+/* ok and danger bring their own backing, so their text reads on any card */
+.dp-badge--ok {
+    --dp-badge-color: var(--dp-ok);
+    --dp-badge-on: var(--dp-raised);
+    --dp-badge-text: var(--dp-ok);
+    --dp-badge-backing: var(--dp-raised);
+}
+
+.dp-badge--danger {
+    --dp-badge-color: var(--dp-danger);
+    --dp-badge-on: var(--dp-raised);
+    --dp-badge-text: var(--dp-danger);
+    --dp-badge-backing: var(--dp-raised);
+}
+
+.dp-badge--spark {
+    --dp-badge-color: var(--dp-spark);
+    --dp-badge-on: var(--dp-on-spark);
+}
+
+.dp-badge--deep {
+    --dp-badge-color: var(--dp-deep);
+    --dp-badge-on: var(--dp-on-deep);
+}
+
+/* A thin rim keeps their shape on a card of their own color */
+.dp-badge:is(.dp-badge--spark, .dp-badge--deep) {
+    border-color: color-mix(in srgb, var(--dp-badge-on) 35%, transparent);
+}
+
+/* A solid badge on a card of its own color swaps the pair to stay solid */
+:where(.dp-card--spark) .dp-badge--spark:not(.dp-badge--subtle, .dp-badge--outline) {
+    --dp-badge-color: var(--dp-on-spark);
+    --dp-badge-on: var(--dp-spark);
+}
+
+:where(.dp-card--deep) .dp-badge--deep:not(.dp-badge--subtle, .dp-badge--outline) {
+    --dp-badge-color: var(--dp-on-deep);
+    --dp-badge-on: var(--dp-deep);
+}
+
+/* ---------- Styles ---------- */
+.dp-badge:is(.dp-badge--subtle, .dp-badge--outline) {
+    color: var(--dp-badge-text, var(--dp-ink));
+    background: var(--dp-badge-backing, transparent);
+}
+
+.dp-badge.dp-badge--subtle {
+    background: color-mix(in srgb, var(--dp-badge-color, var(--dp-muted)) 14%, var(--dp-badge-backing, transparent));
+    /* The text color keeps the edge visible where the tone is close to the surface */
+    border-color: color-mix(in srgb, var(--dp-badge-color, var(--dp-muted)) 30%, color-mix(in srgb, var(--dp-badge-text, var(--dp-ink)) 30%, transparent));
+}
+
+.dp-badge.dp-badge--outline {
+    border-color: color-mix(in srgb, var(--dp-badge-color, var(--dp-muted)) 70%, var(--dp-badge-text, var(--dp-ink)));
+}
+
+/* ---------- Shapes ---------- */
+.dp-badge--round {
+    flex-shrink: 0; /* counts are round: a squeezed one would show the wrong number */
+    border-radius: 999px;
+}
+
+/* A dot with no words to see; its label goes in a dp-hidden span. The border
+   is part of the dot, so it stays filled in high contrast mode. */
+.dp-badge.dp-badge--dot {
+    min-inline-size: 0;
+    inline-size: 0.75em;
+    block-size: 0.75em;
+    padding: 0;
+    line-height: 0;
+    background: var(--dp-badge-color, var(--dp-muted));
+    border: 0.375em solid transparent;
+    border-radius: 50%;
+}
+
+/* Nav links set no gap between their words and what follows */
+.dp-nav-links .dp-badge { margin-inline-start: var(--dp-space-2); }
+
+/* A busy button hides its words, and its badge with them */
+.dp-button[data-dp-busy] .dp-badge { visibility: hidden; }

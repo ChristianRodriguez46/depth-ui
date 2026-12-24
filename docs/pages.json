@@ -1,0 +1,172 @@
+{
+    "//": "The docs pages by kind, in nav order. tools/build.py writes every page's sidebar, kicker (its group's name, or its own \"kicker\") and Previous/Next links, and the overview list on index.html, from this file; a page in docs/ that is missing here stops the build. A group with no pages yet is left out of the nav.",
+    "groups": [
+        {
+            "name": "Start",
+            "pages": [
+                {
+                    "file": "index.html",
+                    "title": "Overview",
+                    "kicker": "Documentation"
+                },
+                {
+                    "file": "install.html",
+                    "title": "Installation"
+                },
+                {
+                    "file": "start.html",
+                    "title": "Start a project"
+                },
+                {
+                    "file": "support.html",
+                    "title": "Browser support"
+                }
+            ]
+        },
+        {
+            "name": "Layout",
+            "pages": [
+                {
+                    "file": "layout.html",
+                    "title": "Stack, cluster, split, grid",
+                    "about": "Four classes that lay out a page by the room they have."
+                },
+                {
+                    "file": "hero.html",
+                    "title": "Hero",
+                    "about": "The opening part of a page, with an optional picture or 3D object."
+                },
+                {
+                    "file": "list.html",
+                    "title": "List, table, gallery",
+                    "about": "Rows for menus and prices, plain tables and grids of pictures."
+                }
+            ]
+        },
+        {
+            "name": "Components",
+            "pages": [
+                {
+                    "file": "button.html",
+                    "title": "Button",
+                    "about": "Buttons and arrow links, in two sizes, with a working state."
+                },
+                {
+                    "file": "badge.html",
+                    "title": "Badge",
+                    "about": "A short status, count or tag, sized from the text around it."
+                },
+                {
+                    "file": "button-group.html",
+                    "title": "Button group",
+                    "about": "Joined buttons, and buttons that stay on."
+                },
+                {
+                    "file": "card.html",
+                    "title": "Card",
+                    "about": "A picture, a title, some text and a link. Cards sit in a grid or in tiles."
+                },
+                {
+                    "file": "close.html",
+                    "title": "Close button",
+                    "about": "A button that draws its own x, for closing a card, a message or a panel."
+                },
+                {
+                    "file": "navigation.html",
+                    "title": "Navigation",
+                    "about": "A top bar that turns into a sheet on phones, and a bottom tab bar."
+                },
+                {
+                    "file": "breadcrumb.html",
+                    "title": "Breadcrumb",
+                    "about": "A trail back up the site that wraps on a phone and mirrors right to left."
+                },
+                {
+                    "file": "loading.html",
+                    "title": "Loading",
+                    "about": "Shapes that hold the place of content, plus empty and error messages."
+                },
+                {
+                    "file": "accordion.html",
+                    "title": "Accordion",
+                    "about": "Folds that open one at a time, built on the browser's own details element."
+                },
+                {
+                    "file": "spinner.html",
+                    "title": "Spinner",
+                    "about": "A small turning ring that says something is on its way."
+                },
+                {
+                    "file": "progress.html",
+                    "title": "Progress",
+                    "about": "The browser's own progress bar with a label, in tones, striped, thin or busy."
+                }
+            ]
+        },
+        {
+            "name": "Overlays",
+            "pages": [
+                {
+                    "file": "panel.html",
+                    "title": "Accessibility panel",
+                    "about": "A panel where visitors choose colors, text size and motion."
+                },
+                {
+                    "file": "toast.html",
+                    "title": "Toast",
+                    "about": "Short messages in a corner of the screen that stay until you close them."
+                },
+                {
+                    "file": "dialog.html",
+                    "title": "Dialog",
+                    "about": "A box over the page for one task: a question, a form or a side panel."
+                }
+            ]
+        },
+        {
+            "name": "Forms",
+            "pages": [
+                {
+                    "file": "form.html",
+                    "title": "Form",
+                    "about": "Fields, choices, checks and a message for each step of sending."
+                },
+                {
+                    "file": "fields.html",
+                    "title": "Field extras",
+                    "about": "Input groups, a one-time code field, a password button and a character count."
+                }
+            ]
+        },
+        {
+            "name": "Effects",
+            "pages": [
+                {
+                    "file": "object.html",
+                    "title": "3D object",
+                    "about": "A picture that is a shape first, then a still, then moves."
+                },
+                {
+                    "file": "motion.html",
+                    "title": "Motion",
+                    "about": "Parts that leave with their own motion, and keep the keyboard in place."
+                }
+            ]
+        },
+        {
+            "name": "Themes",
+            "pages": [
+                {
+                    "file": "themes.html",
+                    "title": "Themes",
+                    "about": "Colors, font pairs, your own theme and how to override tokens."
+                }
+            ]
+        },
+        {
+            "name": "Playground",
+            "pages": []
+        }
+    ],
+    "unlisted": ["sample.html"]
+}

@@ -46,7 +46,9 @@ export function startNav(nav = pageBar() ?? document.querySelector('.dp-nav')) {
         // not its edge, so the field's own padding has to fit in that room too.
         const style = getComputedStyle(nav);
         const end = (parseFloat(style.top) || 0) + nav.offsetHeight;
-        document.documentElement.style.setProperty('--dp-nav-space', style.position === 'sticky' ? `calc(${end}px + 2rem)` : '1rem');
+        // A tab bar sits at the bottom, so it takes nothing from the top (nav.css makes its room)
+        const coversTop = style.position === 'sticky' && !nav.classList.contains('dp-nav--bottom');
+        document.documentElement.style.setProperty('--dp-nav-space', coversTop ? `calc(${end}px + 2rem)` : '1rem');
     }).observe(nav);
 
     /** @type {Map<Element, HTMLAnchorElement>} */

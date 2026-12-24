@@ -1,10 +1,41 @@
-/* Shared script for the help pages. It does five things:
+/* Shared script for the help pages. It does seven things:
    1. writes each code block from the preview next to it, so they cannot differ;
    2. gives each example its choices for states (long text, one item, loading ...);
    3. wires the Copy buttons;
-   4. wires the bar for theme, version and light or dark, and puts the theme on the examples;
-   5. runs the demos on the loading page. */
+   4. wires the switches for theme, version and light or dark, and puts the theme on the examples;
+   5. marks the section you are reading in the On this page rail;
+   6. opens the search (Ctrl K, or Cmd K on a Mac) over every page and heading;
+   7. runs the demos on the loading page.
+
+   The top bar, the On this page lists and the search index are written by tools/build.py.
+
+   The playground: an example can carry a few controls of its own, as data, so
+   a new part adds them without touching this file. Put this inside the
+   example's <section>, next to its preview:
+
+     <script type="application/json" data-doc-play>
+     { "controls": [
+         { "label": "Tone", "on": ".dp-badge", "set": "class",
+           "options": [["Neutral", ""], ["Ok", "dp-badge--ok"], ["Danger", "dp-badge--danger"]] },
+         { "label": "Depth", "on": ".dp-card", "set": "data-dp-depth",
+           "options": [["Flat", ""], ["Raised", "2"]], "more": true },
+         { "label": "Mark", "on": ".dp-breadcrumb", "set": "--dp-breadcrumb-mark",
+           "options": [["Chevron", ""], ["Slash", "'/'"], ["Dot", "'•'"]] }
+     ] }
+     </script>
+
+   - label: what the control is called. Keep to the two or three that show what
+     makes the part good; anything else gets "more": true and goes behind More options.
+   - on: which elements in the preview it changes (a selector). The first one if left out.
+   - set: "class" swaps one class of the list for another; an attribute name
+     (data-dp-*, aria-*, dir, disabled, hidden, open) sets that attribute, and true sets it empty;
+     a token name (--dp-*) sets it in the element's style attribute. Token values are text without
+     ; { } < > \ or url(, and quotes inside them are single, so the code stays readable.
+   - options: [label, value] pairs. Put first the one the markup already has.
+   The preview and its code change together, so the code is always the HTML to copy.
+   A mistake in the data shows in the console, which the browser checks catch. */
 import * as dp from '../dist/js/depth-ui.js';
+import searchIndex from './search-index.js';
 
 /* ---------- Code from markup ---------- */
 const EMPTY = /\s(required|hidden|disabled|checked|popover|novalidate|selected|open|autofocus|readonly|multiple|data-[a-z-]+)=""/g;
@@ -15,6 +46,8 @@ function tidy(html) {
     const lines = html
         .replace(/\s+data-doc-[a-z-]+(="[^"]*")?/g, '')
         .replace(EMPTY, ' $1')
+        // WebKit writes a token's quotes as double ones, which an attribute can only hold as &quot;
+        .replace(/ style="[^"]*"/g, (style) => style.replaceAll('&quot;', "'"))
         .replace(/\r/g, '')
         .split('\n')
         .map((line) => line.replace(/\s+$/, ''));
@@ -40,23 +73,133 @@ function pretty(node, depth = 0) {
     return [`${pad}${open}`, ...[...node.children].map((child) => pretty(child, depth + 1)), `${pad}${close}`].join('\n');
 }
 
+/* ---------- The playground's controls, read from data ---------- */
+const SETTABLE = /^(class|data-dp-[a-z-]+|aria-[a-z]+|dir|disabled|hidden|open|maxlength|--dp-[a-z0-9-]+)$/;
+// A token value goes into a style attribute: nothing that ends the declaration, opens markup or loads a file
+const UNSAFE_IN_STYLE = /[;{}<>\\]|url\(/i;
+
+/** The markup of a preview as a fragment you can change. @param {string} html */
+function parse(html) {
+    const holder = document.createElement('template');
+    holder.innerHTML = html;
+    return holder;
+}
+
+/** What a control changes in a fragment: its "on" elements, or the first element. */
+const targetsOf = (fragment, control) => (control.on ? [...fragment.querySelectorAll(control.on)] : [fragment.firstElementChild].filter(Boolean));
+
+/** Reads an example's controls, keeping only those that are written right. @param {Element} element @param {string} id @param {string} source */
+function readControls(element, id, source) {
+    const data = element.querySelector('script[data-doc-play]');
+    if (!data) {
+        return [];
+    }
+    let controls;
+    try {
+        controls = JSON.parse(data.textContent).controls;
+    } catch (error) {
+        console.error(`playground ${id}: the data is not JSON (${error.message})`);
+        return [];
+    }
+    const fragment = parse(source).content;
+    return (Array.isArray(controls) ? controls : []).filter((control, i) => {
+        const options = Array.isArray(control?.options) ? control.options : [];
+        const problem =
+            typeof control?.label !== 'string' || !control.label
+                ? 'it needs a label'
+                : !SETTABLE.test(control.set ?? '')
+                  ? `"set" must be class or an attribute such as data-dp-depth`
+                  : options.length < 2 || !options.every((o) => Array.isArray(o) && typeof o[0] === 'string' && (typeof o[1] === 'string' || o[1] === true))
+                    ? 'it needs two or more [label, value] options'
+                    : control.set === 'class' && !options.every(([, value]) => /^[a-z0-9 -]*$/.test(String(value)))
+                      ? 'class values are class names'
+                      : control.set.startsWith('--') && !options.every(([, value]) => typeof value === 'string' && !UNSAFE_IN_STYLE.test(value))
+                        ? 'token values are plain text without ; { } < > \\ or url('
+                        : '';
+        if (problem) {
+            console.error(`playground ${id}, control ${i + 1}: ${problem}`);
+            return false;
+        }
+        try {
+            if (!targetsOf(fragment, control).length) {
+                console.error(`playground ${id}, control "${control.label}": "${control.on}" matches nothing in the preview`);
+                return false;
+            }
+        } catch {
+            console.error(`playground ${id}, control "${control.label}": "${control.on}" is not a selector`);
+            return false;
+        }
+        return true;
+    });
+}
+
+/** Marks the elements each control changes, so it finds the same ones after a Shuffle. tidy() keeps the mark out of the code. */
+function markTargets(preview, controls) {
+    controls.forEach((control, index) => {
+        for (const target of targetsOf(preview, control)) {
+            target.dataset.docTarget = `${target.dataset.docTarget ?? ''} ${index}`.trim();
+        }
+    });
+}
+
+/** Sets one control's value on its marked elements under root. */
+function applyControl(root, control, index, value) {
+    for (const target of root.querySelectorAll(`[data-doc-target~="${index}"]`)) {
+        if (control.set === 'class') {
+            target.classList.remove(...control.options.flatMap(([, option]) => String(option).split(' ')).filter(Boolean));
+            target.classList.add(...String(value).split(' ').filter(Boolean));
+        } else if (control.set.startsWith('--')) {
+            target.style.setProperty(control.set, value); // an empty value removes the token
+            if (!target.style.length) {
+                target.removeAttribute('style');
+            }
+        } else if (value === '') {
+            target.removeAttribute(control.set);
+        } else {
+            target.setAttribute(control.set, value === true ? '' : value);
+        }
+    }
+}
+
+/** Puts one control's value in the preview and in the markup its code is written from.
+    The preview is changed where it stands, so a Shuffle and typed text stay. */
+function useControl(example, index, choice) {
+    const control = example.controls[index];
+    const value = control.options[choice][1];
+    const copy = parse(example.source);
+    applyControl(copy.content, control, index, value);
+    example.source = copy.innerHTML;
+    applyControl(example.preview, control, index, value);
+    dp.refresh(example.preview);
+    showCode(example);
+}
+
 const examples = [...document.querySelectorAll('[data-doc-example]')].map((element) => {
     const preview = element.querySelector('[data-doc-preview]');
+    const id = element.dataset.docExample;
+    const controls = preview ? readControls(element, id, preview.innerHTML) : [];
+    if (preview) {
+        markTargets(preview, controls);
+    }
     return {
         element,
         preview,
-        id: element.dataset.docExample,
+        id,
         source: preview ? preview.innerHTML : '',
-        states: (element.dataset.docStates || '').split(' ').filter(Boolean)
+        code: element.querySelector('[data-doc-code] code'),
+        states: (element.dataset.docStates || '').split(' ').filter(Boolean),
+        controls
     };
 });
 
-for (const { element, preview, source } of examples) {
-    const code = element.querySelector('[data-doc-code] code');
-    if (preview && code) {
-        code.textContent = tidy(source);
+/** Writes the code block from the example's markup. */
+function showCode(example) {
+    if (example.preview && example.code) {
+        example.code.textContent = tidy(example.source);
     }
 }
+
+examples.forEach(showCode);
 
 /* ---------- Start the library ---------- */
 dp.start({ panel: { versions: true } });
@@ -172,7 +315,9 @@ const TEXT = [
     '.dp-state-title',
     '.dp-state-text',
     '.dp-table td',
-    '.dp-table th'
+    '.dp-table th',
+    '.dp-fold > summary',
+    '.dp-fold-body p'
 ].join(',');
 const TITLES = '.dp-card-title, .dp-list-title, .dp-hero-title, .dp-nav-brand';
 const LONG = 'and a lot more sample words that run on, so the text has to wrap over many lines.';
@@ -342,12 +487,15 @@ const FIXED = new Set(['panel']);
 // so no Shuffle
 const ORDERED = new Set(['table', 'nav', 'tiles']);
 
+/** Text made safe to put in HTML. @param {unknown} text */
+const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
 /** A group of radio choices. @param {string} legend @param {string} title @param {string} name @param {[string, string][]} options */
 const choiceGroup = (legend, title, name, options) =>
-    `<fieldset><legend>${legend}<span class="dp-hidden"> of ${title}</span></legend><div class="dp-choices">${options
+    `<fieldset><legend>${escape(legend)}<span class="dp-hidden"> of ${escape(title)}</span></legend><div class="dp-choices">${options
         .map(
             ([value, label], i) =>
-                `<label class="dp-choice"><input type="radio" name="${name}" value="${value}"${i ? '' : ' checked'}><span>${label}</span></label>`
+                `<label class="dp-choice"><input type="radio" name="${name}" value="${escape(value)}"${i ? '' : ' checked'}><span>${escape(label)}</span></label>`
         )
         .join('')}</div></fieldset>`;
 
@@ -377,8 +525,41 @@ function describe(example) {
     readout.textContent = states.length ? `Content: ${LABELS[content]}. ${box}` : box;
 }
 
+/* In a narrow box only the part's own row and Content stay out, so the example
+   isn't a screen of buttons away. The rest moves into More options. */
+const NARROW_REM = 34;
+
+/** @param {HTMLElement} holder - The choices of one example. @param {string} id */
+function foldWhenNarrow(holder, id) {
+    const tools = holder.querySelector('.doc-tools');
+    const folded = holder.querySelector('.doc-more > .doc-tools');
+    const extras = [holder.querySelector(`[name="doc-width-${id}"]`)?.closest('fieldset'), holder.querySelector('.doc-order')].filter(Boolean);
+    if (!folded || !extras.length) {
+        return;
+    }
+    const place = () => {
+        const narrow = holder.clientWidth < NARROW_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+        if (narrow === (extras[0].parentElement === folded)) {
+            return;
+        }
+        const had = /** @type {HTMLElement} */ (document.activeElement);
+        if (narrow) {
+            folded.prepend(...extras);
+        } else {
+            tools.append(...extras);
+        }
+        // Moving an element drops its focus, so give it back where the visitor can see it
+        if (extras.some((extra) => extra.contains(had))) {
+            holder.querySelector('details').open ||= narrow;
+            had.focus({ preventScroll: true });
+        }
+    };
+    place();
+    new ResizeObserver(() => requestAnimationFrame(place)).observe(holder);
+}
+
 for (const example of examples) {
-    const { element, preview, states, id } = example;
+    const { element, preview, states, id, controls } = example;
     if (!preview) {
         continue;
     }
@@ -391,11 +572,20 @@ for (const example of examples) {
     });
     const holder = element.querySelector('.doc-states');
     const sizable = !FIXED.has(id);
-    if (!holder || (!states.length && !sizable)) {
+    if (!holder || (!states.length && !sizable && !controls.length)) {
         continue;
     }
     const title = element.querySelector('h3')?.textContent.trim() || 'this example';
     const groups = [];
+    // The part's own controls first: they show what makes it good
+    const controlGroup = (control) =>
+        choiceGroup(
+            control.label,
+            title,
+            `doc-play-${id}-${controls.indexOf(control)}`,
+            control.options.map(([label], i) => [String(i), label]) // each choice by its place in the list
+        );
+    groups.push(...controls.filter((control) => !control.more).map(controlGroup));
     if (states.length) {
         groups.push(
             choiceGroup(
@@ -418,11 +608,23 @@ for (const example of examples) {
     }
     if (sizable && !ORDERED.has(id) && items(preview)?.children.length > 1) {
         groups.push(
-            `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${title}</span></button></div>`
+            `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${escape(title)}</span></button></div>`
         );
     }
-    holder.innerHTML = `<div class="doc-tools">${groups.join('')}</div>${sizable ? '<p class="doc-readout" data-doc-readout></p>' : ''}`;
+    // Less common controls, and the direction every part must handle, wait behind More options
+    const more = controls.filter((control) => control.more).map(controlGroup);
+    if (sizable) {
+        more.push(
+            choiceGroup('Direction', title, `doc-dir-${id}`, [
+                ['', 'Left to right'],
+                ['rtl', 'Right to left']
+            ])
+        );
+    }
+    const moreBox = more.length ? `<details class="doc-more"><summary>More options</summary><div class="doc-tools">${more.join('')}</div></details>` : '';
+    holder.innerHTML = `<div class="doc-tools">${groups.join('')}</div>${moreBox}${sizable ? '<p class="doc-readout" data-doc-readout></p>' : ''}`;
     holder.hidden = false;
+    foldWhenNarrow(holder, id);
     example.content = 'normal';
     example.readout = holder.querySelector('[data-doc-readout]');
 
@@ -436,6 +638,15 @@ for (const example of examples) {
             render(example, target.value);
             updateShuffler();
             dp.announce(`Showing: ${LABELS[target.value]}${target.value === 'loading' ? ' (preview paused)' : ''}`);
+        } else if (target.name.startsWith(`doc-play-${id}-`)) {
+            useControl(example, Number(target.name.slice(`doc-play-${id}-`.length)), Number(target.value));
+        } else if (target.name === `doc-dir-${id}`) {
+            // Only the preview turns: dir belongs on your page's <html>, not in the part
+            if (target.value) {
+                preview.dir = target.value;
+            } else {
+                preview.removeAttribute('dir');
+            }
         } else if (target.name === `doc-width-${id}`) {
             // A drag leaves its own width behind, so clear it before the preset applies.
             // The radio says its own label, so nothing is announced here.
@@ -461,45 +672,249 @@ for (const example of examples) {
     }
 }
 
-/* ---------- On this page ---------- */
-const headings = [...document.querySelectorAll('.doc-main h2[id]')];
-const intro = document.querySelector('.doc-main > .doc-head');
-if (intro && headings.length >= 3) {
-    const nav = document.createElement('nav');
-    nav.className = 'doc-toc';
-    nav.setAttribute('aria-labelledby', 'doc-toc-title');
-    const title = document.createElement('p');
-    title.className = 'doc-toc-title';
-    title.id = 'doc-toc-title';
-    title.textContent = 'On this page';
-    const list = document.createElement('ul');
-    for (const h of headings) {
-        const link = document.createElement('a');
-        link.href = `#${h.id}`;
-        link.textContent = h.textContent.trim();
-        const item = document.createElement('li');
-        item.append(link);
-        list.append(item);
-    }
-    nav.append(title, list);
-    intro.after(nav);
-}
-
-/* ---------- The bar ---------- */
-const bar = document.querySelector('[data-doc-bar]');
-if (bar) {
-    bar.hidden = false;
-    const usual = { theme: 'fig', version: 'basic', look: '' };
-    const sync = () => {
-        for (const input of bar.querySelectorAll('input')) {
-            const name = input.name.slice(4);
-            input.checked = (dp.settings.get(name) || usual[name]) === input.value;
+/* ---------- On this page: mark the section being read ---------- */
+const rail = document.querySelector('.doc-rail');
+if (rail) {
+    const sections = [...rail.querySelectorAll('a')]
+        .map((link) => ({ link, heading: document.getElementById(link.hash.slice(1)) }))
+        .filter((section) => section.heading);
+    let marked;
+    /** Where a heading comes to rest after a jump to it, in px from the top of the window. */
+    const restingLine = (heading) =>
+        (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(heading).scrollMarginTop) || 0) + 8;
+    const mark = () => {
+        // The last heading that has reached its resting line is the one being read
+        let current = sections.filter(({ heading }) => heading.getBoundingClientRect().top <= restingLine(heading)).pop() ?? sections[0];
+        // At the end of the page the last headings can't scroll up that far
+        if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+            const asked = sections.find(({ link }) => link.hash === location.hash);
+            current = asked && asked.heading.getBoundingClientRect().top >= 0 ? asked : sections[sections.length - 1];
+        }
+        if (current === marked) {
+            return;
+        }
+        marked?.link.removeAttribute('aria-current');
+        current.link.setAttribute('aria-current', 'location');
+        marked = current;
+        // A long rail scrolls on its own, so keep the mark in view without moving the page
+        const box = rail.getBoundingClientRect();
+        const link = current.link.getBoundingClientRect();
+        if (link.top < box.top || link.bottom > box.bottom) {
+            rail.scrollTop += link.top - box.top - box.height / 2;
         }
     };
-    bar.addEventListener('change', ({ target }) => dp.settings.set({ [target.name.slice(4)]: target.value }));
-    document.addEventListener('dp:settings', sync);
-    sync();
+    let queued = false;
+    const queueMark = () => {
+        if (!queued && sections.length) {
+            queued = true;
+            requestAnimationFrame(() => {
+                queued = false;
+                mark();
+            });
+        }
+    };
+    addEventListener('scroll', queueMark, { passive: true });
+    for (const name of ['hashchange', 'resize', 'load']) {
+        addEventListener(name, queueMark);
+    }
+    document.addEventListener('dp:settings', queueMark); // the text size moves the headings
+    queueMark();
 }
+
+/* The choices above the examples push the page down after the browser has
+   jumped to an address such as button.html#slots, so jump again */
+addEventListener('load', () => {
+    if (location.hash && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+        document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+    }
+});
+
+/* ---------- Search every page and heading ---------- */
+const MOST_RESULTS = 30;
+
+/** Every page, then every heading, each with the words it can be found by. */
+const searchEntries = [
+    ...searchIndex.map((page) => ({ title: page.title, context: page.group, address: page.file, isPage: true })),
+    ...searchIndex.flatMap((page) =>
+        page.headings.map(([anchor, heading]) => ({ title: heading, context: page.title, address: `${page.file}#${anchor}`, isPage: false }))
+    )
+].map((entry) => ({ ...entry, words: `${entry.title} ${entry.context}`.toLowerCase() }));
+
+/** The entries that hold every word typed, best first. With nothing typed, the pages. @param {string} typed */
+function findEntries(typed) {
+    const query = typed.trim().toLowerCase();
+    if (!query) {
+        return searchEntries.filter((entry) => entry.isPage);
+    }
+    const terms = query.split(/\s+/);
+    const rank = (entry) => {
+        const title = entry.title.toLowerCase();
+        return (title.startsWith(query) ? 0 : title.includes(query) ? 2 : 4) + (entry.isPage ? 0 : 1);
+    };
+    return searchEntries
+        .filter((entry) => terms.every((term) => entry.words.includes(term)))
+        .sort((a, b) => rank(a) - rank(b))
+        .slice(0, MOST_RESULTS);
+}
+
+/** Goes to a result. On this page it also moves focus to the heading, so the next Tab starts there. */
+function visit(address) {
+    const url = new URL(address, location.href);
+    const heading = url.pathname === location.pathname && url.hash && document.getElementById(url.hash.slice(1));
+    if (!heading) {
+        location.assign(url);
+        return;
+    }
+    history.pushState(null, '', url.hash);
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView();
+    dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
+/** Makes the search dialog. Result text goes in as text, never as markup. */
+function makeSearch() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'doc-search';
+    dialog.setAttribute('aria-label', 'Search the docs');
+    dialog.innerHTML = `<div class="doc-search-box">
+        <div class="doc-search-head">
+            <input type="text" inputmode="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false"
+                role="combobox" aria-label="Search pages and headings" aria-expanded="true" aria-controls="doc-search-results" aria-autocomplete="list" placeholder="Search the docs">
+            <button type="button" class="dp-button dp-button--plain dp-button--small">Close</button>
+        </div>
+        <p class="doc-search-count" role="status"></p>
+        <ul id="doc-search-results" role="listbox" aria-label="Results" tabindex="-1"></ul>
+    </div>`;
+    const input = dialog.querySelector('input');
+    const list = dialog.querySelector('ul');
+    const count = dialog.querySelector('.doc-search-count');
+    let results = [];
+    let active = 0;
+
+    const select = (index) => {
+        active = index;
+        [...list.children].forEach((option, i) => option.setAttribute('aria-selected', String(i === active)));
+        const option = list.children[active];
+        if (option) {
+            input.setAttribute('aria-activedescendant', option.id);
+            option.scrollIntoView({ block: 'nearest' });
+        } else {
+            input.removeAttribute('aria-activedescendant');
+        }
+    };
+    const show = () => {
+        results = findEntries(input.value);
+        list.replaceChildren(
+            ...results.map((entry, i) => {
+                const option = document.createElement('li');
+                option.id = `doc-search-result-${i}`;
+                option.setAttribute('role', 'option');
+                const title = document.createElement('span');
+                title.textContent = entry.title;
+                const context = document.createElement('small');
+                context.textContent = entry.context;
+                option.append(title, ' ', context);
+                return option;
+            })
+        );
+        count.textContent = results.length === 1 ? '1 result' : results.length ? `${results.length} results` : 'No results. Try a shorter word.';
+        select(0);
+    };
+    const choose = (index) => {
+        const entry = results[index];
+        if (entry) {
+            dialog.returnValue = entry.address;
+            dialog.close();
+        }
+    };
+
+    input.addEventListener('input', show);
+    input.addEventListener('keydown', (event) => {
+        if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && results.length) {
+            event.preventDefault();
+            select((active + (event.key === 'ArrowDown' ? 1 : results.length - 1)) % results.length);
+        } else if (event.key === 'Enter' && !event.isComposing) {
+            event.preventDefault();
+            choose(active);
+        }
+    });
+    const optionOf = (event) => [...list.children].indexOf(event.target.closest('[role="option"]'));
+    list.addEventListener('pointermove', (event) => optionOf(event) >= 0 && optionOf(event) !== active && select(optionOf(event)));
+    list.addEventListener('click', (event) => choose(optionOf(event)));
+    dialog.querySelector('button').addEventListener('click', () => dialog.close());
+    // The box fills the dialog, so a click on the dialog itself is a click outside it
+    dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
+    dialog.addEventListener('close', () => {
+        const address = dialog.returnValue;
+        if (address) {
+            visit(address);
+        }
+    });
+    document.body.append(dialog);
+
+    return () => {
+        const opener = /** @type {HTMLElement} */ (document.activeElement);
+        dialog.returnValue = '';
+        input.value = '';
+        dialog.showModal();
+        show();
+        input.focus();
+        // Not every browser gives focus back by itself
+        dialog.addEventListener('close', () => !dialog.returnValue && opener.focus({ preventScroll: true }), { once: true });
+    };
+}
+
+const searchButton = document.querySelector('[data-doc-search-open]');
+if (searchButton) {
+    const onMac = /Mac|iPhone|iPad/.test(navigator.platform);
+    let openSearch;
+    const open = () => {
+        openSearch ??= makeSearch();
+        const dialog = document.querySelector('.doc-search');
+        if (!dialog.open) {
+            openSearch();
+        }
+    };
+    searchButton.querySelector('kbd').textContent = onMac ? '\u2318 K' : 'Ctrl K';
+    searchButton.setAttribute('aria-keyshortcuts', onMac ? 'Meta+K' : 'Control+K');
+    searchButton.hidden = false;
+    searchButton.addEventListener('click', open);
+    addEventListener('keydown', (event) => {
+        if (event.key.toLowerCase() === 'k' && (onMac ? event.metaKey : event.ctrlKey) && !event.altKey && !event.shiftKey) {
+            event.preventDefault();
+            const dialog = /** @type {HTMLDialogElement | null} */ (document.querySelector('.doc-search'));
+            if (dialog?.open) {
+                dialog.close();
+            } else {
+                open();
+            }
+        }
+    });
+}
+
+/* ---------- The switches: example colors on the page, version and light or dark in the top bar ---------- */
+const bar = document.querySelector('[data-doc-bar]');
+const switches = document.querySelector('[data-doc-switches]');
+const usual = { theme: 'fig', version: 'basic', look: '' };
+const chosen = (name) => dp.settings.get(name) || usual[name];
+const sync = () => {
+    for (const input of bar?.querySelectorAll('input') ?? []) {
+        input.checked = chosen(input.name.slice(4)) === input.value;
+    }
+    for (const select of switches?.querySelectorAll('select') ?? []) {
+        select.value = chosen(select.dataset.docSetting);
+    }
+};
+bar?.addEventListener('change', ({ target }) => dp.settings.set({ [target.name.slice(4)]: target.value }));
+switches?.addEventListener('change', ({ target }) => dp.settings.set({ [target.dataset.docSetting]: target.value }));
+for (const part of [bar, switches]) {
+    if (part) {
+        part.hidden = false;
+    }
+}
+document.addEventListener('dp:settings', sync);
+sync();
 
 /* ---------- The examples wear the theme ----------
    The pages keep the portfolio's colors (site/site.css). The theme picked in the
@@ -601,7 +1016,7 @@ if (stage) {
         const node = make();
         stage.replaceChildren(node);
         document.getElementById('doc-skeleton-call').textContent =
-            `import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/js/depth-ui.js';\n\ndp.fill(region, {\n    source: (signal) => dp.fetchJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
+            `import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.4/dist/js/depth-ui.js';\n\ndp.fill(region, {\n    source: (signal) => dp.fetchJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
         document.getElementById('doc-skeleton-html').textContent = pretty(node);
     };
     const chooser = document.querySelector('[data-doc-skeleton-choice]');
