@@ -653,7 +653,7 @@ def fallbacks(browser):
 
 def columns(browser):
     """Tiles, a hero, a list and a card with the picture last answer to their column, not the screen"""
-    # A hero with dp-wrap keeps the page's side margins (tiles share the rule, see card.css)
+    # A hero with dp-wrap keeps the page's side margins (tiles share the rule, see tiles.css)
     for width, text in ((320, ""), (375, ""), (375, "150"), (1280, "")):
         page = open_page(browser, "index.html", width, saved={"version": "basic", "text": text})
         page.wait_for_timeout(300)

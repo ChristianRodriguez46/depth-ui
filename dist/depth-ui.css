@@ -923,6 +923,10 @@
     & > li { display: grid; min-inline-size: 0; }
 }
 
+@media (forced-colors: active) {
+    .dp-card { border: 1px solid CanvasText; }
+}
+
 /* Tiles of different sizes: the size says what matters most. The grid
    answers to its own width, not the screen's: one column when narrow, two
    across in the middle, a six-part grid when wide. Browsers without
@@ -951,10 +955,6 @@
     .dp-tiles > .dp-tile--half { grid-column: span 3; }
     .dp-tiles > .dp-tile--wide { grid-column: span 4; }
     .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
-}
-
-@media (forced-colors: active) {
-    .dp-card { border: 1px solid CanvasText; }
 }
 
 /* List: clear rows for a menu, a price list, opening hours or links.
