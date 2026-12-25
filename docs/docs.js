@@ -14,7 +14,9 @@
          { "label": "Tone", "on": ".dp-badge", "set": "class",
            "options": [["Neutral", ""], ["Ok", "dp-badge--ok"], ["Danger", "dp-badge--danger"]] },
          { "label": "Depth", "on": ".dp-card", "set": "data-dp-depth",
-           "options": [["Flat", ""], ["Raised", "2"]], "more": true }
+           "options": [["Flat", ""], ["Raised", "2"]], "more": true },
+         { "label": "Mark", "on": ".dp-breadcrumb", "set": "--dp-breadcrumb-mark",
+           "options": [["Chevron", ""], ["Slash", "'/'"], ["Dot", "'•'"]] }
      ] }
      </script>
 
@@ -22,7 +24,9 @@
      makes the part good; anything else gets "more": true and goes behind More options.
    - on: which elements in the preview it changes (a selector). The first one if left out.
    - set: "class" swaps one class of the list for another; an attribute name
-     (data-dp-*, aria-*, dir, disabled, hidden, open) sets that attribute, and true sets it empty.
+     (data-dp-*, aria-*, dir, disabled, hidden, open) sets that attribute, and true sets it empty;
+     a token name (--dp-*) sets it in the element's style attribute. Token values are text without
+     ; { } < > \ or url(, and quotes inside them are single, so the code stays readable.
    - options: [label, value] pairs. Put first the one the markup already has.
    The preview and its code change together, so the code is always the HTML to copy.
    A mistake in the data shows in the console, which the browser checks catch. */
@@ -37,6 +41,8 @@ function tidy(html) {
     const lines = html
         .replace(/\s+data-doc-[a-z-]+(="[^"]*")?/g, '')
         .replace(EMPTY, ' $1')
+        // WebKit writes a token's quotes as double ones, which an attribute can only hold as &quot;
+        .replace(/ style="[^"]*"/g, (style) => style.replaceAll('&quot;', "'"))
         .replace(/\r/g, '')
         .split('\n')
         .map((line) => line.replace(/\s+$/, ''));
@@ -63,7 +69,9 @@ function pretty(node, depth = 0) {
 }
 
 /* ---------- The playground's controls, read from data ---------- */
-const SETTABLE = /^(class|data-dp-[a-z-]+|aria-[a-z]+|dir|disabled|hidden|open)$/;
+const SETTABLE = /^(class|data-dp-[a-z-]+|aria-[a-z]+|dir|disabled|hidden|open|--dp-[a-z0-9-]+)$/;
+// A token value goes into a style attribute: nothing that ends the declaration, opens markup or loads a file
+const UNSAFE_IN_STYLE = /[;{}<>\\]|url\(/i;
 
 /** The markup of a preview as a fragment you can change. @param {string} html */
 function parse(html) {
@@ -100,7 +108,9 @@ function readControls(element, id, source) {
                     ? 'it needs two or more [label, value] options'
                     : control.set === 'class' && !options.every(([, value]) => /^[a-z0-9 -]*$/.test(String(value)))
                       ? 'class values are class names'
-                      : '';
+                      : control.set.startsWith('--') && !options.every(([, value]) => typeof value === 'string' && !UNSAFE_IN_STYLE.test(value))
+                        ? 'token values are plain text without ; { } < > \\ or url('
+                        : '';
         if (problem) {
             console.error(`playground ${id}, control ${i + 1}: ${problem}`);
             return false;
@@ -118,34 +128,62 @@ function readControls(element, id, source) {
     });
 }
 
-/** Sets one control's value in the example's markup, so the preview and the code agree. */
-function applyControl(example, control, value) {
-    const copy = parse(example.source);
-    for (const target of targetsOf(copy.content, control)) {
+/** Marks the elements each control changes, so it finds the same ones after a Shuffle. tidy() keeps the mark out of the code. */
+function markTargets(preview, controls) {
+    controls.forEach((control, index) => {
+        for (const target of targetsOf(preview, control)) {
+            target.dataset.docTarget = `${target.dataset.docTarget ?? ''} ${index}`.trim();
+        }
+    });
+}
+
+/** Sets one control's value on its marked elements under root. */
+function applyControl(root, control, index, value) {
+    for (const target of root.querySelectorAll(`[data-doc-target~="${index}"]`)) {
         if (control.set === 'class') {
             target.classList.remove(...control.options.flatMap(([, option]) => String(option).split(' ')).filter(Boolean));
             target.classList.add(...String(value).split(' ').filter(Boolean));
+        } else if (control.set.startsWith('--')) {
+            target.style.setProperty(control.set, value); // an empty value removes the token
+            if (!target.style.length) {
+                target.removeAttribute('style');
+            }
         } else if (value === '') {
             target.removeAttribute(control.set);
         } else {
             target.setAttribute(control.set, value === true ? '' : value);
         }
     }
+}
+
+/** Puts one control's value in the preview and in the markup its code is written from.
+    The preview is changed where it stands, so a Shuffle and typed text stay. */
+function useControl(example, index, choice) {
+    const control = example.controls[index];
+    const value = control.options[choice][1];
+    const copy = parse(example.source);
+    applyControl(copy.content, control, index, value);
     example.source = copy.innerHTML;
+    applyControl(example.preview, control, index, value);
+    dp.refresh(example.preview);
+    showCode(example);
 }
 
 const examples = [...document.querySelectorAll('[data-doc-example]')].map((element) => {
     const preview = element.querySelector('[data-doc-preview]');
     const id = element.dataset.docExample;
-    const source = preview ? preview.innerHTML : '';
+    const controls = preview ? readControls(element, id, preview.innerHTML) : [];
+    if (preview) {
+        markTargets(preview, controls);
+    }
     return {
         element,
         preview,
         id,
-        source,
+        source: preview ? preview.innerHTML : '',
         code: element.querySelector('[data-doc-code] code'),
         states: (element.dataset.docStates || '').split(' ').filter(Boolean),
-        controls: preview ? readControls(element, id, source) : []
+        controls
     };
 });
 
@@ -530,7 +568,7 @@ for (const example of examples) {
     }
     if (sizable && !ORDERED.has(id) && items(preview)?.children.length > 1) {
         groups.push(
-            `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${title}</span></button></div>`
+            `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${escape(title)}</span></button></div>`
         );
     }
     // Less common controls, and the direction every part must handle, wait behind More options
@@ -560,10 +598,7 @@ for (const example of examples) {
             updateShuffler();
             dp.announce(`Showing: ${LABELS[target.value]}${target.value === 'loading' ? ' (preview paused)' : ''}`);
         } else if (target.name.startsWith(`doc-play-${id}-`)) {
-            const control = controls[Number(target.name.slice(`doc-play-${id}-`.length))];
-            applyControl(example, control, control.options[Number(target.value)][1]);
-            render(example, example.content);
-            showCode(example);
+            useControl(example, Number(target.name.slice(`doc-play-${id}-`.length)), Number(target.value));
         } else if (target.name === `doc-dir-${id}`) {
             // Only the preview turns: dir belongs on your page's <html>, not in the part
             if (target.value) {

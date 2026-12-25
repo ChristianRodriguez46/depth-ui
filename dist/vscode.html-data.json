@@ -360,6 +360,10 @@
       ]
     },
     {
+      "name": "data-dp-leaving",
+      "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden."
+    },
+    {
       "name": "data-dp-theme",
       "description": "The color theme. Put it on the html element.",
       "values": [

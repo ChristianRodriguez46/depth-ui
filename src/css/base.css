@@ -103,7 +103,7 @@
 .dp-skip {
     position: absolute;
     inset: var(--dp-space-2) auto auto var(--dp-space-2);
-    z-index: 100;
+    z-index: var(--dp-layer-skip);
     padding: var(--dp-space-3) var(--dp-space-4);
     color: var(--dp-on-action);
     background: var(--dp-action);

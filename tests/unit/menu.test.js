@@ -8,11 +8,11 @@ import { startMenu } from '../../src/js/menu.js';
 
 /** Gives a fake element the popover and click methods the menu uses. */
 function addPopover(menu, document) {
-    menu.open = false;
+    menu.shown = false;
     const matches = menu.matches.bind(menu);
-    menu.matches = (selector) => (selector === ':popover-open' ? menu.open : matches(selector));
+    menu.matches = (selector) => (selector === ':popover-open' ? menu.shown : matches(selector));
     const toggle = (open) => {
-        menu.open = open;
+        menu.shown = open;
         send(document, menu, 'toggle', { newState: open ? 'open' : 'closed' });
     };
     menu.showPopover = () => toggle(true);
@@ -45,7 +45,7 @@ function makeMenu(...items) {
     addPopover(menu, document);
     button.click = () => {
         send(document, button, 'click');
-        (menu.open ? menu.hidePopover : menu.showPopover)();
+        (menu.shown ? menu.hidePopover : menu.showPopover)();
     };
     const choices = menu.querySelectorAll('.dp-menu-item');
     for (const choice of choices) {
@@ -85,11 +85,11 @@ test('arrows go round at both ends, Home and End jump, disabled and hidden items
 test('Arrow Down and Up on the button open the menu at the first and last item', () => {
     const { document, button, menu } = makeMenu(item('One'), item('Two'));
     press(document, button, 'ArrowUp');
-    assert.equal(menu.open, true);
+    assert.equal(menu.shown, true);
     assert.equal(focused(document), 'Two');
     press(document, button, 'ArrowDown');
     assert.equal(focused(document), 'One');
-    assert.equal(menu.open, true, 'an open menu is not toggled shut');
+    assert.equal(menu.shown, true, 'an open menu is not toggled shut');
 });
 
 test('typing moves to the matching item, past the shortcut hint and hidden words', () => {
@@ -164,7 +164,7 @@ test('Tab closes the menu and hands focus to the button, so the browser moves on
     button.click();
     const event = press(document, document.activeElement, 'Tab');
     assert.equal(event.defaultPrevented, false);
-    assert.equal(menu.open, false);
+    assert.equal(menu.shown, false);
     assert.equal(document.activeElement, button);
     assert.equal(button.getAttribute('aria-expanded'), 'false');
 });
@@ -173,7 +173,7 @@ test('choosing an item closes the menu and focus goes back to the button', () =>
     const { document, button, menu, choices } = makeMenu(item('One'));
     button.click();
     choices[0].click();
-    assert.equal(menu.open, false);
+    assert.equal(menu.shown, false);
     assert.equal(document.activeElement, button);
 });
 
@@ -192,7 +192,7 @@ test('a disabled item does nothing and keeps the menu open', () => {
     const event = send(document, choices[0], 'click');
     assert.equal(event.defaultPrevented, true);
     assert.equal(document.activeElement, choices[0]);
-    assert.equal(menu.open, true);
+    assert.equal(menu.shown, true);
 });
 
 test('checkbox items flip, radio items pick one of their own group', () => {
