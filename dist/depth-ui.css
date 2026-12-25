@@ -3606,7 +3606,10 @@ textarea.dp-input {
 @supports (position-area: block-end) {
     .dp-menu {
         position-anchor: auto; /* the button that opened it */
-        position-area: var(--dp-menu-side) var(--dp-menu-align);
+        /* Without the self- keywords (Firefox), the sides come from the direction */
+        --dp-menu-edge: block-end;
+        --dp-menu-reach: span-right;
+        position-area: var(--dp-menu-edge) var(--dp-menu-reach);
         /* The last two are for a menu wider than the room on either side of its button */
         position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, block-end span-all, block-start span-all;
         inset: auto;
@@ -3616,7 +3619,18 @@ textarea.dp-input {
         transform-origin: center top;
     }
 
-    .dp-menu--above { transform-origin: center bottom; }
+    .dp-menu:dir(rtl) { --dp-menu-reach: span-left; }
+    .dp-menu--end { --dp-menu-reach: span-left; }
+    .dp-menu--end:dir(rtl) { --dp-menu-reach: span-right; }
+
+    .dp-menu--above {
+        --dp-menu-edge: block-start;
+        transform-origin: center bottom;
+    }
+
+    @supports (position-area: self-block-end span-self-inline-end) {
+        .dp-menu { position-area: var(--dp-menu-side) var(--dp-menu-align); }
+    }
 }
 
 @supports not (position-area: block-end) {
