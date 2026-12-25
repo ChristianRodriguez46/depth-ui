@@ -6,6 +6,8 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### New
 
+Data tables: number columns (`dp-table-number`), fit or fill, row and column spacing, stripes, hover, a sticky header, sorting from the column headers (`data-dp-sort`) and rows that stack in a narrow box (`dp-table--stack`).
+
 Dropdown menus: `dp-menu` on the `popover` attribute, opened by a button, with arrow keys, Home, End and typing to move, checkbox and radio choices, a danger item and shortcut hints. It stays by its button, or becomes a sheet at the bottom where the browser can't place it there.
 
 ## 0.4.0 (2026-12-23)

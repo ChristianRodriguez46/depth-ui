@@ -40,6 +40,11 @@
                     "file": "list.html",
                     "title": "List, table, gallery",
                     "about": "Rows for menus and prices, plain tables and grids of pictures."
+                },
+                {
+                    "file": "table.html",
+                    "title": "Table",
+                    "about": "Data tables with aligned numbers, sorting, a sticky header and a phone layout."
                 }
             ]
         },

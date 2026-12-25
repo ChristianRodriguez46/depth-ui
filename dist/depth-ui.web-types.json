@@ -231,6 +231,22 @@
           }
         },
         {
+          "name": "data-dp-sort",
+          "description": "On a column header in a table's thead. Depth UI puts a button in it that sorts the column.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-value",
+          "description": "On a table cell: what it sorts by when its text isn't that, such as 2026-01-08 for Jan 8.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
           "name": "data-dp-code-length",
           "description": "On a dp-one-time-code-input: how many digits it takes. The script sets it from maxlength.",
           "value": {
@@ -476,7 +492,51 @@
         },
         {
           "name": "dp-table",
-          "description": "A table with Depth UI's look. On narrow screens each row becomes a stack. Give each td a data-label."
+          "description": "A table with Depth UI's look. Add versions such as dp-table--stack to it for more."
+        },
+        {
+          "name": "dp-table-number",
+          "description": "A cell of a number column, header included: lined up at the end, with digits of one width. Use in dp-table."
+        },
+        {
+          "name": "dp-table-sort",
+          "description": "The button Depth UI puts in a column header that has data-dp-sort."
+        },
+        {
+          "name": "dp-table--fit",
+          "description": "A table only as wide as what is in it. Use with dp-table."
+        },
+        {
+          "name": "dp-table--compact-rows",
+          "description": "Less space between rows. Use with dp-table."
+        },
+        {
+          "name": "dp-table--roomy-rows",
+          "description": "More space between rows. Use with dp-table."
+        },
+        {
+          "name": "dp-table--tight-columns",
+          "description": "Less space between columns. Use with dp-table."
+        },
+        {
+          "name": "dp-table--wide-columns",
+          "description": "More space between columns. Use with dp-table."
+        },
+        {
+          "name": "dp-table--stripes",
+          "description": "Tints every other row. Use with dp-table."
+        },
+        {
+          "name": "dp-table--hover",
+          "description": "Tints the row under the pointer. Use with dp-table."
+        },
+        {
+          "name": "dp-table--sticky",
+          "description": "A header that stays at the top while the rows scroll. Use with dp-table inside dp-table-scroll."
+        },
+        {
+          "name": "dp-table--stack",
+          "description": "In a narrow box each row becomes a small record. Use with dp-table inside dp-table-scroll, and give each td a data-label."
         },
         {
           "name": "dp-table-scroll",
@@ -844,6 +904,30 @@
         }
       ],
       "properties": [
+        {
+          "name": "--dp-table-row-space",
+          "description": "Space above and below the text of a table row."
+        },
+        {
+          "name": "--dp-table-column-space",
+          "description": "Space between the columns of a table."
+        },
+        {
+          "name": "--dp-table-height",
+          "description": "How tall the wrapper of a dp-table--sticky table gets before it scrolls. 24rem unless you change it."
+        },
+        {
+          "name": "--dp-table-head-fill",
+          "description": "The color behind a sticky table header. The color of the page or card unless you change it."
+        },
+        {
+          "name": "--dp-table-stripe",
+          "description": "The tint of every other row of a dp-table--stripes table."
+        },
+        {
+          "name": "--dp-table-hover",
+          "description": "The tint of the row under the pointer in a dp-table--hover table."
+        },
         {
           "name": "--dp-gap",
           "description": "Space between the children of a dp-stack, dp-cluster, dp-split or dp-grid. Not inherited."
