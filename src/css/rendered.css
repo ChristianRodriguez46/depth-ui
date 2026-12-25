@@ -63,7 +63,9 @@
             }
 
             /* The sidebar scrolls, which would carry a ::before away, so it is
-               glass itself. In a deep or spark card it keeps the card's color. */
+               glass itself. A fixed child is then held inside it; a popover,
+               in the top layer, is not. In a deep or spark card it keeps the
+               card's color. */
             & .dp-sidebar:not(:where(.dp-card--deep, .dp-card--spark) *) { border-color: transparent; }
 
             /* The surface they share */

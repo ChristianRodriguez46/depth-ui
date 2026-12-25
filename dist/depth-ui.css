@@ -3578,6 +3578,8 @@ textarea.dp-input {
     .dp-sidebar { border-color: CanvasText; }
     .dp-sidebar-link[aria-current] { outline: 2px solid CanvasText; outline-offset: -2px; }
     .dp-sidebar-link[aria-current]::before { background: CanvasText; }
+    /* The current page's own outline would hide the focus ring, so it doubles */
+    .dp-sidebar-link[aria-current]:focus-visible { outline: 5px double CanvasText; outline-offset: -5px; }
 }
 
 /* Dropdown menu. <button popovertarget aria-haspopup="menu"> opens
