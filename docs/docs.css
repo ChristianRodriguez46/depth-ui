@@ -384,9 +384,6 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
     border-radius: var(--dp-radius-l);
 }
 
-/* An example that shows a small phone */
-.doc-preview--narrow { max-inline-size: 22rem; }
-
 /* In Rendered the theme's own wash, so the glass shows the example's colors, not the page's */
 :root[data-dp-version="rendered"] .doc-preview { background: linear-gradient(160deg, var(--dp-wash-from), var(--dp-wash-to)); }
 
@@ -458,6 +455,12 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
 }
 
 .doc-preview .dp-hero { padding-block: var(--dp-space-4); }
+
+/* Room and sizes an example has on this page only, so the code to copy stays
+   plain. Narrow shows a small phone; it comes after the resizable rule to win. */
+.doc-preview.doc-preview--narrow { max-inline-size: 22rem; }
+.doc-preview--roomy .dp-cluster { margin-block: var(--dp-space-4); }
+.doc-preview--large-heading h3 { font-size: var(--dp-step-2); }
 
 .doc-compare {
     display: grid;

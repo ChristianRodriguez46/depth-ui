@@ -63,17 +63,21 @@
 ] }
 </script>
     <div class="doc-preview" data-dp-content data-doc-preview>
-<div class="dp-stack">
-    <h4>Sample menu <span class="dp-badge">Draft</span></h4>
-    <p>Your sample order is <span class="dp-badge">Ready</span> at the counter.</p>
+<div class="dp-stack" style="--dp-gap: var(--dp-space-3)">
+    <div>
+        <h4>Sample menu <span class="dp-badge">Draft</span></h4>
+        <p>Your sample order is <span class="dp-badge">Ready</span> at the counter.</p>
+    </div>
     <p class="dp-actions">
         <button type="button" class="dp-button dp-button--plain">Orders <span class="dp-badge">3<span class="dp-hidden"> waiting</span></span></button>
     </p>
 </div>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for One badge" data-doc-code><code>&lt;div class="dp-stack"&gt;
-    &lt;h4&gt;Sample menu &lt;span class="dp-badge"&gt;Draft&lt;/span&gt;&lt;/h4&gt;
-    &lt;p&gt;Your sample order is &lt;span class="dp-badge"&gt;Ready&lt;/span&gt; at the counter.&lt;/p&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for One badge" data-doc-code><code>&lt;div class="dp-stack" style="--dp-gap: var(--dp-space-3)"&gt;
+    &lt;div&gt;
+        &lt;h4&gt;Sample menu &lt;span class="dp-badge"&gt;Draft&lt;/span&gt;&lt;/h4&gt;
+        &lt;p&gt;Your sample order is &lt;span class="dp-badge"&gt;Ready&lt;/span&gt; at the counter.&lt;/p&gt;
+    &lt;/div&gt;
     &lt;p class="dp-actions"&gt;
         &lt;button type="button" class="dp-button dp-button--plain"&gt;Orders &lt;span class="dp-badge"&gt;3&lt;span class="dp-hidden"&gt; waiting&lt;/span&gt;&lt;/span&gt;&lt;/button&gt;
     &lt;/p&gt;
@@ -122,8 +126,8 @@
     <h3 id="tones-title">Tones</h3>
     <p class="doc-prose">Neutral, then ok, danger, spark and deep. A tone adds meaning, so keep the words clear without it.</p>
     <div class="doc-states" hidden></div>
-    <div class="doc-preview" data-dp-content data-doc-preview>
-<p class="dp-cluster">
+    <div class="doc-preview doc-preview--roomy" data-dp-content data-doc-preview>
+<p class="dp-cluster" style="--dp-gap: var(--dp-space-2)">
     <span class="dp-badge">Draft</span>
     <span class="dp-badge dp-badge--ok">Open</span>
     <span class="dp-badge dp-badge--danger">Sold out</span>
@@ -131,7 +135,7 @@
     <span class="dp-badge dp-badge--deep">Members</span>
 </p>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tones" data-doc-code><code>&lt;p class="dp-cluster"&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tones" data-doc-code><code>&lt;p class="dp-cluster" style="--dp-gap: var(--dp-space-2)"&gt;
     &lt;span class="dp-badge"&gt;Draft&lt;/span&gt;
     &lt;span class="dp-badge dp-badge--ok"&gt;Open&lt;/span&gt;
     &lt;span class="dp-badge dp-badge--danger"&gt;Sold out&lt;/span&gt;
@@ -142,45 +146,45 @@
     <h3 id="styles-title">Subtle, outline and round</h3>
     <p class="doc-prose">Solid is loudest. Subtle and outline sit more quietly in busy places. Add <code>dp-badge--round</code> for a pill, or a circle around one digit.</p>
     <div class="doc-states" hidden></div>
-    <div class="doc-preview" data-dp-content data-doc-preview>
-<div class="dp-card dp-stack">
-    <p class="dp-cluster">
+    <div class="doc-preview doc-preview--roomy" data-dp-content data-doc-preview>
+<div class="dp-card">
+    <p class="dp-cluster" style="--dp-gap: var(--dp-space-2)">
         <span class="dp-badge dp-badge--subtle">Draft</span>
         <span class="dp-badge dp-badge--ok dp-badge--subtle">Open</span>
         <span class="dp-badge dp-badge--danger dp-badge--subtle">Sold out</span>
         <span class="dp-badge dp-badge--spark dp-badge--subtle">New</span>
         <span class="dp-badge dp-badge--deep dp-badge--subtle">Members</span>
     </p>
-    <p class="dp-cluster">
+    <p class="dp-cluster" style="--dp-gap: var(--dp-space-2)">
         <span class="dp-badge dp-badge--outline">Draft</span>
         <span class="dp-badge dp-badge--ok dp-badge--outline">Open</span>
         <span class="dp-badge dp-badge--danger dp-badge--outline">Sold out</span>
         <span class="dp-badge dp-badge--spark dp-badge--outline">New</span>
         <span class="dp-badge dp-badge--deep dp-badge--outline">Members</span>
     </p>
-    <p class="dp-cluster">
+    <p class="dp-cluster" style="--dp-gap: var(--dp-space-2)">
         <span class="dp-badge dp-badge--round">Pill</span>
         <span class="dp-badge dp-badge--spark dp-badge--round">7</span>
         <span class="dp-badge dp-badge--ok dp-badge--subtle dp-badge--round">Ready</span>
     </p>
 </div>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Subtle, outline and round" data-doc-code><code>&lt;div class="dp-card dp-stack"&gt;
-    &lt;p class="dp-cluster"&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Subtle, outline and round" data-doc-code><code>&lt;div class="dp-card"&gt;
+    &lt;p class="dp-cluster" style="--dp-gap: var(--dp-space-2)"&gt;
         &lt;span class="dp-badge dp-badge--subtle"&gt;Draft&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--ok dp-badge--subtle"&gt;Open&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--danger dp-badge--subtle"&gt;Sold out&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--spark dp-badge--subtle"&gt;New&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--deep dp-badge--subtle"&gt;Members&lt;/span&gt;
     &lt;/p&gt;
-    &lt;p class="dp-cluster"&gt;
+    &lt;p class="dp-cluster" style="--dp-gap: var(--dp-space-2)"&gt;
         &lt;span class="dp-badge dp-badge--outline"&gt;Draft&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--ok dp-badge--outline"&gt;Open&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--danger dp-badge--outline"&gt;Sold out&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--spark dp-badge--outline"&gt;New&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--deep dp-badge--outline"&gt;Members&lt;/span&gt;
     &lt;/p&gt;
-    &lt;p class="dp-cluster"&gt;
+    &lt;p class="dp-cluster" style="--dp-gap: var(--dp-space-2)"&gt;
         &lt;span class="dp-badge dp-badge--round"&gt;Pill&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--spark dp-badge--round"&gt;7&lt;/span&gt;
         &lt;span class="dp-badge dp-badge--ok dp-badge--subtle dp-badge--round"&gt;Ready&lt;/span&gt;

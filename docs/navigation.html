@@ -271,7 +271,7 @@
     <p class="doc-prose">A bar inside a card belongs to the card. On a colored card use the plain version, which takes the card’s text color.</p>
     <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
-        <div class="dp-stack">
+        <div class="dp-stack" style="--dp-gap: var(--dp-space-3)">
             <div class="dp-card dp-card--deep">
                 <header class="dp-nav dp-nav--plain">
                     <a class="dp-nav-brand" href="#top">Sample Coffee Shop</a>
@@ -306,7 +306,7 @@
             </div>
         </div>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On a deep card and a spark card" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On a deep card and a spark card" data-doc-code><code>&lt;div class="dp-stack" style="--dp-gap: var(--dp-space-3)"&gt;
     &lt;div class="dp-card dp-card--deep"&gt;
         &lt;header class="dp-nav dp-nav--plain"&gt;
             &lt;a class="dp-nav-brand" href="#top"&gt;Sample Coffee Shop&lt;/a&gt;
@@ -345,7 +345,7 @@
     <p class="doc-prose">A centered name, the two places people look for, and the cart where it can always be reached.</p>
     <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
-        <div class="dp-stack">
+        <div class="dp-stack" style="--dp-gap: var(--dp-space-3)">
             <header class="dp-nav dp-nav--center dp-nav--full">
                 <a class="dp-nav-brand" href="#top">Sample Bakery</a>
                 <button type="button" class="dp-nav-toggle" popovertarget="shop-menu">Menu</button>
@@ -367,7 +367,7 @@
             </div>
         </div>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A shop header" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A shop header" data-doc-code><code>&lt;div class="dp-stack" style="--dp-gap: var(--dp-space-3)"&gt;
     &lt;header class="dp-nav dp-nav--center dp-nav--full"&gt;
         &lt;a class="dp-nav-brand" href="#top"&gt;Sample Bakery&lt;/a&gt;
         &lt;button type="button" class="dp-nav-toggle" popovertarget="shop-menu"&gt;Menu&lt;/button&gt;
@@ -393,80 +393,84 @@
     <p class="doc-prose">A full bar for the name, the content, and a tab bar at the end. The box is about the width of the smallest phones.</p>
     <div class="doc-states" hidden></div>
     <div class="doc-preview doc-preview--narrow" data-dp-content data-doc-preview>
-        <div class="dp-stack">
+        <div class="dp-stack" style="--dp-gap: var(--dp-space-3)">
             <header class="dp-nav dp-nav--full">
                 <a class="dp-nav-brand" href="#top">Sample Orders</a>
             </header>
-            <div class="dp-card">
-                <h3 class="dp-card-title">Order 12 is ready</h3>
-                <p class="dp-card-text">Two sample loaves, waiting at the counter.</p>
+            <div>
+                <div class="dp-card">
+                    <h3 class="dp-card-title">Order 12 is ready</h3>
+                    <p class="dp-card-text">Two sample loaves, waiting at the counter.</p>
+                </div>
+                <nav class="dp-nav dp-nav--bottom" aria-label="Orders app">
+                    <ul class="dp-nav-links">
+                        <li>
+                            <a href="#home" aria-current="page">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
+                                Home
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#search">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+                                Search
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#orders">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6"/></svg>
+                                Orders
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#account">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg>
+                                Account
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
             </div>
-            <nav class="dp-nav dp-nav--bottom" aria-label="Orders app">
-                <ul class="dp-nav-links">
-                    <li>
-                        <a href="#home" aria-current="page">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
-                            Home
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#search">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
-                            Search
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#orders">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6"/></svg>
-                            Orders
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#account">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg>
-                            Account
-                        </a>
-                    </li>
-                </ul>
-            </nav>
         </div>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for An app on a small phone" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for An app on a small phone" data-doc-code><code>&lt;div class="dp-stack" style="--dp-gap: var(--dp-space-3)"&gt;
     &lt;header class="dp-nav dp-nav--full"&gt;
         &lt;a class="dp-nav-brand" href="#top"&gt;Sample Orders&lt;/a&gt;
     &lt;/header&gt;
-    &lt;div class="dp-card"&gt;
-        &lt;h3 class="dp-card-title"&gt;Order 12 is ready&lt;/h3&gt;
-        &lt;p class="dp-card-text"&gt;Two sample loaves, waiting at the counter.&lt;/p&gt;
+    &lt;div&gt;
+        &lt;div class="dp-card"&gt;
+            &lt;h3 class="dp-card-title"&gt;Order 12 is ready&lt;/h3&gt;
+            &lt;p class="dp-card-text"&gt;Two sample loaves, waiting at the counter.&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;nav class="dp-nav dp-nav--bottom" aria-label="Orders app"&gt;
+            &lt;ul class="dp-nav-links"&gt;
+                &lt;li&gt;
+                    &lt;a href="#home" aria-current="page"&gt;
+                        &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/&gt;&lt;/svg&gt;
+                        Home
+                    &lt;/a&gt;
+                &lt;/li&gt;
+                &lt;li&gt;
+                    &lt;a href="#search"&gt;
+                        &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;circle cx="11" cy="11" r="6"/&gt;&lt;path d="m16 16 4 4"/&gt;&lt;/svg&gt;
+                        Search
+                    &lt;/a&gt;
+                &lt;/li&gt;
+                &lt;li&gt;
+                    &lt;a href="#orders"&gt;
+                        &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6"/&gt;&lt;/svg&gt;
+                        Orders
+                    &lt;/a&gt;
+                &lt;/li&gt;
+                &lt;li&gt;
+                    &lt;a href="#account"&gt;
+                        &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;circle cx="12" cy="8" r="4"/&gt;&lt;path d="M5 20c1-4 4-6 7-6s6 2 7 6"/&gt;&lt;/svg&gt;
+                        Account
+                    &lt;/a&gt;
+                &lt;/li&gt;
+            &lt;/ul&gt;
+        &lt;/nav&gt;
     &lt;/div&gt;
-    &lt;nav class="dp-nav dp-nav--bottom" aria-label="Orders app"&gt;
-        &lt;ul class="dp-nav-links"&gt;
-            &lt;li&gt;
-                &lt;a href="#home" aria-current="page"&gt;
-                    &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/&gt;&lt;/svg&gt;
-                    Home
-                &lt;/a&gt;
-            &lt;/li&gt;
-            &lt;li&gt;
-                &lt;a href="#search"&gt;
-                    &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;circle cx="11" cy="11" r="6"/&gt;&lt;path d="m16 16 4 4"/&gt;&lt;/svg&gt;
-                    Search
-                &lt;/a&gt;
-            &lt;/li&gt;
-            &lt;li&gt;
-                &lt;a href="#orders"&gt;
-                    &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6"/&gt;&lt;/svg&gt;
-                    Orders
-                &lt;/a&gt;
-            &lt;/li&gt;
-            &lt;li&gt;
-                &lt;a href="#account"&gt;
-                    &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"&gt;&lt;circle cx="12" cy="8" r="4"/&gt;&lt;path d="M5 20c1-4 4-6 7-6s6 2 7 6"/&gt;&lt;/svg&gt;
-                    Account
-                &lt;/a&gt;
-            &lt;/li&gt;
-        &lt;/ul&gt;
-    &lt;/nav&gt;
 &lt;/div&gt;</code></pre></div>
 </section><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Navigation classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-nav</code></th><td data-label="What goes in it">The bar. Use <code>header</code>. It stays at the top while the page scrolls. Put one inside an article, a sidebar or a card and it becomes part of that box instead: it fills the box and scrolls with it, and the page's own bar keeps its job.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-nav-brand</code></th><td data-label="What goes in it">The name or logo, as a link to the home page.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-nav-toggle</code></th><td data-label="What goes in it">The Menu button for phones. Its <code>popovertarget</code> is the id of the menu.</td><td data-label="Needed">Required for phones</td></tr><tr><th scope="row"><code>dp-nav-menu</code></th><td data-label="What goes in it">A <code>nav</code> with the <code>popover</code> attribute and an <code>aria-label</code>. It holds everything that goes in the sheet.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-nav-close</code></th><td data-label="What goes in it">A Close button inside the menu, with <code>popovertargetaction="hide"</code>.</td><td data-label="Needed">Required for phones</td></tr><tr><th scope="row"><code>dp-nav-links</code></th><td data-label="What goes in it">A <code>ul</code> of <code>li</code> with a link in each. Put <code>aria-current="page"</code> on the link of the page you are on. Links to parts of the same page, like <code>#food</code>, get <code>aria-current="location"</code> by themselves while that part is in view.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-button</code></th><td data-label="What goes in it">An action after the links, such as ordering. Use <code>dp-button--small</code>.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-nav-actions</code></th><td data-label="What goes in it">What stays in the bar on a phone: a button, a search field with its own label, or a count. Put it after the menu. A <code>dp-button</code> here looks like the one in the menu.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-nav--full</code></th><td data-label="What goes in it">Edge to edge, with square corners and no gap above.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-nav--center</code></th><td data-label="What goes in it">The name in the middle, the menu at the start, the actions at the end.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-nav--plain</code></th><td data-label="What goes in it">No surface. The text takes the page’s color, and the bar scrolls away.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-nav--bottom</code></th><td data-label="What goes in it">A tab bar. Use <code>nav</code> with an <code>aria-label</code>, then <code>dp-nav-links</code> with an icon (<code>aria-hidden="true"</code>) and a label in each link. No <code>popover</code>, no toggle.</td><td data-label="Needed">Optional</td></tr></tbody></table></div><h2 id="do">Do and don’t</h2><div class="doc-notes"><div><h3>Do</h3><ul><li>Give every tab a word under its icon.</li><li>Keep the one action people need most, such as the cart, in <code>dp-nav-actions</code>.</li><li>Use <code>dp-nav--plain</code> over a calm background you have checked for contrast.</li></ul></div><div><h3>Don’t</h3><ul><li>Don’t put more than five places in a tab bar. Link to a page that lists the rest.</li><li>Don’t use icons on their own: people have to guess what they mean.</li><li>Don’t use a plain bar over a busy photo.</li></ul></div></div><h2 id="restyle">Restyle it</h2><p class="doc-prose">This part takes its look from these tokens. Set them on <code>.dp-nav</code> to change only this part, or on <code>:root</code> to change the whole site. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-action</code></th><td data-label="Changes">The main button</td></tr><tr><th scope="row"><code>--dp-action-hover</code></th><td data-label="Changes">The main button under the pointer</td></tr><tr><th scope="row"><code>--dp-content</code></th><td data-label="Changes">Widest the page gets</td></tr><tr><th scope="row"><code>--dp-deep</code></th><td data-label="Changes">Dark blocks</td></tr><tr><th scope="row"><code>--dp-ease</code></th><td data-label="Changes">How movements speed up and slow down</td></tr><tr><th scope="row"><code>--dp-font-text</code></th><td data-label="Changes">Font for text</td></tr><tr><th scope="row"><code>--dp-font-title</code></th><td data-label="Changes">Font for titles</td></tr><tr><th scope="row"><code>--dp-gutter</code></th><td data-label="Changes">Space at the sides of the page</td></tr><tr><th scope="row"><code>--dp-ink</code></th><td data-label="Changes">Main text</td></tr><tr><th scope="row"><code>--dp-link</code></th><td data-label="Changes">Links</td></tr><tr><th scope="row"><code>--dp-nav-ink</code></th><td data-label="Changes">Text in the navigation bar</td></tr><tr><th scope="row"><code>--dp-on-action</code></th><td data-label="Changes">Text on the main button</td></tr><tr><th scope="row"><code>--dp-on-deep</code></th><td data-label="Changes">Text on a dark block</td></tr><tr><th scope="row"><code>--dp-on-spark</code></th><td data-label="Changes">Text on the accent</td></tr><tr><th scope="row"><code>--dp-radius-button</code></th><td data-label="Changes">Corners of buttons and fields</td></tr><tr><th scope="row"><code>--dp-radius-l</code></th><td data-label="Changes">Large rounded corners</td></tr><tr><th scope="row"><code>--dp-raised</code></th><td data-label="Changes">Cards, fields and the panel</td></tr><tr><th scope="row"><code>--dp-spark</code></th><td data-label="Changes">The bright accent</td></tr><tr><th scope="row"><code>--dp-target</code></th><td data-label="Changes">Smallest size of anything you tap</td></tr><tr><th scope="row"><code>--dp-title-weight</code></th><td data-label="Changes">Weight of titles</td></tr><tr><th scope="row"><code>--dp-space-2</code>, <code>--dp-space-3</code>, <code>--dp-space-4</code>, <code>--dp-space-5</code></th><td data-label="Changes">Space, from small to large</td></tr><tr><th scope="row"><code>--dp-step-0</code>, <code>--dp-step-2</code></th><td data-label="Changes">Text sizes, from small to large</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-nav {
     --dp-deep: #102a43;
