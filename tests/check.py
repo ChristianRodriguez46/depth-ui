@@ -1185,6 +1185,41 @@ COLOR_MATH = """
 """
 
 
+def cards_in_color_blocks(browser):
+    """A plain card inside a deep or spark card reads in every theme, look and version, also a card deeper"""
+    words = """<h3 class="dp-card-title">Title</h3><p class="dp-card-text">Muted text</p><p class="dp-card-action"><a class="dp-link" href="#a">Link</a></p>"""
+    inner = f"""<div class="dp-card">{words}<div class="dp-card">{words}</div></div>"""
+    own = f"""<div class="dp-card" data-dp-theme="harbor">{words}</div><div data-dp-theme="orchard">{inner}</div>"""
+    cards = "".join(f'<div class="dp-card{block}">{inner}{own}</div>' for block in (" dp-card--deep", " dp-card--spark"))
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    found = page.evaluate("(html) => {" + COLOR_MATH + """
+        document.body.innerHTML = `${html}<div class="dp-card"><div class="dp-card" id="plain"></div></div>`;
+        const fails = new Set();
+        let measured = 0;
+        const within = (card, color) => { const probe = card.appendChild(document.createElement('i')); probe.style.color = color;
+            const found = rgba(getComputedStyle(probe).color); probe.remove(); return found; };
+        eachSetting((version, name) => {
+            for (const card of document.querySelectorAll('.dp-card .dp-card:not(#plain)')) {
+                const style = getComputedStyle(card);
+                let surface = rgba(style.backgroundColor);
+                if (style.backgroundImage.startsWith('linear-gradient')) surface = over(within(card, 'var(--dp-tint)'), surface);
+                for (const text of card.querySelectorAll(':scope > :is(h3, p)')) {
+                    const link = text.querySelector('a') || text;
+                    const found = ratio(rgba(getComputedStyle(link).color), surface);
+                    measured += 1;
+                    if (surface[3] < 255 || found < 4.5) fails.add(`${name} in ${card.parentElement.closest('.dp-card').className}: ${text.className} ${found.toFixed(2)}`);
+                }
+            }
+            const plain = document.getElementById('plain');
+            if (rgba(getComputedStyle(plain).backgroundColor) + '' !== within(plain, 'var(--dp-sunken)') + '') fails.add(`${name}: a card in a plain card lost its well`);
+        });
+        return { measured, fails: [...fails] };
+    }""", cards)
+    check("contrast: a plain card inside a deep or spark card is readable", found["measured"] > 0 and not found["fails"], (found["measured"], found["fails"][:6]))
+    page.context.close()
+
+
 def contrast(browser):
     """Every text and surface pair, computed by the browser itself (light-dark, color-mix and all)"""
     page = open_page(browser, SHOP, reduced_motion="reduce")
@@ -1214,6 +1249,7 @@ def contrast(browser):
     }""")
     check("contrast: every text and surface pair passes (3 themes x 2 looks x 2 versions x 2 contrast settings)", not fails, fails)
     page.context.close()
+    cards_in_color_blocks(browser)
 
 
 SHOTS = ROOT / "tests" / "shots"

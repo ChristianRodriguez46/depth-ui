@@ -884,7 +884,8 @@
     --dp-muted: var(--dp-on-deep-muted);
     --dp-link: var(--dp-on-deep);
     --dp-line: var(--dp-on-deep-muted);
-    background: var(--dp-deep);
+    --dp-card-block: var(--dp-deep);
+    background: var(--dp-card-block);
 }
 
 /* Stronger contrast, from the panel or the device: the deep card's softer
@@ -906,7 +907,15 @@
     --dp-muted: var(--dp-on-spark);
     --dp-link: var(--dp-on-spark);
     --dp-line: var(--dp-on-spark);
-    background: var(--dp-spark);
+    --dp-card-block: var(--dp-spark);
+    background: var(--dp-card-block);
+}
+
+/* A plain card in a color block reads in the block's text colors, so it takes
+   a wash of that ink over the block, not the theme's well. A card with a theme
+   of its own brings its own colors, and keeps its own well. */
+:where(.dp-card--deep, .dp-card--spark) .dp-card:not(.dp-card--deep, .dp-card--spark, [data-dp-theme], :is(.dp-card--deep, .dp-card--spark) [data-dp-theme] *) {
+    background: linear-gradient(var(--dp-tint) 0 0) var(--dp-card-block);
 }
 
 /* One card or many: as many columns as fit. A lone card stops at

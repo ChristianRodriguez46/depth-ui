@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### Fixes
+
+A plain card inside a deep or spark card is readable in every theme, light and dark. It was light text on the theme's light well.
+
 ## 0.5.0 (2026-12-24)
 
 ### New
