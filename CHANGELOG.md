@@ -8,9 +8,13 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 A sidebar (`dp-sidebar`): grouped links beside the content, with a rail, a collapse button, end-side and sticky versions. In a narrow layout the links become a row above the content.
 
+Data tables: number columns (`dp-table-number`), fit or fill, row and column spacing, stripes, hover, a sticky header, sorting from the column headers (`data-dp-sort`) and rows that stack in a narrow box (`dp-table--stack`).
+
 ## 0.4.0 (2026-12-23)
 
 ### New
+
+`dp-card-head` is a card's title row with a close button, a badge or a small button at its end, and `dp-list-action` holds a button at the end of a list row. A card can be a popover itself.
 
 `dp.hide(element)` hides a part after its leaving motion. While it goes it carries `data-dp-leaving`, for your CSS to move it out, and if focus was inside, the keyboard stays where the part was. Dialogs and popovers are closed, so they can be opened again.
 

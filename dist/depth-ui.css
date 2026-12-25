@@ -813,6 +813,31 @@
 }
 
 .dp-card-title { overflow-wrap: anywhere; }
+
+/* A title row with something at its end: a close button, a badge or a small
+   button. The title takes the room and wraps; the end keeps its size. A close
+   button reaches into the card's padding, so its mark lines up with the edge
+   of the text below instead of its own wider target. */
+.dp-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dp-space-2);
+
+    & > :first-child { min-inline-size: 0; }
+    & > :last-child:not(:first-child) { flex: none; }
+    & > .dp-close:last-child { margin-inline-end: calc(-1 * var(--dp-space-3)); }
+}
+
+/* A card can be a popover itself. Its own display and position would show
+   it while closed and pin it to the top of the page, and the browser's
+   popover edge would frame it. */
+.dp-card[popover] {
+    position: fixed;
+    border: 0;
+
+    &:not(:popover-open) { display: none; }
+}
 .dp-card-text { color: var(--dp-muted); }
 
 .dp-card-meta {
@@ -972,6 +997,16 @@
     text-align: end;
 }
 
+/* A button at the end of a row (remove, open, undo): it stays beside the
+   lines at every width, centered on both when the row has text under its title */
+.dp-list-action {
+    grid-area: 1 / 2;
+    align-self: center;
+    padding-inline-start: var(--dp-space-3);
+
+    .dp-list-text ~ & { grid-row: 1 / span 2; }
+}
+
 @container dp-list-item (max-width: 22rem) {
     .dp-list-end {
         grid-area: auto / 1;
@@ -987,21 +1022,185 @@
     column-gap: var(--dp-space-7);
 }
 
-/* A plain table. Wrap it in .dp-table-scroll with tabindex="0" (and a label) if it can be wider than its space. */
+/* Table. A plain one needs only .dp-table; everything else is asked for:
+   - .dp-table-number on the header and the cells of a column of numbers;
+   - .dp-table--fit, the rows and columns versions, --stripes and --hover;
+   - .dp-table--sticky and .dp-table--stack, which need the .dp-table-scroll wrapper;
+   - data-dp-sort on a column header (table.js).
+   Give the wrapper tabindex="0", role="region" and a label if its table can scroll. */
 .dp-table {
     inline-size: 100%;
     border-collapse: collapse;
 
     & :is(th, td) {
-        padding-block: var(--dp-space-3);
-        padding-inline: 0 var(--dp-space-4);
+        padding-block: var(--dp-table-row-space, var(--dp-space-3));
+        padding-inline: 0 var(--dp-table-column-space, var(--dp-space-4));
         text-align: start;
         vertical-align: baseline;
         border-block-end: 1px solid var(--dp-hair);
     }
+
+    /* Numbers end where their header ends, each digit as wide as the next */
+    & .dp-table-number {
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+
+        /* The minus and the currency stay in their order on a right to left page */
+        &:where(:dir(rtl)) {
+            text-align: left;
+            unicode-bidi: plaintext;
+        }
+    }
+
+    & td.dp-table-number { white-space: nowrap; }
 }
 
 .dp-table-scroll { overflow-x: auto; }
+
+/* The button table.js puts in a sortable header */
+.dp-table-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dp-space-1);
+    min-block-size: 1.5rem;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    /* The empty text after the slash keeps the arrow from being read; aria-sort says it */
+    &::after {
+        content: "\2195";
+        content: "\2195" / "";
+        color: var(--dp-muted);
+    }
+
+    &:hover { text-decoration: underline; }
+
+    .dp-table-number & { flex-direction: row-reverse; }
+
+    [aria-sort="ascending"] > &::after {
+        content: "\2191";
+        content: "\2191" / "";
+        color: inherit;
+    }
+
+    [aria-sort="descending"] > &::after {
+        content: "\2193";
+        content: "\2193" / "";
+        color: inherit;
+    }
+}
+
+/* As wide as what is in it, so a name and its amount stay close */
+.dp-table--fit {
+    inline-size: auto;
+    max-inline-size: 100%;
+}
+
+.dp-table--compact-rows { --dp-table-row-space: var(--dp-space-1); }
+.dp-table--roomy-rows { --dp-table-row-space: var(--dp-space-5); }
+.dp-table--tight-columns { --dp-table-column-space: var(--dp-space-2); }
+.dp-table--wide-columns { --dp-table-column-space: var(--dp-space-6); }
+
+/* A filled row needs room before its first word */
+.dp-table:where(.dp-table--stripes, .dp-table--hover) :is(th, td):first-child { padding-inline-start: var(--dp-space-3); }
+
+/* Tinted from the text color, so the rows show on every surface */
+.dp-table--stripes tbody tr:nth-child(even) { background: var(--dp-table-stripe, color-mix(in srgb, currentColor 5%, transparent)); }
+.dp-table--hover tbody tr:hover { background: var(--dp-table-hover, color-mix(in srgb, currentColor 10%, transparent)); }
+
+/* The wrapper gets a height, and the header stays at its top */
+.dp-table-scroll:has(> .dp-table--sticky) {
+    max-block-size: var(--dp-table-height, 24rem);
+    overflow: auto;
+    scroll-padding-block-start: 3rem;
+}
+
+.dp-table--sticky thead th {
+    position: sticky;
+    z-index: var(--dp-layer-lift);
+    inset-block-start: 0;
+    background: var(--dp-table-head-fill, var(--dp-ground));
+    box-shadow: inset 0 -1px var(--dp-hair);
+}
+
+/* The header covers the rows under it, so it takes the color of the card it is on */
+.dp-card .dp-table--sticky { --dp-table-head-fill: var(--dp-raised); }
+:where(.dp-card) .dp-card .dp-table--sticky { --dp-table-head-fill: var(--dp-sunken); }
+.dp-card--deep .dp-table--sticky { --dp-table-head-fill: var(--dp-deep); }
+.dp-card--spark .dp-table--sticky { --dp-table-head-fill: var(--dp-spark); }
+
+/* In a narrow box each row reads as a small record: its heading, then each
+   value under its data-label. The sort buttons stay, in a row of their own. */
+.dp-table-scroll:has(> .dp-table--stack) {
+    container: dp-table / inline-size;
+    inline-size: 100%;
+}
+
+@container dp-table (max-width: 30rem) {
+    .dp-table.dp-table--stack {
+        display: block;
+        inline-size: 100%;
+
+        & :is(caption, thead, tbody, tfoot, tr, th, td) { display: block; }
+
+        & :is(th, td) {
+            position: static;
+            min-inline-size: 0;
+            padding: 0;
+            text-align: start;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            background: none;
+            border: 0;
+            box-shadow: none;
+        }
+
+        & :is(tbody, tfoot) tr {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+            gap: var(--dp-space-2) var(--dp-table-column-space, var(--dp-space-4));
+            padding-block: var(--dp-table-row-space, var(--dp-space-3));
+            border-block-end: 1px solid var(--dp-hair);
+        }
+
+        & :is(tbody, tfoot) th { grid-column: 1 / -1; }
+
+        /* plaintext would send "start" to the left of a right to left page */
+        & td.dp-table-number:where(:dir(rtl)) { text-align: right; }
+
+        & td[data-label]:not([data-label=""])::before {
+            display: block;
+            content: attr(data-label);
+            font-size: var(--dp-step-s);
+            color: var(--dp-muted);
+        }
+
+        & thead tr {
+            display: flex;
+            flex-wrap: wrap;
+            column-gap: var(--dp-space-4);
+        }
+
+        /* Read, not seen: the headers with nothing to press */
+        & thead:not(:has(.dp-table-sort)),
+        & thead th:not(:has(.dp-table-sort)) {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+    }
+
+    .dp-table--stack:where(.dp-table--stripes, .dp-table--hover) :is(tbody, tfoot) tr { padding-inline: var(--dp-space-3); }
+}
 
 /* Pictures in a grid */
 .dp-gallery {

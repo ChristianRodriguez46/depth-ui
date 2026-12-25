@@ -45,6 +45,11 @@
                     "file": "sidebar.html",
                     "title": "Sidebar",
                     "about": "Grouped links beside the content, with rail and collapsed versions."
+                },
+                {
+                    "file": "table.html",
+                    "title": "Table",
+                    "about": "Data tables with aligned numbers, sorting, a sticky header and a phone layout."
                 }
             ]
         },

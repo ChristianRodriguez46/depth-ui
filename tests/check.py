@@ -1167,6 +1167,13 @@ COLOR_MATH = """
         const over = ([r, g, b, a], [R, G, B]) => [r, g, b].map((v, i) => Math.round(v * a / 255 + [R, G, B][i] * (1 - a / 255)));
         const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
         const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const token = (name) => {
+            const el = document.body.appendChild(document.createElement('i'));
+            el.style.color = `var(${name})`;
+            const color = rgba(getComputedStyle(el).color);
+            el.remove();
+            return color;
+        };
         const eachSetting = (measure) => {
             const root = document.documentElement;
             for (const version of ['basic', 'rendered']) for (const theme of ['fig', 'orchard', 'harbor']) for (const look of ['light', 'dark']) for (const more of [false, true]) {
@@ -1183,9 +1190,6 @@ def contrast(browser):
     page = open_page(browser, SHOP, reduced_motion="reduce")
     page.wait_for_timeout(500)
     fails = page.evaluate("() => {" + COLOR_MATH + """
-        const el = document.createElement('i');
-        document.body.append(el);
-        const token = (name) => { el.style.color = `var(${name})`; return rgba(getComputedStyle(el).color); };
         const text = ['--dp-ink', '--dp-muted', '--dp-link', '--dp-danger', '--dp-ok'];
         const fails = [];
         eachSetting((version, name) => {
@@ -2994,6 +2998,155 @@ def dialog(browser):
                 page.context.close()
 
 
+def table(browser):
+    """Data tables: aligned numbers, width and spacing, sorting, the sticky header, stacking, right to left and no script"""
+    page = open_page(browser, "docs/list.html", reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    plain = page.evaluate("""(() => {
+        const t = document.querySelector('[data-doc-example="table"] table');
+        const cell = getComputedStyle(t.querySelector('td'));
+        return [cell.padding, cell.textAlign, getComputedStyle(t).display, t.offsetWidth === t.parentElement.clientWidth, !!t.querySelector('button')];
+    })()""")
+    check("table: a table that asks for nothing looks as before", plain == ["12px 16px 12px 0px", "start", "table", True, False], plain)
+    page.context.close()
+
+    page = open_page(browser, "docs/table.html", saved={"version": "basic"}, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    main = page.locator('[data-doc-example="data-table"] [data-doc-preview] table')
+    ends = main.evaluate("""(t) => [...t.rows].map((row) => {
+        const cell = row.cells[1];
+        const text = document.createRange();
+        text.selectNodeContents(cell.querySelector('button') ?? cell);
+        return [Math.round(text.getBoundingClientRect().right), getComputedStyle(cell).fontVariantNumeric];
+    })""")
+    check("table: numbers and their header end on one line, in digits of one width", len({right for right, _ in ends}) == 1 and all(n == "tabular-nums" for _, n in ends), ends)
+
+    column = "(t, i) => [...t.tBodies[0].rows].map((r) => r.cells[i].textContent.replace(/\\s/g, ' '))"
+    header = main.get_by_role("button", name="Amount")
+    check("table: sortable headers are buttons at least 24px tall", main.locator("thead button").count() == 4 and header.bounding_box()["height"] >= 24)
+    for key, direction, expected in (
+        ("Enter", "ascending", ["-$320.00", "$840.50", "$2,450.00", "$1,248,300.00"]),
+        ("Space", "descending", ["$1,248,300.00", "$2,450.00", "$840.50", "-$320.00"]),
+    ):
+        header.focus()
+        page.keyboard.press(key)
+        page.wait_for_timeout(200)
+        found = [main.evaluate(column, 1), main.locator("th[aria-sort]").evaluate_all("(h) => h.map((x) => x.getAttribute('aria-sort'))")]
+        check(f"table: {key} sorts {direction}, and one header says so", found == [expected, [direction]], found)
+        said = page.evaluate("document.getElementById('dp-status').textContent")
+        check(f"table: {direction} is read out", said == f"Sorted by Amount, {direction}", said)
+        check(f"table: focus stays on the header after {key}", header.evaluate("(b) => b === document.activeElement"))
+    main.get_by_role("button", name="Due").click()
+    found = main.evaluate(column, 3)
+    check("table: a date column sorts by data-dp-value", found == ["Dec 18", "Jan 8", "Jan 12", "Jan 15"], found)
+    main.get_by_role("button", name="Customer").click()
+    found = main.evaluate("(t) => [t.querySelectorAll('th[aria-sort]').length, t.tBodies[0].rows[0].cells[0].textContent]")
+    check("table: a new column takes over the sort", found == [1, "Sample Cooperative of Fieldwork and Partners"], found)
+    again = page.evaluate("""async () => {
+        const dp = await import('../dist/js/depth-ui.js');
+        const part = document.createElement('div');
+        part.innerHTML = '<table class="dp-table"><thead><tr><th data-dp-sort><a href="#x">Linked</a></th><th data-dp-sort>Plain</th></tr></thead></table>';
+        dp.refresh(part);
+        dp.refresh(part);
+        return [...part.querySelectorAll('th')].map((th) => [th.querySelectorAll('button').length, th.textContent]);
+    }""")
+    check("table: refresh adds one button, and none around a header's own link", again == [[0, "Linked"], [1, "Plain"]], again)
+
+    widths = page.evaluate("""(() => {
+        const t = document.querySelector('[data-doc-example="fit-table"] [data-doc-preview] table');
+        const name = document.createRange();
+        const price = document.createRange();
+        const row = t.tBodies[0].rows[3];
+        name.selectNodeContents(row.cells[0]);
+        price.selectNodeContents(row.cells[1]);
+        return [t.offsetWidth, t.parentElement.clientWidth, price.getBoundingClientRect().left - name.getBoundingClientRect().right];
+    })()""")
+    check("table: fit is as wide as its content, with the price close to its name", widths[0] < widths[1] - 100 and widths[2] < 40, widths)
+    spacing = main.evaluate("""(t) => ['', 'dp-table--compact-rows', 'dp-table--roomy-rows', 'dp-table--tight-columns', 'dp-table--wide-columns'].map((version) => {
+        t.className = `dp-table ${version}`;
+        const s = getComputedStyle(t.rows[1].cells[0]);
+        return [parseFloat(s.paddingBlockStart), parseFloat(s.paddingInlineEnd)];
+    })""")
+    check("table: row and column space change apart", spacing == [[12, 16], [4, 16], [24, 16], [12, 8], [12, 36]], spacing)
+
+    fails = page.evaluate("() => {" + COLOR_MATH + """
+        const fails = [];
+        eachSetting((version, name) => {
+            for (const [ink, surface] of [['--dp-ink', '--dp-ground'], ['--dp-muted', '--dp-ground'], ['--dp-ink', '--dp-raised'], ['--dp-muted', '--dp-raised'], ['--dp-on-deep', '--dp-deep']]) {
+                const tint = [...token(ink === '--dp-on-deep' ? ink : '--dp-ink').slice(0, 3), 0.1];
+                const found = ratio(token(ink), over(tint, token(surface)));
+                if (found < 4.5) fails.push(`${name}: ${ink} on a filled row over ${surface} ${found.toFixed(2)}`);
+            }
+        });
+        return fails;
+    }""")
+    check("table: text passes on a striped or hovered row, every theme, look and version", not fails, fails[:6])
+
+    sticky = page.locator('[data-doc-example="sticky-table"] [data-doc-preview] .dp-table-scroll')
+    found = sticky.evaluate("""(box) => {
+        box.scrollTop = 200;
+        const head = box.querySelector('thead th').getBoundingClientRect();
+        return [box.scrollHeight > box.clientHeight, Math.abs(head.top - box.getBoundingClientRect().top), getComputedStyle(box.querySelector('thead th')).backgroundColor];
+    }""")
+    check("table: the sticky header stays at the top, on a filled cell", found[0] and found[1] <= 1 and found[2] != "rgba(0, 0, 0, 0)", found)
+    page.context.close()
+
+    stacked = """() => {
+        const t = document.querySelector('[data-doc-example="stack-table"] [data-doc-preview] table');
+        const row = t.tBodies[0].rows[0];
+        const value = document.createRange();
+        value.selectNodeContents(row.cells[2]);
+        return {
+            display: getComputedStyle(t).display,
+            label: getComputedStyle(row.cells[1], '::before').content,
+            under: row.cells[1].getBoundingClientRect().top >= row.cells[0].getBoundingClientRect().bottom,
+            quiet: t.tHead.rows[0].cells[1].getBoundingClientRect().width <= 1,
+            sorts: [...t.tHead.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height >= 24).length,
+            over: t.parentElement.scrollWidth - t.parentElement.clientWidth,
+            page: document.documentElement.scrollWidth - innerWidth,
+            roles: [t.getAttribute('role'), row.getAttribute('role'), row.cells[0].getAttribute('role'), row.cells[1].getAttribute('role')],
+            end: Math.round(row.cells[2].getBoundingClientRect().right - value.getBoundingClientRect().right),
+        };
+    }"""
+    for width, text, direction in ((1280, "", "ltr"), (320, "", "ltr"), (320, "150", "rtl")):
+        name = f"table: {width}px {text} {direction}"
+        page = open_page(browser, "docs/table.html", width, saved={"version": "basic", "text": text}, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        page.evaluate("(d) => (document.documentElement.dir = d)", direction)
+        found = page.evaluate(stacked)
+        if width == 1280:
+            check(f"{name}: a wide box keeps a table", found["display"] == "table" and not found["quiet"] and found["sorts"] == 3, found)
+        else:
+            check(f"{name}: a narrow box stacks the rows under their headings", found["display"] == "block" and found["under"] and "Role" in found["label"], found)
+            check(f"{name}: the sort buttons stay, the other headers are only read", found["sorts"] == 3 and found["quiet"], found)
+            check(f"{name}: nothing scrolls sideways", found["over"] <= 0 and found["page"] <= 0, found)
+        check(f"{name}: a stacking table names its own roles", found["roles"] == ["table", "row", "rowheader", "cell"], found["roles"])
+        if direction == "rtl":
+            check(f"{name}: a stacked number starts at the right", abs(found["end"]) <= 1, found["end"])
+            signs = page.evaluate("""() => {
+                const cell = document.querySelector('[data-doc-example="data-table"] [data-doc-preview] tbody tr:nth-child(3) td');
+                const at = (i) => { const r = document.createRange(); r.setStart(cell.firstChild, i); r.setEnd(cell.firstChild, i + 1); return r.getBoundingClientRect().left; };
+                return [cell.textContent, at(0), at(1)];
+            }""")
+            check(f"{name}: a minus stays before its amount", signs[0].startswith("-$") and signs[1] < signs[2], signs)
+        page.context.close()
+
+    page = open_page(browser, "docs/table.html", forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    head = page.locator('[data-doc-example="data-table"] [data-doc-preview] th').nth(1)
+    arrows = []
+    for _ in range(3):
+        arrows.append(head.evaluate("(h) => getComputedStyle(h.querySelector('button'), '::after').content"))
+        head.locator("button").click()
+    check("table: in forced colors the arrow still shows the direction", len(set(arrows)) == 3, arrows)
+    page.context.close()
+
+    page = open_page(browser, "docs/table.html", java_script_enabled=False)
+    found = page.evaluate("[document.querySelectorAll('.dp-table-sort').length, document.querySelector('th[data-dp-sort]').textContent]")
+    check("table: without script the headers are plain text, with no dead buttons", found == [0, "Customer"], found)
+    page.context.close()
+
+
 def sidebar(browser):
     """Beside or above its content, collapsing, the rail, sticky, RTL, big text, forced colors and no script"""
     page_path = "docs/sidebar.html"
@@ -3142,7 +3295,7 @@ def sidebar(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, sidebar=sidebar)
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, sidebar=sidebar)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

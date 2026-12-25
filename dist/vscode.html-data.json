@@ -162,6 +162,10 @@
           "description": "The title of a card."
         },
         {
+          "name": "dp-card-head",
+          "description": "A card's title row with something at its end, such as a close button or a small button. Put the title first."
+        },
+        {
           "name": "dp-card-text",
           "description": "The text of a card."
         },
@@ -222,8 +226,56 @@
           "description": "The part at the right end of a row, such as a price."
         },
         {
+          "name": "dp-list-action",
+          "description": "A button at the end of a list row, such as Remove. It stays beside the title and text at every width."
+        },
+        {
           "name": "dp-table",
-          "description": "A table with Depth UI's look. On narrow screens each row becomes a stack. Give each td a data-label."
+          "description": "A table with Depth UI's look. Add versions such as dp-table--stack to it for more."
+        },
+        {
+          "name": "dp-table-number",
+          "description": "A cell of a number column, header included: lined up at the end, with digits of one width. Use in dp-table."
+        },
+        {
+          "name": "dp-table-sort",
+          "description": "The button Depth UI puts in a column header that has data-dp-sort."
+        },
+        {
+          "name": "dp-table--fit",
+          "description": "A table only as wide as what is in it. Use with dp-table."
+        },
+        {
+          "name": "dp-table--compact-rows",
+          "description": "Less space between rows. Use with dp-table."
+        },
+        {
+          "name": "dp-table--roomy-rows",
+          "description": "More space between rows. Use with dp-table."
+        },
+        {
+          "name": "dp-table--tight-columns",
+          "description": "Less space between columns. Use with dp-table."
+        },
+        {
+          "name": "dp-table--wide-columns",
+          "description": "More space between columns. Use with dp-table."
+        },
+        {
+          "name": "dp-table--stripes",
+          "description": "Tints every other row. Use with dp-table."
+        },
+        {
+          "name": "dp-table--hover",
+          "description": "Tints the row under the pointer. Use with dp-table."
+        },
+        {
+          "name": "dp-table--sticky",
+          "description": "A header that stays at the top while the rows scroll. Use with dp-table inside dp-table-scroll."
+        },
+        {
+          "name": "dp-table--stack",
+          "description": "In a narrow box each row becomes a small record. Use with dp-table inside dp-table-scroll, and give each td a data-label."
         },
         {
           "name": "dp-table-scroll",
@@ -872,6 +924,14 @@
     {
       "name": "data-dp-password-toggle",
       "description": "A button that shows and hides the password in its dp-input-group. Give it type button and aria-pressed false."
+    },
+    {
+      "name": "data-dp-sort",
+      "description": "On a column header in a table's thead. Depth UI puts a button in it that sorts the column."
+    },
+    {
+      "name": "data-dp-value",
+      "description": "On a table cell: what it sorts by when its text isn't that, such as 2026-01-08 for Jan 8."
     },
     {
       "name": "data-dp-code-length",
