@@ -11,18 +11,19 @@
  * @returns {Promise<void>} Settles when the motion is over. Never rejects, also when a motion is cancelled.
  * @throws {TypeError} When element is not an element.
  */
-export declare function settled(element: Element, { subtree }?: {
+export declare function settled(element: Element, options?: {
     subtree?: boolean;
 }): Promise<void>;
 /**
  * Hides an element with its leaving motion, then sets hidden. A dialog is
  * closed with close() and a popover with hidePopover() instead, so it can be
- * opened again. While it leaves it carries data-dp-leaving, for your CSS to
- * move it out, and it is inert, so nothing in it can be clicked or focused.
- * Remove data-dp-leaving to call it off. If focus was inside it, focus moves
- * to a spot where the element was (after the list or table, for an item or a
- * row), so the next Tab goes on from there. The element stays in the page:
- * remove hidden to show it again.
+ * opened again; a modal dialog inside the element is closed too. While it
+ * leaves it carries data-dp-leaving, for your CSS to move it out, and it is
+ * inert, so nothing in it can be clicked or focused. Remove data-dp-leaving to
+ * call it off. If focus was inside it, focus moves to a spot where the element
+ * was, so the next Tab goes on from there. For an item or a row the spot is
+ * after the list or table: to stay inside, focus the next item after await.
+ * The element stays in the page: remove hidden to show it again.
  * @example await dp.hide(notice);
  * @example await dp.hide(notice, { said: 'Message dismissed' });
  * @param {HTMLElement} element - What to hide.
@@ -31,6 +32,6 @@ export declare function settled(element: Element, { subtree }?: {
  * @returns {Promise<void>} Settles once the element is hidden or closed, or the hiding is called off.
  * @throws {TypeError} When element is not an element.
  */
-export declare function hide(element: HTMLElement, { said }?: {
+export declare function hide(element: HTMLElement, options?: {
     said?: string;
 }): Promise<void>;
