@@ -1,6 +1,6 @@
 {
   "name": "depth-ui",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Website parts in two versions from the same HTML: Basic is flat and light, Rendered adds glass, depth and 3D objects.",
   "license": "MIT",
   "author": "Christian Rodriguez",

@@ -1,0 +1,333 @@
+/* Sidebar. An aside that holds a labelled nav of grouped links. Slots: -top,
+   a collapse button, -nav with -group, -title, -list and -link, and -bottom.
+   Versions: --rail (icons only), --end (on the end side) and --sticky. Put it
+   in a dp-sidebar-layout beside one content element; in a narrow layout the
+   links become a row above that content. */
+.dp-sidebar-layout {
+    /* The layout answers to its own width, in rem, so bigger text or a narrow
+       column moves the sidebar above the content, not just a small screen */
+    container: dp-sidebar-layout / inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dp-space-5);
+
+    & > :not(.dp-sidebar) {
+        flex: 1 1 0;
+        min-inline-size: 0;
+    }
+}
+
+.dp-sidebar {
+    --dp-sidebar-size: var(--dp-sidebar-width, 16rem);
+    --dp-sidebar-pad: var(--dp-space-2);
+
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--dp-space-3);
+    inline-size: var(--dp-sidebar-size);
+    max-inline-size: 100%;
+    padding: var(--dp-sidebar-pad);
+    border: 1px solid var(--dp-hair);
+    border-radius: var(--dp-radius-l);
+    color: var(--dp-ink);
+    background: var(--dp-raised);
+    overflow: hidden auto;
+}
+
+/* A deep or spark card keeps its own color behind the sidebar */
+:where(.dp-card--deep, .dp-card--spark) .dp-sidebar { background: transparent; }
+
+.dp-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dp-space-4);
+}
+
+.dp-sidebar-title {
+    margin: 0;
+    padding-inline: var(--dp-space-3);
+    font-size: var(--dp-step-s);
+    font-weight: 600;
+    color: var(--dp-muted);
+}
+
+.dp-sidebar-list {
+    display: grid;
+    gap: var(--dp-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* A row with an icon and a label, full width at the touch target's height.
+   Sidebar links and menu items share it; each sets its own padding. */
+.dp-sidebar-link,
+.dp-sidebar-toggle,
+.dp-menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--dp-space-3);
+    inline-size: 100%;
+    min-block-size: var(--dp-target);
+}
+
+.dp-sidebar-link,
+.dp-sidebar-toggle {
+    position: relative;
+    padding: var(--dp-space-1) var(--dp-space-3);
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--dp-radius-button);
+    /* Inside the link, so the scrolling sidebar can't cut the ring off */
+    outline-offset: -3px;
+
+    &:hover { background: var(--dp-tint); }
+
+    & > svg,
+    & > img {
+        flex: none;
+        inline-size: 1.25em;
+        block-size: 1.25em;
+    }
+}
+
+.dp-sidebar-link {
+    /* The page you are on: a tint, a heavier weight and a bar at the start */
+    &[aria-current] {
+        font-weight: 600;
+        background: var(--dp-tint);
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset-block: 22%;
+            inset-inline-start: 0;
+            inline-size: 0.1875rem;
+            background: currentColor;
+            border-radius: 1rem;
+        }
+    }
+}
+
+/* The label takes the free room, so a count after it sits at the end */
+.dp-sidebar-label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.dp-sidebar-toggle {
+    font: inherit;
+    text-align: start;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    /* A chevron drawn in CSS, pointing to where the sidebar folds away.
+       --dp-sidebar-chevron-open and --dp-sidebar-chevron-folded are the two ways it can point. The corner is made of
+       logical borders, which change sides in RTL, so the turns are mirrored too. */
+    --dp-sidebar-chevron-open: -45deg;
+    --dp-sidebar-chevron-folded: 135deg;
+
+    &:dir(rtl) {
+        --dp-sidebar-chevron-open: 45deg;
+        --dp-sidebar-chevron-folded: -135deg;
+    }
+
+    &::before {
+        content: "";
+        flex: none;
+        inline-size: 0.5em;
+        block-size: 0.5em;
+        margin-inline: 0.375em;
+        border-block-start: 2px solid;
+        border-inline-start: 2px solid;
+        rotate: var(--dp-sidebar-chevron, var(--dp-sidebar-chevron-open));
+    }
+}
+
+.dp-sidebar--end .dp-sidebar-toggle,
+.dp-sidebar[data-dp-collapsed] .dp-sidebar-toggle { --dp-sidebar-chevron: var(--dp-sidebar-chevron-folded); }
+
+.dp-sidebar--end[data-dp-collapsed] .dp-sidebar-toggle { --dp-sidebar-chevron: var(--dp-sidebar-chevron-open); }
+
+/* The slots line up with the words of the links */
+.dp-sidebar-top,
+.dp-sidebar-bottom { padding-inline: var(--dp-space-3); }
+
+.dp-sidebar-bottom { margin-block-start: auto; }
+
+.dp-sidebar--end { order: 1; }
+
+/* Stays in view under the page's bar (nav.js measures it) and scrolls on its
+   own when its links are taller than the window */
+.dp-sidebar--sticky {
+    position: sticky;
+    inset-block-start: var(--dp-nav-space, var(--dp-space-3));
+    align-self: start;
+    max-block-size: calc(100dvh - var(--dp-nav-space, var(--dp-space-3)) - var(--dp-space-3));
+    overscroll-behavior: contain;
+}
+
+/* ---------- Compact: the rail, and a collapsed sidebar ---------- */
+.dp-sidebar:is(.dp-sidebar--rail, [data-dp-collapsed]) {
+    --dp-sidebar-size: calc(var(--dp-target) + 2 * var(--dp-sidebar-pad) + 2px);
+
+    /* Still read out as the names of the links, only not shown */
+    & :is(.dp-sidebar-label, .dp-sidebar-title) {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    & :is(.dp-sidebar-top, .dp-sidebar-bottom) { padding-inline: 0; }
+    & .dp-sidebar-wide { display: none; }
+
+    /* A line between groups stands in for their titles */
+    & .dp-sidebar-group + .dp-sidebar-group {
+        padding-block-start: var(--dp-space-2);
+        border-block-start: 1px solid var(--dp-hair);
+    }
+
+    & :is(.dp-sidebar-link, .dp-sidebar-toggle) {
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    /* A count moves to the corner of its icon */
+    & .dp-sidebar-link > :not(svg, img, .dp-sidebar-label) {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: calc(50% + 0.5em);
+        font-size: 0.75em;
+    }
+}
+
+/* ---------- A narrow layout: the links are a row above the content ---------- */
+@container dp-sidebar-layout (max-width: 36rem) {
+    .dp-sidebar-layout > .dp-sidebar {
+        --dp-sidebar-size: 100%;
+
+        position: static;
+        order: 0;
+        max-block-size: none;
+
+        /* The row looks the same collapsed or not, so there is nothing to fold */
+        & > .dp-sidebar-toggle { display: none; }
+
+        &[data-dp-collapsed]:not(.dp-sidebar--rail) {
+            & .dp-sidebar-label {
+                position: static;
+                inline-size: auto;
+                block-size: auto;
+                overflow: visible;
+                clip-path: none;
+                white-space: normal;
+            }
+
+            & .dp-sidebar-wide { display: revert; }
+            & :is(.dp-sidebar-top, .dp-sidebar-bottom) { padding-inline: var(--dp-space-3); }
+        }
+
+        & .dp-sidebar-nav {
+            position: relative; /* holds the hidden titles, so they scroll with the row */
+            flex-direction: row;
+            gap: var(--dp-space-1);
+            padding-block-end: var(--dp-space-2); /* room for a scrollbar, where one takes space */
+            overflow-x: auto;
+            overscroll-behavior-inline: contain;
+        }
+
+        & .dp-sidebar-group,
+        & .dp-sidebar-list {
+            display: flex;
+            flex: none;
+            gap: var(--dp-space-1);
+        }
+
+        & .dp-sidebar-group + .dp-sidebar-group {
+            padding: 0;
+            border: 0;
+        }
+
+        /* The row shows the links alone; titles are still read out. CSS can't share a rule
+           across a container query, so this repeats the compact sidebar's hidden text above:
+           change both together. */
+        & .dp-sidebar-title {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        /* Three and a bit links fit, so the next one peeks in and says scroll.
+           A long name takes up to twice that room before it wraps. */
+        & .dp-sidebar-list > li {
+            --dp-sidebar-link-size: calc((100cqi - 2 * var(--dp-sidebar-pad)) / 3.4);
+
+            min-inline-size: var(--dp-sidebar-link-size);
+            max-inline-size: calc(2 * var(--dp-sidebar-link-size));
+        }
+
+        & .dp-sidebar-link {
+            flex-direction: column;
+            gap: var(--dp-space-1);
+            block-size: 100%;
+            padding-inline: var(--dp-space-1);
+            text-align: center;
+            font-size: var(--dp-step-s);
+
+            &[aria-current]::before {
+                inset-block: auto 0;
+                inset-inline: 25%;
+                inline-size: auto;
+                block-size: 0.1875rem;
+            }
+        }
+
+        & .dp-sidebar-label { flex: none; max-inline-size: 100%; }
+
+        & .dp-sidebar-link > :not(svg, img, .dp-sidebar-label) {
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline-start: calc(50% + 0.75em);
+        }
+    }
+}
+
+@container dp-sidebar-layout (min-width: 30rem) and (max-width: 36rem) {
+    .dp-sidebar-layout > .dp-sidebar .dp-sidebar-list > li { --dp-sidebar-link-size: calc((100cqi - 2 * var(--dp-sidebar-pad)) / 5.4); }
+}
+
+/* Without scripts the button can't do anything, so it is left out */
+@media (scripting: none) {
+    .dp-sidebar-toggle { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-sidebar:has(> .dp-sidebar-toggle) {
+        /* motion exception (property): collapsing is a change of width, and the content beside it follows */
+        transition: inline-size var(--dp-fast) var(--dp-ease);
+
+        & .dp-sidebar-toggle::before { transition: rotate var(--dp-fast) var(--dp-ease); }
+    }
+
+    /* What is inside takes its final width at once, and the frame reveals or
+       covers it, so no label rewraps and no row changes height on the way. Only
+       in a layout: a sidebar on its own may sit in a box narrower than itself. */
+    :root:not([data-dp-motion="off"]) .dp-sidebar-layout > .dp-sidebar:has(> .dp-sidebar-toggle) > * {
+        min-inline-size: calc(var(--dp-sidebar-size) - 2 * var(--dp-sidebar-pad) - 2px);
+    }
+}
+
+@media (forced-colors: active) {
+    .dp-sidebar { border-color: CanvasText; }
+    .dp-sidebar-link[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+    .dp-sidebar-link[aria-current]::before { background: Highlight; }
+}

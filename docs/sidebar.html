@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sidebar, Depth UI</title>
+    <meta name="description" content="Sidebar navigation with rail and collapsed versions in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.5.0</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="sidebar.html" aria-current="page">Sidebar</a></li><li><a href="table.html">Table</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="sidebar.html" aria-current="page">Sidebar</a></li><li><a href="table.html">Table</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#reference">Quick reference</a></li><li><a href="#examples">Examples</a></li><li><a href="#versions">Versions</a></li><li><a href="#sizes">Sizes</a></li><li><a href="#states">States</a></li><li><a href="#rules">Do and don’t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#looks">Basic and Rendered</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Layout</p>
+                <h1>Sidebar</h1>
+                <p class="doc-head-intro">Also called side navigation, side nav or nav rail. A column of grouped links beside the content, which can fold down to icons.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#reference">Quick reference</a></li><li><a href="#examples">Examples</a></li><li><a href="#versions">Versions</a></li><li><a href="#sizes">Sizes</a></li><li><a href="#states">States</a></li><li><a href="#rules">Do and don’t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#looks">Basic and Rendered</a></li></ul></nav>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div>
+            <h2 id="reference">Quick reference</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Sidebar classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What it does</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-sidebar</code></th><td data-label="What it does">The column itself. Use <code>aside</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-nav</code></th><td data-label="What it does">The <code>nav</code> around the groups. Give it an <code>aria-label</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-group</code></th><td data-label="What it does">One group: an optional title and its list.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-list</code></th><td data-label="What it does">A <code>ul</code> of links.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-link</code></th><td data-label="What it does">A link with an icon and a label. Mark the current page with <code>aria-current="page"</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-label</code></th><td data-label="What it does">The words of a link. Anything after it, such as a <code>dp-badge</code> count, sits at the end.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-title</code></th><td data-label="What it does">The group’s name. Point the list at it with <code>aria-labelledby</code>.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar-layout</code></th><td data-label="What it does">Holds the sidebar and one content element. Below 36rem wide, the links become a row above the content.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar-toggle</code>, <code>data-dp-sidebar-toggle</code></th><td data-label="What it does">A <code>button</code> with <code>aria-expanded</code> that collapses and expands the sidebar. Needs the script.</td><td data-label="Needed">Optional</td></tr></tbody></table></div>
+<details class="dp-fold"><summary>Show versions, slots and states</summary><div class="dp-fold-body"><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Sidebar slots, versions and states</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What it does</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-sidebar-top</code>, <code>dp-sidebar-bottom</code></th><td data-label="What it does">Any content above or below the links.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar-wide</code></th><td data-label="What it does">Content that needs the full width. It is left out of a rail.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar--rail</code></th><td data-label="What it does">Icons only.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar--end</code></th><td data-label="What it does">Sits at the end side. Keep the <code>aside</code> first in your HTML.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar--sticky</code></th><td data-label="What it does">Stays in view under the navigation bar.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>data-dp-collapsed</code></th><td data-label="What it does">Shows icons only. To start collapsed, set it on the sidebar and <code>aria-expanded="false"</code> on the button.</td><td data-label="Needed">Optional</td></tr></tbody></table></div></div></details>
+<h2 id="examples">Examples</h2>
+<section class="doc-example" data-doc-example="basic" aria-labelledby="basic-title">
+    <h3 id="basic-title">Sidebar beside content</h3>
+    <p class="doc-prose">An <code>aside</code> with a labelled <code>nav</code>, next to one content element in a <code>dp-sidebar-layout</code>. Narrow the box and the links turn into a row you scroll sideways, where the collapse button is not needed.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        { "label": "Version", "on": ".dp-sidebar", "set": "class",
+          "options": [["Plain", ""], ["Rail", "dp-sidebar--rail"]] },
+        { "label": "Collapsed", "on": ".dp-sidebar", "set": "data-dp-collapsed",
+          "options": [["No", ""], ["Yes", true]] },
+        { "label": "Side", "on": ".dp-sidebar", "set": "class",
+          "options": [["Start", ""], ["End", "dp-sidebar--end"]] },
+        { "label": "Card", "on": ".dp-card", "set": "class",
+          "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]], "more": true }
+    ] }
+    </script>
+    <div class="doc-preview" data-doc-preview>
+<div class="dp-sidebar-layout">
+    <aside class="dp-sidebar" aria-label="Sample app sidebar">
+      <div class="dp-sidebar-top dp-sidebar-wide">
+        <strong>Sample studio</strong>
+      </div>
+      <nav class="dp-sidebar-nav" aria-label="Sample app">
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="main-favorites">Favorites</p>
+          <ul class="dp-sidebar-list" aria-labelledby="main-favorites">
+            <li>
+              <a class="dp-sidebar-link" href="#main-home" aria-current="page">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
+                <span class="dp-sidebar-label">Home</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#main-inbox">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M4 14h5l1 2h4l1-2h5"/></svg>
+                <span class="dp-sidebar-label">Inbox</span>
+                <span class="dp-badge">3<span class="dp-hidden"> unread</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#main-calendar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"/></svg>
+                <span class="dp-sidebar-label">Calendar</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="main-workspace">Workspace</p>
+          <ul class="dp-sidebar-list" aria-labelledby="main-workspace">
+            <li>
+              <a class="dp-sidebar-link" href="#main-projects">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>
+                <span class="dp-sidebar-label">Projects</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#main-reports">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7 M12 20V5 M19 20v-10"/></svg>
+                <span class="dp-sidebar-label">Reports</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+    <div class="dp-card">
+      <h4 class="dp-card-title">Home</h4>
+      <p class="dp-card-text">The page content goes beside the sidebar, or under it when the box is narrow.</p>
+    </div>
+</div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Sidebar beside content" data-doc-code><code>&lt;div class=&quot;dp-sidebar-layout&quot;&gt;
+    &lt;aside class=&quot;dp-sidebar&quot; aria-label=&quot;Sample app sidebar&quot;&gt;
+      &lt;div class=&quot;dp-sidebar-top dp-sidebar-wide&quot;&gt;
+        &lt;strong&gt;Sample studio&lt;/strong&gt;
+      &lt;/div&gt;
+      &lt;nav class=&quot;dp-sidebar-nav&quot; aria-label=&quot;Sample app&quot;&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;main-favorites&quot;&gt;Favorites&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;main-favorites&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#main-home&quot; aria-current=&quot;page&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 11 12 4l8 7v9h-5v-6H9v6H4z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Home&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#main-inbox&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 5h16v14H4z M4 14h5l1 2h4l1-2h5&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Inbox&lt;/span&gt;
+                &lt;span class=&quot;dp-badge&quot;&gt;3&lt;span class=&quot;dp-hidden&quot;&gt; unread&lt;/span&gt;&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#main-calendar&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Calendar&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;main-workspace&quot;&gt;Workspace&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;main-workspace&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#main-projects&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 6h6l2 2h10v11H3z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Projects&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#main-reports&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 20v-7 M12 20V5 M19 20v-10&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Reports&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+      &lt;/nav&gt;
+    &lt;/aside&gt;
+    &lt;div class=&quot;dp-card&quot;&gt;
+      &lt;h4 class=&quot;dp-card-title&quot;&gt;Home&lt;/h4&gt;
+      &lt;p class=&quot;dp-card-text&quot;&gt;The page content goes beside the sidebar, or under it when the box is narrow.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="collapsible" aria-labelledby="collapsible-title">
+    <h3 id="collapsible-title">Collapsible sidebar</h3>
+    <p class="doc-prose">Add the button with <code>data-dp-sidebar-toggle</code>. It folds the sidebar down to icons and opens it again. The words stay the names of the links.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-doc-preview>
+<div class="dp-sidebar-layout">
+    <aside class="dp-sidebar" aria-label="Project pages sidebar">
+      <div class="dp-sidebar-top dp-sidebar-wide">
+        <strong>Sample studio</strong>
+      </div>
+      <button type="button" class="dp-sidebar-toggle" data-dp-sidebar-toggle aria-expanded="true">
+        <span class="dp-sidebar-label">Sidebar</span>
+      </button>
+      <nav class="dp-sidebar-nav" aria-label="Project pages">
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="fold-favorites">Favorites</p>
+          <ul class="dp-sidebar-list" aria-labelledby="fold-favorites">
+            <li>
+              <a class="dp-sidebar-link" href="#fold-home" aria-current="page">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
+                <span class="dp-sidebar-label">Home</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#fold-inbox">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M4 14h5l1 2h4l1-2h5"/></svg>
+                <span class="dp-sidebar-label">Inbox</span>
+                <span class="dp-badge">3<span class="dp-hidden"> unread</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#fold-calendar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"/></svg>
+                <span class="dp-sidebar-label">Calendar</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="fold-workspace">Workspace</p>
+          <ul class="dp-sidebar-list" aria-labelledby="fold-workspace">
+            <li>
+              <a class="dp-sidebar-link" href="#fold-projects">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>
+                <span class="dp-sidebar-label">Projects</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#fold-reports">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7 M12 20V5 M19 20v-10"/></svg>
+                <span class="dp-sidebar-label">Reports</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+      <div class="dp-sidebar-bottom dp-sidebar-wide">
+        <p class="dp-card-text">Signed in as Sample Person</p>
+      </div>
+    </aside>
+    <div>
+      <h4>Project</h4>
+      <p>The content takes the room the sidebar gives up.</p>
+    </div>
+</div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Collapsible sidebar" data-doc-code><code>&lt;div class=&quot;dp-sidebar-layout&quot;&gt;
+    &lt;aside class=&quot;dp-sidebar&quot; aria-label=&quot;Project pages sidebar&quot;&gt;
+      &lt;div class=&quot;dp-sidebar-top dp-sidebar-wide&quot;&gt;
+        &lt;strong&gt;Sample studio&lt;/strong&gt;
+      &lt;/div&gt;
+      &lt;button type=&quot;button&quot; class=&quot;dp-sidebar-toggle&quot; data-dp-sidebar-toggle aria-expanded=&quot;true&quot;&gt;
+        &lt;span class=&quot;dp-sidebar-label&quot;&gt;Sidebar&lt;/span&gt;
+      &lt;/button&gt;
+      &lt;nav class=&quot;dp-sidebar-nav&quot; aria-label=&quot;Project pages&quot;&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;fold-favorites&quot;&gt;Favorites&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;fold-favorites&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#fold-home&quot; aria-current=&quot;page&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 11 12 4l8 7v9h-5v-6H9v6H4z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Home&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#fold-inbox&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 5h16v14H4z M4 14h5l1 2h4l1-2h5&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Inbox&lt;/span&gt;
+                &lt;span class=&quot;dp-badge&quot;&gt;3&lt;span class=&quot;dp-hidden&quot;&gt; unread&lt;/span&gt;&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#fold-calendar&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Calendar&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;fold-workspace&quot;&gt;Workspace&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;fold-workspace&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#fold-projects&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 6h6l2 2h10v11H3z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Projects&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#fold-reports&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 20v-7 M12 20V5 M19 20v-10&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Reports&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+      &lt;/nav&gt;
+      &lt;div class=&quot;dp-sidebar-bottom dp-sidebar-wide&quot;&gt;
+        &lt;p class=&quot;dp-card-text&quot;&gt;Signed in as Sample Person&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/aside&gt;
+    &lt;div&gt;
+      &lt;h4&gt;Project&lt;/h4&gt;
+      &lt;p&gt;The content takes the room the sidebar gives up.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="scene" aria-labelledby="scene-title">
+    <h3 id="scene-title">In an app</h3>
+    <p class="doc-prose">A sidebar, a page head and two cards: the frame of a small dashboard.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-doc-preview>
+<div class="dp-sidebar-layout">
+    <aside class="dp-sidebar" aria-label="Studio pages sidebar">
+      <div class="dp-sidebar-top dp-sidebar-wide">
+        <strong>Sample studio</strong>
+      </div>
+      <button type="button" class="dp-sidebar-toggle" data-dp-sidebar-toggle aria-expanded="true">
+        <span class="dp-sidebar-label">Sidebar</span>
+      </button>
+      <nav class="dp-sidebar-nav" aria-label="Studio pages">
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="scene-favorites">Favorites</p>
+          <ul class="dp-sidebar-list" aria-labelledby="scene-favorites">
+            <li>
+              <a class="dp-sidebar-link" href="#scene-home" aria-current="page">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
+                <span class="dp-sidebar-label">Home</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#scene-inbox">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M4 14h5l1 2h4l1-2h5"/></svg>
+                <span class="dp-sidebar-label">Inbox</span>
+                <span class="dp-badge">3<span class="dp-hidden"> unread</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#scene-calendar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"/></svg>
+                <span class="dp-sidebar-label">Calendar</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="scene-workspace">Workspace</p>
+          <ul class="dp-sidebar-list" aria-labelledby="scene-workspace">
+            <li>
+              <a class="dp-sidebar-link" href="#scene-projects">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>
+                <span class="dp-sidebar-label">Projects</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#scene-reports">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7 M12 20V5 M19 20v-10"/></svg>
+                <span class="dp-sidebar-label">Reports</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+      <div class="dp-sidebar-bottom dp-sidebar-wide">
+        <p class="dp-card-text">Signed in as Sample Person</p>
+      </div>
+    </aside>
+    <div>
+      <div class="dp-section-head">
+        <h4>Good morning</h4>
+        <p class="dp-section-text">Sample dashboard for a small studio.</p>
+      </div>
+      <div class="dp-cards">
+        <article class="dp-card">
+          <h4 class="dp-card-title">Today</h4>
+          <p class="dp-card-text">Two sample visits and one delivery.</p>
+          <p class="dp-card-action"><a class="dp-link" href="#today">Open the day</a></p>
+        </article>
+        <article class="dp-card">
+          <h4 class="dp-card-title">Messages</h4>
+          <p class="dp-card-text">Three sample notes are waiting for a reply.</p>
+          <p class="dp-card-action"><a class="dp-link" href="#notes">Read them</a></p>
+        </article>
+      </div>
+    </div>
+</div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for In an app" data-doc-code><code>&lt;div class=&quot;dp-sidebar-layout&quot;&gt;
+    &lt;aside class=&quot;dp-sidebar&quot; aria-label=&quot;Studio pages sidebar&quot;&gt;
+      &lt;div class=&quot;dp-sidebar-top dp-sidebar-wide&quot;&gt;
+        &lt;strong&gt;Sample studio&lt;/strong&gt;
+      &lt;/div&gt;
+      &lt;button type=&quot;button&quot; class=&quot;dp-sidebar-toggle&quot; data-dp-sidebar-toggle aria-expanded=&quot;true&quot;&gt;
+        &lt;span class=&quot;dp-sidebar-label&quot;&gt;Sidebar&lt;/span&gt;
+      &lt;/button&gt;
+      &lt;nav class=&quot;dp-sidebar-nav&quot; aria-label=&quot;Studio pages&quot;&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;scene-favorites&quot;&gt;Favorites&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;scene-favorites&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#scene-home&quot; aria-current=&quot;page&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 11 12 4l8 7v9h-5v-6H9v6H4z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Home&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#scene-inbox&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 5h16v14H4z M4 14h5l1 2h4l1-2h5&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Inbox&lt;/span&gt;
+                &lt;span class=&quot;dp-badge&quot;&gt;3&lt;span class=&quot;dp-hidden&quot;&gt; unread&lt;/span&gt;&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#scene-calendar&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Calendar&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;scene-workspace&quot;&gt;Workspace&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;scene-workspace&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#scene-projects&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 6h6l2 2h10v11H3z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Projects&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#scene-reports&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 20v-7 M12 20V5 M19 20v-10&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Reports&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+      &lt;/nav&gt;
+      &lt;div class=&quot;dp-sidebar-bottom dp-sidebar-wide&quot;&gt;
+        &lt;p class=&quot;dp-card-text&quot;&gt;Signed in as Sample Person&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/aside&gt;
+    &lt;div&gt;
+      &lt;div class=&quot;dp-section-head&quot;&gt;
+        &lt;h4&gt;Good morning&lt;/h4&gt;
+        &lt;p class=&quot;dp-section-text&quot;&gt;Sample dashboard for a small studio.&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;dp-cards&quot;&gt;
+        &lt;article class=&quot;dp-card&quot;&gt;
+          &lt;h4 class=&quot;dp-card-title&quot;&gt;Today&lt;/h4&gt;
+          &lt;p class=&quot;dp-card-text&quot;&gt;Two sample visits and one delivery.&lt;/p&gt;
+          &lt;p class=&quot;dp-card-action&quot;&gt;&lt;a class=&quot;dp-link&quot; href=&quot;#today&quot;&gt;Open the day&lt;/a&gt;&lt;/p&gt;
+        &lt;/article&gt;
+        &lt;article class=&quot;dp-card&quot;&gt;
+          &lt;h4 class=&quot;dp-card-title&quot;&gt;Messages&lt;/h4&gt;
+          &lt;p class=&quot;dp-card-text&quot;&gt;Three sample notes are waiting for a reply.&lt;/p&gt;
+          &lt;p class=&quot;dp-card-action&quot;&gt;&lt;a class=&quot;dp-link&quot; href=&quot;#notes&quot;&gt;Read them&lt;/a&gt;&lt;/p&gt;
+        &lt;/article&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="blocks" aria-labelledby="blocks-title">
+    <h3 id="blocks-title">On a deep or spark card</h3>
+    <p class="doc-prose">Inside a dark or bright card the sidebar drops its own surface and takes the card’s colors.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-doc-preview>
+<div class="dp-cards">
+    <div class="dp-card dp-card--deep">
+    <aside class="dp-sidebar" aria-label="Deep card pages sidebar">
+      <nav class="dp-sidebar-nav" aria-label="Deep card pages">
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="deep-favorites">Favorites</p>
+          <ul class="dp-sidebar-list" aria-labelledby="deep-favorites">
+            <li>
+              <a class="dp-sidebar-link" href="#deep-home" aria-current="page">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
+                <span class="dp-sidebar-label">Home</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#deep-inbox">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M4 14h5l1 2h4l1-2h5"/></svg>
+                <span class="dp-sidebar-label">Inbox</span>
+                <span class="dp-badge">3<span class="dp-hidden"> unread</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#deep-calendar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"/></svg>
+                <span class="dp-sidebar-label">Calendar</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="deep-workspace">Workspace</p>
+          <ul class="dp-sidebar-list" aria-labelledby="deep-workspace">
+            <li>
+              <a class="dp-sidebar-link" href="#deep-projects">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>
+                <span class="dp-sidebar-label">Projects</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#deep-reports">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7 M12 20V5 M19 20v-10"/></svg>
+                <span class="dp-sidebar-label">Reports</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+    </div>
+    <div class="dp-card dp-card--spark">
+    <aside class="dp-sidebar" aria-label="Spark card pages sidebar">
+      <nav class="dp-sidebar-nav" aria-label="Spark card pages">
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="spark-favorites">Favorites</p>
+          <ul class="dp-sidebar-list" aria-labelledby="spark-favorites">
+            <li>
+              <a class="dp-sidebar-link" href="#spark-home" aria-current="page">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
+                <span class="dp-sidebar-label">Home</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#spark-inbox">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M4 14h5l1 2h4l1-2h5"/></svg>
+                <span class="dp-sidebar-label">Inbox</span>
+                <span class="dp-badge">3<span class="dp-hidden"> unread</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#spark-calendar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"/></svg>
+                <span class="dp-sidebar-label">Calendar</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="spark-workspace">Workspace</p>
+          <ul class="dp-sidebar-list" aria-labelledby="spark-workspace">
+            <li>
+              <a class="dp-sidebar-link" href="#spark-projects">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>
+                <span class="dp-sidebar-label">Projects</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#spark-reports">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7 M12 20V5 M19 20v-10"/></svg>
+                <span class="dp-sidebar-label">Reports</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+    </div>
+</div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On a deep or spark card" data-doc-code><code>&lt;div class=&quot;dp-cards&quot;&gt;
+    &lt;div class=&quot;dp-card dp-card--deep&quot;&gt;
+    &lt;aside class=&quot;dp-sidebar&quot; aria-label=&quot;Deep card pages sidebar&quot;&gt;
+      &lt;nav class=&quot;dp-sidebar-nav&quot; aria-label=&quot;Deep card pages&quot;&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;deep-favorites&quot;&gt;Favorites&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;deep-favorites&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#deep-home&quot; aria-current=&quot;page&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 11 12 4l8 7v9h-5v-6H9v6H4z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Home&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#deep-inbox&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 5h16v14H4z M4 14h5l1 2h4l1-2h5&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Inbox&lt;/span&gt;
+                &lt;span class=&quot;dp-badge&quot;&gt;3&lt;span class=&quot;dp-hidden&quot;&gt; unread&lt;/span&gt;&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#deep-calendar&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Calendar&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;deep-workspace&quot;&gt;Workspace&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;deep-workspace&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#deep-projects&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 6h6l2 2h10v11H3z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Projects&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#deep-reports&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 20v-7 M12 20V5 M19 20v-10&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Reports&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+      &lt;/nav&gt;
+    &lt;/aside&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;dp-card dp-card--spark&quot;&gt;
+    &lt;aside class=&quot;dp-sidebar&quot; aria-label=&quot;Spark card pages sidebar&quot;&gt;
+      &lt;nav class=&quot;dp-sidebar-nav&quot; aria-label=&quot;Spark card pages&quot;&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;spark-favorites&quot;&gt;Favorites&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;spark-favorites&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#spark-home&quot; aria-current=&quot;page&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 11 12 4l8 7v9h-5v-6H9v6H4z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Home&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#spark-inbox&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 5h16v14H4z M4 14h5l1 2h4l1-2h5&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Inbox&lt;/span&gt;
+                &lt;span class=&quot;dp-badge&quot;&gt;3&lt;span class=&quot;dp-hidden&quot;&gt; unread&lt;/span&gt;&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#spark-calendar&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Calendar&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;spark-workspace&quot;&gt;Workspace&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;spark-workspace&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#spark-projects&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 6h6l2 2h10v11H3z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Projects&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#spark-reports&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 20v-7 M12 20V5 M19 20v-10&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Reports&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+      &lt;/nav&gt;
+    &lt;/aside&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section>
+<h2 id="versions">Versions</h2>
+<section class="doc-example" data-doc-example="rail" aria-labelledby="rail-title">
+    <h3 id="rail-title">Rail</h3>
+    <p class="doc-prose"><code>dp-sidebar--rail</code> keeps the icons only. Every link needs an icon. A <code>title</code> on each link shows the word to a mouse user. Content marked <code>dp-sidebar-wide</code>, such as the top slot here, is left out.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-doc-preview>
+<div class="dp-sidebar-layout">
+    <aside class="dp-sidebar dp-sidebar--rail" aria-label="Tool pages sidebar">
+      <div class="dp-sidebar-top dp-sidebar-wide">
+        <strong>Sample studio</strong>
+      </div>
+      <nav class="dp-sidebar-nav" aria-label="Tool pages">
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="rail-favorites">Favorites</p>
+          <ul class="dp-sidebar-list" aria-labelledby="rail-favorites">
+            <li>
+              <a class="dp-sidebar-link" href="#rail-home" aria-current="page" title="Home">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
+                <span class="dp-sidebar-label">Home</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#rail-inbox" title="Inbox">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M4 14h5l1 2h4l1-2h5"/></svg>
+                <span class="dp-sidebar-label">Inbox</span>
+                <span class="dp-badge">3<span class="dp-hidden"> unread</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#rail-calendar" title="Calendar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"/></svg>
+                <span class="dp-sidebar-label">Calendar</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="rail-workspace">Workspace</p>
+          <ul class="dp-sidebar-list" aria-labelledby="rail-workspace">
+            <li>
+              <a class="dp-sidebar-link" href="#rail-projects" title="Projects">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>
+                <span class="dp-sidebar-label">Projects</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#rail-reports" title="Reports">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7 M12 20V5 M19 20v-10"/></svg>
+                <span class="dp-sidebar-label">Reports</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+    <div>
+      <h4>Canvas</h4>
+      <p>A rail leaves the most room for the work.</p>
+    </div>
+</div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Rail" data-doc-code><code>&lt;div class=&quot;dp-sidebar-layout&quot;&gt;
+    &lt;aside class=&quot;dp-sidebar dp-sidebar--rail&quot; aria-label=&quot;Tool pages sidebar&quot;&gt;
+      &lt;div class=&quot;dp-sidebar-top dp-sidebar-wide&quot;&gt;
+        &lt;strong&gt;Sample studio&lt;/strong&gt;
+      &lt;/div&gt;
+      &lt;nav class=&quot;dp-sidebar-nav&quot; aria-label=&quot;Tool pages&quot;&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;rail-favorites&quot;&gt;Favorites&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;rail-favorites&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-home&quot; aria-current=&quot;page&quot; title=&quot;Home&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 11 12 4l8 7v9h-5v-6H9v6H4z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Home&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-inbox&quot; title=&quot;Inbox&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 5h16v14H4z M4 14h5l1 2h4l1-2h5&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Inbox&lt;/span&gt;
+                &lt;span class=&quot;dp-badge&quot;&gt;3&lt;span class=&quot;dp-hidden&quot;&gt; unread&lt;/span&gt;&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-calendar&quot; title=&quot;Calendar&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Calendar&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;rail-workspace&quot;&gt;Workspace&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;rail-workspace&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-projects&quot; title=&quot;Projects&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 6h6l2 2h10v11H3z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Projects&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-reports&quot; title=&quot;Reports&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 20v-7 M12 20V5 M19 20v-10&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Reports&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+      &lt;/nav&gt;
+    &lt;/aside&gt;
+    &lt;div&gt;
+      &lt;h4&gt;Canvas&lt;/h4&gt;
+      &lt;p&gt;A rail leaves the most room for the work.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><h3>At the end</h3><p class="doc-prose"><code>dp-sidebar--end</code> puts the sidebar on the end side, which is the left in a right-to-left page. Keep the <code>aside</code> first in your HTML, so it is still reached before the content.</p><div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for a sidebar at the end" data-doc-code><code>&lt;aside class="dp-sidebar dp-sidebar--end" aria-label="Guide sidebar"&gt;
+    …
+&lt;/aside&gt;</code></pre></div>
+<h3>Sticky</h3><p class="doc-prose">On a long page, <code>dp-sidebar--sticky</code> keeps the sidebar in view under the navigation bar. If its links are taller than the window, the sidebar scrolls by itself. In a narrow layout it scrolls away with the page, so it never covers what you are reading.</p><div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for a sticky sidebar" data-doc-code><code>&lt;aside class=&quot;dp-sidebar dp-sidebar--sticky&quot; aria-label=&quot;Guide sidebar&quot;&gt;
+    &lt;nav class=&quot;dp-sidebar-nav&quot; aria-label=&quot;Guide&quot;&gt;...&lt;/nav&gt;
+&lt;/aside&gt;</code></pre></div>
+<h2 id="sizes">Sizes</h2><p class="doc-prose">An expanded sidebar is 16rem wide. Set <code>--dp-sidebar-width</code> for another width. A rail is as wide as one link is high, so it follows <code>--dp-target</code>.</p><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS for a narrower sidebar" data-doc-code><code>.dp-sidebar {
+    --dp-sidebar-width: 13rem;
+}</code></pre></div>
+<h2 id="states">States</h2><div class="doc-notes"><div><h3>Current page</h3><p><code>aria-current="page"</code> on a link gives it a tint, a heavier weight and a bar.</p></div><div><h3>Collapsed</h3><p><code>data-dp-collapsed</code> on the sidebar shows the icons only. In a narrow layout the row of links stays as it is, and the button is left out.</p></div></div>
+<h2 id="rules">Do and don’t</h2><div class="doc-notes"><div><h3>Do</h3><p>Give every link an icon and a label. In a rail the label is still the link’s name.</p></div><div><h3>Don’t</h3><p>Don’t delete the label to make a rail. A link with an icon alone has no name, and a screen reader reads out its address.</p></div></div>
+<h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>Tab moves through the links in the order they are in your HTML. In a narrow layout the row scrolls to the link that has focus.</li><li>Enter or Space on the button collapses or expands the sidebar. Focus stays on the button.</li></ul></div><div><h3>Screen readers</h3><ul><li>The <code>aside</code> and the <code>nav</code> are landmarks, so give each its own <code>aria-label</code>.</li><li>The button says whether the sidebar is expanded through <code>aria-expanded</code>. Keep its name the same in both states.</li><li>Labels and group titles that are not shown are still read out.</li><li>Say what a count counts, with <code>dp-hidden</code>: "3<span class="dp-hidden"> unread</span>".</li></ul></div></div>
+<h2 id="javascript">JavaScript</h2><p class="doc-prose">Only the collapse button needs a script. <code>dp.start()</code> sets it up, or load <code>auto.js</code>. One listener covers buttons added later. Where scripts are off, the button is left out and the sidebar stays as your HTML has it.</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript to start the collapse button" data-doc-code><code>import * as dp from 'depth-ui';
+
+dp.start();</code></pre></div>
+<h2 id="restyle">Restyle it</h2><p class="doc-prose">Set these on <code>.dp-sidebar</code> to change only this part, or on <code>:root</code> to change the whole site.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-sidebar-width</code></th><td data-label="Changes">Width when expanded. Default <code>16rem</code>.</td></tr><tr><th scope="row"><code>--dp-raised</code></th><td data-label="Changes">The sidebar’s surface</td></tr><tr><th scope="row"><code>--dp-hair</code></th><td data-label="Changes">Its border and the lines between groups</td></tr><tr><th scope="row"><code>--dp-tint</code></th><td data-label="Changes">Hover and current page</td></tr><tr><th scope="row"><code>--dp-ink</code>, <code>--dp-muted</code></th><td data-label="Changes">Link text and group titles</td></tr><tr><th scope="row"><code>--dp-radius-l</code>, <code>--dp-radius-button</code></th><td data-label="Changes">Corners of the sidebar and its links</td></tr><tr><th scope="row"><code>--dp-target</code></th><td data-label="Changes">Height of each link, and the width of a rail</td></tr><tr><th scope="row"><code>--dp-fast</code>, <code>--dp-ease</code></th><td data-label="Changes">How it folds</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-sidebar {
+    --dp-sidebar-width: 13rem;
+    --dp-radius-l: 0.5rem;
+}</code></pre></div>
+<h2 id="looks">Basic and Rendered</h2><p class="doc-prose">The sidebar looks the same in both: a raised panel with a hairline border. Rendered changes what is around and inside it, such as cards and buttons.</p>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="list.html"><span>Previous</span> List, table, gallery</a><a class="doc-pager-next" href="table.html"><span>Next</span> Table</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.5.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/sidebar.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>

@@ -28,11 +28,11 @@ RELEASE = ".".join(VERSION.split(".")[:2])  # 0.3.0 -> 0.3, as in CDN links like
 # Every file in src/css/themes/ is a theme.
 THEME_FILES = [f"themes/{p.name}" for p in sorted((SRC / "css" / "themes").glob("*.css"))]
 TOKENS = ["tokens.css", *THEME_FILES]
+COMPONENTS = ["button", "card", "list", "nav", "hero", "form", "panel", "skeleton", "breadcrumb", "badge", "spinner", "progress", "fold", "close", "toast", "dialog", "field", "sidebar", "menu"]
 # Files in src/css/utilities/: classes you put on a part, so their layer comes last
 UTILITIES = ["layout"]
 # The cascade layers, weakest first. Both written style files start with it.
 ORDER = "@layer depth.tokens, depth.base, depth.components, depth.rendered, depth.utilities;\n"
-COMPONENTS = ["button", "card", "list", "nav", "hero", "form", "panel", "skeleton", "breadcrumb", "badge", "spinner", "progress", "fold", "close", "toast", "dialog", "field"]
 
 # A theme name goes into scripts and picture addresses, so it must be plain
 THEME_NAME = re.compile(r"[a-z][a-z0-9-]{0,31}")

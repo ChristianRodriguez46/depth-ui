@@ -1,4 +1,4 @@
-/* Depth UI 0.4.0, MIT license. Made by tools/build.py; edit src/ instead. */
+/* Depth UI 0.5.0, MIT license. Made by tools/build.py; edit src/ instead. */
 @layer depth.tokens, depth.base, depth.components, depth.rendered, depth.utilities;
 /* Fonts. All are under the SIL Open Font License (fonts/OFL.txt). A browser
    downloads only the ones a page really uses. */
@@ -88,6 +88,8 @@
     --dp-toast-out: 180ms;
     --dp-dialog-in: 280ms;
     --dp-dialog-out: 180ms;
+    --dp-menu-in: 140ms;
+    --dp-menu-out: 100ms;
 }
 
 /* Worked out from the theme's colors, again wherever those colors change */
@@ -813,6 +815,31 @@
 }
 
 .dp-card-title { overflow-wrap: anywhere; }
+
+/* A title row with something at its end: a close button, a badge or a small
+   button. The title takes the room and wraps; the end keeps its size. A close
+   button reaches into the card's padding, so its mark lines up with the edge
+   of the text below instead of its own wider target. */
+.dp-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dp-space-2);
+
+    & > :first-child { min-inline-size: 0; }
+    & > :last-child:not(:first-child) { flex: none; }
+    & > .dp-close:last-child { margin-inline-end: calc(-1 * var(--dp-space-3)); }
+}
+
+/* A card can be a popover itself. Its own display and position would show
+   it while closed and pin it to the top of the page, and the browser's
+   popover edge would frame it. */
+.dp-card[popover] {
+    position: fixed;
+    border: 0;
+
+    &:not(:popover-open) { display: none; }
+}
 .dp-card-text { color: var(--dp-muted); }
 
 .dp-card-meta {
@@ -972,6 +999,16 @@
     text-align: end;
 }
 
+/* A button at the end of a row (remove, open, undo): it stays beside the
+   lines at every width, centered on both when the row has text under its title */
+.dp-list-action {
+    grid-area: 1 / 2;
+    align-self: center;
+    padding-inline-start: var(--dp-space-3);
+
+    .dp-list-text ~ & { grid-row: 1 / span 2; }
+}
+
 @container dp-list-item (max-width: 22rem) {
     .dp-list-end {
         grid-area: auto / 1;
@@ -987,21 +1024,185 @@
     column-gap: var(--dp-space-7);
 }
 
-/* A plain table. Wrap it in .dp-table-scroll with tabindex="0" (and a label) if it can be wider than its space. */
+/* Table. A plain one needs only .dp-table; everything else is asked for:
+   - .dp-table-number on the header and the cells of a column of numbers;
+   - .dp-table--fit, the rows and columns versions, --stripes and --hover;
+   - .dp-table--sticky and .dp-table--stack, which need the .dp-table-scroll wrapper;
+   - data-dp-sort on a column header (table.js).
+   Give the wrapper tabindex="0", role="region" and a label if its table can scroll. */
 .dp-table {
     inline-size: 100%;
     border-collapse: collapse;
 
     & :is(th, td) {
-        padding-block: var(--dp-space-3);
-        padding-inline: 0 var(--dp-space-4);
+        padding-block: var(--dp-table-row-space, var(--dp-space-3));
+        padding-inline: 0 var(--dp-table-column-space, var(--dp-space-4));
         text-align: start;
         vertical-align: baseline;
         border-block-end: 1px solid var(--dp-hair);
     }
+
+    /* Numbers end where their header ends, each digit as wide as the next */
+    & .dp-table-number {
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+
+        /* The minus and the currency stay in their order on a right to left page */
+        &:where(:dir(rtl)) {
+            text-align: left;
+            unicode-bidi: plaintext;
+        }
+    }
+
+    & td.dp-table-number { white-space: nowrap; }
 }
 
 .dp-table-scroll { overflow-x: auto; }
+
+/* The button table.js puts in a sortable header */
+.dp-table-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dp-space-1);
+    min-block-size: 1.5rem;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    /* The empty text after the slash keeps the arrow from being read; aria-sort says it */
+    &::after {
+        content: "\2195";
+        content: "\2195" / "";
+        color: var(--dp-muted);
+    }
+
+    &:hover { text-decoration: underline; }
+
+    .dp-table-number & { flex-direction: row-reverse; }
+
+    [aria-sort="ascending"] > &::after {
+        content: "\2191";
+        content: "\2191" / "";
+        color: inherit;
+    }
+
+    [aria-sort="descending"] > &::after {
+        content: "\2193";
+        content: "\2193" / "";
+        color: inherit;
+    }
+}
+
+/* As wide as what is in it, so a name and its amount stay close */
+.dp-table--fit {
+    inline-size: auto;
+    max-inline-size: 100%;
+}
+
+.dp-table--compact-rows { --dp-table-row-space: var(--dp-space-1); }
+.dp-table--roomy-rows { --dp-table-row-space: var(--dp-space-5); }
+.dp-table--tight-columns { --dp-table-column-space: var(--dp-space-2); }
+.dp-table--wide-columns { --dp-table-column-space: var(--dp-space-6); }
+
+/* A filled row needs room before its first word */
+.dp-table:where(.dp-table--stripes, .dp-table--hover) :is(th, td):first-child { padding-inline-start: var(--dp-space-3); }
+
+/* Tinted from the text color, so the rows show on every surface */
+.dp-table--stripes tbody tr:nth-child(even) { background: var(--dp-table-stripe, color-mix(in srgb, currentColor 5%, transparent)); }
+.dp-table--hover tbody tr:hover { background: var(--dp-table-hover, color-mix(in srgb, currentColor 10%, transparent)); }
+
+/* The wrapper gets a height, and the header stays at its top */
+.dp-table-scroll:has(> .dp-table--sticky) {
+    max-block-size: var(--dp-table-height, 24rem);
+    overflow: auto;
+    scroll-padding-block-start: 3rem;
+}
+
+.dp-table--sticky thead th {
+    position: sticky;
+    z-index: var(--dp-layer-lift);
+    inset-block-start: 0;
+    background: var(--dp-table-head-fill, var(--dp-ground));
+    box-shadow: inset 0 -1px var(--dp-hair);
+}
+
+/* The header covers the rows under it, so it takes the color of the card it is on */
+.dp-card .dp-table--sticky { --dp-table-head-fill: var(--dp-raised); }
+:where(.dp-card) .dp-card .dp-table--sticky { --dp-table-head-fill: var(--dp-sunken); }
+.dp-card--deep .dp-table--sticky { --dp-table-head-fill: var(--dp-deep); }
+.dp-card--spark .dp-table--sticky { --dp-table-head-fill: var(--dp-spark); }
+
+/* In a narrow box each row reads as a small record: its heading, then each
+   value under its data-label. The sort buttons stay, in a row of their own. */
+.dp-table-scroll:has(> .dp-table--stack) {
+    container: dp-table / inline-size;
+    inline-size: 100%;
+}
+
+@container dp-table (max-width: 30rem) {
+    .dp-table.dp-table--stack {
+        display: block;
+        inline-size: 100%;
+
+        & :is(caption, thead, tbody, tfoot, tr, th, td) { display: block; }
+
+        & :is(th, td) {
+            position: static;
+            min-inline-size: 0;
+            padding: 0;
+            text-align: start;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            background: none;
+            border: 0;
+            box-shadow: none;
+        }
+
+        & :is(tbody, tfoot) tr {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+            gap: var(--dp-space-2) var(--dp-table-column-space, var(--dp-space-4));
+            padding-block: var(--dp-table-row-space, var(--dp-space-3));
+            border-block-end: 1px solid var(--dp-hair);
+        }
+
+        & :is(tbody, tfoot) th { grid-column: 1 / -1; }
+
+        /* plaintext would send "start" to the left of a right to left page */
+        & td.dp-table-number:where(:dir(rtl)) { text-align: right; }
+
+        & td[data-label]:not([data-label=""])::before {
+            display: block;
+            content: attr(data-label);
+            font-size: var(--dp-step-s);
+            color: var(--dp-muted);
+        }
+
+        & thead tr {
+            display: flex;
+            flex-wrap: wrap;
+            column-gap: var(--dp-space-4);
+        }
+
+        /* Read, not seen: the headers with nothing to press */
+        & thead:not(:has(.dp-table-sort)),
+        & thead th:not(:has(.dp-table-sort)) {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+    }
+
+    .dp-table--stack:where(.dp-table--stripes, .dp-table--hover) :is(tbody, tfoot) tr { padding-inline: var(--dp-space-3); }
+}
 
 /* Pictures in a grid */
 .dp-gallery {
@@ -3029,6 +3230,545 @@ textarea.dp-input {
         color: HighlightText;
         background: Highlight;
     }
+}
+
+/* Sidebar. An aside that holds a labelled nav of grouped links. Slots: -top,
+   a collapse button, -nav with -group, -title, -list and -link, and -bottom.
+   Versions: --rail (icons only), --end (on the end side) and --sticky. Put it
+   in a dp-sidebar-layout beside one content element; in a narrow layout the
+   links become a row above that content. */
+.dp-sidebar-layout {
+    /* The layout answers to its own width, in rem, so bigger text or a narrow
+       column moves the sidebar above the content, not just a small screen */
+    container: dp-sidebar-layout / inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dp-space-5);
+
+    & > :not(.dp-sidebar) {
+        flex: 1 1 0;
+        min-inline-size: 0;
+    }
+}
+
+.dp-sidebar {
+    --dp-sidebar-size: var(--dp-sidebar-width, 16rem);
+    --dp-sidebar-pad: var(--dp-space-2);
+
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--dp-space-3);
+    inline-size: var(--dp-sidebar-size);
+    max-inline-size: 100%;
+    padding: var(--dp-sidebar-pad);
+    border: 1px solid var(--dp-hair);
+    border-radius: var(--dp-radius-l);
+    color: var(--dp-ink);
+    background: var(--dp-raised);
+    overflow: hidden auto;
+}
+
+/* A deep or spark card keeps its own color behind the sidebar */
+:where(.dp-card--deep, .dp-card--spark) .dp-sidebar { background: transparent; }
+
+.dp-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dp-space-4);
+}
+
+.dp-sidebar-title {
+    margin: 0;
+    padding-inline: var(--dp-space-3);
+    font-size: var(--dp-step-s);
+    font-weight: 600;
+    color: var(--dp-muted);
+}
+
+.dp-sidebar-list {
+    display: grid;
+    gap: var(--dp-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* A row with an icon and a label, full width at the touch target's height.
+   Sidebar links and menu items share it; each sets its own padding. */
+.dp-sidebar-link,
+.dp-sidebar-toggle,
+.dp-menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--dp-space-3);
+    inline-size: 100%;
+    min-block-size: var(--dp-target);
+}
+
+.dp-sidebar-link,
+.dp-sidebar-toggle {
+    position: relative;
+    padding: var(--dp-space-1) var(--dp-space-3);
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--dp-radius-button);
+    /* Inside the link, so the scrolling sidebar can't cut the ring off */
+    outline-offset: -3px;
+
+    &:hover { background: var(--dp-tint); }
+
+    & > svg,
+    & > img {
+        flex: none;
+        inline-size: 1.25em;
+        block-size: 1.25em;
+    }
+}
+
+.dp-sidebar-link {
+    /* The page you are on: a tint, a heavier weight and a bar at the start */
+    &[aria-current] {
+        font-weight: 600;
+        background: var(--dp-tint);
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset-block: 22%;
+            inset-inline-start: 0;
+            inline-size: 0.1875rem;
+            background: currentColor;
+            border-radius: 1rem;
+        }
+    }
+}
+
+/* The label takes the free room, so a count after it sits at the end */
+.dp-sidebar-label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.dp-sidebar-toggle {
+    font: inherit;
+    text-align: start;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    /* A chevron drawn in CSS, pointing to where the sidebar folds away.
+       --dp-sidebar-chevron-open and --dp-sidebar-chevron-folded are the two ways it can point. The corner is made of
+       logical borders, which change sides in RTL, so the turns are mirrored too. */
+    --dp-sidebar-chevron-open: -45deg;
+    --dp-sidebar-chevron-folded: 135deg;
+
+    &:dir(rtl) {
+        --dp-sidebar-chevron-open: 45deg;
+        --dp-sidebar-chevron-folded: -135deg;
+    }
+
+    &::before {
+        content: "";
+        flex: none;
+        inline-size: 0.5em;
+        block-size: 0.5em;
+        margin-inline: 0.375em;
+        border-block-start: 2px solid;
+        border-inline-start: 2px solid;
+        rotate: var(--dp-sidebar-chevron, var(--dp-sidebar-chevron-open));
+    }
+}
+
+.dp-sidebar--end .dp-sidebar-toggle,
+.dp-sidebar[data-dp-collapsed] .dp-sidebar-toggle { --dp-sidebar-chevron: var(--dp-sidebar-chevron-folded); }
+
+.dp-sidebar--end[data-dp-collapsed] .dp-sidebar-toggle { --dp-sidebar-chevron: var(--dp-sidebar-chevron-open); }
+
+/* The slots line up with the words of the links */
+.dp-sidebar-top,
+.dp-sidebar-bottom { padding-inline: var(--dp-space-3); }
+
+.dp-sidebar-bottom { margin-block-start: auto; }
+
+.dp-sidebar--end { order: 1; }
+
+/* Stays in view under the page's bar (nav.js measures it) and scrolls on its
+   own when its links are taller than the window */
+.dp-sidebar--sticky {
+    position: sticky;
+    inset-block-start: var(--dp-nav-space, var(--dp-space-3));
+    align-self: start;
+    max-block-size: calc(100dvh - var(--dp-nav-space, var(--dp-space-3)) - var(--dp-space-3));
+    overscroll-behavior: contain;
+}
+
+/* ---------- Compact: the rail, and a collapsed sidebar ---------- */
+.dp-sidebar:is(.dp-sidebar--rail, [data-dp-collapsed]) {
+    --dp-sidebar-size: calc(var(--dp-target) + 2 * var(--dp-sidebar-pad) + 2px);
+
+    /* Still read out as the names of the links, only not shown */
+    & :is(.dp-sidebar-label, .dp-sidebar-title) {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    & :is(.dp-sidebar-top, .dp-sidebar-bottom) { padding-inline: 0; }
+    & .dp-sidebar-wide { display: none; }
+
+    /* A line between groups stands in for their titles */
+    & .dp-sidebar-group + .dp-sidebar-group {
+        padding-block-start: var(--dp-space-2);
+        border-block-start: 1px solid var(--dp-hair);
+    }
+
+    & :is(.dp-sidebar-link, .dp-sidebar-toggle) {
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    /* A count moves to the corner of its icon */
+    & .dp-sidebar-link > :not(svg, img, .dp-sidebar-label) {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: calc(50% + 0.5em);
+        font-size: 0.75em;
+    }
+}
+
+/* ---------- A narrow layout: the links are a row above the content ---------- */
+@container dp-sidebar-layout (max-width: 36rem) {
+    .dp-sidebar-layout > .dp-sidebar {
+        --dp-sidebar-size: 100%;
+
+        position: static;
+        order: 0;
+        max-block-size: none;
+
+        /* The row looks the same collapsed or not, so there is nothing to fold */
+        & > .dp-sidebar-toggle { display: none; }
+
+        &[data-dp-collapsed]:not(.dp-sidebar--rail) {
+            & .dp-sidebar-label {
+                position: static;
+                inline-size: auto;
+                block-size: auto;
+                overflow: visible;
+                clip-path: none;
+                white-space: normal;
+            }
+
+            & .dp-sidebar-wide { display: revert; }
+            & :is(.dp-sidebar-top, .dp-sidebar-bottom) { padding-inline: var(--dp-space-3); }
+        }
+
+        & .dp-sidebar-nav {
+            position: relative; /* holds the hidden titles, so they scroll with the row */
+            flex-direction: row;
+            gap: var(--dp-space-1);
+            padding-block-end: var(--dp-space-2); /* room for a scrollbar, where one takes space */
+            overflow-x: auto;
+            overscroll-behavior-inline: contain;
+        }
+
+        & .dp-sidebar-group,
+        & .dp-sidebar-list {
+            display: flex;
+            flex: none;
+            gap: var(--dp-space-1);
+        }
+
+        & .dp-sidebar-group + .dp-sidebar-group {
+            padding: 0;
+            border: 0;
+        }
+
+        /* The row shows the links alone; titles are still read out. CSS can't share a rule
+           across a container query, so this repeats the compact sidebar's hidden text above:
+           change both together. */
+        & .dp-sidebar-title {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        /* Three and a bit links fit, so the next one peeks in and says scroll.
+           A long name takes up to twice that room before it wraps. */
+        & .dp-sidebar-list > li {
+            --dp-sidebar-link-size: calc((100cqi - 2 * var(--dp-sidebar-pad)) / 3.4);
+
+            min-inline-size: var(--dp-sidebar-link-size);
+            max-inline-size: calc(2 * var(--dp-sidebar-link-size));
+        }
+
+        & .dp-sidebar-link {
+            flex-direction: column;
+            gap: var(--dp-space-1);
+            block-size: 100%;
+            padding-inline: var(--dp-space-1);
+            text-align: center;
+            font-size: var(--dp-step-s);
+
+            &[aria-current]::before {
+                inset-block: auto 0;
+                inset-inline: 25%;
+                inline-size: auto;
+                block-size: 0.1875rem;
+            }
+        }
+
+        & .dp-sidebar-label { flex: none; max-inline-size: 100%; }
+
+        & .dp-sidebar-link > :not(svg, img, .dp-sidebar-label) {
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline-start: calc(50% + 0.75em);
+        }
+    }
+}
+
+@container dp-sidebar-layout (min-width: 30rem) and (max-width: 36rem) {
+    .dp-sidebar-layout > .dp-sidebar .dp-sidebar-list > li { --dp-sidebar-link-size: calc((100cqi - 2 * var(--dp-sidebar-pad)) / 5.4); }
+}
+
+/* Without scripts the button can't do anything, so it is left out */
+@media (scripting: none) {
+    .dp-sidebar-toggle { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-sidebar:has(> .dp-sidebar-toggle) {
+        /* motion exception (property): collapsing is a change of width, and the content beside it follows */
+        transition: inline-size var(--dp-fast) var(--dp-ease);
+
+        & .dp-sidebar-toggle::before { transition: rotate var(--dp-fast) var(--dp-ease); }
+    }
+
+    /* What is inside takes its final width at once, and the frame reveals or
+       covers it, so no label rewraps and no row changes height on the way. Only
+       in a layout: a sidebar on its own may sit in a box narrower than itself. */
+    :root:not([data-dp-motion="off"]) .dp-sidebar-layout > .dp-sidebar:has(> .dp-sidebar-toggle) > * {
+        min-inline-size: calc(var(--dp-sidebar-size) - 2 * var(--dp-sidebar-pad) - 2px);
+    }
+}
+
+@media (forced-colors: active) {
+    .dp-sidebar { border-color: CanvasText; }
+    .dp-sidebar-link[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+    .dp-sidebar-link[aria-current]::before { background: Highlight; }
+}
+
+/* Dropdown menu. <button popovertarget aria-haspopup="menu"> opens
+   <div class="dp-menu" popover role="menu">. Slots: -item, -label, -line and
+   -key. It opens beside its button where the browser can place it there, and
+   as a sheet at the bottom of the screen everywhere else. */
+.dp-menu {
+    --dp-menu-surface: var(--dp-raised);
+    --dp-menu-danger: var(--dp-danger);
+    /* Measured by the screen, not the strip beside the button: a menu that is too
+       wide for that strip has to overflow it, or it never flips to the other side */
+    min-inline-size: min(13rem, 100vw - 2 * var(--dp-space-2));
+    max-inline-size: min(22rem, 100vw - 2 * var(--dp-space-2));
+    max-block-size: min(28rem, 75dvh);
+    padding: var(--dp-space-2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font: 400 var(--dp-step-0) / 1.35 var(--dp-font-text);
+    text-align: start;
+    overflow-wrap: anywhere; /* a long file name wraps instead of scrolling sideways */
+    color: var(--dp-ink);
+    background: var(--dp-menu-surface);
+    border: 1px solid var(--dp-hair);
+    border-radius: var(--dp-radius);
+    box-shadow: var(--dp-shadow, 0 1rem 2.5rem -1rem color-mix(in srgb, CanvasText 35%, transparent));
+
+    /* Only while open, so a closed menu stays hidden */
+    &:popover-open {
+        display: flex;
+        flex-direction: column;
+        gap: var(--dp-space-1);
+    }
+}
+
+/* By anchor() sides, not position-area: Firefox puts a right to left menu at the
+   far left of the screen with any position-area */
+@supports (top: anchor(bottom)) {
+    .dp-menu {
+        position-anchor: auto; /* the button that opened it */
+        inset: anchor(bottom) auto auto anchor(left);
+        /* The last two are for a menu wider than the room on either side of its button */
+        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --dp-menu-across, --dp-menu-across flip-block;
+        margin: var(--dp-space-1) 0;
+        /* Half the screen less the button, so it fits on one side or the other and can flip there */
+        max-block-size: min(28rem, 50dvh - var(--dp-target));
+        transform-origin: center top;
+    }
+
+    /* Lined up with the button's right edge: right to left, or the end version left to right */
+    .dp-menu:dir(rtl),
+    .dp-menu--end {
+        right: anchor(right);
+        left: auto;
+    }
+
+    .dp-menu--end:dir(rtl) {
+        right: auto;
+        left: anchor(left);
+    }
+
+    .dp-menu--above {
+        top: auto;
+        bottom: anchor(top);
+        transform-origin: center bottom;
+    }
+
+    @position-try --dp-menu-across {
+        right: var(--dp-space-2);
+        left: var(--dp-space-2);
+    }
+}
+
+@supports not (top: anchor(bottom)) {
+    .dp-menu {
+        position: fixed;
+        inset: auto 0 0;
+        inline-size: 100%;
+        max-inline-size: none;
+        margin: 0;
+        padding-block-end: max(var(--dp-space-2), env(safe-area-inset-bottom));
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+        transform-origin: center bottom;
+    }
+}
+
+.dp-menu-item {
+    flex: none; /* the row itself: in sidebar.css, shared with sidebar links */
+    padding: var(--dp-space-2) var(--dp-space-3);
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: max(var(--dp-space-1), var(--dp-radius) - var(--dp-space-2));
+    cursor: pointer;
+
+    &:hover { background: var(--dp-tint); }
+
+    /* Inside the item, so a scrolling menu never cuts the ring off */
+    .dp-menu &:focus-visible {
+        background: var(--dp-tint);
+        outline: 3px solid var(--dp-link);
+        outline-offset: -3px;
+    }
+
+    &:is(:disabled, [aria-disabled="true"]) {
+        color: var(--dp-muted);
+        background: transparent;
+        cursor: not-allowed;
+    }
+
+    /* The mark's column is kept when nothing is chosen, so the words don't move */
+    &:is([role="menuitemcheckbox"], [role="menuitemradio"])::before {
+        content: "";
+        flex: none;
+        visibility: hidden;
+        box-sizing: border-box;
+    }
+
+    &[role="menuitemcheckbox"]::before {
+        inline-size: 0.4em;
+        block-size: 0.75em;
+        margin-inline: 0.2em 0.15em;
+        border: solid currentColor;
+        border-width: 0 0.15em 0.15em 0;
+        rotate: 45deg;
+    }
+
+    /* A thick border, not a background, so it stays in forced colors */
+    &[role="menuitemradio"]::before {
+        inline-size: 0.6em;
+        block-size: 0.6em;
+        margin-inline: 0.075em;
+        border: 0.3em solid currentColor;
+        border-radius: 50%;
+    }
+
+    &[aria-checked="true"] {
+        font-weight: 600;
+
+        &::before { visibility: visible; }
+    }
+}
+
+.dp-menu-item--danger { color: var(--dp-menu-danger); }
+
+.dp-menu-label {
+    padding: var(--dp-space-2) var(--dp-space-3) 0;
+    font-size: var(--dp-step-s);
+    font-weight: 600;
+    color: var(--dp-muted);
+}
+
+.dp-menu-line {
+    inline-size: 100%;
+    margin: var(--dp-space-1) 0;
+    border: 0;
+    border-block-start: 1px solid var(--dp-hair);
+}
+
+.dp-menu-key {
+    flex: none;
+    margin-inline-start: auto;
+    padding-inline-start: var(--dp-space-4);
+    font: 400 var(--dp-step-s) / 1 var(--dp-font-text);
+    color: var(--dp-muted);
+    direction: ltr; /* Ctrl+K reads the same way in every language */
+    unicode-bidi: isolate;
+}
+
+/* The menu takes its card's colors, since its words already do */
+.dp-card--deep .dp-menu { --dp-menu-surface: var(--dp-deep); }
+.dp-card--spark .dp-menu { --dp-menu-surface: var(--dp-spark); }
+:is(.dp-card--deep, .dp-card--spark) .dp-menu { --dp-menu-danger: var(--dp-ink); }
+
+/* Grows out of its button, and shrinks back a little faster */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-menu {
+        opacity: 0;
+        scale: 0.95;
+        transition-property: opacity, scale, display, overlay;
+        transition-duration: var(--dp-menu-out);
+        transition-timing-function: var(--dp-ease-out);
+        transition-behavior: allow-discrete;
+
+        &:popover-open {
+            opacity: 1;
+            scale: 1;
+            transition-duration: var(--dp-menu-in);
+            transition-timing-function: var(--dp-ease);
+
+            @starting-style {
+                opacity: 0;
+                scale: 0.95;
+            }
+        }
+    }
+}
+
+@media (forced-colors: active) {
+    .dp-menu { border-color: CanvasText; }
+    .dp-menu-item:hover { outline: 2px solid Highlight; outline-offset: -2px; }
+    .dp-menu-item:is(:disabled, [aria-disabled="true"]) { color: GrayText; }
 }
 }
 

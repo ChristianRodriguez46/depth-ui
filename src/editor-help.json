@@ -24,6 +24,12 @@
             "--dp-lines",
             "--dp-shimmer",
             "--dp-nav-space",
+            "--dp-sidebar-size",
+            "--dp-sidebar-link-size",
+            "--dp-sidebar-pad",
+            "--dp-sidebar-chevron",
+            "--dp-sidebar-chevron-open",
+            "--dp-sidebar-chevron-folded",
             "--dp-badge-under",
             "--dp-split-side",
             "--dp-split-main",
@@ -35,7 +41,10 @@
             "--dp-progress-between",
             "--dp-toast-mark",
             "--dp-dialog-from",
-            "--dp-dialog-away"
+            "--dp-dialog-away",
+            "--dp-menu-surface",
+            "--dp-menu-danger",
+            "--dp-menu-across"
         ]
     },
     "classes": {
@@ -78,6 +87,7 @@
         "dp-card-media": "The picture area at the top of a card.",
         "dp-card-media--contain": "Shows the whole picture inside the card, without cropping it. Use with dp-card-media.",
         "dp-card-title": "The title of a card.",
+        "dp-card-head": "A card's title row with something at its end, such as a close button or a small button. Put the title first.",
         "dp-card-text": "The text of a card.",
         "dp-card-meta": "A small line in a card, such as a price or a date.",
         "dp-card-action": "The row at the bottom of a card for its button or link.",
@@ -93,7 +103,19 @@
         "dp-list-title": "The title of a row in a dp-list.",
         "dp-list-text": "The text of a row in a dp-list.",
         "dp-list-end": "The part at the right end of a row, such as a price.",
-        "dp-table": "A table with Depth UI's look. On narrow screens each row becomes a stack. Give each td a data-label.",
+        "dp-list-action": "A button at the end of a list row, such as Remove. It stays beside the title and text at every width.",
+        "dp-table": "A table with Depth UI's look. Add versions such as dp-table--stack to it for more.",
+        "dp-table-number": "A cell of a number column, header included: lined up at the end, with digits of one width. Use in dp-table.",
+        "dp-table-sort": "The button Depth UI puts in a column header that has data-dp-sort.",
+        "dp-table--fit": "A table only as wide as what is in it. Use with dp-table.",
+        "dp-table--compact-rows": "Less space between rows. Use with dp-table.",
+        "dp-table--roomy-rows": "More space between rows. Use with dp-table.",
+        "dp-table--tight-columns": "Less space between columns. Use with dp-table.",
+        "dp-table--wide-columns": "More space between columns. Use with dp-table.",
+        "dp-table--stripes": "Tints every other row. Use with dp-table.",
+        "dp-table--hover": "Tints the row under the pointer. Use with dp-table.",
+        "dp-table--sticky": "A header that stays at the top while the rows scroll. Use with dp-table inside dp-table-scroll.",
+        "dp-table--stack": "In a narrow box each row becomes a small record. Use with dp-table inside dp-table-scroll, and give each td a data-label.",
         "dp-table-scroll": "A wrapper that lets a wide table scroll sideways instead of breaking the page.",
         "dp-gallery": "A grid of pictures.",
         "dp-gallery--natural": "A gallery that keeps each picture's own shape instead of cropping it square.",
@@ -176,7 +198,30 @@
         "dp-input-group-icon": "An icon inside a dp-input-group. Set aria-hidden on it.",
         "dp-one-time-code": "Draws the input inside as a box for each digit. maxlength, from 4 to 8, sets how many.",
         "dp-one-time-code-input": "The one real input of a dp-one-time-code. Set dir ltr, inputmode numeric and autocomplete one-time-code.",
-        "dp-field-count": "Shows how much of the field's maxlength is used, such as 42 / 60."
+        "dp-field-count": "Shows how much of the field's maxlength is used, such as 42 / 60.",
+        "dp-sidebar-layout": "Puts a dp-sidebar beside one content element. In a narrow layout the links become a row above it.",
+        "dp-sidebar": "A column of grouped links. Use an aside element with a labelled nav inside.",
+        "dp-sidebar--rail": "Shows icons only. The labels are still read out. Use with dp-sidebar.",
+        "dp-sidebar--end": "Puts the sidebar at the end side of a dp-sidebar-layout. Use with dp-sidebar.",
+        "dp-sidebar--sticky": "Keeps the sidebar in view under the navigation bar while the page scrolls. Use with dp-sidebar.",
+        "dp-sidebar-top": "Any content above the links, such as a name or a search field.",
+        "dp-sidebar-toggle": "The button that collapses and expands the sidebar. Use with data-dp-sidebar-toggle.",
+        "dp-sidebar-nav": "The nav element that holds the groups of links.",
+        "dp-sidebar-group": "One group of links with its title.",
+        "dp-sidebar-title": "The title of a group of links.",
+        "dp-sidebar-list": "The list of links in a group.",
+        "dp-sidebar-link": "A link in a sidebar. Mark the page you are on with aria-current.",
+        "dp-sidebar-label": "The words of a sidebar link. In a rail they are read out but not shown.",
+        "dp-sidebar-wide": "Content left out while the sidebar shows icons only, such as a search field.",
+        "dp-sidebar-bottom": "Any content at the foot of the sidebar, such as the person signed in.",
+        "dp-menu": "A dropdown menu. Give it popover, role=\"menu\" and a name, and point a button at it with popovertarget.",
+        "dp-menu--end": "Lines the menu up with the end edge of its button. Use with dp-menu.",
+        "dp-menu--above": "Opens the menu above its button. Use with dp-menu.",
+        "dp-menu-item": "One choice in a dp-menu: a button or a link with role=\"menuitem\", \"menuitemcheckbox\" or \"menuitemradio\".",
+        "dp-menu-item--danger": "A choice that removes or ends something. Use with dp-menu-item.",
+        "dp-menu-label": "The name shown above a group of menu items.",
+        "dp-menu-line": "A line between groups of menu items. Use an hr.",
+        "dp-menu-key": "A keyboard shortcut shown at the end of a menu item. Use a kbd."
     },
     "attributes": {
         "data-dp-leaving": { "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden." },
@@ -244,10 +289,20 @@
         "data-dp-password-toggle": {
             "description": "A button that shows and hides the password in its dp-input-group. Give it type button and aria-pressed false."
         },
+        "data-dp-sort": { "description": "On a column header in a table's thead. Depth UI puts a button in it that sorts the column." },
+        "data-dp-value": { "description": "On a table cell: what it sorts by when its text isn't that, such as 2026-01-08 for Jan 8." },
         "data-dp-code-length": { "description": "On a dp-one-time-code-input: how many digits it takes. The script sets it from maxlength." },
-        "data-dp-over": { "description": "Set by the script on a dp-field-count when the text is longer than maxlength." }
+        "data-dp-over": { "description": "Set by the script on a dp-field-count when the text is longer than maxlength." },
+        "data-dp-sidebar-toggle": { "description": "On a button inside a dp-sidebar: collapses it to icons and expands it again." },
+        "data-dp-collapsed": { "description": "On a dp-sidebar: shows icons only. The collapse button sets it; you can set it too." }
     },
     "tokens": {
+        "--dp-table-row-space": "Space above and below the text of a table row.",
+        "--dp-table-column-space": "Space between the columns of a table.",
+        "--dp-table-height": "How tall the wrapper of a dp-table--sticky table gets before it scrolls. 24rem unless you change it.",
+        "--dp-table-head-fill": "The color behind a sticky table header. The color of the page or card unless you change it.",
+        "--dp-table-stripe": "The tint of every other row of a dp-table--stripes table.",
+        "--dp-table-hover": "The tint of the row under the pointer in a dp-table--hover table.",
         "--dp-gap": "Space between the children of a dp-stack, dp-cluster, dp-split or dp-grid. Not inherited.",
         "--dp-align": "How the children of a layout line up across it, such as start, center or stretch. Not inherited.",
         "--dp-justify": "How a dp-stack or dp-cluster shares spare room, such as center or space-between. Not inherited.",
@@ -339,6 +394,9 @@
         "--dp-dialog-pad": "The space inside a dialog's head, body and foot.",
         "--dp-dialog-in": "How long a dialog takes to open.",
         "--dp-dialog-out": "How long a dialog takes to close.",
-        "--dp-ease-out": "The curve parts use as they leave."
+        "--dp-ease-out": "The curve parts use as they leave.",
+        "--dp-sidebar-width": "How wide a sidebar is when expanded. 16rem unless you change it.",
+        "--dp-menu-in": "How long a dropdown menu takes to open.",
+        "--dp-menu-out": "How long a dropdown menu takes to close."
     }
 }

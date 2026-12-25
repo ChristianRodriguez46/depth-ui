@@ -1,36 +1,36 @@
 # Roadmap
 
-What's built, what's next, and in what order. Updated 24 December 2026, after 0.4.0.
+What's built, what's next, and in what order. Updated 24 December 2026, after 0.5.0.
 
 The order is simple: finish and refine the parts there are, then add more parts, then give them more looks. A variant of a part that isn't solid yet only copies its problems. Each step ends in a small release, so the site and the CDN links keep working. Version numbers below are the plan, not a promise.
 
-## Where it stands (0.4.0)
+## Where it stands (0.5.0)
 
 | Area | What's there |
 |---|---|
-| Layout | `dp-stack`, `dp-cluster`, `dp-split`, `dp-grid`, cards and tiles |
+| Layout | `dp-stack`, `dp-cluster`, `dp-split`, `dp-grid`, cards with a head row, and tiles |
 | Actions | Buttons, button groups and toggles, close button |
 | Forms | Fields, choices, switch, input groups, one-time code, show password, character count, form messages |
-| Navigation | Four nav bars, breadcrumb |
+| Navigation | Four nav bars, breadcrumb, sidebar with a rail, dropdown menu |
 | Overlays | Dialog, side dialog, sheet, toast, the settings panel |
 | Feedback | Badge, spinner, progress, loading placeholders |
-| Content | Accordion, list, table, gallery, hero, 3D object |
+| Content | Accordion, list, data table with sorting, gallery, hero, 3D object |
 | Looks | Basic and Rendered; Fig, Orchard and Harbor in light and dark |
 | Tools | npm with types, editor help, CDN with hashes, a tested Vite example |
 
-## 0.5.0: finish and refine
+## 0.5.0: finish what's started (released)
 
-### Finish what's started
+- **Card head row and list row action**, so the examples need no inline styles.
+- **Sidebar**, with a rail, a collapsed version, an end side and a sticky version.
+- **Dropdown menu**, by keyboard, with checkbox and radio choices.
+- **Data tables.** Numbers line up under their headers, a table can fit its content or fill its space, row and column spacing are set apart, with stripes, hover, a sticky header, sorting and a stacked layout for narrow boxes.
 
-| What | State |
-|---|---|
-| Card head row and list row action, so the examples need no inline styles | Written, waiting to be merged |
-| Sidebar, with a rail and a collapsed version | Written; needs the latest code and its docs page |
-| Dropdown menu | Written; needs the latest code and its docs page |
+## 0.6.0: refine the parts there are, then the rest of the everyday parts
+
+First the refinements that didn't fit in 0.5.0, then the new parts.
 
 ### Refine the parts there are
 
-- **Tables.** Numbers line up at the end of the column, under a header that lines up with them. A table can be as wide as its content or as wide as its space. Row and column spacing are set apart from each other. Then stripes, hover, a sticky header, sorting, and a readable layout for narrow boxes.
 - **Tiles.** A tall tile next to two or three short ones, with no card stretched to fill a gap. The order on the page stays the reading order; tighter packing is something you ask for. An honest gap beats a stretched card.
 - **Cards.** Clear places for a head, body, foot and picture. Size, shape, surface and depth are set separately. A plain card inside a deep card gets readable text again.
 - **Buttons.** As wide as the text or as wide as the space, and icons that line up.
@@ -50,7 +50,7 @@ One scale for how far a surface sits from the page: sunken, flat, raised, floati
 - Pages grouped by what you want to do, and one JavaScript reference.
 - Search that also finds classes, attributes and `--dp-*` names.
 
-## 0.6.0: the rest of the everyday parts
+### The rest of the everyday parts
 
 - **Navigation:** tabs, pagination, steps, a menu inside a menu that stays open while the pointer moves to it
 - **Overlays:** tooltip, popover, drawer, action sheet, all sharing one way to place and close themselves

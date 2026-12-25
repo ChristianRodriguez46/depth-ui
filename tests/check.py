@@ -1167,6 +1167,13 @@ COLOR_MATH = """
         const over = ([r, g, b, a], [R, G, B]) => [r, g, b].map((v, i) => Math.round(v * a / 255 + [R, G, B][i] * (1 - a / 255)));
         const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
         const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const token = (name) => {
+            const el = document.body.appendChild(document.createElement('i'));
+            el.style.color = `var(${name})`;
+            const color = rgba(getComputedStyle(el).color);
+            el.remove();
+            return color;
+        };
         const eachSetting = (measure) => {
             const root = document.documentElement;
             for (const version of ['basic', 'rendered']) for (const theme of ['fig', 'orchard', 'harbor']) for (const look of ['light', 'dark']) for (const more of [false, true]) {
@@ -1183,9 +1190,6 @@ def contrast(browser):
     page = open_page(browser, SHOP, reduced_motion="reduce")
     page.wait_for_timeout(500)
     fails = page.evaluate("() => {" + COLOR_MATH + """
-        const el = document.createElement('i');
-        document.body.append(el);
-        const token = (name) => { el.style.color = `var(${name})`; return rgba(getComputedStyle(el).color); };
         const text = ['--dp-ink', '--dp-muted', '--dp-link', '--dp-danger', '--dp-ok'];
         const fails = [];
         eachSetting((version, name) => {
@@ -2994,7 +2998,468 @@ def dialog(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog)
+def table(browser):
+    """Data tables: aligned numbers, width and spacing, sorting, the sticky header, stacking, right to left and no script"""
+    page = open_page(browser, "docs/list.html", reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    plain = page.evaluate("""(() => {
+        const t = document.querySelector('[data-doc-example="table"] table');
+        const cell = getComputedStyle(t.querySelector('td'));
+        return [cell.padding, cell.textAlign, getComputedStyle(t).display, t.offsetWidth === t.parentElement.clientWidth, !!t.querySelector('button')];
+    })()""")
+    check("table: a table that asks for nothing looks as before", plain == ["12px 16px 12px 0px", "start", "table", True, False], plain)
+    page.context.close()
+
+    page = open_page(browser, "docs/table.html", saved={"version": "basic"}, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    main = page.locator('[data-doc-example="data-table"] [data-doc-preview] table')
+    ends = main.evaluate("""(t) => [...t.rows].map((row) => {
+        const cell = row.cells[1];
+        const text = document.createRange();
+        text.selectNodeContents(cell.querySelector('button') ?? cell);
+        return [Math.round(text.getBoundingClientRect().right), getComputedStyle(cell).fontVariantNumeric];
+    })""")
+    check("table: numbers and their header end on one line, in digits of one width", len({right for right, _ in ends}) == 1 and all(n == "tabular-nums" for _, n in ends), ends)
+
+    column = "(t, i) => [...t.tBodies[0].rows].map((r) => r.cells[i].textContent.replace(/\\s/g, ' '))"
+    header = main.get_by_role("button", name="Amount")
+    check("table: sortable headers are buttons at least 24px tall", main.locator("thead button").count() == 4 and header.bounding_box()["height"] >= 24)
+    for key, direction, expected in (
+        ("Enter", "ascending", ["-$320.00", "$840.50", "$2,450.00", "$1,248,300.00"]),
+        ("Space", "descending", ["$1,248,300.00", "$2,450.00", "$840.50", "-$320.00"]),
+    ):
+        header.focus()
+        page.keyboard.press(key)
+        page.wait_for_timeout(200)
+        found = [main.evaluate(column, 1), main.locator("th[aria-sort]").evaluate_all("(h) => h.map((x) => x.getAttribute('aria-sort'))")]
+        check(f"table: {key} sorts {direction}, and one header says so", found == [expected, [direction]], found)
+        said = page.evaluate("document.getElementById('dp-status').textContent")
+        check(f"table: {direction} is read out", said == f"Sorted by Amount, {direction}", said)
+        check(f"table: focus stays on the header after {key}", header.evaluate("(b) => b === document.activeElement"))
+    main.get_by_role("button", name="Due").click()
+    found = main.evaluate(column, 3)
+    check("table: a date column sorts by data-dp-value", found == ["Dec 18", "Jan 8", "Jan 12", "Jan 15"], found)
+    main.get_by_role("button", name="Customer").click()
+    found = main.evaluate("(t) => [t.querySelectorAll('th[aria-sort]').length, t.tBodies[0].rows[0].cells[0].textContent]")
+    check("table: a new column takes over the sort", found == [1, "Sample Cooperative of Fieldwork and Partners"], found)
+    again = page.evaluate("""async () => {
+        const dp = await import('../dist/js/depth-ui.js');
+        const part = document.createElement('div');
+        part.innerHTML = '<table class="dp-table"><thead><tr><th data-dp-sort><a href="#x">Linked</a></th><th data-dp-sort>Plain</th></tr></thead></table>';
+        dp.refresh(part);
+        dp.refresh(part);
+        return [...part.querySelectorAll('th')].map((th) => [th.querySelectorAll('button').length, th.textContent]);
+    }""")
+    check("table: refresh adds one button, and none around a header's own link", again == [[0, "Linked"], [1, "Plain"]], again)
+
+    widths = page.evaluate("""(() => {
+        const t = document.querySelector('[data-doc-example="fit-table"] [data-doc-preview] table');
+        const name = document.createRange();
+        const price = document.createRange();
+        const row = t.tBodies[0].rows[3];
+        name.selectNodeContents(row.cells[0]);
+        price.selectNodeContents(row.cells[1]);
+        return [t.offsetWidth, t.parentElement.clientWidth, price.getBoundingClientRect().left - name.getBoundingClientRect().right];
+    })()""")
+    check("table: fit is as wide as its content, with the price close to its name", widths[0] < widths[1] - 100 and widths[2] < 40, widths)
+    spacing = main.evaluate("""(t) => ['', 'dp-table--compact-rows', 'dp-table--roomy-rows', 'dp-table--tight-columns', 'dp-table--wide-columns'].map((version) => {
+        t.className = `dp-table ${version}`;
+        const s = getComputedStyle(t.rows[1].cells[0]);
+        return [parseFloat(s.paddingBlockStart), parseFloat(s.paddingInlineEnd)];
+    })""")
+    check("table: row and column space change apart", spacing == [[12, 16], [4, 16], [24, 16], [12, 8], [12, 36]], spacing)
+
+    fails = page.evaluate("() => {" + COLOR_MATH + """
+        const fails = [];
+        eachSetting((version, name) => {
+            for (const [ink, surface] of [['--dp-ink', '--dp-ground'], ['--dp-muted', '--dp-ground'], ['--dp-ink', '--dp-raised'], ['--dp-muted', '--dp-raised'], ['--dp-on-deep', '--dp-deep']]) {
+                const tint = [...token(ink === '--dp-on-deep' ? ink : '--dp-ink').slice(0, 3), 0.1];
+                const found = ratio(token(ink), over(tint, token(surface)));
+                if (found < 4.5) fails.push(`${name}: ${ink} on a filled row over ${surface} ${found.toFixed(2)}`);
+            }
+        });
+        return fails;
+    }""")
+    check("table: text passes on a striped or hovered row, every theme, look and version", not fails, fails[:6])
+
+    sticky = page.locator('[data-doc-example="sticky-table"] [data-doc-preview] .dp-table-scroll')
+    found = sticky.evaluate("""(box) => {
+        box.scrollTop = 200;
+        const head = box.querySelector('thead th').getBoundingClientRect();
+        return [box.scrollHeight > box.clientHeight, Math.abs(head.top - box.getBoundingClientRect().top), getComputedStyle(box.querySelector('thead th')).backgroundColor];
+    }""")
+    check("table: the sticky header stays at the top, on a filled cell", found[0] and found[1] <= 1 and found[2] != "rgba(0, 0, 0, 0)", found)
+    page.context.close()
+
+    stacked = """() => {
+        const t = document.querySelector('[data-doc-example="stack-table"] [data-doc-preview] table');
+        const row = t.tBodies[0].rows[0];
+        const value = document.createRange();
+        value.selectNodeContents(row.cells[2]);
+        return {
+            display: getComputedStyle(t).display,
+            label: getComputedStyle(row.cells[1], '::before').content,
+            under: row.cells[1].getBoundingClientRect().top >= row.cells[0].getBoundingClientRect().bottom,
+            quiet: t.tHead.rows[0].cells[1].getBoundingClientRect().width <= 1,
+            sorts: [...t.tHead.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height >= 24).length,
+            over: t.parentElement.scrollWidth - t.parentElement.clientWidth,
+            page: document.documentElement.scrollWidth - innerWidth,
+            roles: [t.getAttribute('role'), row.getAttribute('role'), row.cells[0].getAttribute('role'), row.cells[1].getAttribute('role')],
+            end: Math.round(row.cells[2].getBoundingClientRect().right - value.getBoundingClientRect().right),
+        };
+    }"""
+    for width, text, direction in ((1280, "", "ltr"), (320, "", "ltr"), (320, "150", "rtl")):
+        name = f"table: {width}px {text} {direction}"
+        page = open_page(browser, "docs/table.html", width, saved={"version": "basic", "text": text}, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        page.evaluate("(d) => (document.documentElement.dir = d)", direction)
+        found = page.evaluate(stacked)
+        if width == 1280:
+            check(f"{name}: a wide box keeps a table", found["display"] == "table" and not found["quiet"] and found["sorts"] == 3, found)
+        else:
+            check(f"{name}: a narrow box stacks the rows under their headings", found["display"] == "block" and found["under"] and "Role" in found["label"], found)
+            check(f"{name}: the sort buttons stay, the other headers are only read", found["sorts"] == 3 and found["quiet"], found)
+            check(f"{name}: nothing scrolls sideways", found["over"] <= 0 and found["page"] <= 0, found)
+        check(f"{name}: a stacking table names its own roles", found["roles"] == ["table", "row", "rowheader", "cell"], found["roles"])
+        if direction == "rtl":
+            check(f"{name}: a stacked number starts at the right", abs(found["end"]) <= 1, found["end"])
+            signs = page.evaluate("""() => {
+                const cell = document.querySelector('[data-doc-example="data-table"] [data-doc-preview] tbody tr:nth-child(3) td');
+                const at = (i) => { const r = document.createRange(); r.setStart(cell.firstChild, i); r.setEnd(cell.firstChild, i + 1); return r.getBoundingClientRect().left; };
+                return [cell.textContent, at(0), at(1)];
+            }""")
+            check(f"{name}: a minus stays before its amount", signs[0].startswith("-$") and signs[1] < signs[2], signs)
+        page.context.close()
+
+    page = open_page(browser, "docs/table.html", forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    head = page.locator('[data-doc-example="data-table"] [data-doc-preview] th').nth(1)
+    arrows = []
+    for _ in range(3):
+        arrows.append(head.evaluate("(h) => getComputedStyle(h.querySelector('button'), '::after').content"))
+        head.locator("button").click()
+    check("table: in forced colors the arrow still shows the direction", len(set(arrows)) == 3, arrows)
+    page.context.close()
+
+    page = open_page(browser, "docs/table.html", java_script_enabled=False)
+    found = page.evaluate("[document.querySelectorAll('.dp-table-sort').length, document.querySelector('th[data-dp-sort]').textContent]")
+    check("table: without script the headers are plain text, with no dead buttons", found == [0, "Customer"], found)
+    page.context.close()
+
+
+def sidebar(browser):
+    """Beside or above its content, collapsing, the rail, sticky, RTL, big text, forced colors and no script"""
+    page_path = "docs/sidebar.html"
+    box = """(width) => { const layout = document.querySelector('[data-doc-example="collapsible"] .dp-sidebar-layout');
+        layout.style.inlineSize = width;
+        const side = layout.querySelector('.dp-sidebar').getBoundingClientRect();
+        const main = layout.querySelector('.dp-sidebar ~ *').getBoundingClientRect();
+        const nav = layout.querySelector('.dp-sidebar-nav');
+        const edge = nav.getBoundingClientRect().right;
+        return { beside: side.right <= main.left, after: side.left >= main.right, above: side.bottom <= main.top,
+            scrolls: nav.scrollWidth > nav.clientWidth,
+            peeks: [...nav.querySelectorAll('a')].some((a) => a.getBoundingClientRect().left < edge && a.getBoundingClientRect().right > edge),
+            small: [...nav.querySelectorAll('a')].filter((a) => a.offsetHeight < 44 || a.offsetWidth < 44).length }; }"""
+
+    page = open_page(browser, page_path, reduced_motion="reduce")
+    wide, narrow = page.evaluate(box, "56rem"), page.evaluate(box, "20rem")
+    check("sidebar: beside the content in a wide box", wide["beside"] and not wide["small"], wide)
+    check("sidebar: a row above the content in a 20rem box, the next link peeking", narrow["above"] and narrow["scrolls"] and narrow["peeks"] and not narrow["small"], narrow)
+    page.evaluate(box, "")
+
+    fits = page.evaluate(box, "")
+    check("sidebar: the docs column at 1280px shows it beside the content", fits["beside"], fits)
+    headings = page.locator(".doc-main h2").evaluate_all("(all) => all.map((h) => h.id)")
+    order = ["reference", "examples", "versions", "sizes", "states", "rules", "access", "javascript", "restyle", "looks"]
+    check("sidebar: the page follows the component template", headings == order, headings)
+
+    playground = page.locator('[data-doc-example="basic"]')
+    for choice in ("Rail", "Yes", "End"):
+        playground.get_by_role("radio", name=choice, exact=True).check()
+    tried = playground.locator(".dp-sidebar")
+    check("sidebar: the playground changes the preview and its code",
+          "dp-sidebar--rail dp-sidebar--end" in tried.get_attribute("class") and tried.get_attribute("data-dp-collapsed") == ""
+          and "data-dp-collapsed" in playground.locator("[data-doc-code]").inner_text(), tried.get_attribute("class"))
+
+    example = page.locator('[data-doc-example="collapsible"]')
+    side, button = example.locator(".dp-sidebar"), example.get_by_role("button", name="Sidebar", exact=True)
+    check("sidebar: the nav has a name and the current page is marked",
+          example.get_by_role("navigation", name="Project pages").count() == 1 and example.locator('[aria-current="page"]').count() == 1)
+    full = side.bounding_box()["width"]
+    button.press("Enter")
+    rail = side.bounding_box()["width"]
+    check("sidebar: the button collapses it and says so", button.get_attribute("aria-expanded") == "false" and rail < 80 < full, (full, rail))
+    check("sidebar: a collapsed link keeps its name", example.get_by_role("link", name="Calendar", exact=True).count() == 1)
+    check("sidebar: a count keeps what it counts", example.get_by_role("link", name="Inbox 3 unread").count() == 1)
+    chevron = "(el) => getComputedStyle(el, '::before').rotate"
+    folded = button.evaluate(chevron)
+    page.evaluate("document.documentElement.dir = 'rtl'")
+    check("sidebar: the chevron points to the end when folded, mirrored in RTL", (folded, button.evaluate(chevron)) == ("135deg", "-135deg"), (folded, button.evaluate(chevron)))
+    page.evaluate("document.documentElement.dir = 'ltr'")
+    button.press("Enter")
+    check("sidebar: the button expands it again", button.get_attribute("aria-expanded") == "true" and side.bounding_box()["width"] == full)
+
+    duration = "(el) => getComputedStyle(el).transitionDuration"
+    check("sidebar: no width motion when the device asks for less", side.evaluate(duration) == "0s", side.evaluate(duration))
+    page.context.close()
+
+    page = open_page(browser, page_path)
+    side = page.locator('[data-doc-example="collapsible"] .dp-sidebar')
+    check("sidebar: the width moves when motion is allowed", side.evaluate("(el) => getComputedStyle(el).transitionProperty") == "inline-size")
+    heights = "(el) => [...el.querySelectorAll('a')].map((a) => a.offsetHeight).join()"
+    before = side.evaluate(heights)
+    side.locator(".dp-sidebar-toggle").click()
+    side.locator(".dp-sidebar-toggle").click()
+    during = side.evaluate(heights)
+    check("sidebar: no row changes height while it expands", before == during, (before, during))
+    cut = """(width) => { const layout = document.querySelector('[data-doc-example="collapsible"] .dp-sidebar-layout');
+        layout.style.inlineSize = width;
+        const edge = layout.querySelector('.dp-sidebar').getBoundingClientRect().right;
+        return [...layout.querySelectorAll('.dp-sidebar > *')].filter((part) => part.getBoundingClientRect().right > edge).length; }"""
+    spilled = page.evaluate(cut, "14rem")
+    check("sidebar: with motion allowed, nothing is cut off in a box narrower than the sidebar", not spilled, spilled)
+    page.evaluate(cut, "")
+    alone = page.evaluate("""() => { const side = document.querySelector('[data-doc-example="collapsible"] .dp-sidebar').cloneNode(true);
+        const box = document.createElement('div');
+        box.style.inlineSize = '12rem';
+        box.append(side);
+        document.querySelector('.doc-main').prepend(box);
+        const edge = side.getBoundingClientRect().right;
+        const cut = [...side.children].filter((part) => part.getBoundingClientRect().right > edge).length;
+        box.remove();
+        return cut; }""")
+    check("sidebar: on its own in a narrow box, nothing is cut off", not alone, alone)
+    page.evaluate("document.documentElement.dataset.dpMotion = 'off'")
+    check("sidebar: no width motion with motion turned off", side.evaluate("(el) => getComputedStyle(el).transitionDuration") == "0s")
+
+    page.evaluate("""() => { const example = document.querySelector('[data-doc-example="scene"]');
+        example.querySelector('.dp-sidebar').classList.add('dp-sidebar--sticky');
+        example.querySelector('.dp-sidebar ~ *').style.minBlockSize = '200vh';
+        const layout = example.querySelector('.dp-sidebar-layout');
+        document.querySelector('.doc-main').append(layout); // a preview scrolls by itself, a page does not
+        layout.scrollIntoView();
+        scrollBy(0, 400); }""")
+    page.wait_for_timeout(900)
+    top, bar = page.evaluate("""[document.querySelector('.dp-sidebar--sticky').getBoundingClientRect().top,
+        document.querySelector('body > .dp-nav').getBoundingClientRect().bottom]""")
+    check("sidebar: sticky stays in view, clear of the navigation bar", bar <= top < bar + 60, (bar, top))
+    page.context.close()
+
+    page = open_page(browser, page_path, reduced_motion="reduce")
+    page.evaluate("document.documentElement.dir = 'rtl'")
+    mirrored = page.evaluate(box, "56rem")
+    page.evaluate("""document.querySelector('[data-doc-example="collapsible"] .dp-sidebar').classList.add('dp-sidebar--end')""")
+    ended = page.evaluate(box, "56rem")
+    check("sidebar: right to left puts it on the right, and --end on the left", mirrored["after"] and ended["beside"], (mirrored, ended))
+    page.context.close()
+
+    page = open_page(browser, page_path, 320, saved={"text": "150"}, reduced_motion="reduce")
+    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    check("sidebar: 320px at 150% text has no sideways scroll", over <= 0, f"{over}px")
+    small = page.evaluate(box, "")
+    row = page.locator('[data-doc-example="collapsible"] .dp-sidebar')
+    row.evaluate("(el) => el.toggleAttribute('data-dp-collapsed')")
+    label = row.locator(".dp-sidebar-link .dp-sidebar-label").first.bounding_box()["width"]
+    check("sidebar: in a row a collapsed sidebar still shows its words, with no button", label > 20 and not row.locator(".dp-sidebar-toggle").is_visible(), label)
+    check("sidebar: 320px at 150% text keeps the row and its targets", small["above"] and not small["small"], small)
+    page.context.close()
+
+    page = open_page(browser, page_path, 320, reduced_motion="reduce")
+    long = page.evaluate("""() => { const links = [...document.querySelectorAll('[data-doc-example="collapsible"] .dp-sidebar-link')];
+        links[3].querySelector('.dp-sidebar-label').textContent = 'Every long running project of the whole sample studio';
+        const badge = links[1].querySelector('.dp-badge').getBoundingClientRect(), icon = links[1].querySelector('svg').getBoundingClientRect();
+        return { height: links[3].offsetHeight, wide: links[3].offsetWidth > 1.5 * links[0].offsetWidth, badge: Math.abs(badge.top - icon.top) }; }""")
+    check("sidebar: a long name widens its link in the row, and a count stays by its icon",
+          long["wide"] and long["height"] < 180 and long["badge"] < 16, long)
+    page.context.close()
+
+    page = open_page(browser, page_path, forced_colors="active", reduced_motion="reduce")
+    ring = page.locator('[data-doc-example="basic"] [aria-current="page"]').evaluate("(el) => getComputedStyle(el).outlineStyle")
+    check("sidebar: the current page has an outline in forced colors", ring == "solid", ring)
+    page.context.close()
+
+    page = open_page(browser, page_path, java_script_enabled=False)
+    example = page.locator('[data-doc-example="collapsible"]')
+    check("sidebar: without scripts the links show and the button does not",
+          example.locator(".dp-sidebar-link").first.is_visible() and not example.locator(".dp-sidebar-toggle").is_visible())
+    page.context.close()
+
+    folder = SHOTS / "sidebar"
+    folder.mkdir(parents=True, exist_ok=True)
+    for version in VERSIONS:
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, page_path, saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(500)
+                page.locator('[data-doc-example="scene"] [data-doc-preview]').screenshot(path=str(folder / f"{version}-{theme}-{look}.png"))
+                page.context.close()
+
+
+
+def menu(browser):
+    """Dropdown menu: keyboard, closing, choices, placement, forced colors, motion, contrast"""
+    opened = lambda page, ident: page.evaluate(f"document.getElementById('{ident}').matches(':popover-open')")
+    words = lambda page: page.evaluate("document.activeElement.firstChild?.textContent.trim()")
+    expanded = lambda button: button.get_attribute("aria-expanded")
+
+    page = open_page(browser, "docs/menu.html", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    button = page.locator("[popovertarget=menu-actions]")
+    button.focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(100)
+    check("menu: Enter opens at the first item and says expanded", opened(page, "menu-actions") and words(page) == "Rename" and expanded(button) == "true", words(page))
+    steps = []
+    for key in ("ArrowUp", "ArrowDown", "End", "Home", "v", "ArrowDown", "ArrowDown"):
+        page.keyboard.press(key)
+        steps.append(words(page))
+    check("menu: arrows, Home, End and typing move focus", steps == ["Delete file", "Rename", "Delete file", "Rename", "Version history", "Move to a folder", "Delete file"], steps)
+    check("menu: a focused item shows its ring", page.evaluate("getComputedStyle(document.activeElement).outlineStyle") == "solid")
+    names = page.locator("#menu-actions").aria_snapshot()
+    check("menu: named menu and items, shortcut hints not read", 'menu "Actions for this file"' in names and 'menuitem "Rename"' in names and "F2" not in names, names)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(100)
+    check("menu: Escape closes and focus returns", not opened(page, "menu-actions") and button.evaluate("(b) => b === document.activeElement") and expanded(button) == "false")
+    page.keyboard.press("ArrowUp")
+    page.wait_for_timeout(100)
+    check("menu: Arrow Up opens at the last item", words(page) == "Delete file", words(page))
+    page.locator("#menu-actions [aria-disabled]").click(force=True)
+    check("menu: a disabled item keeps the menu open", opened(page, "menu-actions"))
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(100)
+    check("menu: Tab closes it and leaves", not opened(page, "menu-actions") and not page.evaluate("!!document.activeElement.closest('.dp-menu')") and expanded(button) == "false")
+    button.click()
+    page.mouse.click(2, 400)
+    page.wait_for_timeout(100)
+    check("menu: a click outside closes it, focus returns", not opened(page, "menu-actions") and button.evaluate("(b) => b === document.activeElement"))
+    button.click()
+    button.click()
+    page.wait_for_timeout(100)
+    check("menu: the button closes it again", not opened(page, "menu-actions") and expanded(button) == "false")
+
+    view = page.locator("[popovertarget=menu-view]")
+    view.click()
+    page.locator("#menu-view [role=menuitemradio]", has_text="Name").click()
+    page.wait_for_timeout(100)
+    check("menu: choosing closes it, focus returns", not opened(page, "menu-view") and view.evaluate("(b) => b === document.activeElement"))
+    view.click()
+    page.wait_for_timeout(100)
+    page.keyboard.press("End")
+    page.keyboard.press("Space")
+    states = page.evaluate("[...document.querySelectorAll('#menu-view [aria-checked]')].map((i) => i.ariaChecked)")
+    check("menu: radios keep one choice, checkboxes flip", states == ["false", "false", "true", "false", "false"], states)
+    check("menu: no errors", not page.problems, page.problems[:2])
+    page.context.close()
+
+    place = """([ident]) => {
+        const menu = document.getElementById(ident).getBoundingClientRect();
+        const button = document.querySelector(`[popovertarget="${ident}"]`).getBoundingClientRect();
+        const items = [...document.querySelectorAll(`#${ident} .dp-menu-item`)].map((i) => i.getBoundingClientRect().height);
+        return { box: [menu.left, menu.top, menu.right, menu.bottom], screen: [innerWidth, innerHeight], inside: menu.left >= 0 && menu.right <= innerWidth + 0.5 && menu.top >= -0.5 && menu.bottom <= innerHeight + 0.5,
+                 start: Math.abs(menu.left - button.left), end: Math.abs(menu.right - button.right),
+                 gap: Math.min(Math.abs(menu.top - button.bottom), Math.abs(button.top - menu.bottom)),
+                 short: Math.min(...items), over: document.documentElement.scrollWidth - innerWidth,
+                 // What the engine computed, so a failure says why
+                 engine: (() => { const m = getComputedStyle(document.getElementById(ident)), b = getComputedStyle(document.querySelector(`[popovertarget="${ident}"]`));
+                     return { position: m.position, anchor: m.positionAnchor, area: m.positionArea, inset: m.inset, margin: m.margin, buttonName: b.anchorName,
+                              supportsArea: CSS.supports('position-area: block-end'), supportsAuto: CSS.supports('position-anchor: auto'), supportsName: CSS.supports('anchor-name: --x'),
+                              supportsSelf: CSS.supports('position-area: self-block-end span-self-inline-end'), dir: m.direction }; })() };
+    }"""
+    for name, width, saved, side, box in (("wide box", 1280, None, "start", ""), ("20rem box", 1280, None, "start", "20rem"),
+                                          ("right to left", 1280, None, "end", ""), ("320px at 150% text", 320, {"text": "150"}, "", "")):
+        page = open_page(browser, "docs/menu.html", width, 800, saved=saved, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        page.evaluate(f"""() => {{ const preview = document.querySelector('[data-doc-example="menu-actions"] [data-doc-preview]');
+            preview.style.inlineSize = '{box}'; if ('{name}' === 'right to left') preview.dir = 'rtl'; }}""")
+        opener = page.locator("[popovertarget=menu-actions]")
+        opener.evaluate("(b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })")
+        before = page.evaluate("scrollY")
+        opener.click()
+        page.wait_for_timeout(150)
+        found = page.evaluate(place, ["menu-actions"])
+        check(f"menu: opening leaves the page where it was, {name}", page.evaluate("scrollY") == before, (before, page.evaluate("scrollY")))
+        page.keyboard.press("Escape")
+        opener.focus()
+        page.keyboard.press("ArrowUp")
+        page.wait_for_timeout(150)
+        shown = page.evaluate("() => { const item = document.activeElement.getBoundingClientRect(); return [scrollY, item.top >= 0 && item.bottom <= innerHeight + 0.5]; }")
+        check(f"menu: Arrow Up shows the last item without moving the page, {name}", shown == [before, True], (before, shown))
+        check(f"menu: stays on screen by its button, {name}", found["inside"] and found["over"] <= 0 and (not side or (found[side] < 1 and found["gap"] < 8)), found)
+        check(f"menu: items are 44px targets, {name}", found["short"] >= 43.5, found)
+        page.context.close()
+
+    for direction in ("ltr", "rtl"):
+        page = open_page(browser, "docs/menu.html", 320, 700, saved={"text": "150"}, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        page.evaluate(f"document.documentElement.dir = '{direction}'")
+        for ident in ("menu-actions", "menu-view", "menu-order", "menu-sort", "menu-deep", "menu-spark"):
+            opener = page.locator(f"[popovertarget={ident}]")
+            opener.evaluate("(b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })")
+            opener.click()
+            page.wait_for_timeout(150)
+            found = page.evaluate("""(ident) => { const menu = document.getElementById(ident), box = menu.getBoundingClientRect();
+                return [box.left >= -0.5 && box.right <= innerWidth + 0.5, menu.scrollWidth - menu.clientWidth, box.left, box.right]; }""", ident)
+            check(f"menu: whole on a 320px screen at 150% text, {ident} {direction}", found[0] and found[1] <= 0, found)
+            page.keyboard.press("Escape")
+        page.context.close()
+
+    page = open_page(browser, "docs/menu.html", 320, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    page.evaluate("document.querySelector('#menu-actions .dp-menu-item').firstChild.textContent = 'sample_file_name_'.repeat(9)")
+    page.locator("[popovertarget=menu-actions]").click()
+    over = page.evaluate("document.getElementById('menu-actions').scrollWidth - document.getElementById('menu-actions').clientWidth")
+    check("menu: a long unbroken name wraps inside the menu", over <= 0, over)
+    page.context.close()
+
+    page = open_page(browser, "docs/menu.html", 375, has_touch=True, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    button = page.locator("[popovertarget=menu-actions]")
+    button.evaluate("(b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })")
+    for name, tap, stays in (("a tap opens it", button.tap, True), ("a tap on a disabled item keeps it open", lambda: page.locator("#menu-actions [aria-disabled]").tap(force=True), True),
+                             ("a tap on an item closes it", lambda: page.locator("#menu-actions .dp-menu-item").first.tap(), False),
+                             ("it opens again", button.tap, True), ("a tap outside closes it", lambda: page.touchscreen.tap(2, 100), False)):
+        tap()
+        page.wait_for_timeout(100)
+        check(f"menu: touch, {name}", opened(page, "menu-actions") == stays)
+    page.context.close()
+
+    page = open_page(browser, "docs/menu.html", forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    page.locator("[popovertarget=menu-view]").click()
+    marks = page.evaluate("[...document.querySelectorAll('#menu-view [aria-checked]')].map((i) => [i.ariaChecked, getComputedStyle(i, '::before').visibility, getComputedStyle(i, '::before').borderBottomStyle])")
+    check("menu: forced colors keep the chosen mark, drawn as a border", all((on == "true") == (seen == "visible") and line == "solid" for on, seen, line in marks), marks)
+    page.context.close()
+
+    for label, options, wanted in (("motion on", {}, "0.14s"), ("device reduced motion", {"reduced_motion": "reduce"}, "0s"), ("panel Stop motion", {"saved": {"motion": "off"}}, "0s")):
+        page = open_page(browser, "docs/menu.html", **options)
+        page.wait_for_timeout(500)
+        page.locator("[popovertarget=menu-actions]").click()
+        found = page.evaluate("getComputedStyle(document.getElementById('menu-actions')).transitionDuration.split(',')[0]")
+        check(f"menu: opening takes {wanted} with {label}", found == wanted, found)
+        page.context.close()
+
+    shots = SHOTS / "menu"
+    shots.mkdir(parents=True, exist_ok=True)
+    for version in VERSIONS:
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                setting = f"{version} {theme} {look}"
+                page = open_page(browser, "docs/menu.html", saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(500)
+                for ident in ("menu-actions", "menu-view", "menu-deep", "menu-spark"):
+                    opener = page.locator(f"[popovertarget={ident}]")
+                    opener.evaluate("(b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })")
+                    opener.click()
+                    page.wait_for_timeout(100)
+                    found = Axe().run(page, context=f"#{ident}").response["violations"]
+                    check(f"menu: axe on the open {ident}, {setting}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+                    if ENGINE == "chrome":
+                        page.screenshot(path=str(shots / f"{ident}-{version}-{theme}-{look}.png"))
+                    page.keyboard.press("Escape")
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

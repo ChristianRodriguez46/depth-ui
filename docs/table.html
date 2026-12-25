@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Table, Depth UI</title>
+    <meta name="description" content="Data tables in Depth UI: aligned numbers, sorting, a sticky header and a phone layout.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.5.0</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="table.html" aria-current="page">Table</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="table.html" aria-current="page">Table</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#reference">Quick reference</a></li><li><a href="#examples">Examples</a></li><li><a href="#width">Width and spacing</a></li><li><a href="#sticky">Sticky header</a></li><li><a href="#narrow">Narrow boxes</a></li><li><a href="#scene">On cards</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#script">JavaScript</a></li><li><a href="#when">Do and don&#x27;t</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#versions">Basic and Rendered</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Layout</p>
+                <h1>Table</h1>
+                <p class="doc-head-intro">Rows and columns of data, with numbers that line up, sorting, a sticky header and a layout for narrow boxes. Also called a data table or data grid. It is a normal <code>table</code>.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#reference">Quick reference</a></li><li><a href="#examples">Examples</a></li><li><a href="#width">Width and spacing</a></li><li><a href="#sticky">Sticky header</a></li><li><a href="#narrow">Narrow boxes</a></li><li><a href="#scene">On cards</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#script">JavaScript</a></li><li><a href="#when">Do and don&#x27;t</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#versions">Basic and Rendered</a></li></ul></nav>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div>
+            <h2 id="reference">Quick reference</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Table classes and attributes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>dp-table</code></th><td data-label="What it does">On a <code>table</code> with a <code>caption</code>, <code>th scope</code> and <code>td</code>. It fills its space.</td></tr><tr><th scope="row"><code>dp-table-scroll</code></th><td data-label="What it does">A wrapper that scrolls a wide table. Give it <code>tabindex="0"</code>, <code>role="region"</code> and an <code>aria-label</code>. Sticky and stack need it.</td></tr><tr><th scope="row"><code>dp-table-number</code></th><td data-label="What it does">On the header and every cell of a number column: lined up at the end, with digits of one width, on one line.</td></tr><tr><th scope="row"><code>dp-table--fit</code></th><td data-label="What it does">Only as wide as what is in it, and never wider than its space.</td></tr><tr><th scope="row"><code>dp-table--compact-rows</code>, <code>dp-table--roomy-rows</code></th><td data-label="What it does">Less or more space between rows. Columns stay as they are.</td></tr><tr><th scope="row"><code>dp-table--tight-columns</code>, <code>dp-table--wide-columns</code></th><td data-label="What it does">Less or more space between columns. Rows stay as they are.</td></tr><tr><th scope="row"><code>dp-table--stripes</code>, <code>dp-table--hover</code></th><td data-label="What it does">Tints every other row, or the row under the pointer.</td></tr><tr><th scope="row"><code>dp-table--sticky</code></th><td data-label="What it does">The header stays while the rows scroll in a wrapper at most 24rem tall.</td></tr><tr><th scope="row"><code>dp-table--stack</code></th><td data-label="What it does">In a box 30rem wide or less, each row becomes a small record.</td></tr><tr><th scope="row"><code>data-label</code></th><td data-label="What it does">On each <code>td</code> of a stacking table: the name shown above the value.</td></tr><tr><th scope="row"><code>data-dp-sort</code></th><td data-label="What it does">On a <code>th</code> in <code>thead</code>: its text becomes a button that sorts the column.</td></tr><tr><th scope="row"><code>data-dp-value</code></th><td data-label="What it does">On a cell: what it sorts by, such as <code>2027-01-08</code> for "Jan 8".</td></tr></tbody></table></div><h2 id="examples">Examples</h2><p class="doc-prose">Try the table before you use it. The code below each example is the HTML to copy. Sorting needs the script; without it the headers are plain text and the rows stay as you wrote them.</p><section class="doc-example" data-doc-example="data-table" data-doc-states="short one many" aria-labelledby="data-table-title">
+    <h3 id="data-table-title">Sortable table</h3>
+    <p class="doc-prose">Press a header to sort by it, and again to turn the order around. Numbers sort by size, words by the alphabet, and a date sorts by its <code>data-dp-value</code>.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        {"label": "Width", "on": ".dp-table", "set": "class", "options": [["Fill", ""], ["Fit", "dp-table--fit"]]},
+        {"label": "Rows", "on": ".dp-table", "set": "class", "options": [["Normal", ""], ["Compact", "dp-table--compact-rows"], ["Roomy", "dp-table--roomy-rows"]]},
+        {"label": "Fill", "on": ".dp-table", "set": "class", "options": [["None", ""], ["Stripes", "dp-table--stripes"], ["Hover", "dp-table--hover"], ["Both", "dp-table--stripes dp-table--hover"]]},
+        {"label": "Columns", "on": ".dp-table", "set": "class", "options": [["Normal", ""], ["Tight", "dp-table--tight-columns"], ["Wide", "dp-table--wide-columns"]], "more": true}
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample invoices">
+            <table class="dp-table">
+                <caption class="dp-hidden">Sample invoices</caption>
+                <thead>
+                    <tr>
+                        <th scope="col" data-dp-sort>Customer</th>
+                        <th scope="col" class="dp-table-number" data-dp-sort>Amount</th>
+                        <th scope="col" data-dp-sort>Status</th>
+                        <th scope="col" data-dp-sort>Due</th>
+                    </tr>
+                </thead>
+                <tbody data-doc-items>
+                    <tr><th scope="row">Sample Orbit Labs</th><td class="dp-table-number">$2,450.00</td><td>Paid</td><td data-dp-value="2027-01-15">Jan&nbsp;15</td></tr>
+                    <tr><th scope="row">Sample Studio North</th><td class="dp-table-number">$1,248,300.00</td><td>Paid</td><td data-dp-value="2027-01-08">Jan&nbsp;8</td></tr>
+                    <tr><th scope="row">Sample Forma Design</th><td class="dp-table-number">-$320.00</td><td>Refunded</td><td data-dp-value="2027-01-12">Jan&nbsp;12</td></tr>
+                    <tr><th scope="row">Sample Cooperative of Fieldwork and Partners</th><td class="dp-table-number">$840.50</td><td>Overdue</td><td data-dp-value="2026-12-18">Dec&nbsp;18</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Sortable table" data-doc-code><code>&lt;div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample invoices"&gt;
+    &lt;table class="dp-table"&gt;
+        &lt;caption class="dp-hidden"&gt;Sample invoices&lt;/caption&gt;
+        &lt;thead&gt;
+            &lt;tr&gt;
+                &lt;th scope="col" data-dp-sort&gt;Customer&lt;/th&gt;
+                &lt;th scope="col" class="dp-table-number" data-dp-sort&gt;Amount&lt;/th&gt;
+                &lt;th scope="col" data-dp-sort&gt;Status&lt;/th&gt;
+                &lt;th scope="col" data-dp-sort&gt;Due&lt;/th&gt;
+            &lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Sample Orbit Labs&lt;/th&gt;&lt;td class="dp-table-number"&gt;$2,450.00&lt;/td&gt;&lt;td&gt;Paid&lt;/td&gt;&lt;td data-dp-value="2027-01-15"&gt;Jan&amp;nbsp;15&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Sample Studio North&lt;/th&gt;&lt;td class="dp-table-number"&gt;$1,248,300.00&lt;/td&gt;&lt;td&gt;Paid&lt;/td&gt;&lt;td data-dp-value="2027-01-08"&gt;Jan&amp;nbsp;8&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Sample Forma Design&lt;/th&gt;&lt;td class="dp-table-number"&gt;-$320.00&lt;/td&gt;&lt;td&gt;Refunded&lt;/td&gt;&lt;td data-dp-value="2027-01-12"&gt;Jan&amp;nbsp;12&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Sample Cooperative of Fieldwork and Partners&lt;/th&gt;&lt;td class="dp-table-number"&gt;$840.50&lt;/td&gt;&lt;td&gt;Overdue&lt;/td&gt;&lt;td data-dp-value="2026-12-18"&gt;Dec&amp;nbsp;18&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+    &lt;/table&gt;
+&lt;/div&gt;</code></pre></div>
+</section><h2 id="width">Width and spacing</h2><p class="doc-prose">A table fills its space. With only a name and an amount, that leaves a wide gap between them, so <code>dp-table--fit</code> keeps the table as wide as its content. Row space and column space are set apart, with the versions above or with two tokens.</p><section class="doc-example" data-doc-example="fit-table" data-doc-states="short one many" aria-labelledby="fit-table-title">
+    <h3 id="fit-table-title">As wide as its content</h3>
+    <p class="doc-prose">The price sits next to its item, under a header that lines up with it.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample prices">
+            <table class="dp-table dp-table--fit">
+                <caption class="dp-hidden">Sample prices</caption>
+                <thead>
+                    <tr><th scope="col">Item</th><th scope="col" class="dp-table-number">Price</th></tr>
+                </thead>
+                <tbody data-doc-items>
+                    <tr><th scope="row">Sample flat white</th><td class="dp-table-number">$4.25</td></tr>
+                    <tr><th scope="row">Sample filter coffee</th><td class="dp-table-number">$3.00</td></tr>
+                    <tr><th scope="row">Sample pot of tea</th><td class="dp-table-number">$3.50</td></tr>
+                    <tr><th scope="row">Sample catering for a whole day</th><td class="dp-table-number">$1,250.00</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for As wide as its content" data-doc-code><code>&lt;div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample prices"&gt;
+    &lt;table class="dp-table dp-table--fit"&gt;
+        &lt;caption class="dp-hidden"&gt;Sample prices&lt;/caption&gt;
+        &lt;thead&gt;
+            &lt;tr&gt;&lt;th scope="col"&gt;Item&lt;/th&gt;&lt;th scope="col" class="dp-table-number"&gt;Price&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Sample flat white&lt;/th&gt;&lt;td class="dp-table-number"&gt;$4.25&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Sample filter coffee&lt;/th&gt;&lt;td class="dp-table-number"&gt;$3.00&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Sample pot of tea&lt;/th&gt;&lt;td class="dp-table-number"&gt;$3.50&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Sample catering for a whole day&lt;/th&gt;&lt;td class="dp-table-number"&gt;$1,250.00&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+    &lt;/table&gt;
+&lt;/div&gt;</code></pre></div>
+</section><h2 id="sticky">Sticky header</h2><section class="doc-example" data-doc-example="sticky-table" aria-labelledby="sticky-table-title">
+    <h3 id="sticky-table-title">Header that stays</h3>
+    <p class="doc-prose">Scroll the rows, or focus the box and use the arrow keys. The header stays at the top.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample visits by day">
+            <table class="dp-table dp-table--sticky dp-table--stripes">
+                <caption class="dp-hidden">Sample visits by day</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Day</th>
+                        <th scope="col" class="dp-table-number" data-dp-sort>Visits</th>
+                        <th scope="col" class="dp-table-number" data-dp-sort>Change</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><th scope="row">Mar 1</th><td class="dp-table-number">412</td><td class="dp-table-number">+3%</td></tr>
+                    <tr><th scope="row">Mar 2</th><td class="dp-table-number">388</td><td class="dp-table-number">-1%</td></tr>
+                    <tr><th scope="row">Mar 3</th><td class="dp-table-number">455</td><td class="dp-table-number">+6%</td></tr>
+                    <tr><th scope="row">Mar 4</th><td class="dp-table-number">97</td><td class="dp-table-number">-12%</td></tr>
+                    <tr><th scope="row">Mar 5</th><td class="dp-table-number">61</td><td class="dp-table-number">-4%</td></tr>
+                    <tr><th scope="row">Mar 6</th><td class="dp-table-number">430</td><td class="dp-table-number">+9%</td></tr>
+                    <tr><th scope="row">Mar 7</th><td class="dp-table-number">448</td><td class="dp-table-number">+2%</td></tr>
+                    <tr><th scope="row">Mar 8</th><td class="dp-table-number">1,204</td><td class="dp-table-number">+31%</td></tr>
+                    <tr><th scope="row">Mar 9</th><td class="dp-table-number">397</td><td class="dp-table-number">-8%</td></tr>
+                    <tr><th scope="row">Mar 10</th><td class="dp-table-number">372</td><td class="dp-table-number">-3%</td></tr>
+                    <tr><th scope="row">Mar 11</th><td class="dp-table-number">80</td><td class="dp-table-number">-15%</td></tr>
+                    <tr><th scope="row">Mar 12</th><td class="dp-table-number">55</td><td class="dp-table-number">-6%</td></tr>
+                    <tr><th scope="row">Mar 13</th><td class="dp-table-number">405</td><td class="dp-table-number">+7%</td></tr>
+                    <tr><th scope="row">Mar 14</th><td class="dp-table-number">441</td><td class="dp-table-number">+4%</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Header that stays" data-doc-code><code>&lt;div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample visits by day"&gt;
+    &lt;table class="dp-table dp-table--sticky dp-table--stripes"&gt;
+        &lt;caption class="dp-hidden"&gt;Sample visits by day&lt;/caption&gt;
+        &lt;thead&gt;
+            &lt;tr&gt;
+                &lt;th scope="col"&gt;Day&lt;/th&gt;
+                &lt;th scope="col" class="dp-table-number" data-dp-sort&gt;Visits&lt;/th&gt;
+                &lt;th scope="col" class="dp-table-number" data-dp-sort&gt;Change&lt;/th&gt;
+            &lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 1&lt;/th&gt;&lt;td class="dp-table-number"&gt;412&lt;/td&gt;&lt;td class="dp-table-number"&gt;+3%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 2&lt;/th&gt;&lt;td class="dp-table-number"&gt;388&lt;/td&gt;&lt;td class="dp-table-number"&gt;-1%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 3&lt;/th&gt;&lt;td class="dp-table-number"&gt;455&lt;/td&gt;&lt;td class="dp-table-number"&gt;+6%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 4&lt;/th&gt;&lt;td class="dp-table-number"&gt;97&lt;/td&gt;&lt;td class="dp-table-number"&gt;-12%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 5&lt;/th&gt;&lt;td class="dp-table-number"&gt;61&lt;/td&gt;&lt;td class="dp-table-number"&gt;-4%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 6&lt;/th&gt;&lt;td class="dp-table-number"&gt;430&lt;/td&gt;&lt;td class="dp-table-number"&gt;+9%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 7&lt;/th&gt;&lt;td class="dp-table-number"&gt;448&lt;/td&gt;&lt;td class="dp-table-number"&gt;+2%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 8&lt;/th&gt;&lt;td class="dp-table-number"&gt;1,204&lt;/td&gt;&lt;td class="dp-table-number"&gt;+31%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 9&lt;/th&gt;&lt;td class="dp-table-number"&gt;397&lt;/td&gt;&lt;td class="dp-table-number"&gt;-8%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 10&lt;/th&gt;&lt;td class="dp-table-number"&gt;372&lt;/td&gt;&lt;td class="dp-table-number"&gt;-3%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 11&lt;/th&gt;&lt;td class="dp-table-number"&gt;80&lt;/td&gt;&lt;td class="dp-table-number"&gt;-15%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 12&lt;/th&gt;&lt;td class="dp-table-number"&gt;55&lt;/td&gt;&lt;td class="dp-table-number"&gt;-6%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 13&lt;/th&gt;&lt;td class="dp-table-number"&gt;405&lt;/td&gt;&lt;td class="dp-table-number"&gt;+7%&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Mar 14&lt;/th&gt;&lt;td class="dp-table-number"&gt;441&lt;/td&gt;&lt;td class="dp-table-number"&gt;+4%&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+    &lt;/table&gt;
+&lt;/div&gt;</code></pre></div>
+</section><h2 id="narrow">Narrow boxes</h2><p class="doc-prose">A wide table scrolls sideways in its wrapper. When comparing columns matters less than reading one row, add <code>dp-table--stack</code>: in a box 30rem wide or less, each row shows its heading and then each value under its <code>data-label</code>. It follows the box, not the window.</p><section class="doc-example" data-doc-example="stack-table" data-doc-states="short one many" aria-labelledby="stack-table-title">
+    <h3 id="stack-table-title">Stacking rows</h3>
+    <p class="doc-prose">Set Box width to Phone to see it. The sort buttons stay above the rows.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample team">
+            <table class="dp-table dp-table--stack">
+                <caption class="dp-hidden">Sample team</caption>
+                <thead>
+                    <tr>
+                        <th scope="col" data-dp-sort>Name</th>
+                        <th scope="col">Role</th>
+                        <th scope="col" class="dp-table-number" data-dp-sort>Shifts</th>
+                        <th scope="col" class="dp-table-number" data-dp-sort>Balance</th>
+                    </tr>
+                </thead>
+                <tbody data-doc-items>
+                    <tr><th scope="row">Sample Ada Rivers</th><td data-label="Role">Design lead</td><td class="dp-table-number" data-label="Shifts">12</td><td class="dp-table-number" data-label="Balance">$4,200</td></tr>
+                    <tr><th scope="row">Sample Bo Lindqvist-Okonkwo</th><td data-label="Role">Front of house</td><td class="dp-table-number" data-label="Shifts">3</td><td class="dp-table-number" data-label="Balance">$980</td></tr>
+                    <tr><th scope="row">Sample Cy Tanaka</th><td data-label="Role">Roasting</td><td class="dp-table-number" data-label="Shifts">27</td><td class="dp-table-number" data-label="Balance">-$60</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Stacking rows" data-doc-code><code>&lt;div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample team"&gt;
+    &lt;table class="dp-table dp-table--stack"&gt;
+        &lt;caption class="dp-hidden"&gt;Sample team&lt;/caption&gt;
+        &lt;thead&gt;
+            &lt;tr&gt;
+                &lt;th scope="col" data-dp-sort&gt;Name&lt;/th&gt;
+                &lt;th scope="col"&gt;Role&lt;/th&gt;
+                &lt;th scope="col" class="dp-table-number" data-dp-sort&gt;Shifts&lt;/th&gt;
+                &lt;th scope="col" class="dp-table-number" data-dp-sort&gt;Balance&lt;/th&gt;
+            &lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Sample Ada Rivers&lt;/th&gt;&lt;td data-label="Role"&gt;Design lead&lt;/td&gt;&lt;td class="dp-table-number" data-label="Shifts"&gt;12&lt;/td&gt;&lt;td class="dp-table-number" data-label="Balance"&gt;$4,200&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Sample Bo Lindqvist-Okonkwo&lt;/th&gt;&lt;td data-label="Role"&gt;Front of house&lt;/td&gt;&lt;td class="dp-table-number" data-label="Shifts"&gt;3&lt;/td&gt;&lt;td class="dp-table-number" data-label="Balance"&gt;$980&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;th scope="row"&gt;Sample Cy Tanaka&lt;/th&gt;&lt;td data-label="Role"&gt;Roasting&lt;/td&gt;&lt;td class="dp-table-number" data-label="Shifts"&gt;27&lt;/td&gt;&lt;td class="dp-table-number" data-label="Balance"&gt;-$60&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+    &lt;/table&gt;
+&lt;/div&gt;</code></pre></div>
+</section><h2 id="scene">On cards</h2><section class="doc-example" data-doc-example="table-cards" aria-labelledby="table-cards-title">
+    <h3 id="table-cards-title">Sales on cards</h3>
+    <p class="doc-prose">A table takes the text color of its card, deep and spark ones too.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-grid">
+            <article class="dp-card">
+                <h4 class="dp-card-title">Sample sales today</h4>
+                <div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample sales today">
+                    <table class="dp-table dp-table--fit dp-table--stripes">
+                        <caption class="dp-hidden">Sample sales today</caption>
+                        <thead>
+                            <tr><th scope="col">Drink</th><th scope="col" class="dp-table-number" data-dp-sort>Sold</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><th scope="row">Flat white</th><td class="dp-table-number">86</td></tr>
+                            <tr><th scope="row">Filter</th><td class="dp-table-number">112</td></tr>
+                            <tr><th scope="row">Tea</th><td class="dp-table-number">34</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+            <article class="dp-card dp-card--deep">
+                <h4 class="dp-card-title">Sample sales this week</h4>
+                <div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample sales this week">
+                    <table class="dp-table dp-table--fit dp-table--hover">
+                        <caption class="dp-hidden">Sample sales this week</caption>
+                        <thead>
+                            <tr><th scope="col">Drink</th><th scope="col" class="dp-table-number" data-dp-sort>Sold</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><th scope="row">Flat white</th><td class="dp-table-number">530</td></tr>
+                            <tr><th scope="row">Filter</th><td class="dp-table-number">604</td></tr>
+                            <tr><th scope="row">Tea</th><td class="dp-table-number">188</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+            <article class="dp-card dp-card--spark">
+                <h4 class="dp-card-title">Sample sales last week</h4>
+                <div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample sales last week">
+                    <table class="dp-table dp-table--fit">
+                        <caption class="dp-hidden">Sample sales last week</caption>
+                        <thead>
+                            <tr><th scope="col">Drink</th><th scope="col" class="dp-table-number" data-dp-sort>Sold</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><th scope="row">Flat white</th><td class="dp-table-number">498</td></tr>
+                            <tr><th scope="row">Filter</th><td class="dp-table-number">590</td></tr>
+                            <tr><th scope="row">Tea</th><td class="dp-table-number">201</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Sales on cards" data-doc-code><code>&lt;div class="dp-grid"&gt;
+    &lt;article class="dp-card"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample sales today&lt;/h4&gt;
+        &lt;div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample sales today"&gt;
+            &lt;table class="dp-table dp-table--fit dp-table--stripes"&gt;
+                &lt;caption class="dp-hidden"&gt;Sample sales today&lt;/caption&gt;
+                &lt;thead&gt;
+                    &lt;tr&gt;&lt;th scope="col"&gt;Drink&lt;/th&gt;&lt;th scope="col" class="dp-table-number" data-dp-sort&gt;Sold&lt;/th&gt;&lt;/tr&gt;
+                &lt;/thead&gt;
+                &lt;tbody&gt;
+                    &lt;tr&gt;&lt;th scope="row"&gt;Flat white&lt;/th&gt;&lt;td class="dp-table-number"&gt;86&lt;/td&gt;&lt;/tr&gt;
+                    &lt;tr&gt;&lt;th scope="row"&gt;Filter&lt;/th&gt;&lt;td class="dp-table-number"&gt;112&lt;/td&gt;&lt;/tr&gt;
+                    &lt;tr&gt;&lt;th scope="row"&gt;Tea&lt;/th&gt;&lt;td class="dp-table-number"&gt;34&lt;/td&gt;&lt;/tr&gt;
+                &lt;/tbody&gt;
+            &lt;/table&gt;
+        &lt;/div&gt;
+    &lt;/article&gt;
+    &lt;article class="dp-card dp-card--deep"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample sales this week&lt;/h4&gt;
+        &lt;div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample sales this week"&gt;
+            &lt;table class="dp-table dp-table--fit dp-table--hover"&gt;
+                &lt;caption class="dp-hidden"&gt;Sample sales this week&lt;/caption&gt;
+                &lt;thead&gt;
+                    &lt;tr&gt;&lt;th scope="col"&gt;Drink&lt;/th&gt;&lt;th scope="col" class="dp-table-number" data-dp-sort&gt;Sold&lt;/th&gt;&lt;/tr&gt;
+                &lt;/thead&gt;
+                &lt;tbody&gt;
+                    &lt;tr&gt;&lt;th scope="row"&gt;Flat white&lt;/th&gt;&lt;td class="dp-table-number"&gt;530&lt;/td&gt;&lt;/tr&gt;
+                    &lt;tr&gt;&lt;th scope="row"&gt;Filter&lt;/th&gt;&lt;td class="dp-table-number"&gt;604&lt;/td&gt;&lt;/tr&gt;
+                    &lt;tr&gt;&lt;th scope="row"&gt;Tea&lt;/th&gt;&lt;td class="dp-table-number"&gt;188&lt;/td&gt;&lt;/tr&gt;
+                &lt;/tbody&gt;
+            &lt;/table&gt;
+        &lt;/div&gt;
+    &lt;/article&gt;
+    &lt;article class="dp-card dp-card--spark"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample sales last week&lt;/h4&gt;
+        &lt;div class="dp-table-scroll" tabindex="0" role="region" aria-label="Sample sales last week"&gt;
+            &lt;table class="dp-table dp-table--fit"&gt;
+                &lt;caption class="dp-hidden"&gt;Sample sales last week&lt;/caption&gt;
+                &lt;thead&gt;
+                    &lt;tr&gt;&lt;th scope="col"&gt;Drink&lt;/th&gt;&lt;th scope="col" class="dp-table-number" data-dp-sort&gt;Sold&lt;/th&gt;&lt;/tr&gt;
+                &lt;/thead&gt;
+                &lt;tbody&gt;
+                    &lt;tr&gt;&lt;th scope="row"&gt;Flat white&lt;/th&gt;&lt;td class="dp-table-number"&gt;498&lt;/td&gt;&lt;/tr&gt;
+                    &lt;tr&gt;&lt;th scope="row"&gt;Filter&lt;/th&gt;&lt;td class="dp-table-number"&gt;590&lt;/td&gt;&lt;/tr&gt;
+                    &lt;tr&gt;&lt;th scope="row"&gt;Tea&lt;/th&gt;&lt;td class="dp-table-number"&gt;201&lt;/td&gt;&lt;/tr&gt;
+                &lt;/tbody&gt;
+            &lt;/table&gt;
+        &lt;/div&gt;
+    &lt;/article&gt;
+&lt;/div&gt;</code></pre></div>
+</section><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>Each sortable header is a button: <kbd>Tab</kbd> reaches it, <kbd>Enter</kbd> or <kbd>Space</kbd> sorts.</li><li>The wrapper is a tab stop, so the arrow keys can scroll to columns and rows that are out of sight.</li><li>Focus stays on the header after a sort.</li></ul></div><div><h3>Screen readers</h3><ul><li>Give every table a <code>caption</code>, hidden with <code>dp-hidden</code> if you like, and every header a <code>scope</code>.</li><li>The sorted header carries <code>aria-sort</code>, and a sort is read out, such as "Sorted by Amount, ascending".</li><li>A stacking table gets its table roles from the script, since some browsers drop them when CSS stacks the rows.</li></ul></div></div><h2 id="script">JavaScript</h2><p class="doc-prose"><code>dp.start()</code> sets up the tables on the page, and <code>dp.refresh()</code> those you add later. There is nothing else to call. A sort reorders the rows of each <code>tbody</code> on the page, so it sorts what you have loaded: with paged data, sort on your server.</p><div class="doc-notes"><div><h3>Sorting reads</h3><ul><li>A column is sorted by size when every cell in it is one number, such as <code>-$1,200.50</code>, <code>($320)</code> or <code>45%</code>. Commas group thousands and a dot marks decimals.</li><li>For other number formats, dates and times, write a plain value in <code>data-dp-value</code>.</li><li>Empty cells stay at the bottom both ways.</li></ul></div><div><h3>Keep it simple</h3><ul><li>One header cell and one cell per row for a sorted column. Cells that span rows are not followed.</li><li>Rows in one <code>tbody</code> stay in it. Put totals in <code>tfoot</code>.</li></ul></div></div><h2 id="when">Do and don't</h2><div class="doc-notes"><div><h3>Do</h3><ul><li>Line up a number column and its header the same way.</li><li>Fit a small table to its content.</li><li>Keep text readable: let a wide table scroll or stack.</li></ul></div><div><h3>Don't</h3><ul><li>Don't shrink the text to make columns fit.</li><li>Don't use a table to lay out a page.</li><li>Don't show a status with color alone. Write the word.</li></ul></div></div><h2 id="restyle">Restyle it</h2><p class="doc-prose">Set these tokens on <code>.dp-table</code> to change only tables, or on <code>:root</code> to change the whole site. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-table-row-space</code></th><td data-label="Changes">Space above and below the text of a row. Default <code>--dp-space-3</code>.</td></tr><tr><th scope="row"><code>--dp-table-column-space</code></th><td data-label="Changes">Space between columns. Default <code>--dp-space-4</code>.</td></tr><tr><th scope="row"><code>--dp-table-height</code></th><td data-label="Changes">How tall a sticky table gets before it scrolls. Default <code>24rem</code>.</td></tr><tr><th scope="row"><code>--dp-table-head-fill</code></th><td data-label="Changes">The color behind a sticky header. Default: the page, or the card it is on.</td></tr><tr><th scope="row"><code>--dp-table-stripe</code></th><td data-label="Changes">The tint of every other row</td></tr><tr><th scope="row"><code>--dp-table-hover</code></th><td data-label="Changes">The tint of the row under the pointer</td></tr><tr><th scope="row"><code>--dp-hair</code></th><td data-label="Changes">The line under each row</td></tr><tr><th scope="row"><code>--dp-muted</code></th><td data-label="Changes">The sort arrow and the names in a stacked row</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-table {
+    --dp-table-row-space: 0.5rem;
+    --dp-table-column-space: 2rem;
+}</code></pre></div><h2 id="versions">Basic and Rendered</h2><p class="doc-prose">A table looks the same in both. It takes its surface from what it sits on, so a Rendered card around it adds the depth.</p>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="sidebar.html"><span>Previous</span> Sidebar</a><a class="doc-pager-next" href="button.html"><span>Next</span> Button</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.5.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/table.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>
