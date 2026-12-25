@@ -1,9 +1,13 @@
-/* Shared script for the help pages. It does five things:
+/* Shared script for the help pages. It does seven things:
    1. writes each code block from the preview next to it, so they cannot differ;
    2. gives each example its choices for states (long text, one item, loading ...);
    3. wires the Copy buttons;
-   4. wires the bar for theme, version and light or dark, and puts the theme on the examples;
-   5. runs the demos on the loading page.
+   4. wires the switches for theme, version and light or dark, and puts the theme on the examples;
+   5. marks the section you are reading in the On this page rail;
+   6. opens the search (Ctrl K, or Cmd K on a Mac) over every page and heading;
+   7. runs the demos on the loading page.
+
+   The top bar, the On this page lists and the search index are written by tools/build.py.
 
    The playground: an example can carry a few controls of its own, as data, so
    a new part adds them without touching this file. Put this inside the
@@ -31,6 +35,7 @@
    The preview and its code change together, so the code is always the HTML to copy.
    A mistake in the data shows in the console, which the browser checks catch. */
 import * as dp from '../dist/js/depth-ui.js';
+import searchIndex from './search-index.js';
 
 /* ---------- Code from markup ---------- */
 const EMPTY = /\s(required|hidden|disabled|checked|popover|novalidate|selected|open|autofocus|readonly|multiple|data-[a-z-]+)=""/g;
@@ -69,7 +74,7 @@ function pretty(node, depth = 0) {
 }
 
 /* ---------- The playground's controls, read from data ---------- */
-const SETTABLE = /^(class|data-dp-[a-z-]+|aria-[a-z]+|dir|disabled|hidden|open|--dp-[a-z0-9-]+)$/;
+const SETTABLE = /^(class|data-dp-[a-z-]+|aria-[a-z]+|dir|disabled|hidden|open|maxlength|--dp-[a-z0-9-]+)$/;
 // A token value goes into a style attribute: nothing that ends the declaration, opens markup or loads a file
 const UNSAFE_IN_STYLE = /[;{}<>\\]|url\(/i;
 
@@ -667,60 +672,249 @@ for (const example of examples) {
     }
 }
 
-/* ---------- On this page ---------- */
-const headings = [...document.querySelectorAll('.doc-main h2[id]')];
-const intro = document.querySelector('.doc-main > .doc-head');
-if (intro && headings.length >= 3) {
-    const nav = document.createElement('nav');
-    nav.className = 'doc-toc';
-    nav.setAttribute('aria-labelledby', 'doc-toc-title');
-    const title = document.createElement('p');
-    title.className = 'doc-toc-title';
-    title.id = 'doc-toc-title';
-    title.textContent = 'On this page';
-    const list = document.createElement('ul');
-    for (const h of headings) {
-        const link = document.createElement('a');
-        link.href = `#${h.id}`;
-        link.textContent = h.textContent.trim();
-        const item = document.createElement('li');
-        item.append(link);
-        list.append(item);
-    }
-    nav.append(title, list);
-    intro.after(nav);
-}
-
-/* ---------- The top bar shows which section you are in ----------
-   The sidebar is written from pages.json, so the group of the current page is
-   read there. A group without a top link of its own is under Components. */
-const topLinks = [...document.querySelectorAll('body > .dp-nav .dp-nav-links a')];
-const group = document.querySelector('.doc-side [aria-current="page"]')?.closest('ul').previousElementSibling.textContent;
-const sectionLink = topLinks.find((link) => link.textContent === group) ?? topLinks.find((link) => link.textContent === 'Components');
-// The phone sheet lists the groups below, so it leaves out top links with the same names (docs.css)
-const groupNames = [...document.querySelectorAll('.doc-side .doc-side-group')].map((heading) => heading.textContent);
-for (const link of topLinks) {
-    link.parentElement.toggleAttribute('data-doc-repeats', groupNames.includes(link.textContent));
-}
-if (group && sectionLink && !sectionLink.hasAttribute('aria-current')) {
-    sectionLink.setAttribute('aria-current', 'true');
-}
-
-/* ---------- The bar ---------- */
-const bar = document.querySelector('[data-doc-bar]');
-if (bar) {
-    bar.hidden = false;
-    const usual = { theme: 'fig', version: 'basic', look: '' };
-    const sync = () => {
-        for (const input of bar.querySelectorAll('input')) {
-            const name = input.name.slice(4);
-            input.checked = (dp.settings.get(name) || usual[name]) === input.value;
+/* ---------- On this page: mark the section being read ---------- */
+const rail = document.querySelector('.doc-rail');
+if (rail) {
+    const sections = [...rail.querySelectorAll('a')]
+        .map((link) => ({ link, heading: document.getElementById(link.hash.slice(1)) }))
+        .filter((section) => section.heading);
+    let marked;
+    /** Where a heading comes to rest after a jump to it, in px from the top of the window. */
+    const restingLine = (heading) =>
+        (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(heading).scrollMarginTop) || 0) + 8;
+    const mark = () => {
+        // The last heading that has reached its resting line is the one being read
+        let current = sections.filter(({ heading }) => heading.getBoundingClientRect().top <= restingLine(heading)).pop() ?? sections[0];
+        // At the end of the page the last headings can't scroll up that far
+        if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+            const asked = sections.find(({ link }) => link.hash === location.hash);
+            current = asked && asked.heading.getBoundingClientRect().top >= 0 ? asked : sections[sections.length - 1];
+        }
+        if (current === marked) {
+            return;
+        }
+        marked?.link.removeAttribute('aria-current');
+        current.link.setAttribute('aria-current', 'location');
+        marked = current;
+        // A long rail scrolls on its own, so keep the mark in view without moving the page
+        const box = rail.getBoundingClientRect();
+        const link = current.link.getBoundingClientRect();
+        if (link.top < box.top || link.bottom > box.bottom) {
+            rail.scrollTop += link.top - box.top - box.height / 2;
         }
     };
-    bar.addEventListener('change', ({ target }) => dp.settings.set({ [target.name.slice(4)]: target.value }));
-    document.addEventListener('dp:settings', sync);
-    sync();
+    let queued = false;
+    const queueMark = () => {
+        if (!queued && sections.length) {
+            queued = true;
+            requestAnimationFrame(() => {
+                queued = false;
+                mark();
+            });
+        }
+    };
+    addEventListener('scroll', queueMark, { passive: true });
+    for (const name of ['hashchange', 'resize', 'load']) {
+        addEventListener(name, queueMark);
+    }
+    document.addEventListener('dp:settings', queueMark); // the text size moves the headings
+    queueMark();
 }
+
+/* The choices above the examples push the page down after the browser has
+   jumped to an address such as button.html#slots, so jump again */
+addEventListener('load', () => {
+    if (location.hash && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+        document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+    }
+});
+
+/* ---------- Search every page and heading ---------- */
+const MOST_RESULTS = 30;
+
+/** Every page, then every heading, each with the words it can be found by. */
+const searchEntries = [
+    ...searchIndex.map((page) => ({ title: page.title, context: page.group, address: page.file, isPage: true })),
+    ...searchIndex.flatMap((page) =>
+        page.headings.map(([anchor, heading]) => ({ title: heading, context: page.title, address: `${page.file}#${anchor}`, isPage: false }))
+    )
+].map((entry) => ({ ...entry, words: `${entry.title} ${entry.context}`.toLowerCase() }));
+
+/** The entries that hold every word typed, best first. With nothing typed, the pages. @param {string} typed */
+function findEntries(typed) {
+    const query = typed.trim().toLowerCase();
+    if (!query) {
+        return searchEntries.filter((entry) => entry.isPage);
+    }
+    const terms = query.split(/\s+/);
+    const rank = (entry) => {
+        const title = entry.title.toLowerCase();
+        return (title.startsWith(query) ? 0 : title.includes(query) ? 2 : 4) + (entry.isPage ? 0 : 1);
+    };
+    return searchEntries
+        .filter((entry) => terms.every((term) => entry.words.includes(term)))
+        .sort((a, b) => rank(a) - rank(b))
+        .slice(0, MOST_RESULTS);
+}
+
+/** Goes to a result. On this page it also moves focus to the heading, so the next Tab starts there. */
+function visit(address) {
+    const url = new URL(address, location.href);
+    const heading = url.pathname === location.pathname && url.hash && document.getElementById(url.hash.slice(1));
+    if (!heading) {
+        location.assign(url);
+        return;
+    }
+    history.pushState(null, '', url.hash);
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView();
+    dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
+/** Makes the search dialog. Result text goes in as text, never as markup. */
+function makeSearch() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'doc-search';
+    dialog.setAttribute('aria-label', 'Search the docs');
+    dialog.innerHTML = `<div class="doc-search-box">
+        <div class="doc-search-head">
+            <input type="text" inputmode="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false"
+                role="combobox" aria-label="Search pages and headings" aria-expanded="true" aria-controls="doc-search-results" aria-autocomplete="list" placeholder="Search the docs">
+            <button type="button" class="dp-button dp-button--plain dp-button--small">Close</button>
+        </div>
+        <p class="doc-search-count" role="status"></p>
+        <ul id="doc-search-results" role="listbox" aria-label="Results" tabindex="-1"></ul>
+    </div>`;
+    const input = dialog.querySelector('input');
+    const list = dialog.querySelector('ul');
+    const count = dialog.querySelector('.doc-search-count');
+    let results = [];
+    let active = 0;
+
+    const select = (index) => {
+        active = index;
+        [...list.children].forEach((option, i) => option.setAttribute('aria-selected', String(i === active)));
+        const option = list.children[active];
+        if (option) {
+            input.setAttribute('aria-activedescendant', option.id);
+            option.scrollIntoView({ block: 'nearest' });
+        } else {
+            input.removeAttribute('aria-activedescendant');
+        }
+    };
+    const show = () => {
+        results = findEntries(input.value);
+        list.replaceChildren(
+            ...results.map((entry, i) => {
+                const option = document.createElement('li');
+                option.id = `doc-search-result-${i}`;
+                option.setAttribute('role', 'option');
+                const title = document.createElement('span');
+                title.textContent = entry.title;
+                const context = document.createElement('small');
+                context.textContent = entry.context;
+                option.append(title, ' ', context);
+                return option;
+            })
+        );
+        count.textContent = results.length === 1 ? '1 result' : results.length ? `${results.length} results` : 'No results. Try a shorter word.';
+        select(0);
+    };
+    const choose = (index) => {
+        const entry = results[index];
+        if (entry) {
+            dialog.returnValue = entry.address;
+            dialog.close();
+        }
+    };
+
+    input.addEventListener('input', show);
+    input.addEventListener('keydown', (event) => {
+        if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && results.length) {
+            event.preventDefault();
+            select((active + (event.key === 'ArrowDown' ? 1 : results.length - 1)) % results.length);
+        } else if (event.key === 'Enter' && !event.isComposing) {
+            event.preventDefault();
+            choose(active);
+        }
+    });
+    const optionOf = (event) => [...list.children].indexOf(event.target.closest('[role="option"]'));
+    list.addEventListener('pointermove', (event) => optionOf(event) >= 0 && optionOf(event) !== active && select(optionOf(event)));
+    list.addEventListener('click', (event) => choose(optionOf(event)));
+    dialog.querySelector('button').addEventListener('click', () => dialog.close());
+    // The box fills the dialog, so a click on the dialog itself is a click outside it
+    dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
+    dialog.addEventListener('close', () => {
+        const address = dialog.returnValue;
+        if (address) {
+            visit(address);
+        }
+    });
+    document.body.append(dialog);
+
+    return () => {
+        const opener = /** @type {HTMLElement} */ (document.activeElement);
+        dialog.returnValue = '';
+        input.value = '';
+        dialog.showModal();
+        show();
+        input.focus();
+        // Not every browser gives focus back by itself
+        dialog.addEventListener('close', () => !dialog.returnValue && opener.focus({ preventScroll: true }), { once: true });
+    };
+}
+
+const searchButton = document.querySelector('[data-doc-search-open]');
+if (searchButton) {
+    const onMac = /Mac|iPhone|iPad/.test(navigator.platform);
+    let openSearch;
+    const open = () => {
+        openSearch ??= makeSearch();
+        const dialog = document.querySelector('.doc-search');
+        if (!dialog.open) {
+            openSearch();
+        }
+    };
+    searchButton.querySelector('kbd').textContent = onMac ? '\u2318 K' : 'Ctrl K';
+    searchButton.setAttribute('aria-keyshortcuts', onMac ? 'Meta+K' : 'Control+K');
+    searchButton.hidden = false;
+    searchButton.addEventListener('click', open);
+    addEventListener('keydown', (event) => {
+        if (event.key.toLowerCase() === 'k' && (onMac ? event.metaKey : event.ctrlKey) && !event.altKey && !event.shiftKey) {
+            event.preventDefault();
+            const dialog = /** @type {HTMLDialogElement | null} */ (document.querySelector('.doc-search'));
+            if (dialog?.open) {
+                dialog.close();
+            } else {
+                open();
+            }
+        }
+    });
+}
+
+/* ---------- The switches: example colors on the page, version and light or dark in the top bar ---------- */
+const bar = document.querySelector('[data-doc-bar]');
+const switches = document.querySelector('[data-doc-switches]');
+const usual = { theme: 'fig', version: 'basic', look: '' };
+const chosen = (name) => dp.settings.get(name) || usual[name];
+const sync = () => {
+    for (const input of bar?.querySelectorAll('input') ?? []) {
+        input.checked = chosen(input.name.slice(4)) === input.value;
+    }
+    for (const select of switches?.querySelectorAll('select') ?? []) {
+        select.value = chosen(select.dataset.docSetting);
+    }
+};
+bar?.addEventListener('change', ({ target }) => dp.settings.set({ [target.name.slice(4)]: target.value }));
+switches?.addEventListener('change', ({ target }) => dp.settings.set({ [target.dataset.docSetting]: target.value }));
+for (const part of [bar, switches]) {
+    if (part) {
+        part.hidden = false;
+    }
+}
+document.addEventListener('dp:settings', sync);
+sync();
 
 /* ---------- The examples wear the theme ----------
    The pages keep the portfolio's colors (site/site.css). The theme picked in the
@@ -822,7 +1016,7 @@ if (stage) {
         const node = make();
         stage.replaceChildren(node);
         document.getElementById('doc-skeleton-call').textContent =
-            `import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.3/dist/js/depth-ui.js';\n\ndp.fill(region, {\n    source: (signal) => dp.fetchJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
+            `import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.4/dist/js/depth-ui.js';\n\ndp.fill(region, {\n    source: (signal) => dp.fetchJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
         document.getElementById('doc-skeleton-html').textContent = pretty(node);
     };
     const chooser = document.querySelector('[data-doc-skeleton-choice]');

@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
-## Unreleased
+## 0.4.0 (2026-12-23)
 
 ### New
 
@@ -34,9 +34,21 @@ Toasts: `dp.toast()` shows a short message with an optional button, reads it out
 
 Dialog: `dp-dialog` on the native element, with side and sheet versions, `data-dp-dialog` and `data-dp-dismiss`.
 
+Input groups, a one-time code field, a show password button and a character count.
+
+Button groups: join buttons with `dp-buttons`, and make toggles with `aria-pressed`, radios or checkboxes. The busy ring now has a faint track.
+
 ### Changes
 
 The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".
+
+In WebKit, radio buttons and button-group choices show the focus ring whenever they have focus, because WebKit gives the arrow keys no keyboard focus style. Safari doesn't focus them on a click, but WebKit on Linux does, so there a click shows the ring too.
+
+### Fixes
+
+Inputs, choices and error messages stay readable on deep and spark cards.
+
+A busy button no longer shows its label under the ring in forced colors, and filled and disabled buttons stay visible on deep and spark cards.
 
 ## 0.3.1 (2026-12-22)
 

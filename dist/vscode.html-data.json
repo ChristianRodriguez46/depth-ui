@@ -122,6 +122,14 @@
           "description": "The one button of a toast, such as Undo."
         },
         {
+          "name": "dp-buttons",
+          "description": "Joins buttons into one piece. Add role=\"group\" and aria-label to name it."
+        },
+        {
+          "name": "dp-buttons--vertical",
+          "description": "Stacks the buttons in a group. Use with dp-buttons."
+        },
+        {
           "name": "dp-card",
           "description": "A box for one thing, such as a product, a person or a post."
         },
@@ -532,6 +540,30 @@
         {
           "name": "dp-dialog--sheet",
           "description": "A dialog that fills the screen in a narrow window. Use with dp-dialog."
+        },
+        {
+          "name": "dp-input-group",
+          "description": "One box holding an input with text, an icon or a button before or after it."
+        },
+        {
+          "name": "dp-input-group-text",
+          "description": "Text inside a dp-input-group, such as a unit or a currency sign. Point to it from the input with aria-describedby."
+        },
+        {
+          "name": "dp-input-group-icon",
+          "description": "An icon inside a dp-input-group. Set aria-hidden on it."
+        },
+        {
+          "name": "dp-one-time-code",
+          "description": "Draws the input inside as a box for each digit. maxlength, from 4 to 8, sets how many."
+        },
+        {
+          "name": "dp-one-time-code-input",
+          "description": "The one real input of a dp-one-time-code. Set dir ltr, inputmode numeric and autocomplete one-time-code."
+        },
+        {
+          "name": "dp-field-count",
+          "description": "Shows how much of the field's maxlength is used, such as 42 / 60."
         }
       ]
     },
@@ -784,6 +816,18 @@
     {
       "name": "data-dp-dismiss",
       "description": "On a button, the id of the element to hide, or empty for the alert around it. Ship the button with hidden."
+    },
+    {
+      "name": "data-dp-password-toggle",
+      "description": "A button that shows and hides the password in its dp-input-group. Give it type button and aria-pressed false."
+    },
+    {
+      "name": "data-dp-code-length",
+      "description": "On a dp-one-time-code-input: how many digits it takes. The script sets it from maxlength."
+    },
+    {
+      "name": "data-dp-over",
+      "description": "Set by the script on a dp-field-count when the text is longer than maxlength."
     }
   ]
 }

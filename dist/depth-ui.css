@@ -1,4 +1,4 @@
-/* Depth UI 0.3.1, MIT license. Made by tools/build.py; edit src/ instead. */
+/* Depth UI 0.4.0, MIT license. Made by tools/build.py; edit src/ instead. */
 @layer depth.tokens, depth.base, depth.components, depth.rendered, depth.utilities;
 /* Fonts. All are under the SIL Open Font License (fonts/OFL.txt). A browser
    downloads only the ones a page really uses. */
@@ -536,14 +536,15 @@
             block-size: 1.25em;
             margin: auto;
             border: 2.5px solid var(--dp-on-action);
-            border-inline-end-color: transparent;
+            border-inline-end-color: color-mix(in srgb, var(--dp-on-action) 35%, transparent);
             border-radius: 50%;
         }
     }
 }
 
-/* Second choice next to a solid button */
-.dp-button--plain {
+/* Second choice next to a solid button, and a toggle that is off. The :where()
+   keeps the weight of one class, so the disabled look still wins. */
+.dp-button:where(.dp-button--plain, [aria-pressed="false"], :has(> input:not(:checked))) {
     color: var(--dp-ink);
     background: transparent;
     border-color: var(--dp-line);
@@ -553,9 +554,10 @@
         border-color: var(--dp-ink);
     }
 
-    &[data-dp-busy]::before {
+    /* A plain toggle that is on keeps the ring of its filled look */
+    &:not(:where([aria-pressed="true"], :has(> input:checked)))[data-dp-busy]::before {
         border-color: var(--dp-ink);
-        border-inline-end-color: transparent;
+        border-inline-end-color: color-mix(in srgb, var(--dp-ink) 35%, transparent);
     }
 }
 
@@ -563,6 +565,23 @@
     min-block-size: var(--dp-target);
     padding-inline: 1rem;
     font-size: var(--dp-step-s);
+}
+
+/* A deep or spark card can be the action color itself, so a filled button or
+   toggle there fills with the card's text color and writes in the card's color.
+   A disabled one gets a faint fill of the card, so its label stays readable. */
+.dp-card--deep .dp-button {
+    --dp-action: var(--dp-on-deep);
+    --dp-action-hover: color-mix(in srgb, var(--dp-on-deep) 85%, var(--dp-deep));
+    --dp-on-action: var(--dp-deep);
+    --dp-sunken: color-mix(in srgb, var(--dp-on-deep) 12%, var(--dp-deep));
+}
+
+.dp-card--spark .dp-button {
+    --dp-action: var(--dp-on-spark);
+    --dp-action-hover: color-mix(in srgb, var(--dp-on-spark) 85%, var(--dp-spark));
+    --dp-on-action: var(--dp-spark);
+    --dp-sunken: color-mix(in srgb, var(--dp-on-spark) 12%, var(--dp-spark));
 }
 
 /* A text link with an arrow, for the action on a card */
@@ -601,8 +620,146 @@
 
 @keyframes dp-turn { to { rotate: 360deg; } }
 
+/* Joined buttons: <div class="dp-buttons" role="group" aria-label="...">
+   The group draws the frame and rounds the outer corners. Each button draws
+   its own divider into the 1px gap, so the lines stay right when a row wraps. */
+.dp-buttons {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    max-inline-size: 100%;
+    overflow: clip;
+    border: 1.5px solid var(--dp-line);
+    border-radius: var(--dp-radius-button);
+
+    & > .dp-button {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+        border: 0;
+        border-radius: 0;
+        box-shadow: 0 0 0 1px var(--dp-line);
+
+        &:active { translate: none; }
+
+        /* The frame clips anything outside it, so the ring sits inside */
+        &:is(:focus-visible, :has(:focus-visible)) {
+            outline: 3px solid currentColor;
+            outline-offset: -5px;
+        }
+
+        /* A busy label is see-through, so its ring can't take currentColor */
+        &[data-dp-busy]:focus-visible { outline-color: var(--dp-on-action); }
+
+        &:where(.dp-button--plain, [aria-pressed="false"]):not(:where([aria-pressed="true"]))[data-dp-busy]:focus-visible {
+            outline-color: var(--dp-ink);
+        }
+    }
+}
+
+.dp-buttons--vertical {
+    flex-direction: column;
+    flex-wrap: nowrap;
+}
+
+/* Toggles: <button aria-pressed> or a <label> around a radio or checkbox.
+   Off, it looks like the plain button above. On, it is filled. */
+.dp-button:is([aria-pressed="true"], :has(> input:checked)) {
+    color: var(--dp-on-action);
+    background: var(--dp-action);
+    border-color: transparent;
+
+    &:hover {
+        background: var(--dp-action-hover);
+        border-color: transparent;
+    }
+}
+
+/* Saving a toggle that is on: the label hides here too */
+.dp-button:is([aria-pressed], :has(> input))[data-dp-busy] { color: transparent; }
+
+.dp-button:is([aria-pressed], :has(> input)):is(:disabled, [aria-disabled="true"], :has(> input:disabled)):where(:not([data-dp-busy])) {
+    color: var(--dp-muted);
+    background: var(--dp-sunken);
+    cursor: not-allowed;
+
+    &:is([aria-pressed="true"], :has(> input:checked)) { text-decoration: underline 0.15em; }
+}
+
+/* The input stays focusable and takes the click, unseen, over its label. A
+   browser without :has() shows the input instead, so the choice is never hidden. */
+@supports selector(:has(*)) {
+    .dp-button > input:is([type="radio"], [type="checkbox"]) {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        margin: 0;
+        appearance: none;
+        opacity: 0;
+        cursor: inherit;
+    }
+
+    .dp-button:has(> input:focus-visible) {
+        outline: 3px solid var(--dp-link);
+        outline-offset: 3px;
+    }
+
+    /* WebKit gives a radio reached with the arrow keys no :focus-visible. It
+       doesn't focus one on a click either, so :focus is safe there. Only WebKit
+       knows hanging-punctuation. */
+    @supports (hanging-punctuation: first) {
+        .dp-button:has(> input:focus) { outline: 3px solid var(--dp-link); outline-offset: 3px; }
+        .dp-buttons > .dp-button:has(> input:focus) { outline-color: currentColor; outline-offset: -5px; }
+    }
+}
+
 @media (forced-colors: active) {
     .dp-button { border-color: ButtonText; }
+
+    /* Forced colors paint the label and every side of the ring, so a busy
+       button picks its own system colors to hide the one and keep the gap */
+    .dp-button[data-dp-busy] {
+        forced-color-adjust: none;
+        color: transparent;
+        background: ButtonFace;
+        border-color: ButtonText;
+
+        &::before {
+            border-color: ButtonText;
+            border-inline-end-color: transparent;
+        }
+
+        &:focus-visible { outline-color: Highlight; }
+    }
+
+    .dp-buttons {
+        border-color: ButtonText;
+
+        & > .dp-button {
+            box-shadow: none;
+            outline: 1px solid ButtonText;
+        }
+    }
+
+    .dp-button:is([aria-pressed="true"], :has(> input:checked)),
+    .dp-button:is([aria-pressed="true"], :has(> input:checked)):hover {
+        forced-color-adjust: none;
+        color: HighlightText;
+        background: Highlight;
+    }
+
+    .dp-button[aria-pressed="true"][data-dp-busy] {
+        color: transparent;
+
+        &::before {
+            border-color: HighlightText;
+            border-inline-end-color: transparent;
+        }
+    }
+
+    .dp-buttons > .dp-button[data-dp-busy]:focus-visible { outline-color: ButtonText; }
+    .dp-buttons > .dp-button[aria-pressed="true"][data-dp-busy]:focus-visible { outline-color: HighlightText; }
 }
 
 /* Card. Slots: -media, -title, -text, -meta, -action. Every slot is
@@ -1412,10 +1569,48 @@
     &::placeholder { color: var(--dp-muted); opacity: 1; }
     &:hover { border-color: var(--dp-ink); }
     &:disabled { background: var(--dp-sunken); cursor: not-allowed; }
+}
 
-    &[aria-invalid="true"] {
-        border-color: var(--dp-danger);
-        box-shadow: inset 0 0 0 1px var(--dp-danger);
+/* A wrong answer, in a plain input or in the box of an input group (field.css) */
+.dp-input[aria-invalid="true"],
+.dp-input-group:has(> .dp-input[aria-invalid="true"]) {
+    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
+    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
+}
+
+/* A deep or spark card sets its own text and line colors, so an input there
+   takes the card's color too. Opaque, so a select's list stays readable. */
+.dp-card--deep .dp-input { background: var(--dp-deep); }
+.dp-card--spark .dp-input { background: var(--dp-spark); }
+
+/* The danger color is too close to these, so anything wrong there takes the
+   text color and a thicker edge. field.css reads them too. */
+:where(.dp-card--deep, .dp-card--spark) {
+    --dp-field-wrong-edge: var(--dp-ink);
+    --dp-field-wrong-width: 2px;
+}
+
+:where(.dp-card--deep, .dp-card--spark) .dp-input:disabled { border-style: dashed; }
+
+/* Errors and choices there follow the card too. A checked chip turns the
+   card's colors round, because the action color can be the card's own. */
+:is(.dp-card--deep, .dp-card--spark) .dp-field-error { color: var(--dp-ink); }
+.dp-card--deep .dp-choice { --dp-choice-fill: var(--dp-deep); }
+.dp-card--spark .dp-choice { --dp-choice-fill: var(--dp-spark); }
+
+:is(.dp-card--deep, .dp-card--spark) .dp-choice {
+    & span { background: var(--dp-choice-fill); }
+
+    & input:checked + span {
+        color: var(--dp-choice-fill);
+        background: var(--dp-ink);
+        border-color: var(--dp-ink);
+    }
+
+    & input:disabled + span {
+        color: var(--dp-muted);
+        background: var(--dp-choice-fill);
+        border-color: var(--dp-line);
     }
 }
 
@@ -1517,6 +1712,16 @@ textarea.dp-input {
 
     [data-dp-state="error"] > & { color: var(--dp-danger); }
     [data-dp-state="sent"] > & { color: var(--dp-ok); }
+}
+
+/* WebKit does not count an arrow key between radio buttons as keyboard focus,
+   so :focus-visible misses it. A click there never focuses them, so plain focus
+   is safe to ring. Only WebKit still needs -webkit-hyphens. */
+@supports (-webkit-hyphens: none) {
+    .dp-choice input:focus + span {
+        outline: 3px solid var(--dp-link);
+        outline-offset: 3px;
+    }
 }
 
 @media (forced-colors: active) {
@@ -2674,6 +2879,190 @@ textarea.dp-input {
                 transition-duration: var(--dp-dialog-out);
             }
         }
+    }
+}
+
+/* Field extras, for use inside .dp-field (form.css):
+   - .dp-input-group: text, an icon or a button inside the box of one input;
+   - .dp-one-time-code: one real input drawn as a box for each digit;
+   - the show password button and .dp-field-count (field.js). */
+.dp-input-group {
+    --dp-input-group-fill: var(--dp-raised);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--dp-space-2);
+    min-inline-size: 0;
+    min-block-size: 3rem;
+    padding-inline: 0.9rem;
+    background: var(--dp-input-group-fill);
+    border: 1.5px solid var(--dp-line);
+    border-radius: var(--dp-radius-button);
+
+    &:hover { border-color: var(--dp-ink); }
+
+    /* The box is the field, so the input inside has none of its own. A narrow
+       box puts a button on a second line before the input gets too small. */
+    & > .dp-input {
+        flex: 1 1 3rem;
+        inline-size: auto;
+        min-inline-size: 0;
+        min-block-size: calc(3rem - 3px);
+        padding-inline: 0;
+        background: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+
+        /* the ring goes around the whole box instead */
+        &:focus-visible { outline: 0; }
+    }
+
+    /* Next to a button the input asks for more room, so what you type stays readable */
+    &:has(> .dp-button) > .dp-input { flex-basis: 6rem; }
+
+    &:has(> .dp-input:focus-visible) {
+        outline: 3px solid var(--dp-link);
+        outline-offset: 3px;
+    }
+
+    &:has(> .dp-input:disabled) {
+        background: var(--dp-sunken);
+        border-style: dashed;
+    }
+
+    & > .dp-button {
+        flex: none;
+        margin-block: var(--dp-space-1);
+        margin-inline: auto -0.5rem; /* at the end also when it takes a second line */
+        border-radius: calc(var(--dp-radius-button) - 0.2rem);
+    }
+}
+
+.dp-input-group-text { color: var(--dp-muted); }
+
+.dp-input-group-icon {
+    display: grid;
+    flex: none;
+    color: var(--dp-muted);
+
+    & > svg { inline-size: 1.25em; block-size: 1.25em; }
+}
+
+/* ---------- One-time code ---------- */
+.dp-one-time-code {
+    --dp-code-length: 6;
+    --dp-code-line: var(--dp-line);
+    --dp-code-fill: var(--dp-raised);
+    --dp-code-edge: 1.5px;
+    container-type: inline-size;
+    inline-size: 100%;
+    min-inline-size: 0;
+
+    &:has(> :is([maxlength="4"], [data-dp-code-length="4"])) { --dp-code-length: 4; }
+    &:has(> :is([maxlength="5"], [data-dp-code-length="5"])) { --dp-code-length: 5; }
+    &:has(> :is([maxlength="7"], [data-dp-code-length="7"])) { --dp-code-length: 7; }
+    &:has(> :is([maxlength="8"], [data-dp-code-length="8"])) { --dp-code-length: 8; }
+
+    &:hover { --dp-code-line: var(--dp-ink); }
+
+    &:has(> [aria-invalid="true"]) {
+        --dp-code-line: var(--dp-field-wrong-edge, var(--dp-danger));
+        --dp-code-edge: 3px;
+    }
+
+    &:has(> :disabled) { --dp-code-fill: var(--dp-sunken); }
+}
+
+/* Each digit is 1ch wide and followed by the same space, so a box every
+   "cell" lines up with it. The space shrinks before the field gets too wide. */
+.dp-one-time-code-input {
+    --dp-code-space: clamp(0.2em, calc((100cqi - 0.5em - var(--dp-code-length) * 1ch) / (var(--dp-code-length) + 0.5)), 1em);
+    --dp-code-cell: calc(1ch + var(--dp-code-space));
+    --dp-code-gap: min(0.35rem, var(--dp-code-space) / 2);
+    --dp-code-side: var(--dp-code-line);
+    --dp-code-row: calc(var(--dp-code-length) * var(--dp-code-cell) - var(--dp-code-gap));
+    --dp-code-box: calc(var(--dp-code-cell) - var(--dp-code-gap));
+    direction: ltr; /* a code reads left to right in every language */
+    inline-size: calc(var(--dp-code-length) * var(--dp-code-cell) + var(--dp-code-space) / 2 + 0.5em);
+    block-size: 3.5rem;
+    padding: 0;
+    padding-inline: calc(var(--dp-code-space) / 2) 0.5em; /* the room at the end stops the digits scrolling when full */
+    font: 600 1.5rem / 1 ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+    letter-spacing: var(--dp-code-space);
+    color: var(--dp-ink);
+    background:
+        repeating-linear-gradient(90deg, var(--dp-code-side) 0 var(--dp-code-box), transparent 0 var(--dp-code-cell))
+            left calc(var(--dp-code-gap) / 2) top / var(--dp-code-row) var(--dp-code-edge) no-repeat,
+        repeating-linear-gradient(90deg, var(--dp-code-line) 0 var(--dp-code-box), transparent 0 var(--dp-code-cell))
+            left calc(var(--dp-code-gap) / 2) bottom / var(--dp-code-row) var(--dp-code-edge) no-repeat,
+        repeating-linear-gradient(90deg,
+                var(--dp-code-side) 0 var(--dp-code-edge),
+                transparent 0 calc(var(--dp-code-box) - var(--dp-code-edge)),
+                var(--dp-code-side) 0 var(--dp-code-box),
+                transparent 0 var(--dp-code-cell))
+            left calc(var(--dp-code-gap) / 2) top / var(--dp-code-row) 100% no-repeat,
+        repeating-linear-gradient(90deg, var(--dp-code-fill) 0 var(--dp-code-box), transparent 0 var(--dp-code-cell))
+            left calc(var(--dp-code-gap) / 2) top / var(--dp-code-row) 100% no-repeat;
+    border: 0;
+    border-radius: 0; /* a rounded corner would cut into the first box */
+
+    &:disabled { cursor: not-allowed; }
+}
+
+/* The panel's wide spacing sets every letter spacing to 0.12em, so the boxes
+   follow it. There is no room for sides then: each digit gets a line under it. */
+[data-dp-spacing="wide"] .dp-one-time-code-input {
+    --dp-code-space: 0.12em;
+    --dp-code-gap: 0.1em;
+    --dp-code-side: transparent;
+}
+
+/* ---------- Show password and character count ---------- */
+/* Without the script the button could do nothing, so it isn't shown */
+:root:not([data-dp-field-ready]) [data-dp-password-toggle] { display: none; }
+
+[data-dp-password-toggle][aria-pressed="true"] {
+    color: var(--dp-on-action);
+    background: var(--dp-action);
+    border-color: var(--dp-action);
+}
+
+.dp-field-count {
+    justify-self: start;
+    font-size: max(1rem, var(--dp-step-s));
+    font-variant-numeric: tabular-nums;
+    color: var(--dp-muted);
+
+    &[data-dp-over] {
+        font-weight: 700;
+        color: var(--dp-field-wrong-edge, var(--dp-danger));
+    }
+}
+
+/* A deep or spark card sets its own text color, so the boxes there are clear */
+:where(.dp-card--deep, .dp-card--spark) .dp-input-group { --dp-input-group-fill: transparent; }
+:where(.dp-card--deep, .dp-card--spark) .dp-one-time-code { --dp-code-fill: transparent; }
+
+@media (forced-colors: active) {
+    .dp-input-group:has(> .dp-input[aria-invalid="true"]) { border-width: 3px; }
+
+    /* Forced colors leave out background pictures on a field, and the boxes
+       are one. So the field keeps its own, drawn in the system colors. */
+    .dp-one-time-code-input {
+        forced-color-adjust: none;
+        color: CanvasText;
+        --dp-code-line: CanvasText;
+        --dp-code-side: CanvasText;
+        --dp-code-fill: transparent;
+    }
+
+    [data-dp-spacing="wide"] .dp-one-time-code-input { --dp-code-side: transparent; }
+
+    [data-dp-password-toggle][aria-pressed="true"] {
+        forced-color-adjust: none;
+        color: HighlightText;
+        background: Highlight;
     }
 }
 }
