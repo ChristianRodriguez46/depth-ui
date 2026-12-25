@@ -1,57 +1,125 @@
 # Roadmap
 
-First the general CSS and JavaScript, then the examples with Blender renders. Each step ends in a small release (0.2, 0.3 and so on), so the site and the CDN links keep working. Each step is designed and agreed before it is built.
+What's built, what's next, and in what order. Updated 24 December 2026, after 0.4.0.
 
-## Phase 1: general use
+The order is simple: finish and refine the parts there are, then add more parts, then give them more looks. A variant of a part that isn't solid yet only copies its problems. Each step ends in a small release, so the site and the CDN links keep working. Version numbers below are the plan, not a promise.
 
-| Step | What | Why here |
-|---|---|---|
-| 1. Groundwork | JSDoc on every function, a type check in the tests, one naming pattern for new files | Everything after follows it |
-| 2. Themes: colors and fonts | A function that builds a theme from one color, more ready themes, new font pairs for different styles, a Fonts page that credits each font by its source | Components and effects take their colors and fonts from the theme |
-| 3. More components | Tabs, accordion, dialog, toast, tooltip, badge, alert, breadcrumbs, pagination, progress, and more versions of the parts there are | The breadth of Bootstrap, with a better look |
-| 4. Effects | Visuals drawn in the browser, in the theme's colors: folds and hills in WebGL, grain, glow, particles, reveal, tilt | Results like the renders, with no Python or Blender |
-| 5. Builder | A page to mix and match colors and fonts, see them on real parts and copy the code | Needs steps 2 to 4 |
-| 6. npm | Imports split by part, and a `.d.ts` type file made from the JSDoc for TypeScript users | Packages what is built |
+## Where it stands (0.4.0)
 
-## Which stacks, in which order
+| Area | What's there |
+|---|---|
+| Layout | `dp-stack`, `dp-cluster`, `dp-split`, `dp-grid`, cards and tiles |
+| Actions | Buttons, button groups and toggles, close button |
+| Forms | Fields, choices, switch, input groups, one-time code, show password, character count, form messages |
+| Navigation | Four nav bars, breadcrumb |
+| Overlays | Dialog, side dialog, sheet, toast, the settings panel |
+| Feedback | Badge, spinner, progress, loading placeholders |
+| Content | Accordion, list, table, gallery, hero, 3D object |
+| Looks | Basic and Rendered; Fig, Orchard and Harbor in light and dark |
+| Tools | npm with types, editor help, CDN with hashes, a tested Vite example |
 
-1. Static sites: HTML with the CDN links or the downloaded folder. This is what the library is now.
-2. Node, through npm (step 6). The package is published as `depth-ui` since 0.2.0.
-3. Python, such as Django and Flask templates.
-4. PHP later. It stays untested, and unlisted as supported, until a GitHub Actions job covers it.
+## 0.5.0: finish and refine
 
-## Phase 2: examples
+### Finish what's started
 
-Whole pages for one idea each, such as a soda brand or a game style, built only from Phase 1 parts, with new Blender renders. A user copies the code to get the same result.
+| What | State |
+|---|---|
+| Card head row and list row action, so the examples need no inline styles | Written, waiting to be merged |
+| Sidebar, with a rail and a collapsed version | Written; needs the latest code and its docs page |
+| Dropdown menu | Written; needs the latest code and its docs page |
 
-## A separate project: our own fonts
+### Refine the parts there are
 
-Fonts made for professional websites: some for looks, but the text fonts must stay easy to read. They will live in their own repo so any CSS project can use them, under the SIL Open Font License, and Depth UI will use them like any other font. Drawn in a font editor such as FontForge, or built in code with fontmake; Blender only for 3D pictures of the letters. Not started.
+- **Tables.** Numbers line up at the end of the column, under a header that lines up with them. A table can be as wide as its content or as wide as its space. Row and column spacing are set apart from each other. Then stripes, hover, a sticky header, sorting, and a readable layout for narrow boxes.
+- **Tiles.** A tall tile next to two or three short ones, with no card stretched to fill a gap. The order on the page stays the reading order; tighter packing is something you ask for. An honest gap beats a stretched card.
+- **Cards.** Clear places for a head, body, foot and picture. Size, shape, surface and depth are set separately. A plain card inside a deep card gets readable text again.
+- **Buttons.** As wide as the text or as wide as the space, and icons that line up.
+- **Fields.** One structure for the label, input, hint and error, so every later field look works with every field.
+- **Contrast.** Text and numbers stay readable on every surface: raised, sunken, deep, spark and glass, light and dark, measured on what the browser really draws.
+- **Focus.** A focused control never sits under the panel button or the nav. `dp.hide()` puts focus in the right place for list items and table rows.
+- **Toasts.** A choice in the panel for messages that close by themselves.
+
+### Depth levels
+
+One scale for how far a surface sits from the page: sunken, flat, raised, floating. It covers surface tone, edge and shadow, with one light from the upper left. It is separate from the stacking order, which has its own names since 0.4.0. How it's written in HTML is still to decide (see below).
+
+### Docs
+
+- Every part page has the same sections: quick reference, examples, versions, sizes, states, keyboard, JavaScript, restyling.
+- A preview you can resize with the mouse or the keyboard, showing its real size.
+- Pages grouped by what you want to do, and one JavaScript reference.
+- Search that also finds classes, attributes and `--dp-*` names.
+
+## 0.6.0: the rest of the everyday parts
+
+- **Navigation:** tabs, pagination, steps, a menu inside a menu that stays open while the pointer moves to it
+- **Overlays:** tooltip, popover, drawer, action sheet, all sharing one way to place and close themselves
+- **Feedback:** alert, banner, empty and error states, progress ring and meter
+- **Content:** chips, avatars and avatar stacks, list group, timeline, description list
+- **Forms:** search, slider, rating, date and time, file upload that shows the progress you give it, and more field looks (filled, underline, recessed, raised, pill)
+- **Cards:** selectable, metric, product, profile, ticket, pricing
+- **Utilities:** an optional file with spacing, sizing, flex, grid, type, color and border classes. Pages that don't load it pay nothing.
+
+## 0.7.0: shape, light and motion
+
+This is what should make a page recognizable as Depth UI.
+
+- **Cutouts.** A card whose edge wraps around a round control sitting in its corner, such as the check on a card you can select. Move the control inward and the cut turns from a corner into an edge and then into a full opening. It's a shape any card can use, not one special card. It stays a real checkbox, the text moves out of its way, and browsers without the shape get a normal corner.
+- **Corners.** Notch, bevel, scoop and ticket shapes. The inner radius follows the outer one, so nested corners look right.
+- **Glass.** Thinner and clearer, with a bright edge like a drop of water and a highlight that answers the pointer. Built on the lens that's already in Rendered. Text on it always stays readable.
+- **Materials.** A few finishes done well, such as brushed metal, clay and paper, before any long list.
+- **Motion.** A small set to choose from: fade, slide, spring, fold, flip, and growing out of the button that was pressed. Each can be interrupted, and each has a still version.
+- **Effects.** Folds and hills, grain, glow and reveal, drawn in the browser in the theme's colors.
+
+## 0.8.0: themes, a builder and whole pages
+
+- **Themes from one color,** light and dark, that check their own contrast. More font pairs, each font credited to its source.
+- **Looks.** Presets that change type, shape, surface and motion, not only the color. Start with four that are far apart: Swiss, neo-brutalist, soft clay and hardware. Each loads separately, and nothing is forced on a page.
+- **Builder.** A docs page to mix colors, fonts, shape and depth on real parts and copy the code.
+- **Starter pages** made only from public parts: sign in, checkout, settings, dashboard, store, restaurant, event, local service, portfolio. Any part can be moved, swapped or taken out.
+- **Node projects.** A guide for React first, then Astro, Next.js and Svelte. Each is published only once the tests build it.
+- **Names.** Old names are removed. This is the last release that can break anything.
+
+## 1.0.0: stable
+
+No new features. Every public name is frozen and documented, and an upgrade guide covers the changes since 0.x.
+
+## Later
+
+- Small charts with a data table behind each; for big charts and big data grids, a way to connect an existing library
+- Searchable select, command palette, before and after slider, carousel, resizable panes
+- Boards, calendars and drag to reorder, always with a way to do it by keyboard
+- Color vision choices in the accessibility panel
+- Python templates such as Django and Flask, then PHP once a test covers it
+- An online place to save and share themes. It would be its own project; the library never needs a server.
+
+## Still to decide
+
+| Question | Suggestion |
+|---|---|
+| Depth levels: `data-dp-depth="0"` to `"5"`, or `dp-elevation-0` to `-3` classes? | The attribute, which was the plan: one name with a value, like the other settings |
+| How many looks belong in the library? | Four, loaded separately. The others stay ideas until those are good |
+| Are cutouts CSS only, or a small script? | CSS where the browser has it, with a normal corner everywhere else. A script only if that isn't enough |
 
 ## Rules for everything added
 
-- Fonts: only licenses that allow commercial use, such as the SIL Open Font License. Never "free for personal use". Each font is credited with its source.
-- Code, pictures and textures from others: MIT, Apache 2.0, BSD or CC0 only. No GPL or non-commercial licenses.
-- Every effect follows the theme's colors, stays still for less motion, and shows a picture when it can't draw.
+- **Works in any order and any layout.** Every part can be moved, resized, restyled or removed on its own.
+- **Look at it, don't only test it.** Tests missed a square checkbox painted over a round cutout. Before a part is done, someone looks at it in Basic and Rendered, light and dark, at 320px and wide, with short and very long text.
+- **Native first.** Real inputs, tables, dialogs and buttons, with the look on top.
+- **Readable.** 4.5:1 for text, 3:1 for large text and edges that matter. Color is never the only sign.
+- **Still when asked.** Every effect follows the theme's colors, stops for less motion, and shows a plain version when it can't draw.
+- **Fonts:** only licenses that allow commercial use, such as the SIL Open Font License. Never "free for personal use". Each font is credited with its source.
+- **Code, pictures and textures from others:** MIT, Apache 2.0, BSD or CC0 only. No GPL or non-commercial licenses.
+- **Honest content.** Reviews and figures only when they're real; nothing counts up for show.
 
-The lists below are ideas for the steps above.
+## Examples with Blender renders
 
-## Next parts (step 3)
-
-- Bottom tab bar for phones, as a choice for the navigation
-- Steps for booking and ordering, with the step in the address
-- Opening times that know whether the place is open now
-- Product card with choices (size, color) and a small cart
-- Event schedule by day and ticket tiers
-- Before and after picture with a slider
-
-## More 3D objects (phase 2)
+After the parts are solid: whole pages for one idea each, such as a soda brand or a game style, built only from the library, with new renders.
 
 | Object | For |
 |---|---|
 | Cup of black coffee, latte with a leaf, cold drinks can | Done |
-| More latte art: a heart, a tulip | Next, for coffee shops |
-| Paper cup to go | Next, for coffee shops |
+| More latte art, paper cup to go | Coffee shops |
 | Paper bag and gift box | Stores |
 | Plate with a cover | Restaurants |
 | Loaf or bun | Bakeries |
@@ -60,44 +128,10 @@ The lists below are ideas for the steps above.
 | Ticket | Events |
 | Spray bottle and cloth | Cleaning and car care |
 
-## Your own colors in the 3D pictures (step 2 and phase 2)
+The render script should take one color, such as `--spark "#e86a4a"`, work out the rest in light and dark, and write the matching website theme, so the pictures and the page always agree. Backdrops to add: folds and hills, water, a night sky, a garden path.
 
-1. Give the render script colors directly, such as `--spark "#e86a4a" --deep "#1d3b2a"`, without editing `themes.json`.
-2. One color is enough: the script works out the rest, light and dark, and checks that text on it stays readable.
-3. The same values also write the theme file for the website, so pictures and page always match.
+Industry parts come with these pages: opening times that know if the place is open now, an event schedule with ticket tiers, a product card with sizes and colors, and booking steps.
 
-## Backdrops (step 4)
+## A separate project: our own fonts
 
-Wide pictures that sit behind a row of cards in Rendered. Folds and hills come first. Later: water, a night sky with a moon, a garden path, and a layered scene whose ridges move apart while you scroll.
-
-## Page templates (phase 2)
-
-Restaurant, store, brand, event, local service and portfolio.
-
-## Files and sizes (step 6)
-
-Separate files, the way Bootstrap does it, so a page downloads only what it uses:
-
-| File | For |
-|---|---|
-| `depth-ui.css` | Every page. Basic is complete with this alone |
-| `depth-ui-rendered.css` | Pages that use Rendered |
-| `depth-ui.js` | The panel, loading states and form messages, joined into one file |
-
-1. A `.min` version of each next to the readable one, and the size of both in the changelog.
-2. A hash next to each CDN link, so the browser can check the file. (CDN links already work: see the README.)
-3. A size limit in the tests, so a release can't grow without anyone noticing.
-
-## For Node projects (step 6)
-
-The scripts are already standard modules that do nothing until called, so a server can load them.
-
-1. Publish to npm. Done in 0.2.0: `"private"` is out of `package.json` and `depth-ui` is on npm.
-2. A guide and a small test project each for Astro, React, Next.js and Svelte.
-3. Thin wrappers only where a framework needs them.
-
-## Later
-
-- Color vision choices in the accessibility panel
-- Timeline, and a scroll story that moves a picture
-- Reviews and figures only with real content; nothing that counts up for show
+Fonts made for professional websites, easy to read first. They will live in their own repo under the SIL Open Font License, so any project can use them. Not started.
