@@ -3,7 +3,7 @@
    across in the middle, a six-part grid when wide. Browsers without
    container queries keep the one column.
 
-   The order on the page is the order on screen. --dp-tiles-row-gap and
+   Without --dense, tiles show in the order of the page. --dp-tiles-row-gap and
    --dp-tiles-column-gap set the two spaces apart; the column space stops at a
    tenth of the grid, so the six columns can't push tiles out of a narrow box. */
 .dp-tiles {
