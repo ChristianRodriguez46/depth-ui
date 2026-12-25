@@ -1016,7 +1016,7 @@ if (stage) {
         const node = make();
         stage.replaceChildren(node);
         document.getElementById('doc-skeleton-call').textContent =
-            `import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.4/dist/js/depth-ui.js';\n\ndp.fill(region, {\n    source: (signal) => dp.fetchJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
+            `import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.5/dist/js/depth-ui.js';\n\ndp.fill(region, {\n    source: (signal) => dp.fetchJson('menu.json', signal),\n    skeleton: () => ${call}\n});`;
         document.getElementById('doc-skeleton-html').textContent = pretty(node);
     };
     const chooser = document.querySelector('[data-doc-skeleton-choice]');

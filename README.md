@@ -30,9 +30,9 @@ Pick one of three ways: the CDN (below), the zip, or npm. They all give you the 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My site</title>
-    <script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.4/dist/js/head.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.4/dist/depth-ui.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.4/dist/depth-ui-rendered.css">
+    <script src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.5/dist/js/head.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.5/dist/depth-ui.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.5/dist/depth-ui-rendered.css">
     <link rel="stylesheet" href="my-site.css">
 </head>
 <body>
@@ -45,16 +45,16 @@ Pick one of three ways: the CDN (below), the zip, or npm. They all give you the 
             </div>
         </section>
     </main>
-    <script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.4/dist/js/auto.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.5/dist/js/auto.js"></script>
 </body>
 </html>
 ```
 
 `auto.js` already calls `dp.start()` for you and adds the accessibility panel, so don't call `start()` again. Use `depth-ui.js` instead, and call `dp.start()` yourself, when you want options such as `{ panel: false }` or the Basic / Rendered choice in the panel, or when you want to call the other functions. Without the panel, visitors lose the built-in way to stop the moving effects, so a site that turns it off should offer its own motion switch (`dp.settings.set({ motion: 'off' })`) or keep motion off.
 
-The version is after `@`. `@0.3` takes the newest 0.3 release, so you get fixes but nothing that could break your page. `@0.3.0` stays on exactly that release.
+The version is after `@`. `depth-ui@0.5` takes the newest release with that number, so you get fixes but nothing that could break your page. `depth-ui@0.5.0` stays on exactly that release.
 
-**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest). Make a folder named `depth-ui` in your site and unzip into it. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.4/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
+**Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest). Make a folder named `depth-ui` in your site and unzip into it. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.5/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
 
 **Using npm?** Install the package:
 
@@ -75,7 +75,7 @@ With TypeScript no extra file is needed: `depth-ui/css` and `depth-ui/rendered.c
 
 The colors-without-flashing script, `head.js`, is a plain file that goes at the top of `head`. A link to `node_modules/depth-ui/dist/js/head.js` only works while a dev server such as `vite dev` is running, and is gone from the built site. For a build, copy the file into your public folder and link the copy, or have the build write it into the page. [Start a project](https://christianrodriguez46.github.io/depth-ui/docs/start.html) shows both with Vite. The package marks its CSS and its `auto` and `head` scripts as having side effects, so a bundler keeps them even when nothing is imported by name.
 
-The package holds only `dist`, the same as the zip. The finished pictures in `assets/` are not in it. Take them from the CDN, for example `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.4/assets/objects/` and `.../assets/backdrops/`, or copy the folders from this repo.
+The package holds only `dist`, the same as the zip. The finished pictures in `assets/` are not in it. Take them from the CDN, for example `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.5/assets/objects/` and `.../assets/backdrops/`, or copy the folders from this repo.
 
 We build and test the npm package with Vite, in TypeScript ([examples/vite-ts](examples/vite-ts)) and in JavaScript (the steps on the docs' Start a project page, exactly as written there). Other bundlers and frameworks, such as React, Svelte, Next or Astro, are best effort: the same imports should work, but we do not test them there. If the npm import breaks (a type error, an error when a server imports it, or effects missing from the built site), that is a bug, so please [report it](https://github.com/ChristianRodriguez46/depth-ui/issues).
 
@@ -159,7 +159,7 @@ python -m http.server
 </div>
 
 <script type="module">
-    import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.4/dist/js/depth-ui.js';
+    import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.5/dist/js/depth-ui.js';
     dp.start();
     dp.fill(document.getElementById('menu'), {
         name: 'the menu',
@@ -176,7 +176,7 @@ The skeleton appears only when loading takes longer than 0.2 seconds. Screen rea
 Import everything as `dp`. Nothing runs until you call it, so the import is also safe on a server. Named imports work too: `import { start, fill } from '...'`.
 
 ```js
-import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.4/dist/js/depth-ui.js';
+import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.5/dist/js/depth-ui.js';
 dp.start();
 ```
 
@@ -196,7 +196,7 @@ dp.start();
 | `dp.isDark()`, `dp.prefersReducedMotion()` | Whether the page is dark now, and whether things should stay still. |
 | `await dp.settled(element, { subtree })` | Waits for an element's transitions and animations to end. At once when motion is off or the tab is hidden; loops are not waited for. |
 | `await dp.hide(element, { said })` | Hides an element after its leaving motion (`data-dp-leaving` while it goes). If focus was inside, it stays where the element was, and `said` is what a screen reader hears there. |
-| `dp.version` | The Depth UI version, such as `'0.4.0'`. |
+| `dp.version` | The Depth UI version, such as `'0.5.0'`. |
 
 `render` gives back elements, text, or a list of them. Text is shown as text, even when it looks like HTML, so words from a visitor stay words. For HTML you wrote yourself, give back `dp.html('<p>...</p>')`. Never wrap text or data from a server or a visitor in it.
 
