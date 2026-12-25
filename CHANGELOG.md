@@ -12,7 +12,7 @@ In forced colors, pressed toggles, the password button, the chosen choice, the c
 
 In Rendered, the sidebar is glass like the navigation bar. It was the same as in Basic.
 
-A dropdown menu's button says `aria-expanded="false"` as soon as the menu starts, also for menus added later. It said nothing until the menu first opened.
+A dropdown menu's button says `aria-expanded="false"` from `dp.start()` on, and `dp.refresh()` does the same for menus added later. It said nothing until the menu first opened.
 
 ## 0.5.0 (2026-12-24)
 

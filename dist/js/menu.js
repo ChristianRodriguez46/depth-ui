@@ -28,13 +28,15 @@ function menuOf(button) {
 /** Every button that opens this menu. @param {Element} menu */
 const buttonsOf = (menu) => [...document.querySelectorAll('[popovertarget]')].filter((button) => button.getAttribute('popovertarget') === menu.id);
 
-/** Says on each menu button whether its menu is open, before it first opens. */
-function markButtons() {
-    for (const button of document.querySelectorAll('[popovertarget]:not([aria-expanded])')) {
-        const menu = menuOf(button);
-        if (menu) {
-            button.setAttribute('aria-expanded', String(menu.matches(':popover-open')));
-        }
+/**
+ * Says on a menu's button that the menu is closed, before it first opens. A
+ * browser without popovers can't open one, so nothing is said there.
+ * @param {Element} button
+ */
+export function markMenuButton(button) {
+    const menu = 'popover' in HTMLElement.prototype && !button.hasAttribute('aria-expanded') && menuOf(button);
+    if (menu) {
+        button.setAttribute('aria-expanded', String(menu.matches(':popover-open')));
     }
 }
 
@@ -219,6 +221,4 @@ export function startMenu() {
     document.addEventListener('keydown', onKey);
     document.addEventListener('click', onClick, true);
     document.addEventListener('toggle', onToggle, true); // toggle doesn't bubble
-    markButtons();
-    new MutationObserver(markButtons).observe(document.documentElement, { childList: true, subtree: true });
 }
