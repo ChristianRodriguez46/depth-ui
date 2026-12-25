@@ -294,6 +294,7 @@ const LABELS = {
     open: 'Open'
 };
 
+// The words Content swaps. Numbers are left as they are: they aren't prose
 const TEXT = [
     '.dp-card-title',
     '.dp-card-text',
@@ -314,8 +315,7 @@ const TEXT = [
     '.dp-choice span',
     '.dp-state-title',
     '.dp-state-text',
-    '.dp-table td',
-    '.dp-table th',
+    '.dp-table :is(td, th):not(.dp-table-number)',
     '.dp-fold > summary',
     '.dp-fold-body p'
 ].join(',');
