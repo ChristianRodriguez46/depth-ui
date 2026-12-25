@@ -3295,7 +3295,166 @@ def sidebar(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, sidebar=sidebar)
+
+def menu(browser):
+    """Dropdown menu: keyboard, closing, choices, placement, forced colors, motion, contrast"""
+    opened = lambda page, ident: page.evaluate(f"document.getElementById('{ident}').matches(':popover-open')")
+    words = lambda page: page.evaluate("document.activeElement.firstChild?.textContent.trim()")
+    expanded = lambda button: button.get_attribute("aria-expanded")
+
+    page = open_page(browser, "docs/menu.html", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    button = page.locator("[popovertarget=menu-actions]")
+    button.focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(100)
+    check("menu: Enter opens at the first item and says expanded", opened(page, "menu-actions") and words(page) == "Rename" and expanded(button) == "true", words(page))
+    steps = []
+    for key in ("ArrowUp", "ArrowDown", "End", "Home", "v", "ArrowDown", "ArrowDown"):
+        page.keyboard.press(key)
+        steps.append(words(page))
+    check("menu: arrows, Home, End and typing move focus", steps == ["Delete file", "Rename", "Delete file", "Rename", "Version history", "Move to a folder", "Delete file"], steps)
+    check("menu: a focused item shows its ring", page.evaluate("getComputedStyle(document.activeElement).outlineStyle") == "solid")
+    names = page.locator("#menu-actions").aria_snapshot()
+    check("menu: named menu and items, shortcut hints not read", 'menu "Actions for this file"' in names and 'menuitem "Rename"' in names and "F2" not in names, names)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(100)
+    check("menu: Escape closes and focus returns", not opened(page, "menu-actions") and button.evaluate("(b) => b === document.activeElement") and expanded(button) == "false")
+    page.keyboard.press("ArrowUp")
+    page.wait_for_timeout(100)
+    check("menu: Arrow Up opens at the last item", words(page) == "Delete file", words(page))
+    page.locator("#menu-actions [aria-disabled]").click(force=True)
+    check("menu: a disabled item keeps the menu open", opened(page, "menu-actions"))
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(100)
+    check("menu: Tab closes it and leaves", not opened(page, "menu-actions") and not page.evaluate("!!document.activeElement.closest('.dp-menu')") and expanded(button) == "false")
+    button.click()
+    page.mouse.click(2, 400)
+    page.wait_for_timeout(100)
+    check("menu: a click outside closes it, focus returns", not opened(page, "menu-actions") and button.evaluate("(b) => b === document.activeElement"))
+    button.click()
+    button.click()
+    page.wait_for_timeout(100)
+    check("menu: the button closes it again", not opened(page, "menu-actions") and expanded(button) == "false")
+
+    view = page.locator("[popovertarget=menu-view]")
+    view.click()
+    page.locator("#menu-view [role=menuitemradio]", has_text="Name").click()
+    page.wait_for_timeout(100)
+    check("menu: choosing closes it, focus returns", not opened(page, "menu-view") and view.evaluate("(b) => b === document.activeElement"))
+    view.click()
+    page.wait_for_timeout(100)
+    page.keyboard.press("End")
+    page.keyboard.press("Space")
+    states = page.evaluate("[...document.querySelectorAll('#menu-view [aria-checked]')].map((i) => i.ariaChecked)")
+    check("menu: radios keep one choice, checkboxes flip", states == ["false", "false", "true", "false", "false"], states)
+    check("menu: no errors", not page.problems, page.problems[:2])
+    page.context.close()
+
+    place = """([ident]) => {
+        const menu = document.getElementById(ident).getBoundingClientRect();
+        const button = document.querySelector(`[popovertarget="${ident}"]`).getBoundingClientRect();
+        const items = [...document.querySelectorAll(`#${ident} .dp-menu-item`)].map((i) => i.getBoundingClientRect().height);
+        return { box: [menu.left, menu.top, menu.right, menu.bottom], screen: [innerWidth, innerHeight], inside: menu.left >= 0 && menu.right <= innerWidth + 0.5 && menu.top >= -0.5 && menu.bottom <= innerHeight + 0.5,
+                 start: Math.abs(menu.left - button.left), end: Math.abs(menu.right - button.right),
+                 gap: Math.min(Math.abs(menu.top - button.bottom), Math.abs(button.top - menu.bottom)),
+                 short: Math.min(...items), over: document.documentElement.scrollWidth - innerWidth };
+    }"""
+    for name, width, saved, side, box in (("wide box", 1280, None, "start", ""), ("20rem box", 1280, None, "start", "20rem"),
+                                          ("right to left", 1280, None, "end", ""), ("320px at 150% text", 320, {"text": "150"}, "", "")):
+        page = open_page(browser, "docs/menu.html", width, 800, saved=saved, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        page.evaluate(f"""() => {{ const preview = document.querySelector('[data-doc-example="menu-actions"] [data-doc-preview]');
+            preview.style.inlineSize = '{box}'; if ('{name}' === 'right to left') preview.dir = 'rtl'; }}""")
+        opener = page.locator("[popovertarget=menu-actions]")
+        opener.evaluate("(b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })")
+        before = page.evaluate("scrollY")
+        opener.click()
+        page.wait_for_timeout(150)
+        found = page.evaluate(place, ["menu-actions"])
+        check(f"menu: opening leaves the page where it was, {name}", page.evaluate("scrollY") == before, (before, page.evaluate("scrollY")))
+        page.keyboard.press("Escape")
+        opener.focus()
+        page.keyboard.press("ArrowUp")
+        page.wait_for_timeout(150)
+        shown = page.evaluate("() => { const item = document.activeElement.getBoundingClientRect(); return [scrollY, item.top >= 0 && item.bottom <= innerHeight + 0.5]; }")
+        check(f"menu: Arrow Up shows the last item without moving the page, {name}", shown == [before, True], (before, shown))
+        check(f"menu: stays on screen by its button, {name}", found["inside"] and found["over"] <= 0 and (not side or (found[side] < 1 and found["gap"] < 8)), found)
+        check(f"menu: items are 44px targets, {name}", found["short"] >= 43.5, found)
+        page.context.close()
+
+    for direction in ("ltr", "rtl"):
+        page = open_page(browser, "docs/menu.html", 320, 700, saved={"text": "150"}, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        page.evaluate(f"document.documentElement.dir = '{direction}'")
+        for ident in ("menu-actions", "menu-view", "menu-order", "menu-sort", "menu-deep", "menu-spark"):
+            opener = page.locator(f"[popovertarget={ident}]")
+            opener.evaluate("(b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })")
+            opener.click()
+            page.wait_for_timeout(150)
+            found = page.evaluate("""(ident) => { const menu = document.getElementById(ident), box = menu.getBoundingClientRect();
+                return [box.left >= -0.5 && box.right <= innerWidth + 0.5, menu.scrollWidth - menu.clientWidth, box.left, box.right]; }""", ident)
+            check(f"menu: whole on a 320px screen at 150% text, {ident} {direction}", found[0] and found[1] <= 0, found)
+            page.keyboard.press("Escape")
+        page.context.close()
+
+    page = open_page(browser, "docs/menu.html", 320, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    page.evaluate("document.querySelector('#menu-actions .dp-menu-item').firstChild.textContent = 'sample_file_name_'.repeat(9)")
+    page.locator("[popovertarget=menu-actions]").click()
+    over = page.evaluate("document.getElementById('menu-actions').scrollWidth - document.getElementById('menu-actions').clientWidth")
+    check("menu: a long unbroken name wraps inside the menu", over <= 0, over)
+    page.context.close()
+
+    page = open_page(browser, "docs/menu.html", 375, has_touch=True, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    button = page.locator("[popovertarget=menu-actions]")
+    button.evaluate("(b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })")
+    for name, tap, stays in (("a tap opens it", button.tap, True), ("a tap on a disabled item keeps it open", lambda: page.locator("#menu-actions [aria-disabled]").tap(force=True), True),
+                             ("a tap on an item closes it", lambda: page.locator("#menu-actions .dp-menu-item").first.tap(), False),
+                             ("it opens again", button.tap, True), ("a tap outside closes it", lambda: page.touchscreen.tap(2, 100), False)):
+        tap()
+        page.wait_for_timeout(100)
+        check(f"menu: touch, {name}", opened(page, "menu-actions") == stays)
+    page.context.close()
+
+    page = open_page(browser, "docs/menu.html", forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    page.locator("[popovertarget=menu-view]").click()
+    marks = page.evaluate("[...document.querySelectorAll('#menu-view [aria-checked]')].map((i) => [i.ariaChecked, getComputedStyle(i, '::before').visibility, getComputedStyle(i, '::before').borderBottomStyle])")
+    check("menu: forced colors keep the chosen mark, drawn as a border", all((on == "true") == (seen == "visible") and line == "solid" for on, seen, line in marks), marks)
+    page.context.close()
+
+    for label, options, wanted in (("motion on", {}, "0.14s"), ("device reduced motion", {"reduced_motion": "reduce"}, "0s"), ("panel Stop motion", {"saved": {"motion": "off"}}, "0s")):
+        page = open_page(browser, "docs/menu.html", **options)
+        page.wait_for_timeout(500)
+        page.locator("[popovertarget=menu-actions]").click()
+        found = page.evaluate("getComputedStyle(document.getElementById('menu-actions')).transitionDuration.split(',')[0]")
+        check(f"menu: opening takes {wanted} with {label}", found == wanted, found)
+        page.context.close()
+
+    shots = SHOTS / "menu"
+    shots.mkdir(parents=True, exist_ok=True)
+    for version in VERSIONS:
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                setting = f"{version} {theme} {look}"
+                page = open_page(browser, "docs/menu.html", saved={"version": version, "theme": theme}, color_scheme=look, reduced_motion="reduce")
+                page.wait_for_timeout(500)
+                for ident in ("menu-actions", "menu-view", "menu-deep", "menu-spark"):
+                    opener = page.locator(f"[popovertarget={ident}]")
+                    opener.evaluate("(b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })")
+                    opener.click()
+                    page.wait_for_timeout(100)
+                    found = Axe().run(page, context=f"#{ident}").response["violations"]
+                    check(f"menu: axe on the open {ident}, {setting}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+                    if ENGINE == "chrome":
+                        page.screenshot(path=str(shots / f"{ident}-{version}-{theme}-{look}.png"))
+                    page.keyboard.press("Escape")
+                page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

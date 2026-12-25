@@ -32,7 +32,7 @@ TOKENS = ["tokens.css", *THEME_FILES]
 UTILITIES = ["layout"]
 # The cascade layers, weakest first. Both written style files start with it.
 ORDER = "@layer depth.tokens, depth.base, depth.components, depth.rendered, depth.utilities;\n"
-COMPONENTS = ["button", "card", "list", "nav", "hero", "form", "panel", "skeleton", "breadcrumb", "badge", "spinner", "progress", "fold", "close", "toast", "dialog", "field", "sidebar"]
+COMPONENTS = ["button", "card", "list", "nav", "hero", "form", "panel", "skeleton", "breadcrumb", "badge", "spinner", "progress", "fold", "close", "toast", "dialog", "field", "sidebar", "menu"]
 
 # A theme name goes into scripts and picture addresses, so it must be plain
 THEME_NAME = re.compile(r"[a-z][a-z0-9-]{0,31}")

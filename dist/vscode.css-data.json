@@ -396,6 +396,14 @@
     {
       "name": "--dp-sidebar-width",
       "description": "How wide a sidebar is when expanded. 16rem unless you change it."
+    },
+    {
+      "name": "--dp-menu-in",
+      "description": "How long a dropdown menu takes to open."
+    },
+    {
+      "name": "--dp-menu-out",
+      "description": "How long a dropdown menu takes to close."
     }
   ]
 }
