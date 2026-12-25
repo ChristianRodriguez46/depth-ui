@@ -3294,14 +3294,21 @@ textarea.dp-input {
     list-style: none;
 }
 
+/* A row with an icon and a label, full width at the touch target's height.
+   Sidebar links and menu items share it; each sets its own padding. */
 .dp-sidebar-link,
-.dp-sidebar-toggle {
-    position: relative;
+.dp-sidebar-toggle,
+.dp-menu-item {
     display: flex;
     align-items: center;
     gap: var(--dp-space-3);
     inline-size: 100%;
     min-block-size: var(--dp-target);
+}
+
+.dp-sidebar-link,
+.dp-sidebar-toggle {
+    position: relative;
     padding: var(--dp-space-1) var(--dp-space-3);
     color: inherit;
     text-decoration: none;
@@ -3627,12 +3634,7 @@ textarea.dp-input {
 }
 
 .dp-menu-item {
-    flex: none;
-    display: flex;
-    align-items: center;
-    gap: var(--dp-space-3);
-    inline-size: 100%;
-    min-block-size: var(--dp-target);
+    flex: none; /* the row itself: in sidebar.css, shared with sidebar links */
     padding: var(--dp-space-2) var(--dp-space-3);
     font: inherit;
     text-align: start;

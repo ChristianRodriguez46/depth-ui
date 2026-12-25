@@ -66,12 +66,7 @@
 }
 
 .dp-menu-item {
-    flex: none;
-    display: flex;
-    align-items: center;
-    gap: var(--dp-space-3);
-    inline-size: 100%;
-    min-block-size: var(--dp-target);
+    flex: none; /* the row itself: in sidebar.css, shared with sidebar links */
     padding: var(--dp-space-2) var(--dp-space-3);
     font: inherit;
     text-align: start;
