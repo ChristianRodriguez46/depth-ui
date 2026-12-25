@@ -3681,7 +3681,144 @@ def tiles(browser):
     check_controls(browser, "tiles", "docs/tiles.html", 7)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles)
+CARD_PICTURE = '<div class="dp-card-media"><img src="docs/img/sample-1.svg" width="640" height="480" alt=""></div>'
+CARD_WORDS = ('<h3 class="dp-card-title">Title</h3><p class="dp-card-text">Muted text</p><p class="dp-card-meta">$12.50</p>'
+              '<p class="dp-card-action"><a class="dp-link" href="#a">Link</a></p>')
+
+
+def cards_fixture(width, direction):
+    """One card of each kind in a box of the given width, and two rows whose feet should line up."""
+    def card(name, classes, html):
+        return f'<article id="{name}" class="dp-card {classes}">{html}</article>'
+
+    body = f'<div class="dp-card-body">{CARD_WORDS}</div>'
+    long_body = f'<div class="dp-card-body"><p class="dp-card-text">{"many sample words " * 30}{"unbroken" * 20}</p></div>'
+    foot = '<p class="dp-card-action dp-actions"><a class="dp-button" href="#a">Open</a><a class="dp-link" href="#b">Copy</a></p>'
+    row = lambda name, extra: f'<ul id="{name}" class="dp-cards">' + "".join(
+        f'<li><article class="dp-card {extra}"><h3 class="dp-card-title">T</h3><p class="dp-card-text">{words}</p>{foot}</article></li>'
+        for words in ("Short.", "Longer sample words. " * 12)) + "</ul>"
+    return f'<div id="box" dir="{direction}" style="inline-size:{width};margin:0 auto;display:grid;gap:1rem">' + "".join([
+        card("side", "dp-card--side", CARD_PICTURE + body),
+        card("end", "dp-card--side", body + CARD_PICTURE),
+        card("flush", "dp-card--side dp-card--flush", CARD_PICTURE + body),
+        card("tall", "dp-card--side", CARD_PICTURE + long_body),
+        card("bare", "dp-card--side", CARD_WORDS),
+        card("headed", "dp-card--side", '<div class="dp-card-head"><h3 class="dp-card-title">Head</h3></div>' + CARD_PICTURE + body + foot),
+        '<div style="inline-size:18rem;max-inline-size:100%">' + card("column", "dp-card--side", CARD_PICTURE + body) + "</div>",
+        card("cover", "dp-card--cover", CARD_PICTURE + body),
+        card("cover-long", "dp-card--cover dp-card--deep", CARD_PICTURE + long_body),
+        card("cover-loose", "dp-card--cover dp-card--flush", CARD_PICTURE + CARD_WORDS),
+        card("compact", "dp-card--compact", CARD_WORDS),
+        card("normal", "", CARD_WORDS),
+        card("roomy", "dp-card--roomy", CARD_WORDS),
+        card("tight", "dp-card--flush dp-card--compact", CARD_WORDS + card("inside", "dp-card--flush", CARD_WORDS)),
+        row("plain-row", ""), row("flush-row", "dp-card--flush"), row("body-row", "dp-card--roomy"),
+        card("two-feet", "", '<p class="dp-card-text">One</p><p class="dp-card-action">First</p><p class="dp-card-action">Second</p>')
+        .replace('<article id="two-feet"', '<article style="block-size:20rem" id="two-feet"'),
+    ]) + "</div>"
+
+
+CARD_BOXES = """() => {
+    const rtl = document.querySelector('#box').dir === 'rtl', box = document.querySelector('#box').getBoundingClientRect();
+    const rect = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width, height: r.height,
+        start: rtl ? box.right - r.right : r.left, end: rtl ? box.right - r.left : r.right }; };
+    const cards = {};
+    for (const id of ['side', 'end', 'flush', 'tall', 'headed', 'column', 'cover', 'cover-long', 'cover-loose']) {
+        const card = document.getElementById(id), media = card.querySelector('.dp-card-media'), body = card.querySelector('.dp-card-body') || card.querySelector('.dp-card-title');
+        cards[id] = { card: rect(card), media: rect(media), body: rect(body), picture: rect(media.querySelector('img')),
+            fit: getComputedStyle(media.querySelector('img')).objectFit, fill: getComputedStyle(body).backgroundColor + getComputedStyle(body).backgroundImage };
+    }
+    const pad = (id) => parseFloat(getComputedStyle(document.querySelector(`#${id} > .dp-card-title`)).paddingInlineStart) || parseFloat(getComputedStyle(document.getElementById(id)).paddingInlineStart);
+    const feet = [...document.querySelectorAll('.dp-cards')].map((row) => [row.id, [...row.querySelectorAll('.dp-card-action')].map((foot) => {
+        const card = foot.closest('.dp-card'), box = card.getBoundingClientRect(); return [Math.round(box.bottom - foot.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).paddingBottom)), Math.round(box.top)]; })]);
+    const two = [...document.querySelectorAll('#two-feet > .dp-card-action')].map(rect);
+    const [title, words] = document.querySelectorAll('#bare > *');
+    const air = words.getBoundingClientRect().top - title.getBoundingClientRect().bottom;
+    const spills = [...document.querySelectorAll('#box .dp-card')].filter((card) => card.scrollWidth > card.clientWidth + 1).map((card) => card.id || card.textContent.slice(0, 20));
+    return { cards, feet: Object.fromEntries(feet), two, air, pads: ['compact', 'normal', 'roomy', 'tight', 'inside'].map(pad), spills };
+}"""
+
+
+def cards(browser):
+    """Cards: a picture beside, above or behind by the card's own width, sizes, feet, and text on every surface"""
+    for width, text, direction in (("50rem", "", "ltr"), ("50rem", "", "rtl"), ("20rem", "", "ltr"), ("20rem", "200%", "rtl")):
+        page = open_page(browser, "index.html", 1280, saved={"version": "basic"})
+        page.evaluate("([h, size]) => { document.documentElement.style.fontSize = size; document.body.innerHTML = h }", [cards_fixture(width, direction), text])
+        page.wait_for_timeout(500)
+        found = page.evaluate(CARD_BOXES)
+        at, name = found["cards"], f"cards {width} {direction}{' 200% text' if text else ''}"
+        near = lambda a, b: abs(a - b) < 1.5
+        check(f"{name}: nothing spills out of a card", not found["spills"], found["spills"])
+        check(f"{name}: a picture is cropped, never squashed", all(c["fit"] == "cover" and near(c["picture"]["width"], c["media"]["width"]) and near(c["picture"]["height"], c["media"]["height"]) for c in at.values()), at)
+        stacked = lambda c: near(c["media"]["width"], c["card"]["width"]) and c["body"]["top"] >= c["media"]["bottom"] - 1 and c["media"]["height"] > c["card"]["width"] * 0.7
+        check(f"{name}: a side card in a narrow column stacks", stacked(at["column"]), at["column"])
+        if width == "20rem":
+            check(f"{name}: every side card stacks in a narrow box", all(near(at[k]["media"]["width"], at[k]["card"]["width"]) for k in ("side", "end", "flush", "tall")), at)
+        else:
+            for key in ("side", "flush", "tall"):
+                c = at[key]
+                check(f"{name}: the {key} picture sits beside the words and meets the card's edges",
+                      near(c["media"]["start"], c["card"]["start"]) and near(c["media"]["top"], c["card"]["top"]) and near(c["media"]["bottom"], c["card"]["bottom"])
+                      and c["body"]["start"] > c["media"]["end"] - 1 and c["media"]["width"] < c["card"]["width"] / 2, c)
+            c = at["end"]
+            check(f"{name}: a picture written after the words sits at the end", near(c["media"]["end"], c["card"]["end"]) and c["body"]["end"] < c["media"]["start"] + 1 and near(c["media"]["top"], c["card"]["top"]), c)
+            c = at["headed"]
+            check(f"{name}: a head takes a row above the side picture", c["media"]["top"] > c["card"]["top"] + 20 and c["body"]["start"] > c["media"]["end"] - 1, c)
+        for key in ("cover", "cover-long", "cover-loose"):
+            c = at[key]
+            check(f"{name}: {key} has the picture behind the whole card", all(near(c["media"][side], c["card"][side]) for side in ("top", "bottom", "start", "end")), c)
+            check(f"{name}: {key} shows picture above words on a surface of their own", c["body"]["top"] - c["card"]["top"] >= 100 and c["fill"] != "rgba(0, 0, 0, 0)none", c)
+        for row, feet in found["feet"].items():
+            check(f"{name}: the feet of {row} stay at the bottom", all(abs(gap) <= 1 for gap, _ in feet), feet)
+        one, two = found["two"]
+        check(f"{name}: a second foot follows the first at the bottom", two["top"] - one["bottom"] < 20 and two["bottom"] > one["top"], found["two"])
+        check(f"{name}: a side card without a body keeps air between its words", found["air"] >= 7, found["air"])
+        compact, normal, roomy, tight, inside = found["pads"]
+        check(f"{name}: compact, normal and roomy pad more each time, and flush follows", compact < normal < roomy and tight == compact and inside == normal, found["pads"])
+        check(f"{name}: no errors", not page.problems, page.problems[:2])
+        page.context.close()
+    cards_text(browser)
+    check_controls(browser, "cards", "docs/card.html", 5)
+
+
+def cards_text(browser):
+    """Title, text, numbers and links read on every surface and layout, in every theme, look and version"""
+    words = CARD_WORDS
+    html = "".join(
+        f'<div class="dp-card {surface}">{words}<div class="dp-card">{words}</div></div>'
+        f'<div class="dp-card dp-card--cover {surface}">{CARD_PICTURE}<div class="dp-card-body">{words}</div></div>'
+        f'<div class="dp-card dp-card--side {surface}">{CARD_PICTURE}<div class="dp-card-body">{words}</div></div>'
+        for surface in ("", "dp-card--deep", "dp-card--spark"))
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    found = page.evaluate("(html) => {" + COLOR_MATH + """
+        document.body.innerHTML = html;
+        const fails = new Set();
+        let measured = 0;
+        // The surface under a word: the first filled box around it, every color of it when it is a gradient
+        const under = (el) => {
+            for (let box = el; box; box = box.parentElement) {
+                const style = getComputedStyle(box);
+                if (style.backgroundImage.startsWith('linear-gradient')) return (style.backgroundImage.match(/(?:rgba?|oklab|oklch|color)\\([^)]*\\)/g) || []).map(rgba);
+                if (rgba(style.backgroundColor)[3] === 255) return [rgba(style.backgroundColor)];
+            }
+            return [];
+        };
+        eachSetting((version, name) => {
+            for (const word of document.querySelectorAll('.dp-card :is(.dp-card-title, .dp-card-text, .dp-card-meta, .dp-link)')) {
+                const surfaces = under(word);
+                measured += 1;
+                const low = Math.min(...surfaces.map((surface) => ratio(rgba(getComputedStyle(word).color), surface)));
+                if (!surfaces.length || low < 4.5) fails.add(`${name} on ${word.closest('.dp-card').className}: ${word.className} ${low.toFixed(2)}`);
+            }
+        });
+        return { measured, fails: [...fails] };
+    }""", html)
+    check("cards: text and numbers read on every surface, layout, theme, look and version", found["measured"] > 0 and not found["fails"], (found["measured"], found["fails"][:8]))
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

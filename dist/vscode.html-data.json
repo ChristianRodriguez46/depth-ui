@@ -142,6 +142,22 @@
           "description": "A tighter card, with less padding. Handy in sidebars and lists. Use with dp-card."
         },
         {
+          "name": "dp-card--roomy",
+          "description": "A card with more padding, for one that matters. Use with dp-card."
+        },
+        {
+          "name": "dp-card--side",
+          "description": "The picture beside dp-card-body while the card is wide enough, above it when it is not. Use with dp-card."
+        },
+        {
+          "name": "dp-card--cover",
+          "description": "The picture fills the card and the words sit on the card's color over its lower part. Use with dp-card."
+        },
+        {
+          "name": "dp-card-body",
+          "description": "The words of a card, kept together. It takes the spare height, so the foot stays down."
+        },
+        {
           "name": "dp-card--flush",
           "description": "A card with no padding, so a picture or a table fills it edge to edge. Use with dp-card."
         },
@@ -151,7 +167,7 @@
         },
         {
           "name": "dp-card-media",
-          "description": "The picture area at the top of a card."
+          "description": "The picture area of a card."
         },
         {
           "name": "dp-card-media--contain",
@@ -175,7 +191,7 @@
         },
         {
           "name": "dp-card-action",
-          "description": "The row at the bottom of a card for its button or link."
+          "description": "The foot of a card, for its button or link. Add dp-actions for more than one."
         },
         {
           "name": "dp-cards",

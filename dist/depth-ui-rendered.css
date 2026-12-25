@@ -175,6 +175,10 @@
                 box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), var(--dp-shadow);
             }
 
+            /* The words of a cover card take the plain color: the light across it
+               would start over on each part */
+            & .dp-card--deep.dp-card--cover > :not(.dp-card-media) { background: var(--dp-deep); }
+
             /* tilt.js turns the card (only where motion is allowed) */
             & .dp-card.dp-tilt {
                 transform: perspective(60rem) rotateX(var(--dp-tilt-x, 0deg)) rotateY(var(--dp-tilt-y, 0deg));

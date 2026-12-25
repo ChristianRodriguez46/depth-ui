@@ -8,7 +8,11 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 Tiles can be tall: `dp-tile--tall` and `dp-tile--taller` sit beside two or three short ones, which keep their own height; one tall tile stops every row of its grid stretching. `dp-tiles--natural` does that without a tall tile, `dp-tile--fill` stretches one tile, `dp-tiles--dense` packs gaps (and can leave the page's order), and `--dp-tiles-row-gap` and `--dp-tiles-column-gap` set the two spaces apart.
 
+Cards can set a picture beside their words (`dp-card--side`), which moves above them when the card itself is narrow, or fill the card with it (`dp-card--cover`). `dp-card-body` keeps the words together, `dp-card--roomy` is a size above the normal one, and `--dp-card-side-width` and `--dp-card-cover-picture-size` set the picture's share.
+
 ### Fixes
+
+In a flush card the foot stays at the bottom, and a compact flush card's text is compact too. A second `dp-card-action` sits under the first instead of halfway up the card.
 
 A plain card inside a deep card in the light look, or a spark card in the dark look, is readable in every theme. It was light text on a light well, or dark text on a dark one.
 

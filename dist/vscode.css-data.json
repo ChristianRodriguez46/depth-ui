@@ -250,6 +250,14 @@
       "description": "Space inside a card. A picture in the card bleeds out by the same amount."
     },
     {
+      "name": "--dp-card-side-width",
+      "description": "How wide the picture of a dp-card--side starts. 12rem unless you change it."
+    },
+    {
+      "name": "--dp-card-cover-picture-size",
+      "description": "The least picture left above the words of a dp-card--cover. 10rem unless you change it."
+    },
+    {
       "name": "--dp-card-lone-max",
       "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
     },
