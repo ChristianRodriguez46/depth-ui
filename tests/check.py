@@ -1285,9 +1285,12 @@ def contrast(browser):
                 pairs.push([token(ink), token(surface), 4.5, `${ink} on ${surface}`]);
             }
             if (version === 'rendered') {
-                // The glass on the bar, the hero note and the panel button, over either end of the color wash
+                // The glass on the bar, the sidebar, the hero note and the panel button, over either end of the
+                // color wash, plain and under the brightest point of its shine
+                const shine = document.documentElement.dataset.dpLook === 'dark' ? [255, 255, 255, 23] : [255, 255, 255, 128];
                 for (const wash of ['--dp-wash-from', '--dp-wash-to']) for (const t of ['--dp-ink', '--dp-muted', '--dp-link']) {
-                    pairs.push([token(t), over(token('--dp-glass'), token(wash)), 4.5, `${t} on glass over ${wash}`]);
+                    const glass = over(token('--dp-glass'), token(wash));
+                    pairs.push([token(t), glass, 4.5, `${t} on glass over ${wash}`], [token(t), over(shine, glass), 4.5, `${t} on the shine of glass over ${wash}`]);
                 }
             }
             for (const [a, b, need, what] of pairs) {
@@ -3359,6 +3362,15 @@ def sidebar(browser):
     check("sidebar: a long name widens its link in the row, and a count stays by its icon",
           long["wide"] and long["height"] < 180 and long["badge"] < 16, long)
     page.context.close()
+
+    glass = """() => { const s = getComputedStyle(document.querySelector('[data-doc-example="basic"] .dp-sidebar'));
+        return [s.backdropFilter || s.webkitBackdropFilter, s.backgroundImage.startsWith('radial-gradient')]; }"""
+    for version, expected in (("rendered", True), ("basic", False)):
+        page = open_page(browser, page_path, saved={"version": version}, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        blur, shine = page.evaluate(glass)
+        check(f"sidebar: {'glass in Rendered' if expected else 'no glass in Basic'}", (blur not in (None, "", "none"), shine) == (expected, expected), (blur, shine))
+        page.context.close()
 
     page = open_page(browser, page_path, forced_colors="active", reduced_motion="reduce")
     ring = page.locator('[data-doc-example="basic"] [aria-current="page"]').evaluate("(el) => getComputedStyle(el).outlineStyle")

@@ -10,6 +10,8 @@ A plain card inside a deep or spark card is readable in every theme, light and d
 
 In forced colors, pressed toggles, the password button, the chosen choice, the current page and the hovered menu item are marked in the text color instead of `Highlight`, which can be hard to see, as in Firefox.
 
+In Rendered, the sidebar is glass like the navigation bar. It was the same as in Basic.
+
 ## 0.5.0 (2026-12-24)
 
 ### New
