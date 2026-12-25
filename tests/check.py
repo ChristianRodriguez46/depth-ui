@@ -3358,7 +3358,12 @@ def menu(browser):
         return { box: [menu.left, menu.top, menu.right, menu.bottom], screen: [innerWidth, innerHeight], inside: menu.left >= 0 && menu.right <= innerWidth + 0.5 && menu.top >= -0.5 && menu.bottom <= innerHeight + 0.5,
                  start: Math.abs(menu.left - button.left), end: Math.abs(menu.right - button.right),
                  gap: Math.min(Math.abs(menu.top - button.bottom), Math.abs(button.top - menu.bottom)),
-                 short: Math.min(...items), over: document.documentElement.scrollWidth - innerWidth };
+                 short: Math.min(...items), over: document.documentElement.scrollWidth - innerWidth,
+                 // What the engine computed, so a failure says why
+                 engine: (() => { const m = getComputedStyle(document.getElementById(ident)), b = getComputedStyle(document.querySelector(`[popovertarget="${ident}"]`));
+                     return { position: m.position, anchor: m.positionAnchor, area: m.positionArea, inset: m.inset, margin: m.margin, buttonName: b.anchorName,
+                              supportsArea: CSS.supports('position-area: block-end'), supportsAuto: CSS.supports('position-anchor: auto'), supportsName: CSS.supports('anchor-name: --x'),
+                              supportsSelf: CSS.supports('position-area: self-block-end span-self-inline-end'), dir: m.direction }; })() };
     }"""
     for name, width, saved, side, box in (("wide box", 1280, None, "start", ""), ("20rem box", 1280, None, "start", "20rem"),
                                           ("right to left", 1280, None, "end", ""), ("320px at 150% text", 320, {"text": "150"}, "", "")):
