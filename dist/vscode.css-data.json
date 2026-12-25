@@ -2,6 +2,30 @@
   "version": 1.1,
   "properties": [
     {
+      "name": "--dp-table-row-space",
+      "description": "Space above and below the text of a table row."
+    },
+    {
+      "name": "--dp-table-column-space",
+      "description": "Space between the columns of a table."
+    },
+    {
+      "name": "--dp-table-height",
+      "description": "How tall the wrapper of a dp-table--sticky table gets before it scrolls. 24rem unless you change it."
+    },
+    {
+      "name": "--dp-table-head-fill",
+      "description": "The color behind a sticky table header. The color of the page or card unless you change it."
+    },
+    {
+      "name": "--dp-table-stripe",
+      "description": "The tint of every other row of a dp-table--stripes table."
+    },
+    {
+      "name": "--dp-table-hover",
+      "description": "The tint of the row under the pointer in a dp-table--hover table."
+    },
+    {
       "name": "--dp-gap",
       "description": "Space between the children of a dp-stack, dp-cluster, dp-split or dp-grid. Not inherited."
     },
