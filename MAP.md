@@ -21,6 +21,7 @@ Where everything is.
 | Accessibility panel, saved choices | `src/js/panel.js`, `src/js/settings.js` (`dp.settings` is `src/js/settings-api.js`), `src/js/head.js` |
 | The version number in the scripts | `src/js/version.js` (written by `tools/build.py`) |
 | Fonts and their license | `src/fonts/` |
+| How changes move between branches, and how a release is made | `CONTRIBUTING.md` (Branches, Releases), and `AGENTS.md` for the short version |
 | Making 3D pictures in Blender | `render-kit/` (start with its README) |
 | Finished 3D pictures | `assets/objects/<name>/`, `assets/backdrops/<name>/` |
 | The front page of the website | `index.html`, and `site/` for the colors of the portfolio around it |
