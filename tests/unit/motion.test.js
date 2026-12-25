@@ -105,6 +105,20 @@ for (const wrong of [undefined, null, '', 'div', 42, {}, [], () => {}]) {
     });
 }
 
+for (const options of [null, 'subtree', 42]) {
+    test(`settled and hide take ${JSON.stringify(options)} as no options`, async () => {
+        const notice = document.createElement('div');
+        const close = document.createElement('button');
+        notice.append(close);
+        document.body.append(notice);
+        close.focus();
+        await assert.doesNotReject(settled(notice, /** @type {any} */ (options)));
+        await hide(notice, /** @type {any} */ (options));
+        assert.equal(notice.hidden, true);
+        assert.equal(document.activeElement.textContent, '');
+    });
+}
+
 test('hide marks the element as leaving and inert, then hides it', async () => {
     const notice = document.createElement('div');
     document.body.append(notice);
@@ -217,6 +231,24 @@ for (const [kind, open, isOpen] of [
         assert.equal(part.hidden, false, 'already closed: left alone');
     });
 }
+
+test('hide closes a modal dialog inside the element, so the page stays usable, then places the focus spot', async () => {
+    const section = build(document, ['div', {}, ['dialog', {}, ['button']]]);
+    document.body.append(section);
+    const dialog = section.querySelector('dialog');
+    dialog.showModal();
+    section.querySelector('button').focus();
+    const motion = running();
+    leavesWith(section, motion);
+    const done = hide(section, { said: 'Closed' });
+    assert.equal(dialog.open, true, 'leaves with its content');
+    assert.equal(document.activeElement.localName, 'button', 'outside a modal nothing can take focus yet');
+    motion.finish();
+    await done;
+    assert.equal(dialog.open, false);
+    assert.equal(section.hidden, true);
+    assert.equal(document.activeElement.textContent, 'Closed');
+});
 
 for (const [what, tree, item, after] of [
     ['a list item', ['div', {}, ['ul', {}, ['li', { id: 'x' }, ['button']]]], 'x', 'ul'],

@@ -19,8 +19,13 @@ let pending = 0;
 /** @type {{ line: HTMLElement | null, message: string, at: number, waiting: boolean }} */
 const last = { line: null, message: '', at: 0, waiting: false };
 
-/** The open modal dialog that has focus or was opened last, else <body>. */
-function topHost() {
+/**
+ * The open modal dialog that has focus or was opened last, else <body>: where
+ * something new can be seen and heard.
+ * @example topHost().append(line)
+ * @returns {Element}
+ */
+export function topHost() {
     const focused = document.activeElement?.closest?.('dialog:modal');
     return focused ?? [...document.querySelectorAll('dialog:modal')].at(-1) ?? document.body;
 }

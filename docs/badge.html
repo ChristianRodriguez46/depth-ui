@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Badge, Depth UI</title>
+    <meta name="description" content="Badges, labels and status dots in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.4.0</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html" aria-current="page">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html" aria-current="page">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#when">Say what it means</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#access">Keyboard and screen readers</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Components</p>
+                <h1>Badge</h1>
+                <p class="doc-head-intro">A badge is a short status, count or tag beside something else. Also called: label, tag, pill, counter, status dot.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#when">Say what it means</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#access">Keyboard and screen readers</a></li></ul></nav>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div>
+            <h2 id="examples">Examples</h2><p class="doc-prose">Box width makes the preview a column, a phone or a sidebar, or drag its bottom corner to any width.</p><section class="doc-example" data-doc-example="badge" aria-labelledby="badge-title">
+    <h3 id="badge-title">One badge</h3>
+    <p class="doc-prose">A <code>span</code> and a class. Add a tone for meaning and a style for how loud it is.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+{ "controls": [
+  { "label": "Tone", "on": ".dp-badge", "set": "class", "options": [["Neutral", ""], ["Ok", "dp-badge--ok"], ["Danger", "dp-badge--danger"], ["Spark", "dp-badge--spark"], ["Deep", "dp-badge--deep"]] },
+  { "label": "Style", "on": ".dp-badge", "set": "class", "options": [["Solid", ""], ["Subtle", "dp-badge--subtle"], ["Outline", "dp-badge--outline"]] },
+  { "label": "Shape", "on": ".dp-badge", "set": "class", "options": [["Square", ""], ["Round", "dp-badge--round"]], "more": true }
+] }
+</script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<h4>Sample menu <span class="dp-badge">Draft</span></h4>
+<p>Your sample order is <span class="dp-badge">Ready</span> at the counter.</p>
+<p class="dp-actions" style="margin-block-start: var(--dp-space-3)">
+    <button type="button" class="dp-button dp-button--plain">Orders <span class="dp-badge">3<span class="dp-hidden"> waiting</span></span></button>
+</p>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for One badge" data-doc-code><code>&lt;h4&gt;Sample menu &lt;span class="dp-badge"&gt;Draft&lt;/span&gt;&lt;/h4&gt;
+&lt;p&gt;Your sample order is &lt;span class="dp-badge"&gt;Ready&lt;/span&gt; at the counter.&lt;/p&gt;
+&lt;p class="dp-actions" style="margin-block-start: var(--dp-space-3)"&gt;
+    &lt;button type="button" class="dp-button dp-button--plain"&gt;Orders &lt;span class="dp-badge"&gt;3&lt;span class="dp-hidden"&gt; waiting&lt;/span&gt;&lt;/span&gt;&lt;/button&gt;
+&lt;/p&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="counter" aria-labelledby="counter-title">
+    <h3 id="counter-title">At a shop counter</h3>
+    <p class="doc-prose">A count beside the title, and one status for each order. The words say the status, and the tone backs them up.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<div class="dp-card">
+    <h4 class="dp-card-title">Sample counter <span class="dp-badge dp-badge--spark dp-badge--round">3<span class="dp-hidden"> orders today</span></span></h4>
+    <ul class="dp-list">
+        <li class="dp-list-item">
+            <span class="dp-list-title">Sample sourdough</span>
+            <span class="dp-list-end"><span class="dp-badge dp-badge--ok dp-badge--subtle">Ready</span></span>
+        </li>
+        <li class="dp-list-item">
+            <span class="dp-list-title">Sample rye</span>
+            <span class="dp-list-end"><span class="dp-badge dp-badge--subtle">Baking</span></span>
+        </li>
+        <li class="dp-list-item">
+            <span class="dp-list-title">Sample seed roll</span>
+            <span class="dp-list-end"><span class="dp-badge dp-badge--danger dp-badge--subtle">Sold out</span></span>
+        </li>
+    </ul>
+</div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for At a shop counter" data-doc-code><code>&lt;div class="dp-card"&gt;
+    &lt;h4 class="dp-card-title"&gt;Sample counter &lt;span class="dp-badge dp-badge--spark dp-badge--round"&gt;3&lt;span class="dp-hidden"&gt; orders today&lt;/span&gt;&lt;/span&gt;&lt;/h4&gt;
+    &lt;ul class="dp-list"&gt;
+        &lt;li class="dp-list-item"&gt;
+            &lt;span class="dp-list-title"&gt;Sample sourdough&lt;/span&gt;
+            &lt;span class="dp-list-end"&gt;&lt;span class="dp-badge dp-badge--ok dp-badge--subtle"&gt;Ready&lt;/span&gt;&lt;/span&gt;
+        &lt;/li&gt;
+        &lt;li class="dp-list-item"&gt;
+            &lt;span class="dp-list-title"&gt;Sample rye&lt;/span&gt;
+            &lt;span class="dp-list-end"&gt;&lt;span class="dp-badge dp-badge--subtle"&gt;Baking&lt;/span&gt;&lt;/span&gt;
+        &lt;/li&gt;
+        &lt;li class="dp-list-item"&gt;
+            &lt;span class="dp-list-title"&gt;Sample seed roll&lt;/span&gt;
+            &lt;span class="dp-list-end"&gt;&lt;span class="dp-badge dp-badge--danger dp-badge--subtle"&gt;Sold out&lt;/span&gt;&lt;/span&gt;
+        &lt;/li&gt;
+    &lt;/ul&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="tones" aria-labelledby="tones-title">
+    <h3 id="tones-title">Tones</h3>
+    <p class="doc-prose">Neutral, then ok, danger, spark and deep. A tone adds meaning, so keep the words clear without it.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)">
+    <span class="dp-badge">Draft</span>
+    <span class="dp-badge dp-badge--ok">Open</span>
+    <span class="dp-badge dp-badge--danger">Sold out</span>
+    <span class="dp-badge dp-badge--spark">New</span>
+    <span class="dp-badge dp-badge--deep">Members</span>
+</p>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tones" data-doc-code><code>&lt;p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)"&gt;
+    &lt;span class="dp-badge"&gt;Draft&lt;/span&gt;
+    &lt;span class="dp-badge dp-badge--ok"&gt;Open&lt;/span&gt;
+    &lt;span class="dp-badge dp-badge--danger"&gt;Sold out&lt;/span&gt;
+    &lt;span class="dp-badge dp-badge--spark"&gt;New&lt;/span&gt;
+    &lt;span class="dp-badge dp-badge--deep"&gt;Members&lt;/span&gt;
+&lt;/p&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="styles" aria-labelledby="styles-title">
+    <h3 id="styles-title">Subtle, outline and round</h3>
+    <p class="doc-prose">Solid is loudest. Subtle and outline sit more quietly in busy places. Add <code>dp-badge--round</code> for a pill, or a circle around one digit.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<div class="dp-card">
+    <p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)">
+        <span class="dp-badge dp-badge--subtle">Draft</span>
+        <span class="dp-badge dp-badge--ok dp-badge--subtle">Open</span>
+        <span class="dp-badge dp-badge--danger dp-badge--subtle">Sold out</span>
+        <span class="dp-badge dp-badge--spark dp-badge--subtle">New</span>
+        <span class="dp-badge dp-badge--deep dp-badge--subtle">Members</span>
+    </p>
+    <p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)">
+        <span class="dp-badge dp-badge--outline">Draft</span>
+        <span class="dp-badge dp-badge--ok dp-badge--outline">Open</span>
+        <span class="dp-badge dp-badge--danger dp-badge--outline">Sold out</span>
+        <span class="dp-badge dp-badge--spark dp-badge--outline">New</span>
+        <span class="dp-badge dp-badge--deep dp-badge--outline">Members</span>
+    </p>
+    <p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)">
+        <span class="dp-badge dp-badge--round">Pill</span>
+        <span class="dp-badge dp-badge--spark dp-badge--round">7</span>
+        <span class="dp-badge dp-badge--ok dp-badge--subtle dp-badge--round">Ready</span>
+    </p>
+</div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Subtle, outline and round" data-doc-code><code>&lt;div class="dp-card"&gt;
+    &lt;p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)"&gt;
+        &lt;span class="dp-badge dp-badge--subtle"&gt;Draft&lt;/span&gt;
+        &lt;span class="dp-badge dp-badge--ok dp-badge--subtle"&gt;Open&lt;/span&gt;
+        &lt;span class="dp-badge dp-badge--danger dp-badge--subtle"&gt;Sold out&lt;/span&gt;
+        &lt;span class="dp-badge dp-badge--spark dp-badge--subtle"&gt;New&lt;/span&gt;
+        &lt;span class="dp-badge dp-badge--deep dp-badge--subtle"&gt;Members&lt;/span&gt;
+    &lt;/p&gt;
+    &lt;p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)"&gt;
+        &lt;span class="dp-badge dp-badge--outline"&gt;Draft&lt;/span&gt;
+        &lt;span class="dp-badge dp-badge--ok dp-badge--outline"&gt;Open&lt;/span&gt;
+        &lt;span class="dp-badge dp-badge--danger dp-badge--outline"&gt;Sold out&lt;/span&gt;
+        &lt;span class="dp-badge dp-badge--spark dp-badge--outline"&gt;New&lt;/span&gt;
+        &lt;span class="dp-badge dp-badge--deep dp-badge--outline"&gt;Members&lt;/span&gt;
+    &lt;/p&gt;
+    &lt;p class="dp-actions" style="gap: var(--dp-space-2); margin-block: var(--dp-space-4)"&gt;
+        &lt;span class="dp-badge dp-badge--round"&gt;Pill&lt;/span&gt;
+        &lt;span class="dp-badge dp-badge--spark dp-badge--round"&gt;7&lt;/span&gt;
+        &lt;span class="dp-badge dp-badge--ok dp-badge--subtle dp-badge--round"&gt;Ready&lt;/span&gt;
+    &lt;/p&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="places" aria-labelledby="places-title">
+    <h3 id="places-title">In headings, buttons and rows</h3>
+    <p class="doc-prose">A badge takes its size from the text around it, so there are no size classes. On a colored button or the current nav link, use a solid badge. A neutral one flips its colors on a filled button. A tone that matches the button disappears, so keep tones off it.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<div class="dp-card">
+    <h4>Sample menu <span class="dp-badge dp-badge--spark">New</span></h4>
+    <p class="dp-actions">
+        <button type="button" class="dp-button">Inbox <span class="dp-badge dp-badge--round">3<span class="dp-hidden"> unread</span></span></button>
+        <button type="button" class="dp-button dp-button--plain">Orders <span class="dp-badge dp-badge--round">12<span class="dp-hidden"> waiting</span></span></button>
+    </p>
+    <ul class="dp-list">
+        <li class="dp-list-item">
+            <span class="dp-list-title">Sample sourdough <span class="dp-badge dp-badge--ok dp-badge--subtle">In stock</span></span>
+            <span class="dp-list-end">$6.00</span>
+        </li>
+        <li class="dp-list-item">
+            <span class="dp-list-title">Sample rye <span class="dp-badge dp-badge--danger dp-badge--subtle">Sold out</span></span>
+            <span class="dp-list-end">$7.00</span>
+        </li>
+    </ul>
+    <nav aria-label="Sample sections">
+        <ul class="dp-nav-links">
+            <li><a href="#news">News <span class="dp-badge dp-badge--deep dp-badge--round">2<span class="dp-hidden"> new posts</span></span></a></li>
+            <li><a href="#events">Events <span class="dp-badge dp-badge--outline">Soon</span></a></li>
+        </ul>
+    </nav>
+</div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for In headings, buttons and rows" data-doc-code><code>&lt;div class="dp-card"&gt;
+    &lt;h4&gt;Sample menu &lt;span class="dp-badge dp-badge--spark"&gt;New&lt;/span&gt;&lt;/h4&gt;
+    &lt;p class="dp-actions"&gt;
+        &lt;button type="button" class="dp-button"&gt;Inbox &lt;span class="dp-badge dp-badge--round"&gt;3&lt;span class="dp-hidden"&gt; unread&lt;/span&gt;&lt;/span&gt;&lt;/button&gt;
+        &lt;button type="button" class="dp-button dp-button--plain"&gt;Orders &lt;span class="dp-badge dp-badge--round"&gt;12&lt;span class="dp-hidden"&gt; waiting&lt;/span&gt;&lt;/span&gt;&lt;/button&gt;
+    &lt;/p&gt;
+    &lt;ul class="dp-list"&gt;
+        &lt;li class="dp-list-item"&gt;
+            &lt;span class="dp-list-title"&gt;Sample sourdough &lt;span class="dp-badge dp-badge--ok dp-badge--subtle"&gt;In stock&lt;/span&gt;&lt;/span&gt;
+            &lt;span class="dp-list-end"&gt;$6.00&lt;/span&gt;
+        &lt;/li&gt;
+        &lt;li class="dp-list-item"&gt;
+            &lt;span class="dp-list-title"&gt;Sample rye &lt;span class="dp-badge dp-badge--danger dp-badge--subtle"&gt;Sold out&lt;/span&gt;&lt;/span&gt;
+            &lt;span class="dp-list-end"&gt;$7.00&lt;/span&gt;
+        &lt;/li&gt;
+    &lt;/ul&gt;
+    &lt;nav aria-label="Sample sections"&gt;
+        &lt;ul class="dp-nav-links"&gt;
+            &lt;li&gt;&lt;a href="#news"&gt;News &lt;span class="dp-badge dp-badge--deep dp-badge--round"&gt;2&lt;span class="dp-hidden"&gt; new posts&lt;/span&gt;&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;a href="#events"&gt;Events &lt;span class="dp-badge dp-badge--outline"&gt;Soon&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;
+        &lt;/ul&gt;
+    &lt;/nav&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="dot" aria-labelledby="dot-title">
+    <h3 id="dot-title">Dot</h3>
+    <p class="doc-prose">A dot says that something is there, without saying how much. Its words go in a <code>dp-hidden</code> span, so a screen reader still hears them. The dot is always solid.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<div class="dp-card">
+    <p class="dp-actions">
+        <button type="button" class="dp-button dp-button--plain">Messages <span class="dp-badge dp-badge--dot dp-badge--danger"><span class="dp-hidden">unread</span></span></button>
+        <span>Kitchen <span class="dp-badge dp-badge--dot dp-badge--ok"><span class="dp-hidden">open</span></span></span>
+    </p>
+</div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Dot" data-doc-code><code>&lt;div class="dp-card"&gt;
+    &lt;p class="dp-actions"&gt;
+        &lt;button type="button" class="dp-button dp-button--plain"&gt;Messages &lt;span class="dp-badge dp-badge--dot dp-badge--danger"&gt;&lt;span class="dp-hidden"&gt;unread&lt;/span&gt;&lt;/span&gt;&lt;/button&gt;
+        &lt;span&gt;Kitchen &lt;span class="dp-badge dp-badge--dot dp-badge--ok"&gt;&lt;span class="dp-hidden"&gt;open&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;
+    &lt;/p&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="color-cards" aria-labelledby="color-cards-title">
+    <h3 id="color-cards-title">On deep and spark cards</h3>
+    <p class="doc-prose">Every tone and style stays readable on the color cards.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<div class="dp-tiles">
+    <div class="dp-card dp-card--deep dp-tile--half">
+        <h4 class="dp-card-title">Sample deep card <span class="dp-badge">Draft</span></h4>
+        <p class="dp-actions">
+            <span class="dp-badge dp-badge--ok">Open</span> <span class="dp-badge dp-badge--danger dp-badge--subtle">Sold out</span> <span class="dp-badge dp-badge--ok dp-badge--outline">Open</span>
+            <span class="dp-badge dp-badge--spark">New</span> <span class="dp-badge dp-badge--deep">Members</span> <span class="dp-badge dp-badge--subtle">Draft</span> <span class="dp-badge dp-badge--outline">Draft</span>
+        </p>
+    </div>
+    <div class="dp-card dp-card--spark dp-tile--half">
+        <h4 class="dp-card-title">Sample spark card <span class="dp-badge">Draft</span></h4>
+        <p class="dp-actions">
+            <span class="dp-badge dp-badge--ok">Open</span> <span class="dp-badge dp-badge--danger dp-badge--subtle">Sold out</span> <span class="dp-badge dp-badge--ok dp-badge--outline">Open</span>
+            <span class="dp-badge dp-badge--spark">New</span> <span class="dp-badge dp-badge--deep">Members</span> <span class="dp-badge dp-badge--subtle">Draft</span> <span class="dp-badge dp-badge--outline">Draft</span>
+        </p>
+    </div>
+</div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On deep and spark cards" data-doc-code><code>&lt;div class="dp-tiles"&gt;
+    &lt;div class="dp-card dp-card--deep dp-tile--half"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample deep card &lt;span class="dp-badge"&gt;Draft&lt;/span&gt;&lt;/h4&gt;
+        &lt;p class="dp-actions"&gt;
+            &lt;span class="dp-badge dp-badge--ok"&gt;Open&lt;/span&gt; &lt;span class="dp-badge dp-badge--danger dp-badge--subtle"&gt;Sold out&lt;/span&gt; &lt;span class="dp-badge dp-badge--ok dp-badge--outline"&gt;Open&lt;/span&gt;
+            &lt;span class="dp-badge dp-badge--spark"&gt;New&lt;/span&gt; &lt;span class="dp-badge dp-badge--deep"&gt;Members&lt;/span&gt; &lt;span class="dp-badge dp-badge--subtle"&gt;Draft&lt;/span&gt; &lt;span class="dp-badge dp-badge--outline"&gt;Draft&lt;/span&gt;
+        &lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-card--spark dp-tile--half"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample spark card &lt;span class="dp-badge"&gt;Draft&lt;/span&gt;&lt;/h4&gt;
+        &lt;p class="dp-actions"&gt;
+            &lt;span class="dp-badge dp-badge--ok"&gt;Open&lt;/span&gt; &lt;span class="dp-badge dp-badge--danger dp-badge--subtle"&gt;Sold out&lt;/span&gt; &lt;span class="dp-badge dp-badge--ok dp-badge--outline"&gt;Open&lt;/span&gt;
+            &lt;span class="dp-badge dp-badge--spark"&gt;New&lt;/span&gt; &lt;span class="dp-badge dp-badge--deep"&gt;Members&lt;/span&gt; &lt;span class="dp-badge dp-badge--subtle"&gt;Draft&lt;/span&gt; &lt;span class="dp-badge dp-badge--outline"&gt;Draft&lt;/span&gt;
+        &lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="long" aria-labelledby="long-title">
+    <h3 id="long-title">Long text</h3>
+    <p class="doc-prose">A badge stays on one line. Past <code>--dp-badge-max-width</code>, or the width of its box, it ends in an ellipsis, so put anything people must read somewhere else too.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<p><span class="dp-badge dp-badge--subtle">A sample label that is much too long to be a label at all</span></p>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Long text" data-doc-code><code>&lt;p&gt;&lt;span class="dp-badge dp-badge--subtle"&gt;A sample label that is much too long to be a label at all&lt;/span&gt;&lt;/p&gt;</code></pre></div>
+</section><h2 id="when">Say what it means</h2><p class="doc-prose">A badge is not a button. If people can press it or remove it, use a button or a link.</p><div class="doc-notes"><div><h3>Do</h3><p>Name the thing that is counted or flagged, in words people see or in a <code>dp-hidden</code> span.</p><p><span class="dp-badge dp-badge--danger">2 overdue</span> <span class="dp-badge dp-badge--round">3<span class="dp-hidden"> unread</span></span></p></div><div><h3>Don't</h3><p>Leave color or a bare number to carry the meaning. Red or green alone says nothing to many people.</p><p><span class="dp-badge dp-badge--danger">2</span> <span class="dp-badge dp-badge--ok">&nbsp;</span></p></div></div><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Badge classes</caption><thead><tr><th scope="col">Class</th><th scope="col">What it does</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-badge</code></th><td data-label="What it does">The badge itself. Use a <code>span</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-badge--ok, --danger, --spark, --deep</code></th><td data-label="What it does">A tone. Without one the badge is neutral.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-badge--subtle, --outline</code></th><td data-label="What it does">A style. Without one the badge is solid.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-badge--round</code></th><td data-label="What it does">A pill shape.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-badge--dot</code></th><td data-label="What it does">A dot with no words to see. Put a <code>dp-hidden</code> label inside.</td><td data-label="Needed">Optional</td></tr></tbody></table></div><h2 id="restyle">Restyle it</h2><p class="doc-prose">Set these on <code>.dp-badge</code> to change only badges, or on <code>:root</code> for the whole site. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-badge-color</code></th><td data-label="Changes">The fill of a solid badge, and the tint and border of the other styles. Neutral uses <code>--dp-muted</code>.</td></tr><tr><th scope="row"><code>--dp-badge-on</code></th><td data-label="Changes">Text on a solid badge</td></tr><tr><th scope="row"><code>--dp-badge-text</code></th><td data-label="Changes">Text of a subtle or outline badge</td></tr><tr><th scope="row"><code>--dp-badge-backing</code></th><td data-label="Changes">What a subtle or outline badge sits on</td></tr><tr><th scope="row"><code>--dp-badge-height</code></th><td data-label="Changes">Height. Default <code>1.6em</code>.</td></tr><tr><th scope="row"><code>--dp-badge-max-width</code></th><td data-label="Changes">Where long text is cut off. Default <code>12em</code>.</td></tr><tr><th scope="row"><code>--dp-ok</code>, <code>--dp-danger</code>, <code>--dp-spark</code>, <code>--dp-deep</code></th><td data-label="Changes">The tones</td></tr><tr><th scope="row"><code>--dp-radius-s</code></th><td data-label="Changes">Corner rounding, up to <code>0.35em</code></td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-badge {
+    --dp-badge-height: 1.8em;
+    --dp-badge-max-width: 8em;
+}</code></pre></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul class=""><li>A badge is text. Tab never stops on it.</li><li>Inside a button or link, pressing the badge presses the button or link.</li></ul></div><div><h3>Screen readers</h3><ul class=""><li>The badge is read in place, as part of the text or the button's name: "Inbox 3 unread".</li><li>Add the missing word to a bare number or a dot with <code>dp-hidden</code>.</li><li>A count that changes while the page is open is not announced on its own. Say it with <code>dp.announce()</code> if it matters.</li><li>In high contrast mode the fill goes away and the border draws the badge. A dot stays filled.</li></ul></div></div>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="button.html"><span>Previous</span> Button</a><a class="doc-pager-next" href="button-group.html"><span>Next</span> Button group</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.4.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/badge.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>

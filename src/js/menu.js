@@ -85,7 +85,10 @@ function openFromButton(event, target) {
         /** @type {HTMLElement} */ (button).click(); // a real click keeps the menu placed by its button
     }
     const items = itemsOf(menu);
-    items[event.key === 'ArrowDown' ? 0 : items.length - 1]?.focus();
+    const toLast = event.key === 'ArrowUp';
+    // The menu isn't placed yet, so only the menu may scroll to the item, never the page
+    items[toLast ? items.length - 1 : 0]?.focus({ preventScroll: true });
+    menu.scrollTop = toLast ? menu.scrollHeight : 0;
 }
 
 /** @param {KeyboardEvent} event */
@@ -184,7 +187,7 @@ function onToggle(event) {
     const focused = document.activeElement;
     if (open) {
         if (!menu.contains(focused)) {
-            itemsOf(menu)[0]?.focus();
+            itemsOf(menu)[0]?.focus({ preventScroll: true });
         }
         return;
     }

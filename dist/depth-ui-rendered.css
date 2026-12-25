@@ -1,5 +1,5 @@
-/* Depth UI 0.3.1, MIT license. Made by tools/build.py; edit src/ instead. */
-@layer depth.tokens, depth.base, depth.components, depth.rendered;
+/* Depth UI 0.4.0, MIT license. Made by tools/build.py; edit src/ instead. */
+@layer depth.tokens, depth.base, depth.components, depth.rendered, depth.utilities;
 @layer depth.rendered {
 /* Rendered: the same components with depth. Load it after depth-ui.css. It
    works only while <html> has data-dp-version="rendered". A browser that can't

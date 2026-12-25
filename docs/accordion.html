@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Accordion, Depth UI</title>
+    <meta name="description" content="Accordion folds in Depth UI, on the details element.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.4.0</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html" aria-current="page">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html" aria-current="page">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#when">Do and don&#x27;t</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#motion">Motion and older browsers</a></li><li><a href="#access">Keyboard and screen readers</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Components</p>
+                <h1>Accordion</h1>
+                <p class="doc-head-intro">Also called folds, collapse, disclosure or FAQ. Each fold is the browser's own <code>details</code> element with a question you can press. Folds that share a <code>name</code> open one at a time, with no script.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#when">Do and don&#x27;t</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#motion">Motion and older browsers</a></li><li><a href="#access">Keyboard and screen readers</a></li></ul></nav>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div>
+            <h2 id="examples">Examples</h2><p class="doc-prose">Put a heading before the group, so people can find it. Give the folds in one group the same <code>name</code>, and give every other group on the page a different one: two groups with the same name close each other.</p><section class="doc-example" data-doc-example="folds" data-doc-states="one many" aria-labelledby="folds-title">
+    <h3 id="folds-title">Questions, one open at a time</h3>
+    <p class="doc-prose">Opening one closes the others in the group. Leave <code>name</code> out if people need to compare two answers.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        { "label": "First question", "on": ".dp-fold:first-of-type", "set": "open",
+          "options": [["Closed", ""], ["Open", true]] },
+        { "label": "Card", "on": ".dp-card", "set": "class",
+          "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]] }
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-card">
+            <h4 class="dp-card-title">Before you order</h4>
+            <div data-doc-items>
+                <details class="dp-fold" name="before-you-order">
+                    <summary>Do you have oat milk?</summary>
+                    <div class="dp-fold-body">
+                        <p>Yes, and soy. Ask for either at the counter.</p>
+                    </div>
+                </details>
+                <details class="dp-fold" name="before-you-order">
+                    <summary>Can I order a day ahead?</summary>
+                    <div class="dp-fold-body">
+                        <p>Yes. Order before 4 pm and pick it up the next morning. <a class="dp-link" href="#order">Start an order</a></p>
+                    </div>
+                </details>
+                <details class="dp-fold" name="before-you-order">
+                    <summary>What if a loaf sells out?</summary>
+                    <div class="dp-fold-body">
+                        <p>We send you a message and offer another loaf or your money back.</p>
+                    </div>
+                </details>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Questions, one open at a time" data-doc-code><code>&lt;div class="dp-card"&gt;
+    &lt;h4 class="dp-card-title"&gt;Before you order&lt;/h4&gt;
+    &lt;div&gt;
+        &lt;details class="dp-fold" name="before-you-order"&gt;
+            &lt;summary&gt;Do you have oat milk?&lt;/summary&gt;
+            &lt;div class="dp-fold-body"&gt;
+                &lt;p&gt;Yes, and soy. Ask for either at the counter.&lt;/p&gt;
+            &lt;/div&gt;
+        &lt;/details&gt;
+        &lt;details class="dp-fold" name="before-you-order"&gt;
+            &lt;summary&gt;Can I order a day ahead?&lt;/summary&gt;
+            &lt;div class="dp-fold-body"&gt;
+                &lt;p&gt;Yes. Order before 4 pm and pick it up the next morning. &lt;a class="dp-link" href="#order"&gt;Start an order&lt;/a&gt;&lt;/p&gt;
+            &lt;/div&gt;
+        &lt;/details&gt;
+        &lt;details class="dp-fold" name="before-you-order"&gt;
+            &lt;summary&gt;What if a loaf sells out?&lt;/summary&gt;
+            &lt;div class="dp-fold-body"&gt;
+                &lt;p&gt;We send you a message and offer another loaf or your money back.&lt;/p&gt;
+            &lt;/div&gt;
+        &lt;/details&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="fold-tones" aria-labelledby="fold-tones-title">
+    <h3 id="fold-tones-title">On a dark or bright card</h3>
+    <p class="doc-prose">No extra class. The line, the chevron, the text and the focus ring follow the card.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-cards">
+            <div class="dp-card dp-card--deep">
+                <h4 class="dp-card-title">Visiting</h4>
+                <div>
+                    <details class="dp-fold" name="on-deep" open>
+                        <summary>Where do I park?</summary>
+                        <div class="dp-fold-body">
+                            <p>Behind the shop. <a class="dp-link" href="#map">See the map</a></p>
+                        </div>
+                    </details>
+                    <details class="dp-fold" name="on-deep">
+                        <summary>Is there a step at the door?</summary>
+                        <div class="dp-fold-body">
+                            <p>No. The door is wide and level with the pavement.</p>
+                        </div>
+                    </details>
+                </div>
+            </div>
+            <div class="dp-card dp-card--spark">
+                <h4 class="dp-card-title">Gift cards</h4>
+                <div>
+                    <details class="dp-fold" name="on-spark" open>
+                        <summary>Do they expire?</summary>
+                        <div class="dp-fold-body">
+                            <p>No. A gift card lasts until you spend it.</p>
+                        </div>
+                    </details>
+                    <details class="dp-fold" name="on-spark">
+                        <summary>Can I top one up?</summary>
+                        <div class="dp-fold-body">
+                            <p>Yes, at the counter. <a class="dp-link" href="#cards">Read the rules</a></p>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On a dark or bright card" data-doc-code><code>&lt;div class="dp-cards"&gt;
+    &lt;div class="dp-card dp-card--deep"&gt;
+        &lt;h4 class="dp-card-title"&gt;Visiting&lt;/h4&gt;
+        &lt;div&gt;
+            &lt;details class="dp-fold" name="on-deep" open&gt;
+                &lt;summary&gt;Where do I park?&lt;/summary&gt;
+                &lt;div class="dp-fold-body"&gt;
+                    &lt;p&gt;Behind the shop. &lt;a class="dp-link" href="#map"&gt;See the map&lt;/a&gt;&lt;/p&gt;
+                &lt;/div&gt;
+            &lt;/details&gt;
+            &lt;details class="dp-fold" name="on-deep"&gt;
+                &lt;summary&gt;Is there a step at the door?&lt;/summary&gt;
+                &lt;div class="dp-fold-body"&gt;
+                    &lt;p&gt;No. The door is wide and level with the pavement.&lt;/p&gt;
+                &lt;/div&gt;
+            &lt;/details&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-card--spark"&gt;
+        &lt;h4 class="dp-card-title"&gt;Gift cards&lt;/h4&gt;
+        &lt;div&gt;
+            &lt;details class="dp-fold" name="on-spark" open&gt;
+                &lt;summary&gt;Do they expire?&lt;/summary&gt;
+                &lt;div class="dp-fold-body"&gt;
+                    &lt;p&gt;No. A gift card lasts until you spend it.&lt;/p&gt;
+                &lt;/div&gt;
+            &lt;/details&gt;
+            &lt;details class="dp-fold" name="on-spark"&gt;
+                &lt;summary&gt;Can I top one up?&lt;/summary&gt;
+                &lt;div class="dp-fold-body"&gt;
+                    &lt;p&gt;Yes, at the counter. &lt;a class="dp-link" href="#cards"&gt;Read the rules&lt;/a&gt;&lt;/p&gt;
+                &lt;/div&gt;
+            &lt;/details&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="fold-shop" data-doc-states="one many" aria-labelledby="fold-shop-title">
+    <h3 id="fold-shop-title">A shop's question page</h3>
+    <p class="doc-prose">Short answers, a list and a link, in one card. Make the box narrow to see it wrap.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-card">
+            <p class="dp-card-meta">Sample Bakery</p>
+            <h4 class="dp-card-title">Questions about your order</h4>
+            <div data-doc-items>
+                <details class="dp-fold" name="shop-questions" open>
+                    <summary>When can I pick up my order?</summary>
+                    <div class="dp-fold-body">
+                        <p>From 8 am to 5 pm, Tuesday to Saturday. Bring the number from your receipt.</p>
+                    </div>
+                </details>
+                <details class="dp-fold" name="shop-questions">
+                    <summary>Can someone else collect it for me?</summary>
+                    <div class="dp-fold-body">
+                        <p>Yes. Give them your order number.</p>
+                    </div>
+                </details>
+                <details class="dp-fold" name="shop-questions">
+                    <summary>Which breads have nuts?</summary>
+                    <div class="dp-fold-body">
+                        <ul>
+                            <li>Walnut rye</li>
+                            <li>Hazelnut twist</li>
+                        </ul>
+                        <p>Everything is baked in one kitchen, so we cannot promise any loaf is free of nuts.</p>
+                    </div>
+                </details>
+                <details class="dp-fold" name="shop-questions">
+                    <summary>How do I cancel?</summary>
+                    <div class="dp-fold-body">
+                        <p>Cancel before 4 pm the day before pickup. <a class="dp-link" href="#cancel">Cancel an order</a></p>
+                    </div>
+                </details>
+            </div>
+            <p class="dp-card-action"><a class="dp-button" href="#ask">Ask us something else</a></p>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A shop's question page" data-doc-code><code>&lt;div class="dp-card"&gt;
+    &lt;p class="dp-card-meta"&gt;Sample Bakery&lt;/p&gt;
+    &lt;h4 class="dp-card-title"&gt;Questions about your order&lt;/h4&gt;
+    &lt;div&gt;
+        &lt;details class="dp-fold" name="shop-questions" open&gt;
+            &lt;summary&gt;When can I pick up my order?&lt;/summary&gt;
+            &lt;div class="dp-fold-body"&gt;
+                &lt;p&gt;From 8 am to 5 pm, Tuesday to Saturday. Bring the number from your receipt.&lt;/p&gt;
+            &lt;/div&gt;
+        &lt;/details&gt;
+        &lt;details class="dp-fold" name="shop-questions"&gt;
+            &lt;summary&gt;Can someone else collect it for me?&lt;/summary&gt;
+            &lt;div class="dp-fold-body"&gt;
+                &lt;p&gt;Yes. Give them your order number.&lt;/p&gt;
+            &lt;/div&gt;
+        &lt;/details&gt;
+        &lt;details class="dp-fold" name="shop-questions"&gt;
+            &lt;summary&gt;Which breads have nuts?&lt;/summary&gt;
+            &lt;div class="dp-fold-body"&gt;
+                &lt;ul&gt;
+                    &lt;li&gt;Walnut rye&lt;/li&gt;
+                    &lt;li&gt;Hazelnut twist&lt;/li&gt;
+                &lt;/ul&gt;
+                &lt;p&gt;Everything is baked in one kitchen, so we cannot promise any loaf is free of nuts.&lt;/p&gt;
+            &lt;/div&gt;
+        &lt;/details&gt;
+        &lt;details class="dp-fold" name="shop-questions"&gt;
+            &lt;summary&gt;How do I cancel?&lt;/summary&gt;
+            &lt;div class="dp-fold-body"&gt;
+                &lt;p&gt;Cancel before 4 pm the day before pickup. &lt;a class="dp-link" href="#cancel"&gt;Cancel an order&lt;/a&gt;&lt;/p&gt;
+            &lt;/div&gt;
+        &lt;/details&gt;
+    &lt;/div&gt;
+    &lt;p class="dp-card-action"&gt;&lt;a class="dp-button" href="#ask"&gt;Ask us something else&lt;/a&gt;&lt;/p&gt;
+&lt;/div&gt;</code></pre></div>
+</section>
+<h2 id="when">Do and don't</h2><div class="doc-notes"><div><h3>Do</h3><ul><li>Write each summary as the question or title people are looking for.</li><li>Put a heading before the group.</li><li>Keep the answer in <code>dp-fold-body</code>, as paragraphs and lists.</li></ul></div><div><h3>Don't</h3><ul><li>Don't put a heading inside <code>summary</code>. Some screen readers stop listing it as a heading.</li><li>Don't put a link or button inside <code>summary</code>. Pressing it would compete with the fold.</li><li>Don't hide what everyone needs, such as a price or an error, inside a closed fold.</li></ul></div></div>
+<h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Accordion classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-fold</code></th><td data-label="What goes in it">A <code>details</code> element. One fold.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>summary</code></th><td data-label="What goes in it">The first child of <code>dp-fold</code>: the question or title. Plain text, <code>code</code> or a badge.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-fold-body</code></th><td data-label="What goes in it">A <code>div</code> after the summary that holds the answer.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>name</code></th><td data-label="What goes in it">Folds with the same <code>name</code> open one at a time.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>open</code></th><td data-label="What goes in it">The fold starts open.</td><td data-label="Needed">Optional</td></tr></tbody></table></div>
+<h2 id="restyle">Restyle it</h2><p class="doc-prose">Set these on <code>.dp-fold</code> to change only this part, or on <code>:root</code> to change the whole site. Your own styles win over the library, because it sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-hair</code></th><td data-label="Changes">The line under each fold</td></tr><tr><th scope="row"><code>--dp-tint</code></th><td data-label="Changes">Background of a summary on hover</td></tr><tr><th scope="row"><code>--dp-muted</code></th><td data-label="Changes">Text of the answer</td></tr><tr><th scope="row"><code>--dp-link</code></th><td data-label="Changes">The focus ring</td></tr><tr><th scope="row"><code>--dp-radius-s</code></th><td data-label="Changes">Corners of the hover and focus shape</td></tr><tr><th scope="row"><code>--dp-space-2</code>, <code>--dp-space-3</code>, <code>--dp-space-4</code></th><td data-label="Changes">Space around the summary and the answer</td></tr><tr><th scope="row"><code>--dp-target</code></th><td data-label="Changes">Smallest height of a summary. Default 44px.</td></tr><tr><th scope="row"><code>--dp-fast</code>, <code>--dp-ease</code></th><td data-label="Changes">Time and curve of the chevron and the height</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-fold {
+    --dp-hair: #c9a66b;
+    --dp-fast: 0.25s;
+}</code></pre></div>
+<h2 id="motion">Motion and older browsers</h2><p class="doc-prose">The chevron turns, and in browsers that can animate to an automatic height the answer slides open. Elsewhere it opens at once. When your device or the accessibility panel asks for less motion, nothing moves. In browsers too old to know <code>name</code> on <code>details</code>, more than one fold can stay open, and everything else works.</p>
+<h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>Tab reaches each summary. Enter and Space open and close it.</li><li>Links in an open answer come next. A closed answer is skipped.</li><li>There are no arrow key shortcuts: these are native controls, not tabs.</li></ul></div><div><h3>Screen readers</h3><ul><li>Each summary is read with its state, expanded or collapsed. The chevron is not read.</li><li>Find in page can open a closed fold in browsers that search inside <code>details</code>.</li><li>In high contrast mode the lines and chevron use system colors.</li></ul></div></div>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="loading.html"><span>Previous</span> Loading</a><a class="doc-pager-next" href="spinner.html"><span>Next</span> Spinner</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.4.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/accordion.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>

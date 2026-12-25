@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Spinner, Depth UI</title>
+    <meta name="description" content="A loading spinner in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.4.0</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html" aria-current="page">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html" aria-current="page">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#when">Spinner, skeleton or busy button</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#access">Keyboard and screen readers</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Components</p>
+                <h1>Spinner</h1>
+                <p class="doc-head-intro">A small turning ring that says something is on its way. Also called a loader, loading indicator or activity indicator.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#when">Spinner, skeleton or busy button</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#access">Keyboard and screen readers</a></li></ul></nav>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div>
+            <h2 id="examples">Examples</h2><p class="doc-prose">Try the part before you use it. Box width makes the preview a column, a phone or a sidebar, or drag its bottom corner to any width.</p><section class="doc-example" data-doc-example="spinners" aria-labelledby="spinners-title">
+    <h3 id="spinners-title">A status line</h3>
+    <p class="doc-prose">A spinner beside a line that says what is coming. It takes its size and color from the text around it, so the one in the heading is bigger.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+{ "controls": [
+  { "label": "Kind", "on": ".dp-spinner", "set": "class", "options": [["Ring", ""], ["Grow", "dp-spinner--grow"]] },
+  { "label": "Size", "on": ".dp-spinner", "set": "class", "options": [["Normal", ""], ["Small", "dp-spinner--small"]], "more": true }
+] }
+</script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <h4 style="font-size: var(--dp-step-2)">Sample bakeries <span class="dp-spinner" aria-hidden="true"></span></h4>
+        <p><span class="dp-spinner" role="status"><span class="dp-hidden">Loading</span></span> Looking for sample loaves near you.</p>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A status line" data-doc-code><code>&lt;h4 style="font-size: var(--dp-step-2)"&gt;Sample bakeries &lt;span class="dp-spinner" aria-hidden="true"&gt;&lt;/span&gt;&lt;/h4&gt;
+&lt;p&gt;&lt;span class="dp-spinner" role="status"&gt;&lt;span class="dp-hidden"&gt;Loading&lt;/span&gt;&lt;/span&gt; Looking for sample loaves near you.&lt;/p&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="scene" aria-labelledby="scene-title">
+    <h3 id="scene-title">Saving an order</h3>
+    <p class="doc-prose">The order is on its way to be saved. The button says so and takes no second press; the rest of the card stays usable.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-card">
+            <h4 class="dp-card-title">Sample order</h4>
+            <p class="dp-card-text">Two sourdough loaves and a seed roll.</p>
+            <div class="dp-actions">
+                <button type="button" class="dp-button" aria-disabled="true"><span class="dp-spinner" aria-hidden="true"></span> Saving order</button>
+                <button type="button" class="dp-button dp-button--plain">Keep shopping</button>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Saving an order" data-doc-code><code>&lt;div class="dp-card"&gt;
+    &lt;h4 class="dp-card-title"&gt;Sample order&lt;/h4&gt;
+    &lt;p class="dp-card-text"&gt;Two sourdough loaves and a seed roll.&lt;/p&gt;
+    &lt;div class="dp-actions"&gt;
+        &lt;button type="button" class="dp-button" aria-disabled="true"&gt;&lt;span class="dp-spinner" aria-hidden="true"&gt;&lt;/span&gt; Saving order&lt;/button&gt;
+        &lt;button type="button" class="dp-button dp-button--plain"&gt;Keep shopping&lt;/button&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="text" aria-labelledby="text-title">
+    <h3 id="text-title">In a heading and small</h3>
+    <p class="doc-prose">A heading gets a bigger ring. Add the small class where the spinner should stay quiet.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <h4 style="font-size: var(--dp-step-2)">Sample orders <span class="dp-spinner" role="status"><span class="dp-hidden">Loading</span></span></h4>
+        <p>Sample prices <span class="dp-spinner dp-spinner--small" role="status"><span class="dp-hidden">Loading</span></span></p>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for In a heading and small" data-doc-code><code>&lt;h4 style="font-size: var(--dp-step-2)"&gt;Sample orders &lt;span class="dp-spinner" role="status"&gt;&lt;span class="dp-hidden"&gt;Loading&lt;/span&gt;&lt;/span&gt;&lt;/h4&gt;
+&lt;p&gt;Sample prices &lt;span class="dp-spinner dp-spinner--small" role="status"&gt;&lt;span class="dp-hidden"&gt;Loading&lt;/span&gt;&lt;/span&gt;&lt;/p&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="blocks" aria-labelledby="blocks-title">
+    <h3 id="blocks-title">On a dark or bright card</h3>
+    <p class="doc-prose">The ring uses the text color, so it shows on any block.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-cards">
+            <div class="dp-card dp-card--deep">
+                <h4 class="dp-card-title">Sample deep card</h4>
+                <p class="dp-card-text"><span class="dp-spinner" role="status"><span class="dp-hidden">Loading</span></span> Loading sample prices.</p>
+            </div>
+            <div class="dp-card dp-card--spark">
+                <h4 class="dp-card-title">Sample spark card</h4>
+                <p class="dp-card-text"><span class="dp-spinner dp-spinner--grow" role="status"><span class="dp-hidden">Loading</span></span> Loading sample stock.</p>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On a dark or bright card" data-doc-code><code>&lt;div class="dp-cards"&gt;
+    &lt;div class="dp-card dp-card--deep"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample deep card&lt;/h4&gt;
+        &lt;p class="dp-card-text"&gt;&lt;span class="dp-spinner" role="status"&gt;&lt;span class="dp-hidden"&gt;Loading&lt;/span&gt;&lt;/span&gt; Loading sample prices.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-card--spark"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample spark card&lt;/h4&gt;
+        &lt;p class="dp-card-text"&gt;&lt;span class="dp-spinner dp-spinner--grow" role="status"&gt;&lt;span class="dp-hidden"&gt;Loading&lt;/span&gt;&lt;/span&gt; Loading sample stock.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><h2 id="when">Spinner, skeleton or busy button</h2><p class="doc-prose">For content that is on its way, such as cards, lists and pictures, prefer a <a href="loading.html">skeleton</a>: it holds the space, so nothing jumps. For a button that is doing something and should keep its size, use <code>data-dp-busy</code> (see <a href="button.html">Button</a>); it draws the same ring, so don't put a spinner in it too. Use a spinner for a short wait that has no shape of its own, such as a line of status text. Keep the rest of the page usable while it turns, so people can carry on or change their mind.</p><div class="doc-notes"><div><h3>Do</h3><ul><li>Say what is loading when it matters: "Loading sample prices".</li><li>Take the spinner away as soon as the content arrives.</li></ul></div><div><h3>Don't</h3><ul><li>Don't show several spinners where one says it.</li><li>Don't use a spinner for a long task with a known length. Show how far along it is instead.</li></ul></div></div><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Spinner classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-spinner</code></th><td data-label="What goes in it">The ring. Put it on a <code>span</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-spinner--grow</code></th><td data-label="What goes in it">A dot that swells and fades instead of the ring.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-spinner--small</code></th><td data-label="What goes in it">A smaller spinner. It combines with the dot.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>role="status"</code></th><td data-label="What goes in it">Makes the name a polite message. Leave it out inside a button.</td><td data-label="Needed">Required on its own</td></tr><tr><th scope="row"><code>dp-hidden</code></th><td data-label="What goes in it">The name, such as "Loading". Screen readers hear it; nobody sees it.</td><td data-label="Needed">Required on its own</td></tr><tr><th scope="row"><code>aria-hidden="true"</code></th><td data-label="What goes in it">Use instead of the two above when text next to the spinner already says what is happening.</td><td data-label="Needed">Optional</td></tr></tbody></table></div><h2 id="restyle">Restyle it</h2><p class="doc-prose">The spinner takes its color from the text around it: set <code>color</code> to change it. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-spinner-size</code></th><td data-label="Changes">How wide and high the spinner is. Default <code>1.25em</code>, and <code>0.875em</code> when small: set it on <code>.dp-spinner</code> with your own class to change both.</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.order-status .dp-spinner {
+    --dp-spinner-size: 2em;
+    color: var(--dp-link);
+}</code></pre></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>A spinner takes no focus and needs no keys.</li><li>With motion off, in your device settings or the accessibility panel, it holds still: the ring keeps its faint track and the dot its faint halo.</li></ul></div><div><h3>Screen readers</h3><ul><li>The name is the hidden text. A status message is read when its text appears in a status that is already on the page, so a spinner you add with a script may stay silent. Then call <code>dp.announce('Loading sample prices')</code> as well.</li><li>In high contrast mode the spinner takes the color of the text around it, faint track included.</li></ul></div></div>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="accordion.html"><span>Previous</span> Accordion</a><a class="doc-pager-next" href="progress.html"><span>Next</span> Progress</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.4.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/spinner.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>

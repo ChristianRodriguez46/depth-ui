@@ -2,6 +2,30 @@
   "version": 1.1,
   "properties": [
     {
+      "name": "--dp-gap",
+      "description": "Space between the children of a dp-stack, dp-cluster, dp-split or dp-grid. Not inherited."
+    },
+    {
+      "name": "--dp-align",
+      "description": "How the children of a layout line up across it, such as start, center or stretch. Not inherited."
+    },
+    {
+      "name": "--dp-justify",
+      "description": "How a dp-stack or dp-cluster shares spare room, such as center or space-between. Not inherited."
+    },
+    {
+      "name": "--dp-grid-min",
+      "description": "The narrowest a dp-grid column gets. Default 16rem. Not inherited."
+    },
+    {
+      "name": "--dp-side-width",
+      "description": "The width of the side part of a dp-split. Default 16rem. Not inherited."
+    },
+    {
+      "name": "--dp-main-min",
+      "description": "The share of a dp-split the main part needs to stay beside the side part. Default 50%. Not inherited."
+    },
+    {
       "name": "--dp-ink",
       "description": "The main text color."
     },
@@ -206,6 +230,22 @@
       "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
     },
     {
+      "name": "--dp-close-size",
+      "description": "Width and height of the tap area of a close button. 44px unless you change it."
+    },
+    {
+      "name": "--dp-toast-width",
+      "description": "Widest a toast gets. 24rem unless you change it."
+    },
+    {
+      "name": "--dp-toast-in",
+      "description": "How long a toast takes to appear. 260ms unless you change it."
+    },
+    {
+      "name": "--dp-toast-out",
+      "description": "How long a toast takes to leave. 180ms unless you change it."
+    },
+    {
       "name": "--dp-radius-button",
       "description": "Corner rounding of buttons."
     },
@@ -266,16 +306,76 @@
       "description": "How long the light takes to cross a skeleton."
     },
     {
+      "name": "--dp-breadcrumb-mark",
+      "description": "The mark between two places in a breadcrumb trail, as quoted text. A chevron unless you change it."
+    },
+    {
+      "name": "--dp-badge-color",
+      "description": "The fill of a solid badge, and the tint and border of the other styles."
+    },
+    {
+      "name": "--dp-badge-on",
+      "description": "The text on a solid badge."
+    },
+    {
+      "name": "--dp-badge-text",
+      "description": "The text of a subtle or outline badge."
+    },
+    {
+      "name": "--dp-badge-backing",
+      "description": "What a subtle or outline badge sits on. See-through unless the tone needs its own."
+    },
+    {
+      "name": "--dp-badge-height",
+      "description": "The height of a badge. 1.6em unless you change it."
+    },
+    {
+      "name": "--dp-badge-max-width",
+      "description": "Where a long badge is cut off with an ellipsis. 12em unless you change it."
+    },
+    {
+      "name": "--dp-spinner-size",
+      "description": "How wide and high a spinner is. 1.25em unless you change it."
+    },
+    {
+      "name": "--dp-progress-fill",
+      "description": "The color of the filled part of a progress bar."
+    },
+    {
+      "name": "--dp-progress-track",
+      "description": "The color behind the filled part of a progress bar."
+    },
+    {
+      "name": "--dp-progress-height",
+      "description": "How tall a progress bar is."
+    },
+    {
+      "name": "--dp-dialog-width",
+      "description": "How wide a dialog is when there is room."
+    },
+    {
+      "name": "--dp-dialog-pad",
+      "description": "The space inside a dialog's head, body and foot."
+    },
+    {
+      "name": "--dp-dialog-in",
+      "description": "How long a dialog takes to open."
+    },
+    {
+      "name": "--dp-dialog-out",
+      "description": "How long a dialog takes to close."
+    },
+    {
+      "name": "--dp-ease-out",
+      "description": "The curve parts use as they leave."
+    },
+    {
       "name": "--dp-menu-in",
       "description": "How long a dropdown menu takes to open."
     },
     {
       "name": "--dp-menu-out",
       "description": "How long a dropdown menu takes to close."
-    },
-    {
-      "name": "--dp-ease-out",
-      "description": "The speed curve of things that leave the page."
     }
   ]
 }

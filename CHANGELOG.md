@@ -2,6 +2,52 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## 0.4.0 (2026-12-23)
+
+### New
+
+`dp.hide(element)` hides a part after its leaving motion. While it goes it carries `data-dp-leaving`, for your CSS to move it out, and if focus was inside, the keyboard stays where the part was. Dialogs and popovers are closed, so they can be opened again.
+
+`dp.settled(element)` waits for an element's transitions and animations to end.
+
+The stacking order has names: `--dp-layer-lift`, `--dp-layer-nav`, `--dp-layer-panel` and `--dp-layer-skip`.
+
+Breadcrumbs: a trail that wraps, mirrors in right-to-left and keeps its marks out of screen readers.
+
+The nav bar comes full width, centered, plain or as a bottom tab bar, with a `dp-nav-actions` slot that stays in the bar on phones.
+
+Added `dp-stack`, `dp-cluster`, `dp-split` and `dp-grid` layout classes, in a new `depth.utilities` layer after `depth.rendered`.
+
+Badges: `dp-badge` with tones, subtle and outline styles, a round shape and a dot.
+
+A spinner (`dp-spinner`): a ring or a growing dot in the text color, which holds still when motion is off.
+
+Progress bars (`dp-progress`): the browser's own, with a label row, tones, striped and thin versions, and a busy form that holds still with motion off.
+
+An accordion: `dp-fold` on `details`, one open at a time when folds share a `name`, with no script.
+
+Close button: `dp-close` draws its own x, with a 44px tap area or 24px as `dp-close--small`.
+
+Toasts: `dp.toast()` shows a short message with an optional button, reads it out, and keeps it until it is closed.
+
+Dialog: `dp-dialog` on the native element, with side and sheet versions, `data-dp-dialog` and `data-dp-dismiss`.
+
+Input groups, a one-time code field, a show password button and a character count.
+
+Button groups: join buttons with `dp-buttons`, and make toggles with `aria-pressed`, radios or checkboxes. The busy ring now has a faint track.
+
+### Changes
+
+The color fade of buttons and the moving arrow of links are now off when motion is off, from the device setting or the panel's "Stop motion".
+
+In WebKit, radio buttons and button-group choices show the focus ring whenever they have focus, because WebKit gives the arrow keys no keyboard focus style. Safari doesn't focus them on a click, but WebKit on Linux does, so there a click shows the ring too.
+
+### Fixes
+
+Inputs, choices and error messages stay readable on deep and spark cards.
+
+A busy button no longer shows its label under the ring in forced colors, and filled and disabled buttons stay visible on deep and spark cards.
+
 ## 0.3.1 (2026-12-22)
 
 ### Fixes

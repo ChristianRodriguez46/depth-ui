@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Button group, Depth UI</title>
+    <meta name="description" content="Joined buttons and toggle buttons in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.4.0</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html" aria-current="page">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html" aria-current="page">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#rules">Do and don&#x27;t</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Components</p>
+                <h1>Button group</h1>
+                <p class="doc-head-intro">Also called a segmented control, a toggle group or a toggle button. It joins buttons that belong together, for actions or for choices.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#rules">Do and don&#x27;t</a></li></ul></nav>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div>
+            <h2 id="examples">Examples</h2><p class="doc-prose">Try the part before you use it. Box width makes the preview a column, a phone or a sidebar, or drag its bottom corner to any width: the buttons wrap to fit their own box, not the window.</p><section class="doc-example" data-doc-example="joined" data-doc-states="long short" aria-labelledby="joined-title">
+    <h3 id="joined-title">Joined buttons</h3>
+    <p class="doc-prose">For actions that belong together. The group needs a name, so write one in <code>aria-label</code>. When the box is too narrow, the buttons wrap inside the same frame. In a column, such as a card, the group fills the width.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        { "label": "Direction", "on": ".dp-buttons", "set": "class",
+          "options": [["Row", ""], ["Stacked", "dp-buttons--vertical"]] },
+        { "label": "Style", "on": ".dp-button", "set": "class",
+          "options": [["Plain", "dp-button--plain"], ["Solid", ""]] },
+        { "label": "Size", "on": ".dp-button", "set": "class",
+          "options": [["Normal", ""], ["Small", "dp-button--small"]], "more": true }
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-buttons" role="group" aria-label="Order actions">
+            <button type="button" class="dp-button dp-button--plain">Save</button>
+            <button type="button" class="dp-button dp-button--plain">Duplicate</button>
+            <button type="button" class="dp-button dp-button--plain">Delete</button>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Joined buttons" data-doc-code><code>&lt;div class="dp-buttons" role="group" aria-label="Order actions"&gt;
+    &lt;button type="button" class="dp-button dp-button--plain"&gt;Save&lt;/button&gt;
+    &lt;button type="button" class="dp-button dp-button--plain"&gt;Duplicate&lt;/button&gt;
+    &lt;button type="button" class="dp-button dp-button--plain"&gt;Delete&lt;/button&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="choose-one" data-doc-states="long short" aria-labelledby="choose-one-title">
+    <h3 id="choose-one-title">Choose one</h3>
+    <p class="doc-prose">Put a radio inside each <code>label</code>. It works without JavaScript and sends its value with a form. Use a checkbox when more than one can be on.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-buttons" role="radiogroup" aria-label="Size">
+            <label class="dp-button"><input type="radio" name="size" value="small"> Small</label>
+            <label class="dp-button"><input type="radio" name="size" value="medium" checked> Medium</label>
+            <label class="dp-button"><input type="radio" name="size" value="large"> Large</label>
+            <label class="dp-button"><input type="radio" name="size" value="family" disabled> Family</label>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Choose one" data-doc-code><code>&lt;div class="dp-buttons" role="radiogroup" aria-label="Size"&gt;
+    &lt;label class="dp-button"&gt;&lt;input type="radio" name="size" value="small"&gt; Small&lt;/label&gt;
+    &lt;label class="dp-button"&gt;&lt;input type="radio" name="size" value="medium" checked&gt; Medium&lt;/label&gt;
+    &lt;label class="dp-button"&gt;&lt;input type="radio" name="size" value="large"&gt; Large&lt;/label&gt;
+    &lt;label class="dp-button"&gt;&lt;input type="radio" name="size" value="family" disabled&gt; Family&lt;/label&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="press" data-doc-states="long short" aria-labelledby="press-title">
+    <h3 id="press-title">On and off</h3>
+    <p class="doc-prose">A button with <code>aria-pressed</code> is filled while it is on. Your script flips the value.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-buttons" role="group" aria-label="Text style">
+            <button type="button" class="dp-button" aria-pressed="true">Bold</button>
+            <button type="button" class="dp-button" aria-pressed="false">Italic</button>
+            <button type="button" class="dp-button" aria-pressed="false">Underline</button>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On and off" data-doc-code><code>&lt;div class="dp-buttons" role="group" aria-label="Text style"&gt;
+    &lt;button type="button" class="dp-button" aria-pressed="true"&gt;Bold&lt;/button&gt;
+    &lt;button type="button" class="dp-button" aria-pressed="false"&gt;Italic&lt;/button&gt;
+    &lt;button type="button" class="dp-button" aria-pressed="false"&gt;Underline&lt;/button&gt;
+&lt;/div&gt;</code></pre></div>
+    <p class="doc-prose">This is enough to flip every toggle on a page:</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="Script that flips a toggle" data-doc-code><code>document.addEventListener('click', (event) =&gt; {
+    const toggle = event.target.closest('button[aria-pressed]');
+    if (!toggle) return;
+    toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true'));
+});</code></pre></div>
+</section><section class="doc-example" data-doc-example="toolbar" data-doc-states="long short" aria-labelledby="toolbar-title">
+    <h3 id="toolbar-title">A toolbar of groups</h3>
+    <p class="doc-prose">Put groups side by side in <code>dp-actions</code>. Tab moves from button to button.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-actions">
+            <div class="dp-buttons" role="group" aria-label="History">
+                <button type="button" class="dp-button dp-button--plain dp-button--small">Undo</button>
+                <button type="button" class="dp-button dp-button--plain dp-button--small">Redo</button>
+            </div>
+            <div class="dp-buttons" role="group" aria-label="Align text">
+                <button type="button" class="dp-button dp-button--small" aria-pressed="true">Left</button>
+                <button type="button" class="dp-button dp-button--small" aria-pressed="false">Center</button>
+                <button type="button" class="dp-button dp-button--small" aria-pressed="false">Right</button>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A toolbar of groups" data-doc-code><code>&lt;div class="dp-actions"&gt;
+    &lt;div class="dp-buttons" role="group" aria-label="History"&gt;
+        &lt;button type="button" class="dp-button dp-button--plain dp-button--small"&gt;Undo&lt;/button&gt;
+        &lt;button type="button" class="dp-button dp-button--plain dp-button--small"&gt;Redo&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-buttons" role="group" aria-label="Align text"&gt;
+        &lt;button type="button" class="dp-button dp-button--small" aria-pressed="true"&gt;Left&lt;/button&gt;
+        &lt;button type="button" class="dp-button dp-button--small" aria-pressed="false"&gt;Center&lt;/button&gt;
+        &lt;button type="button" class="dp-button dp-button--small" aria-pressed="false"&gt;Right&lt;/button&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="order" data-doc-states="long" aria-labelledby="order-title">
+    <h3 id="order-title">In an order form</h3>
+    <p class="doc-prose">Two choices and one button on a card. Each group wraps on its own.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <article class="dp-card">
+            <h4 class="dp-card-title">Sample house blend</h4>
+            <p class="dp-card-text">Choose a grind and a bag size.</p>
+            <form action="#order">
+                <div class="dp-actions">
+                    <div class="dp-buttons" role="radiogroup" aria-label="Grind">
+                        <label class="dp-button"><input type="radio" name="grind" value="beans" checked> Beans</label>
+                        <label class="dp-button"><input type="radio" name="grind" value="filter"> Filter</label>
+                        <label class="dp-button"><input type="radio" name="grind" value="espresso"> Espresso</label>
+                    </div>
+                    <div class="dp-buttons" role="radiogroup" aria-label="Bag size">
+                        <label class="dp-button"><input type="radio" name="bag" value="250" checked> 250 g</label>
+                        <label class="dp-button"><input type="radio" name="bag" value="1000"> 1 kg</label>
+                    </div>
+                    <button type="submit" class="dp-button">Add to order</button>
+                </div>
+            </form>
+        </article>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for In an order form" data-doc-code><code>&lt;article class="dp-card"&gt;
+    &lt;h4 class="dp-card-title"&gt;Sample house blend&lt;/h4&gt;
+    &lt;p class="dp-card-text"&gt;Choose a grind and a bag size.&lt;/p&gt;
+    &lt;form action="#order"&gt;
+        &lt;div class="dp-actions"&gt;
+            &lt;div class="dp-buttons" role="radiogroup" aria-label="Grind"&gt;
+                &lt;label class="dp-button"&gt;&lt;input type="radio" name="grind" value="beans" checked&gt; Beans&lt;/label&gt;
+                &lt;label class="dp-button"&gt;&lt;input type="radio" name="grind" value="filter"&gt; Filter&lt;/label&gt;
+                &lt;label class="dp-button"&gt;&lt;input type="radio" name="grind" value="espresso"&gt; Espresso&lt;/label&gt;
+            &lt;/div&gt;
+            &lt;div class="dp-buttons" role="radiogroup" aria-label="Bag size"&gt;
+                &lt;label class="dp-button"&gt;&lt;input type="radio" name="bag" value="250" checked&gt; 250 g&lt;/label&gt;
+                &lt;label class="dp-button"&gt;&lt;input type="radio" name="bag" value="1000"&gt; 1 kg&lt;/label&gt;
+            &lt;/div&gt;
+            &lt;button type="submit" class="dp-button"&gt;Add to order&lt;/button&gt;
+        &lt;/div&gt;
+    &lt;/form&gt;
+&lt;/article&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="surfaces" data-doc-states="long" aria-labelledby="surfaces-title">
+    <h3 id="surfaces-title">On deep and spark cards</h3>
+    <p class="doc-prose">The same markup, on a colored card.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-card dp-card--deep">
+            <div class="dp-buttons" role="radiogroup" aria-label="Calendar view on a deep card">
+                <label class="dp-button"><input type="radio" name="view-deep" value="day" checked> Day</label>
+                <label class="dp-button"><input type="radio" name="view-deep" value="week"> Week</label>
+                <label class="dp-button"><input type="radio" name="view-deep" value="month"> Month</label>
+            </div>
+        </div>
+        <div class="dp-card dp-card--spark">
+            <div class="dp-buttons" role="radiogroup" aria-label="Calendar view on a spark card">
+                <label class="dp-button"><input type="radio" name="view-spark" value="day" checked> Day</label>
+                <label class="dp-button"><input type="radio" name="view-spark" value="week"> Week</label>
+                <label class="dp-button"><input type="radio" name="view-spark" value="month"> Month</label>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On deep and spark cards" data-doc-code><code>&lt;div class="dp-card dp-card--deep"&gt;
+    &lt;div class="dp-buttons" role="radiogroup" aria-label="Calendar view on a deep card"&gt;
+        &lt;label class="dp-button"&gt;&lt;input type="radio" name="view-deep" value="day" checked&gt; Day&lt;/label&gt;
+        &lt;label class="dp-button"&gt;&lt;input type="radio" name="view-deep" value="week"&gt; Week&lt;/label&gt;
+        &lt;label class="dp-button"&gt;&lt;input type="radio" name="view-deep" value="month"&gt; Month&lt;/label&gt;
+    &lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="dp-card dp-card--spark"&gt;
+    &lt;div class="dp-buttons" role="radiogroup" aria-label="Calendar view on a spark card"&gt;
+        &lt;label class="dp-button"&gt;&lt;input type="radio" name="view-spark" value="day" checked&gt; Day&lt;/label&gt;
+        &lt;label class="dp-button"&gt;&lt;input type="radio" name="view-spark" value="week"&gt; Week&lt;/label&gt;
+        &lt;label class="dp-button"&gt;&lt;input type="radio" name="view-spark" value="month"&gt; Month&lt;/label&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Button group classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-buttons</code></th><td data-label="What goes in it">Two or more <code>dp-button</code> elements. Add <code>role="group"</code> or <code>role="radiogroup"</code> and <code>aria-label</code>.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-buttons--vertical</code></th><td data-label="What goes in it">Add to <code>dp-buttons</code> to stack the buttons.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>aria-pressed</code></th><td data-label="What goes in it">On a <code>button</code>: <code>"true"</code> while it is on, <code>"false"</code> while it is off.</td><td data-label="Needed?">For toggles</td></tr><tr><th scope="row"><code>label.dp-button</code></th><td data-label="What goes in it">A radio or checkbox, then its text.</td><td data-label="Needed?">For choices</td></tr></tbody></table></div><h2 id="restyle">Restyle it</h2><p class="doc-prose">Set these tokens on <code>.dp-buttons</code> to change only groups, or on <code>:root</code> to change the whole site.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens a button group uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-line</code></th><td data-label="Changes">The frame, the dividers and the border of a toggle that is off</td></tr><tr><th scope="row"><code>--dp-radius-button</code></th><td data-label="Changes">The outer corners</td></tr><tr><th scope="row"><code>--dp-action</code>, <code>--dp-on-action</code></th><td data-label="Changes">The fill and text of a toggle that is on</td></tr><tr><th scope="row"><code>--dp-action-hover</code></th><td data-label="Changes">A toggle that is on, under the pointer</td></tr><tr><th scope="row"><code>--dp-ink</code>, <code>--dp-tint</code></th><td data-label="Changes">The text of a toggle that is off, and its fill under the pointer</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle button groups" data-doc-code><code>.dp-buttons {
+    --dp-line: #1b4d3e;
+    --dp-radius-button: 2rem;
+}</code></pre></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul class=""><li>Tab reaches each button and each checkbox. Enter or Space presses a button. Space ticks a checkbox.</li><li>A group of radios is one Tab stop. The arrow keys move the choice.</li><li>A group of buttons has no arrow-key movement, so use <code>role="group"</code>, not <code>role="toolbar"</code>.</li></ul></div><div><h3>Screen readers</h3><ul class=""><li>The group name is read first, then the button and whether it is pressed or checked.</li><li>Keep a toggle's text the same in both states. "Bold, pressed" is clear. A label that turns into "Bold off" is not.</li><li>In forced colors, the chosen button uses the system highlight.</li></ul></div></div><h2 id="rules">Do and don't</h2><div class="doc-notes"><div><h3>Do</h3><ul class=""><li>Join two to five short choices that belong together.</li><li>Use radios when exactly one choice must be on.</li></ul></div><div><h3>Don't</h3><ul class=""><li>Don't join unrelated actions, such as "Delete" next to "Help".</li><li>Don't use a group for a long list of choices. Use a <code>select</code>.</li></ul></div></div>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="badge.html"><span>Previous</span> Badge</a><a class="doc-pager-next" href="card.html"><span>Next</span> Card</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.4.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/button-group.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+    <script type="module">
+        document.addEventListener('click', (event) => {
+            const toggle = event.target.closest('button[aria-pressed]');
+            if (!toggle) return;
+            toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true'));
+        });
+    </script>
+</body>
+</html>

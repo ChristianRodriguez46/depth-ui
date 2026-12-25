@@ -21,6 +21,7 @@ const NAMES = [
     'showState',
     'skeletons',
     'start',
+    'toast',
     'version'
 ];
 const OLD = ['load', 'setState', 'getJson', 'getPart', 'form', 'panel', 'say', 'get', 'set', 'reset', 'isStill'];

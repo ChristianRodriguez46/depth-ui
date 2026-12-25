@@ -14,7 +14,9 @@ import { startMenu } from './menu.js';
 import { startRendered, refreshRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
 import { startForm } from './form.js';
+import { startFields } from './field.js';
 import { addSettingsPanel } from './panel.js';
+import { startDialogs, revealDismiss } from './dialog.js';
 
 export * as skeletons from './skeletons.js';
 export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
@@ -22,6 +24,7 @@ export { enhanceForm } from './form.js';
 export { addSettingsPanel } from './panel.js';
 export { announce } from './status.js';
 export { settled, hide } from './motion.js';
+export { toast } from './toast.js';
 export * as settings from './settings-api.js';
 export { isDark, prefersReducedMotion } from './settings.js';
 export { version } from './version.js';
@@ -39,6 +42,8 @@ function setUp(part) {
     all('.dp-nav').forEach((nav) => startNav(nav));
     all('form[data-dp-form]').forEach(startForm);
     all('.dp-object').forEach(watchPicture);
+    all('[data-dp-dismiss]').forEach(revealDismiss);
+    startFields(part);
     refreshRendered(part);
 }
 
@@ -61,6 +66,7 @@ export function start(options = {}) {
     started = true;
     startSettings();
     startStatus();
+    startDialogs();
     startMenu();
     setUp(document);
     if (options.panel !== false) {
