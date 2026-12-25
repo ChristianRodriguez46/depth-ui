@@ -1202,8 +1202,11 @@ def cards_in_color_blocks(browser):
         eachSetting((version, name) => {
             for (const card of document.querySelectorAll('.dp-card .dp-card:not(#plain)')) {
                 const style = getComputedStyle(card);
-                let surface = rgba(style.backgroundColor);
-                if (style.backgroundImage.startsWith('linear-gradient')) surface = over(within(card, 'var(--dp-tint)'), surface);
+                const surface = rgba(style.backgroundColor);
+                // A dark well in a deep card and a light one in a spark card were readable: they stay
+                const block = card.parentElement.closest('.dp-card--deep, .dp-card--spark');
+                const kept = block.classList.contains('dp-card--deep') === (document.documentElement.dataset.dpLook === 'dark');
+                if (kept && !card.closest('[data-dp-theme]:not(html)') && surface + '' !== within(card, 'var(--dp-sunken)') + '') fails.add(`${name} in ${block.className}: a readable well changed`);
                 for (const text of card.querySelectorAll(':scope > :is(h3, p)')) {
                     const link = text.querySelector('a') || text;
                     const found = ratio(rgba(getComputedStyle(link).color), surface);
@@ -3373,6 +3376,13 @@ def sidebar(browser):
         page.context.close()
 
     page = open_page(browser, page_path, forced_colors="active", reduced_motion="reduce")
+    current = page.locator('[data-doc-example="basic"] [aria-current="page"]')
+    outline = "(el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineWidth]"
+    at_rest = current.evaluate(outline)
+    page.keyboard.press("Shift")  # so the focus that follows counts as the keyboard's
+    current.focus()
+    check("sidebar: in forced colors focus on the current page looks different", current.evaluate(outline) != at_rest, (at_rest, current.evaluate(outline)))
+    current.blur()
     ring = page.locator('[data-doc-example="basic"] [aria-current="page"]').evaluate("(el) => getComputedStyle(el).outlineStyle")
     check("sidebar: the current page has an outline in forced colors", ring == "solid", ring)
     page.context.close()
@@ -3407,8 +3417,9 @@ def menu(browser):
     check("menu: the button says collapsed before its menu first opens", expanded(button) == "false", expanded(button))
     page.evaluate("""() => document.body.insertAdjacentHTML('beforeend',
         '<button popovertarget="menu-later">Later</button><div class="dp-menu" id="menu-later" popover role="menu"></div>')""")
+    page.evaluate("async () => (await import('../dist/js/depth-ui.js')).refresh(document.body)")
     later = page.locator("[popovertarget=menu-later]")
-    check("menu: so does a button added later, with no refresh", expanded(later) == "false", expanded(later))
+    check("menu: so does a button added later, after dp.refresh()", expanded(later) == "false", expanded(later))
     page.evaluate("() => document.querySelectorAll('[popovertarget=menu-later], #menu-later').forEach((el) => el.remove())")
     button.focus()
     page.keyboard.press("Enter")
