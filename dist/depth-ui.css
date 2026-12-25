@@ -3479,7 +3479,9 @@ textarea.dp-input {
             border: 0;
         }
 
-        /* The row shows the links alone; titles are still read out */
+        /* The row shows the links alone; titles are still read out. CSS can't share a rule
+           across a container query, so this repeats the compact sidebar's hidden text above:
+           change both together. */
         & .dp-sidebar-title {
             position: absolute;
             inline-size: 1px;
