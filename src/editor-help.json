@@ -44,9 +44,7 @@
             "--dp-dialog-away",
             "--dp-menu-surface",
             "--dp-menu-danger",
-            "--dp-menu-side",
-            "--dp-menu-align",
-            "--dp-menu-anchor-"
+            "--dp-menu-across"
         ]
     },
     "classes": {

@@ -5,8 +5,6 @@
 .dp-menu {
     --dp-menu-surface: var(--dp-raised);
     --dp-menu-danger: var(--dp-danger);
-    --dp-menu-side: self-block-end;
-    --dp-menu-align: span-self-inline-end;
     /* Measured by the screen, not the strip beside the button: a menu that is too
        wide for that strip has to overflow it, or it never flips to the other side */
     min-inline-size: min(13rem, 100vw - 2 * var(--dp-space-2));
@@ -32,29 +30,45 @@
     }
 }
 
-.dp-menu--end { --dp-menu-align: span-self-inline-start; }
-.dp-menu--above { --dp-menu-side: self-block-start; }
-
-@supports (position-area: block-end) {
+/* By anchor() sides, not position-area: Firefox puts a right to left menu at the
+   far left of the screen with any position-area */
+@supports (top: anchor(bottom)) {
     .dp-menu {
         position-anchor: auto; /* the button that opened it */
-        position-area: var(--dp-menu-side) var(--dp-menu-align);
-        /* Lined up with the button's edge, not the far side of the area: Firefox needs it said */
-        justify-self: self-start;
+        inset: anchor(bottom) auto auto anchor(left);
         /* The last two are for a menu wider than the room on either side of its button */
-        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, block-end span-all, block-start span-all;
-        inset: auto;
+        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --dp-menu-across, --dp-menu-across flip-block;
         margin: var(--dp-space-1) 0;
         /* Half the screen less the button, so it fits on one side or the other and can flip there */
         max-block-size: min(28rem, 50dvh - var(--dp-target));
         transform-origin: center top;
     }
 
-    .dp-menu--end { justify-self: self-end; }
-    .dp-menu--above { transform-origin: center bottom; }
+    /* Lined up with the button's right edge: right to left, or the end version left to right */
+    .dp-menu:dir(rtl),
+    .dp-menu--end {
+        right: anchor(right);
+        left: auto;
+    }
+
+    .dp-menu--end:dir(rtl) {
+        right: auto;
+        left: anchor(left);
+    }
+
+    .dp-menu--above {
+        top: auto;
+        bottom: anchor(top);
+        transform-origin: center bottom;
+    }
+
+    @position-try --dp-menu-across {
+        right: var(--dp-space-2);
+        left: var(--dp-space-2);
+    }
 }
 
-@supports not (position-area: block-end) {
+@supports not (top: anchor(bottom)) {
     .dp-menu {
         position: fixed;
         inset: auto 0 0;

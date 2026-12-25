@@ -173,32 +173,6 @@ function onClick(event) {
     }
 }
 
-let anchorCount = 0;
-
-/**
- * Names the button as the menu's anchor, so the menu opens by it. Some
- * browsers (Firefox) don't take a popovertarget button as the anchor on their
- * own. A name the button already has is kept.
- * @param {HTMLElement} menu
- * @param {HTMLElement | undefined} button
- */
-function anchorTo(menu, button) {
-    if (!button) {
-        return;
-    }
-    const name = button.style.getPropertyValue('anchor-name') || `--dp-menu-anchor-${(anchorCount += 1)}`;
-    button.style.setProperty('anchor-name', name);
-    menu.style.setProperty('position-anchor', name);
-}
-
-/** Before a menu opens, ties it to the button that opens it. @param {ToggleEvent} event */
-function onBeforeToggle(event) {
-    const menu = elementOf(event);
-    if (menu?.classList.contains('dp-menu') && event.newState === 'open') {
-        anchorTo(menu, homeOf(menu));
-    }
-}
-
 /** @param {Event & { newState?: string }} event */
 function onToggle(event) {
     const menu = elementOf(event);
@@ -234,6 +208,5 @@ function onToggle(event) {
 export function startMenu() {
     document.addEventListener('keydown', onKey);
     document.addEventListener('click', onClick, true);
-    document.addEventListener('beforetoggle', onBeforeToggle, true); // nor does beforetoggle
     document.addEventListener('toggle', onToggle, true); // toggle doesn't bubble
 }
