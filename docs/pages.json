@@ -32,6 +32,11 @@
                     "about": "Four classes that lay out a page by the room they have."
                 },
                 {
+                    "file": "tiles.html",
+                    "title": "Tiles",
+                    "about": "A grid of different sizes, with tall tiles, that keeps the order of the page."
+                },
+                {
                     "file": "hero.html",
                     "title": "Hero",
                     "about": "The opening part of a page, with an optional picture or 3D object."

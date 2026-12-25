@@ -1,24 +1,40 @@
 /* Tiles of different sizes: the size says what matters most. The grid
    answers to its own width, not the screen's: one column when narrow, two
    across in the middle, a six-part grid when wide. Browsers without
-   container queries keep the one column. */
+   container queries keep the one column.
+
+   The order on the page is the order on screen. --dp-tiles-row-gap and
+   --dp-tiles-column-gap set the two spaces apart; the column space stops at a
+   tenth of the grid, so the six columns can't push tiles out of a narrow box. */
 .dp-tiles {
     container: dp-tiles / inline-size;
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: var(--dp-space-4);
+    row-gap: var(--dp-tiles-row-gap, var(--dp-space-4));
+    column-gap: min(var(--dp-tiles-column-gap, var(--dp-space-4)), 10%);
     min-inline-size: min(100%, 20rem); /* as in hero.css: no inline-size, so dp-wrap keeps its margins */
 
     &.dp-wrap { min-inline-size: 0; } /* as in hero.css */
 
-    & > * { grid-column: 1 / -1; min-inline-size: 0; }
+    & > * { grid-column: 1 / -1; min-inline-size: 0; overflow-wrap: anywhere; }
 }
+
+/* A tile stretches to its row's height unless the grid is --natural. A grid
+   with a tall tile is natural too, so the short tiles beside it keep their own
+   height: only the tall one, or a --fill tile, takes up the room. */
+.dp-tiles:is(.dp-tiles--natural, :has(> :is(.dp-tile--tall, .dp-tile--taller))) { align-items: start; }
+
+/* Fills gaps with later tiles, so what you see can leave the page's order */
+.dp-tiles--dense { grid-auto-flow: row dense; }
 
 @container dp-tiles (min-width: 26rem) {
     .dp-tiles > * { grid-column: span 3; }
     .dp-tiles > .dp-tile--wide,
     .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
-    .dp-tiles > .dp-tile--fit { align-self: start; }
+    .dp-tiles > .dp-tile--tall { grid-row: span 2; }
+    .dp-tiles > .dp-tile--taller { grid-row: span 3; }
+    .dp-tiles > :is(.dp-tile--tall, .dp-tile--taller, .dp-tile--fill) { align-self: stretch; }
+    .dp-tiles > .dp-tile--fit { align-self: start; } /* after the stretch, so --fit wins */
 }
 
 @container dp-tiles (min-width: 40rem) {
