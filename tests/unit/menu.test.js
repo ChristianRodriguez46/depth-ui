@@ -57,6 +57,24 @@ function makeMenu(...items) {
 
 const focused = (document) => document.activeElement.textContent;
 
+test('starting says on the menu button that its menu is closed, and leaves other popovers alone', () => {
+    const document = fakePage();
+    const tree = build(document, [
+        'div',
+        {},
+        ['button', { popovertarget: 'actions' }, 'Actions'],
+        ['button', { popovertarget: 'hint' }, 'Hint'],
+        ['div', { class: 'dp-menu', id: 'actions', popover: '', role: 'menu' }],
+        ['div', { id: 'hint', popover: '' }]
+    ]);
+    document.body.append(tree);
+    const [button, other, menu] = tree.children;
+    addPopover(menu, document);
+    startMenu();
+    assert.equal(button.getAttribute('aria-expanded'), 'false');
+    assert.equal(other.getAttribute('aria-expanded'), null);
+});
+
 test('opening puts focus on the first item and says the button is expanded', () => {
     const { document, button } = makeMenu(item('Rename'), item('Share'));
     button.click();
@@ -236,5 +254,5 @@ test('a toggle from another popover is ignored', () => {
     const other = build(document, ['div', { popover: '' }]);
     document.body.append(other);
     send(document, other, 'toggle', { newState: 'open' });
-    assert.equal(button.getAttribute('aria-expanded'), null);
+    assert.equal(button.getAttribute('aria-expanded'), 'false');
 });

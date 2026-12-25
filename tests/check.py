@@ -3404,6 +3404,12 @@ def menu(browser):
     page = open_page(browser, "docs/menu.html", reduced_motion="reduce")
     page.wait_for_timeout(500)
     button = page.locator("[popovertarget=menu-actions]")
+    check("menu: the button says collapsed before its menu first opens", expanded(button) == "false", expanded(button))
+    page.evaluate("""() => document.body.insertAdjacentHTML('beforeend',
+        '<button popovertarget="menu-later">Later</button><div class="dp-menu" id="menu-later" popover role="menu"></div>')""")
+    later = page.locator("[popovertarget=menu-later]")
+    check("menu: so does a button added later, with no refresh", expanded(later) == "false", expanded(later))
+    page.evaluate("() => document.querySelectorAll('[popovertarget=menu-later], #menu-later').forEach((el) => el.remove())")
     button.focus()
     page.keyboard.press("Enter")
     page.wait_for_timeout(100)
