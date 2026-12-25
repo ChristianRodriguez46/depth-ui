@@ -994,7 +994,6 @@
     .dp-tiles > * { grid-column: span 2; }
     .dp-tiles > .dp-tile--half { grid-column: span 3; }
     .dp-tiles > .dp-tile--wide { grid-column: span 4; }
-    .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
 }
 
 /* List: clear rows for a menu, a price list, opening hours or links.
