@@ -42,16 +42,18 @@
 
     <div class="doc-layout dp-wrap">
         <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="sidebar.html" aria-current="page">Sidebar</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
-        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#rules">Do and don’t</a></li><li><a href="#access">Keyboard and screen readers</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#reference">Quick reference</a></li><li><a href="#examples">Examples</a></li><li><a href="#versions">Versions</a></li><li><a href="#sizes">Sizes</a></li><li><a href="#states">States</a></li><li><a href="#rules">Do and don’t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#looks">Basic and Rendered</a></li></ul></nav>
         <main class="doc-main" id="main" tabindex="-1">
             <header class="doc-head">
                 <p class="doc-head-kicker">Layout</p>
                 <h1>Sidebar</h1>
                 <p class="doc-head-intro">Also called side navigation, side nav or nav rail. A column of grouped links beside the content, which can fold down to icons.</p>
             </header>
-            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#slots">Parts and classes</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#rules">Do and don’t</a></li><li><a href="#access">Keyboard and screen readers</a></li></ul></nav>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#reference">Quick reference</a></li><li><a href="#examples">Examples</a></li><li><a href="#versions">Versions</a></li><li><a href="#sizes">Sizes</a></li><li><a href="#states">States</a></li><li><a href="#rules">Do and don’t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#looks">Basic and Rendered</a></li></ul></nav>
             <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div>
-            <h2 id="examples">Examples</h2>
+            <h2 id="reference">Quick reference</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Sidebar classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What it does</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-sidebar</code></th><td data-label="What it does">The column itself. Use <code>aside</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-nav</code></th><td data-label="What it does">The <code>nav</code> around the groups. Give it an <code>aria-label</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-group</code></th><td data-label="What it does">One group: an optional title and its list.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-list</code></th><td data-label="What it does">A <code>ul</code> of links.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-link</code></th><td data-label="What it does">A link with an icon and a label. Mark the current page with <code>aria-current="page"</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-label</code></th><td data-label="What it does">The words of a link. Anything after it, such as a <code>dp-badge</code> count, sits at the end.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-title</code></th><td data-label="What it does">The group’s name. Point the list at it with <code>aria-labelledby</code>.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar-layout</code></th><td data-label="What it does">Holds the sidebar and one content element. Below 36rem wide, the links become a row above the content.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar-toggle</code>, <code>data-dp-sidebar-toggle</code></th><td data-label="What it does">A <code>button</code> with <code>aria-expanded</code> that collapses and expands the sidebar. Needs the script.</td><td data-label="Needed">Optional</td></tr></tbody></table></div>
+<details class="dp-fold"><summary>Show versions, slots and states</summary><div class="dp-fold-body"><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Sidebar slots, versions and states</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What it does</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-sidebar-top</code>, <code>dp-sidebar-bottom</code></th><td data-label="What it does">Any content above or below the links.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar-wide</code></th><td data-label="What it does">Content that needs the full width. It is left out of a rail.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar--rail</code></th><td data-label="What it does">Icons only.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar--end</code></th><td data-label="What it does">Sits at the end side. Keep the <code>aside</code> first in your HTML.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar--sticky</code></th><td data-label="What it does">Stays in view under the navigation bar.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>data-dp-collapsed</code></th><td data-label="What it does">Shows icons only. To start collapsed, set it on the sidebar and <code>aria-expanded="false"</code> on the button.</td><td data-label="Needed">Optional</td></tr></tbody></table></div></div></details>
+<h2 id="examples">Examples</h2>
 <section class="doc-example" data-doc-example="basic" aria-labelledby="basic-title">
     <h3 id="basic-title">Sidebar beside content</h3>
     <p class="doc-prose">An <code>aside</code> with a labelled <code>nav</code>, next to one content element in a <code>dp-sidebar-layout</code>. Narrow the box and the links turn into a row you scroll sideways, where the collapse button is not needed.</p>
@@ -302,120 +304,6 @@
     &lt;div&gt;
       &lt;h4&gt;Project&lt;/h4&gt;
       &lt;p&gt;The content takes the room the sidebar gives up.&lt;/p&gt;
-    &lt;/div&gt;
-&lt;/div&gt;</code></pre></div>
-</section><section class="doc-example" data-doc-example="rail" aria-labelledby="rail-title">
-    <h3 id="rail-title">Rail</h3>
-    <p class="doc-prose"><code>dp-sidebar--rail</code> keeps the icons only. Every link needs an icon. A <code>title</code> on each link shows the word to a mouse user. Content marked <code>dp-sidebar-wide</code>, such as the top slot here, is left out.</p>
-    <div class="doc-states" hidden></div>
-    <div class="doc-preview" data-doc-preview>
-<div class="dp-sidebar-layout">
-    <aside class="dp-sidebar dp-sidebar--rail" aria-label="Tool pages sidebar">
-      <div class="dp-sidebar-top dp-sidebar-wide">
-        <strong>Sample studio</strong>
-      </div>
-      <nav class="dp-sidebar-nav" aria-label="Tool pages">
-        <div class="dp-sidebar-group">
-          <p class="dp-sidebar-title" id="rail-favorites">Favorites</p>
-          <ul class="dp-sidebar-list" aria-labelledby="rail-favorites">
-            <li>
-              <a class="dp-sidebar-link" href="#rail-home" aria-current="page" title="Home">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
-                <span class="dp-sidebar-label">Home</span>
-              </a>
-            </li>
-            <li>
-              <a class="dp-sidebar-link" href="#rail-inbox" title="Inbox">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M4 14h5l1 2h4l1-2h5"/></svg>
-                <span class="dp-sidebar-label">Inbox</span>
-                <span class="dp-badge">3<span class="dp-hidden"> unread</span></span>
-              </a>
-            </li>
-            <li>
-              <a class="dp-sidebar-link" href="#rail-calendar" title="Calendar">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"/></svg>
-                <span class="dp-sidebar-label">Calendar</span>
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div class="dp-sidebar-group">
-          <p class="dp-sidebar-title" id="rail-workspace">Workspace</p>
-          <ul class="dp-sidebar-list" aria-labelledby="rail-workspace">
-            <li>
-              <a class="dp-sidebar-link" href="#rail-projects" title="Projects">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>
-                <span class="dp-sidebar-label">Projects</span>
-              </a>
-            </li>
-            <li>
-              <a class="dp-sidebar-link" href="#rail-reports" title="Reports">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7 M12 20V5 M19 20v-10"/></svg>
-                <span class="dp-sidebar-label">Reports</span>
-              </a>
-            </li>
-          </ul>
-        </div>
-      </nav>
-    </aside>
-    <div>
-      <h4>Canvas</h4>
-      <p>A rail leaves the most room for the work.</p>
-    </div>
-</div>
-    </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Rail" data-doc-code><code>&lt;div class=&quot;dp-sidebar-layout&quot;&gt;
-    &lt;aside class=&quot;dp-sidebar dp-sidebar--rail&quot; aria-label=&quot;Tool pages sidebar&quot;&gt;
-      &lt;div class=&quot;dp-sidebar-top dp-sidebar-wide&quot;&gt;
-        &lt;strong&gt;Sample studio&lt;/strong&gt;
-      &lt;/div&gt;
-      &lt;nav class=&quot;dp-sidebar-nav&quot; aria-label=&quot;Tool pages&quot;&gt;
-        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
-          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;rail-favorites&quot;&gt;Favorites&lt;/p&gt;
-          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;rail-favorites&quot;&gt;
-            &lt;li&gt;
-              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-home&quot; aria-current=&quot;page&quot; title=&quot;Home&quot;&gt;
-                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 11 12 4l8 7v9h-5v-6H9v6H4z&quot;/&gt;&lt;/svg&gt;
-                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Home&lt;/span&gt;
-              &lt;/a&gt;
-            &lt;/li&gt;
-            &lt;li&gt;
-              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-inbox&quot; title=&quot;Inbox&quot;&gt;
-                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 5h16v14H4z M4 14h5l1 2h4l1-2h5&quot;/&gt;&lt;/svg&gt;
-                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Inbox&lt;/span&gt;
-                &lt;span class=&quot;dp-badge&quot;&gt;3&lt;span class=&quot;dp-hidden&quot;&gt; unread&lt;/span&gt;&lt;/span&gt;
-              &lt;/a&gt;
-            &lt;/li&gt;
-            &lt;li&gt;
-              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-calendar&quot; title=&quot;Calendar&quot;&gt;
-                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4&quot;/&gt;&lt;/svg&gt;
-                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Calendar&lt;/span&gt;
-              &lt;/a&gt;
-            &lt;/li&gt;
-          &lt;/ul&gt;
-        &lt;/div&gt;
-        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
-          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;rail-workspace&quot;&gt;Workspace&lt;/p&gt;
-          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;rail-workspace&quot;&gt;
-            &lt;li&gt;
-              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-projects&quot; title=&quot;Projects&quot;&gt;
-                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 6h6l2 2h10v11H3z&quot;/&gt;&lt;/svg&gt;
-                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Projects&lt;/span&gt;
-              &lt;/a&gt;
-            &lt;/li&gt;
-            &lt;li&gt;
-              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-reports&quot; title=&quot;Reports&quot;&gt;
-                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 20v-7 M12 20V5 M19 20v-10&quot;/&gt;&lt;/svg&gt;
-                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Reports&lt;/span&gt;
-              &lt;/a&gt;
-            &lt;/li&gt;
-          &lt;/ul&gt;
-        &lt;/div&gt;
-      &lt;/nav&gt;
-    &lt;/aside&gt;
-    &lt;div&gt;
-      &lt;h4&gt;Canvas&lt;/h4&gt;
-      &lt;p&gt;A rail leaves the most room for the work.&lt;/p&gt;
     &lt;/div&gt;
 &lt;/div&gt;</code></pre></div>
 </section><section class="doc-example" data-doc-example="scene" aria-labelledby="scene-title">
@@ -771,17 +659,141 @@
     &lt;/div&gt;
 &lt;/div&gt;</code></pre></div>
 </section>
+<h2 id="versions">Versions</h2>
+<section class="doc-example" data-doc-example="rail" aria-labelledby="rail-title">
+    <h3 id="rail-title">Rail</h3>
+    <p class="doc-prose"><code>dp-sidebar--rail</code> keeps the icons only. Every link needs an icon. A <code>title</code> on each link shows the word to a mouse user. Content marked <code>dp-sidebar-wide</code>, such as the top slot here, is left out.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-doc-preview>
+<div class="dp-sidebar-layout">
+    <aside class="dp-sidebar dp-sidebar--rail" aria-label="Tool pages sidebar">
+      <div class="dp-sidebar-top dp-sidebar-wide">
+        <strong>Sample studio</strong>
+      </div>
+      <nav class="dp-sidebar-nav" aria-label="Tool pages">
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="rail-favorites">Favorites</p>
+          <ul class="dp-sidebar-list" aria-labelledby="rail-favorites">
+            <li>
+              <a class="dp-sidebar-link" href="#rail-home" aria-current="page" title="Home">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
+                <span class="dp-sidebar-label">Home</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#rail-inbox" title="Inbox">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M4 14h5l1 2h4l1-2h5"/></svg>
+                <span class="dp-sidebar-label">Inbox</span>
+                <span class="dp-badge">3<span class="dp-hidden"> unread</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#rail-calendar" title="Calendar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"/></svg>
+                <span class="dp-sidebar-label">Calendar</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div class="dp-sidebar-group">
+          <p class="dp-sidebar-title" id="rail-workspace">Workspace</p>
+          <ul class="dp-sidebar-list" aria-labelledby="rail-workspace">
+            <li>
+              <a class="dp-sidebar-link" href="#rail-projects" title="Projects">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>
+                <span class="dp-sidebar-label">Projects</span>
+              </a>
+            </li>
+            <li>
+              <a class="dp-sidebar-link" href="#rail-reports" title="Reports">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7 M12 20V5 M19 20v-10"/></svg>
+                <span class="dp-sidebar-label">Reports</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+    <div>
+      <h4>Canvas</h4>
+      <p>A rail leaves the most room for the work.</p>
+    </div>
+</div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Rail" data-doc-code><code>&lt;div class=&quot;dp-sidebar-layout&quot;&gt;
+    &lt;aside class=&quot;dp-sidebar dp-sidebar--rail&quot; aria-label=&quot;Tool pages sidebar&quot;&gt;
+      &lt;div class=&quot;dp-sidebar-top dp-sidebar-wide&quot;&gt;
+        &lt;strong&gt;Sample studio&lt;/strong&gt;
+      &lt;/div&gt;
+      &lt;nav class=&quot;dp-sidebar-nav&quot; aria-label=&quot;Tool pages&quot;&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;rail-favorites&quot;&gt;Favorites&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;rail-favorites&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-home&quot; aria-current=&quot;page&quot; title=&quot;Home&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 11 12 4l8 7v9h-5v-6H9v6H4z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Home&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-inbox&quot; title=&quot;Inbox&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 5h16v14H4z M4 14h5l1 2h4l1-2h5&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Inbox&lt;/span&gt;
+                &lt;span class=&quot;dp-badge&quot;&gt;3&lt;span class=&quot;dp-hidden&quot;&gt; unread&lt;/span&gt;&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-calendar&quot; title=&quot;Calendar&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Calendar&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;dp-sidebar-group&quot;&gt;
+          &lt;p class=&quot;dp-sidebar-title&quot; id=&quot;rail-workspace&quot;&gt;Workspace&lt;/p&gt;
+          &lt;ul class=&quot;dp-sidebar-list&quot; aria-labelledby=&quot;rail-workspace&quot;&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-projects&quot; title=&quot;Projects&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 6h6l2 2h10v11H3z&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Projects&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+            &lt;li&gt;
+              &lt;a class=&quot;dp-sidebar-link&quot; href=&quot;#rail-reports&quot; title=&quot;Reports&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 20v-7 M12 20V5 M19 20v-10&quot;/&gt;&lt;/svg&gt;
+                &lt;span class=&quot;dp-sidebar-label&quot;&gt;Reports&lt;/span&gt;
+              &lt;/a&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+      &lt;/nav&gt;
+    &lt;/aside&gt;
+    &lt;div&gt;
+      &lt;h4&gt;Canvas&lt;/h4&gt;
+      &lt;p&gt;A rail leaves the most room for the work.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><h3>At the end</h3><p class="doc-prose"><code>dp-sidebar--end</code> puts the sidebar on the end side, which is the left in a right-to-left page. Keep the <code>aside</code> first in your HTML, so it is still reached before the content.</p><div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for a sidebar at the end" data-doc-code><code>&lt;aside class="dp-sidebar dp-sidebar--end" aria-label="Guide sidebar"&gt;
+    …
+&lt;/aside&gt;</code></pre></div>
 <h3>Sticky</h3><p class="doc-prose">On a long page, <code>dp-sidebar--sticky</code> keeps the sidebar in view under the navigation bar. If its links are taller than the window, the sidebar scrolls by itself. In a narrow layout it scrolls away with the page, so it never covers what you are reading.</p><div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for a sticky sidebar" data-doc-code><code>&lt;aside class=&quot;dp-sidebar dp-sidebar--sticky&quot; aria-label=&quot;Guide sidebar&quot;&gt;
     &lt;nav class=&quot;dp-sidebar-nav&quot; aria-label=&quot;Guide&quot;&gt;...&lt;/nav&gt;
 &lt;/aside&gt;</code></pre></div>
-<h2 id="slots">Parts and classes</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Sidebar classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-sidebar-layout</code></th><td data-label="What goes in it">The sidebar and one content element. It switches to a row when it is narrower than 36rem.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar</code></th><td data-label="What goes in it">The column itself. Use <code>aside</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-nav</code></th><td data-label="What goes in it">The <code>nav</code> around the groups. Give it an <code>aria-label</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-group</code></th><td data-label="What goes in it">One group: an optional title and its list.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-title</code></th><td data-label="What goes in it">The group’s name. Point the list at it with <code>aria-labelledby</code>.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar-list</code></th><td data-label="What goes in it">A <code>ul</code> of links.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-link</code></th><td data-label="What goes in it">A link with an icon and a label. Mark the current page with <code>aria-current="page"</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-label</code></th><td data-label="What goes in it">The words of a link. Anything after it, such as a <code>dp-badge</code> count, sits at the end.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-sidebar-top</code>, <code>dp-sidebar-bottom</code></th><td data-label="What goes in it">Any content above or below the links.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar-wide</code></th><td data-label="What goes in it">Content that needs the full width. It is left out of a rail.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar-toggle</code>, <code>data-dp-sidebar-toggle</code></th><td data-label="What goes in it">A <code>button</code> with <code>aria-expanded</code>. Needs the script.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>data-dp-collapsed</code></th><td data-label="What goes in it">On the sidebar: starts collapsed. Set <code>aria-expanded="false"</code> on the button too.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar--rail</code></th><td data-label="What goes in it">Icons only.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar--end</code></th><td data-label="What goes in it">Sits at the end side. Keep the <code>aside</code> first in your HTML.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-sidebar--sticky</code></th><td data-label="What goes in it">Stays in view under the navigation bar.</td><td data-label="Needed">Optional</td></tr></tbody></table></div>
-<p class="doc-prose">The button needs the script: <code>dp.start()</code> sets it up, or load <code>auto.js</code>. Where scripts are off, the button is left out and the sidebar stays as your HTML has it.</p>
+<h2 id="sizes">Sizes</h2><p class="doc-prose">An expanded sidebar is 16rem wide. Set <code>--dp-sidebar-width</code> for another width. A rail is as wide as one link is high, so it follows <code>--dp-target</code>.</p><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS for a narrower sidebar" data-doc-code><code>.dp-sidebar {
+    --dp-sidebar-width: 13rem;
+}</code></pre></div>
+<h2 id="states">States</h2><div class="doc-notes"><div><h3>Current page</h3><p><code>aria-current="page"</code> on a link gives it a tint, a heavier weight and a bar.</p></div><div><h3>Collapsed</h3><p><code>data-dp-collapsed</code> on the sidebar shows the icons only. In a narrow layout the row of links stays as it is, and the button is left out.</p></div></div>
+<h2 id="rules">Do and don’t</h2><div class="doc-notes"><div><h3>Do</h3><p>Give every link an icon and a label. In a rail the label is still the link’s name.</p></div><div><h3>Don’t</h3><p>Don’t delete the label to make a rail. A link with an icon alone has no name, and a screen reader reads out its address.</p></div></div>
+<h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>Tab moves through the links in the order they are in your HTML. In a narrow layout the row scrolls to the link that has focus.</li><li>Enter or Space on the button collapses or expands the sidebar. Focus stays on the button.</li></ul></div><div><h3>Screen readers</h3><ul><li>The <code>aside</code> and the <code>nav</code> are landmarks, so give each its own <code>aria-label</code>.</li><li>The button says whether the sidebar is expanded through <code>aria-expanded</code>. Keep its name the same in both states.</li><li>Labels and group titles that are not shown are still read out.</li><li>Say what a count counts, with <code>dp-hidden</code>: "3<span class="dp-hidden"> unread</span>".</li></ul></div></div>
+<h2 id="javascript">JavaScript</h2><p class="doc-prose">Only the collapse button needs a script. <code>dp.start()</code> sets it up, or load <code>auto.js</code>. One listener covers buttons added later. Where scripts are off, the button is left out and the sidebar stays as your HTML has it.</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript to start the collapse button" data-doc-code><code>import * as dp from 'depth-ui';
+
+dp.start();</code></pre></div>
 <h2 id="restyle">Restyle it</h2><p class="doc-prose">Set these on <code>.dp-sidebar</code> to change only this part, or on <code>:root</code> to change the whole site.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-sidebar-width</code></th><td data-label="Changes">Width when expanded. Default <code>16rem</code>.</td></tr><tr><th scope="row"><code>--dp-raised</code></th><td data-label="Changes">The sidebar’s surface</td></tr><tr><th scope="row"><code>--dp-hair</code></th><td data-label="Changes">Its border and the lines between groups</td></tr><tr><th scope="row"><code>--dp-tint</code></th><td data-label="Changes">Hover and current page</td></tr><tr><th scope="row"><code>--dp-ink</code>, <code>--dp-muted</code></th><td data-label="Changes">Link text and group titles</td></tr><tr><th scope="row"><code>--dp-radius-l</code>, <code>--dp-radius-button</code></th><td data-label="Changes">Corners of the sidebar and its links</td></tr><tr><th scope="row"><code>--dp-target</code></th><td data-label="Changes">Height of each link, and the width of a rail</td></tr><tr><th scope="row"><code>--dp-fast</code>, <code>--dp-ease</code></th><td data-label="Changes">How it folds</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-sidebar {
     --dp-sidebar-width: 13rem;
     --dp-radius-l: 0.5rem;
 }</code></pre></div>
-<h2 id="rules">Do and don’t</h2><div class="doc-notes"><div><h3>Do</h3><p>Give every link an icon and a label. In a rail the label is still the link’s name.</p></div><div><h3>Don’t</h3><p>Don’t delete the label to make a rail. A link with an icon alone has no name, and a screen reader reads out its address.</p></div></div>
-<h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>Tab moves through the links in the order they are in your HTML. In a narrow layout the row scrolls to the link that has focus.</li><li>Enter or Space on the button collapses or expands the sidebar. Focus stays on the button.</li></ul></div><div><h3>Screen readers</h3><ul><li>The <code>aside</code> and the <code>nav</code> are landmarks, so give each its own <code>aria-label</code>.</li><li>The button says whether the sidebar is expanded through <code>aria-expanded</code>. Keep its name the same in both states.</li><li>Labels and group titles that are not shown are still read out.</li><li>Say what a count counts, with <code>dp-hidden</code>: "3<span class="dp-hidden"> unread</span>".</li></ul></div></div>
+<h2 id="looks">Basic and Rendered</h2><p class="doc-prose">The sidebar looks the same in both: a raised panel with a hairline border. Rendered changes what is around and inside it, such as cards and buttons.</p>
             <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="list.html"><span>Previous</span> List, table, gallery</a><a class="doc-pager-next" href="button.html"><span>Next</span> Button</a></nav>
             <footer class="doc-footer dp-footer">
                 <p>Depth UI <span data-doc-version>0.4.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/sidebar.html">Edit this page on GitHub</a></p>

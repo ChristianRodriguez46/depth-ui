@@ -3016,6 +3016,10 @@ def sidebar(browser):
 
     fits = page.evaluate(box, "")
     check("sidebar: the docs column at 1280px shows it beside the content", fits["beside"], fits)
+    headings = page.locator(".doc-main h2").evaluate_all("(all) => all.map((h) => h.id)")
+    order = ["reference", "examples", "versions", "sizes", "states", "rules", "access", "javascript", "restyle", "looks"]
+    check("sidebar: the page follows the component template", headings == order, headings)
+
     playground = page.locator('[data-doc-example="basic"]')
     for choice in ("Rail", "Yes", "End"):
         playground.get_by_role("radio", name=choice, exact=True).check()
