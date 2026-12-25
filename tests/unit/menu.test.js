@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build, fakePage } from './dom.js';
-import { startMenu } from '../../src/js/menu.js';
+import { startMenu, markMenuButton } from '../../src/js/menu.js';
 
 /** Gives a fake element the popover and click methods the menu uses. */
 function addPopover(menu, document) {
@@ -56,6 +56,26 @@ function makeMenu(...items) {
 }
 
 const focused = (document) => document.activeElement.textContent;
+
+test('a menu button is marked closed, and another popover button is left alone', () => {
+    const document = fakePage();
+    const tree = build(document, [
+        'div',
+        {},
+        ['button', { popovertarget: 'actions' }, 'Actions'],
+        ['button', { popovertarget: 'hint' }, 'Hint'],
+        ['div', { class: 'dp-menu', id: 'actions', popover: '', role: 'menu' }],
+        ['div', { id: 'hint', popover: '' }]
+    ]);
+    document.body.append(tree);
+    const [button, other, menu] = tree.children;
+    addPopover(menu, document);
+    HTMLElement.prototype.popover = null; // as in a browser that has popovers
+    [button, other].forEach(markMenuButton);
+    delete HTMLElement.prototype.popover;
+    assert.equal(button.getAttribute('aria-expanded'), 'false');
+    assert.equal(other.getAttribute('aria-expanded'), null);
+});
 
 test('opening puts focus on the first item and says the button is expanded', () => {
     const { document, button } = makeMenu(item('Rename'), item('Share'));

@@ -198,5 +198,5 @@ textarea.dp-input {
 }
 
 @media (forced-colors: active) {
-    .dp-choice input:checked + span { outline: 3px solid Highlight; }
+    .dp-choice input:checked + span { outline: 3px solid CanvasText; }
 }

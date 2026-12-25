@@ -1185,6 +1185,94 @@ COLOR_MATH = """
 """
 
 
+def cards_in_color_blocks(browser):
+    """A plain card inside a deep or spark card reads in every theme, look and version, also a card deeper"""
+    words = """<h3 class="dp-card-title">Title</h3><p class="dp-card-text">Muted text</p><p class="dp-card-action"><a class="dp-link" href="#a">Link</a></p>"""
+    inner = f"""<div class="dp-card">{words}<div class="dp-card">{words}</div></div>"""
+    own = f"""<div class="dp-card" data-dp-theme="harbor">{words}</div><div data-dp-theme="orchard">{inner}</div>"""
+    cards = "".join(f'<div class="dp-card{block}">{inner}{own}</div>' for block in (" dp-card--deep", " dp-card--spark"))
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    found = page.evaluate("(html) => {" + COLOR_MATH + """
+        document.body.innerHTML = `${html}<div class="dp-card"><div class="dp-card" id="plain"></div></div>`;
+        const fails = new Set();
+        let measured = 0;
+        const within = (card, color) => { const probe = card.appendChild(document.createElement('i')); probe.style.color = color;
+            const found = rgba(getComputedStyle(probe).color); probe.remove(); return found; };
+        eachSetting((version, name) => {
+            for (const card of document.querySelectorAll('.dp-card .dp-card:not(#plain)')) {
+                const style = getComputedStyle(card);
+                const surface = rgba(style.backgroundColor);
+                // A dark well in a deep card and a light one in a spark card were readable: they stay
+                const block = card.parentElement.closest('.dp-card--deep, .dp-card--spark');
+                const kept = block.classList.contains('dp-card--deep') === (document.documentElement.dataset.dpLook === 'dark');
+                if (kept && !card.closest('[data-dp-theme]:not(html)') && surface + '' !== within(card, 'var(--dp-sunken)') + '') fails.add(`${name} in ${block.className}: a readable well changed`);
+                for (const text of card.querySelectorAll(':scope > :is(h3, p)')) {
+                    const link = text.querySelector('a') || text;
+                    const found = ratio(rgba(getComputedStyle(link).color), surface);
+                    measured += 1;
+                    if (surface[3] < 255 || found < 4.5) fails.add(`${name} in ${card.parentElement.closest('.dp-card').className}: ${text.className} ${found.toFixed(2)}`);
+                }
+            }
+            const plain = document.getElementById('plain');
+            if (rgba(getComputedStyle(plain).backgroundColor) + '' !== within(plain, 'var(--dp-sunken)') + '') fails.add(`${name}: a card in a plain card lost its well`);
+        });
+        return { measured, fails: [...fails] };
+    }""", cards)
+    check("contrast: a plain card inside a deep or spark card is readable", found["measured"] > 0 and not found["fails"], (found["measured"], found["fails"][:6]))
+    page.context.close()
+
+
+# What shows each state in forced colors: the part, and the colors that mark it
+FORCED_MARKS = """<button class="dp-button" aria-pressed="true" data-mark="pressed toggle" data-paints="fill">On</button>
+<button class="dp-button" data-dp-password-toggle aria-pressed="true" data-mark="password button" data-paints="fill">Show</button>
+<button class="dp-button" data-dp-busy data-mark="busy button's focus ring" data-paints="outline" data-focus>Saving</button>
+<button class="dp-button" aria-pressed="true" data-mark="pressed toggle's focus ring" data-paints="outline" data-focus>On</button>
+<fieldset class="dp-choices"><label class="dp-choice"><input type="radio" checked><span data-mark="chosen choice" data-paints="outline">Yes</span></label></fieldset>
+<div class="dp-menu" role="menu"><button type="button" class="dp-menu-item" data-mark="hovered menu item" data-paints="outline" data-hover>Rename</button></div>
+<header class="dp-nav"><ul class="dp-nav-links"><li><a href="#a" aria-current="page" data-mark="current nav link" data-paints="outline">Home</a></li></ul></header>
+<aside class="dp-sidebar"><a class="dp-sidebar-link" href="#a" aria-current="page" data-mark="current sidebar link" data-paints="outline bar">Home</a></aside>"""
+
+
+def forced_marks(browser):
+    """In forced colors the color that marks a state stands out from the page, and a filled part's words from its fill"""
+    for look in ("light", "dark"):
+        page = open_page(browser, SHOP, forced_colors="active", color_scheme=look, reduced_motion="reduce")
+        page.wait_for_timeout(300)
+        if not page.evaluate("matchMedia('(forced-colors: active)').matches"):
+            note(f"contrast: {ENGINE} has no forced colors, so the state marks are not measured")
+            page.context.close()
+            return
+        page.evaluate("(html) => { document.body.innerHTML = html; }", FORCED_MARKS)
+        marks = page.locator("[data-mark]")
+        found = []
+        for i in range(marks.count()):
+            mark = marks.nth(i)
+            if mark.get_attribute("data-hover") is not None:
+                mark.hover()
+            if mark.get_attribute("data-focus") is not None:
+                page.keyboard.press("Shift")  # so the focus that follows counts as the keyboard's
+                mark.focus()
+            found.append(mark.evaluate("(el) => {" + COLOR_MATH + """
+                const style = getComputedStyle(el);
+                const canvas = el.appendChild(document.createElement('i'));
+                canvas.style.forcedColorAdjust = 'none';
+                canvas.style.color = 'Canvas';
+                const page = rgba(getComputedStyle(canvas).color);
+                canvas.remove();
+                const against = (color) => Math.round(ratio(over(rgba(color), page), page) * 100) / 100;
+                const paints = {
+                    fill: () => [against(style.backgroundColor), Math.round(ratio(rgba(style.color), rgba(style.backgroundColor)) * 100) / 100],
+                    outline: () => [style.outlineStyle === 'none' ? 0 : against(style.outlineColor)],
+                    bar: () => [against(getComputedStyle(el, '::before').backgroundColor)]
+                };
+                return [el.dataset.mark, el.dataset.paints.split(' ').flatMap((paint) => paints[paint]())];
+            }"""))
+        low = [(name, ratios) for name, ratios in found if ratios[0] < 3 or min(ratios[1:], default=3) < 3]
+        check(f"contrast: forced colors, {look}: every state mark stands out from the page", len(found) == 8 and not low, low or found)
+        page.context.close()
+
+
 def contrast(browser):
     """Every text and surface pair, computed by the browser itself (light-dark, color-mix and all)"""
     page = open_page(browser, SHOP, reduced_motion="reduce")
@@ -1200,9 +1288,12 @@ def contrast(browser):
                 pairs.push([token(ink), token(surface), 4.5, `${ink} on ${surface}`]);
             }
             if (version === 'rendered') {
-                // The glass on the bar, the hero note and the panel button, over either end of the color wash
+                // The glass on the bar, the sidebar, the hero note and the panel button, over either end of the
+                // color wash, plain and under the brightest point of its shine
+                const shine = document.documentElement.dataset.dpLook === 'dark' ? [255, 255, 255, 23] : [255, 255, 255, 128];
                 for (const wash of ['--dp-wash-from', '--dp-wash-to']) for (const t of ['--dp-ink', '--dp-muted', '--dp-link']) {
-                    pairs.push([token(t), over(token('--dp-glass'), token(wash)), 4.5, `${t} on glass over ${wash}`]);
+                    const glass = over(token('--dp-glass'), token(wash));
+                    pairs.push([token(t), glass, 4.5, `${t} on glass over ${wash}`], [token(t), over(shine, glass), 4.5, `${t} on the shine of glass over ${wash}`]);
                 }
             }
             for (const [a, b, need, what] of pairs) {
@@ -1214,6 +1305,8 @@ def contrast(browser):
     }""")
     check("contrast: every text and surface pair passes (3 themes x 2 looks x 2 versions x 2 contrast settings)", not fails, fails)
     page.context.close()
+    cards_in_color_blocks(browser)
+    forced_marks(browser)
 
 
 SHOTS = ROOT / "tests" / "shots"
@@ -1555,7 +1648,7 @@ def spinner(browser):
         const result = {
             inButtons: inButtons.every((s) => inside(s, s.parentElement)),
             likeBusy: [own.width, own.borderTopWidth] + '' === [other.width, other.borderTopWidth] + '',
-            followsText: width('h4 .dp-spinner') !== width('p .dp-spinner'),
+            followsText: width('h3 .dp-spinner') !== width('p .dp-spinner'),
             small: width('.dp-spinner--small') < width('.dp-spinner')
         };
         busy.remove();
@@ -3278,7 +3371,23 @@ def sidebar(browser):
           long["wide"] and long["height"] < 180 and long["badge"] < 16, long)
     page.context.close()
 
+    glass = """() => { const s = getComputedStyle(document.querySelector('[data-doc-example="basic"] .dp-sidebar'));
+        return [s.backdropFilter || s.webkitBackdropFilter, s.backgroundImage.startsWith('radial-gradient')]; }"""
+    for version, expected in (("rendered", True), ("basic", False)):
+        page = open_page(browser, page_path, saved={"version": version}, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        blur, shine = page.evaluate(glass)
+        check(f"sidebar: {'glass in Rendered' if expected else 'no glass in Basic'}", (blur not in (None, "", "none"), shine) == (expected, expected), (blur, shine))
+        page.context.close()
+
     page = open_page(browser, page_path, forced_colors="active", reduced_motion="reduce")
+    current = page.locator('[data-doc-example="basic"] [aria-current="page"]')
+    outline = "(el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineWidth]"
+    at_rest = current.evaluate(outline)
+    page.keyboard.press("Shift")  # so the focus that follows counts as the keyboard's
+    current.focus()
+    check("sidebar: in forced colors focus on the current page looks different", current.evaluate(outline) != at_rest, (at_rest, current.evaluate(outline)))
+    current.blur()
     ring = page.locator('[data-doc-example="basic"] [aria-current="page"]').evaluate("(el) => getComputedStyle(el).outlineStyle")
     check("sidebar: the current page has an outline in forced colors", ring == "solid", ring)
     page.context.close()
@@ -3310,6 +3419,13 @@ def menu(browser):
     page = open_page(browser, "docs/menu.html", reduced_motion="reduce")
     page.wait_for_timeout(500)
     button = page.locator("[popovertarget=menu-actions]")
+    check("menu: the button says collapsed before its menu first opens", expanded(button) == "false", expanded(button))
+    page.evaluate("""() => document.body.insertAdjacentHTML('beforeend',
+        '<button popovertarget="menu-later">Later</button><div class="dp-menu" id="menu-later" popover role="menu"></div>')""")
+    page.evaluate("async () => (await import('../dist/js/depth-ui.js')).refresh(document.body)")
+    later = page.locator("[popovertarget=menu-later]")
+    check("menu: so does a button added later, after dp.refresh()", expanded(later) == "false", expanded(later))
+    page.evaluate("() => document.querySelectorAll('[popovertarget=menu-later], #menu-later').forEach((el) => el.remove())")
     button.focus()
     page.keyboard.press("Enter")
     page.wait_for_timeout(100)

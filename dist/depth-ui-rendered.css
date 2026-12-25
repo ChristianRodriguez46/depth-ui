@@ -60,21 +60,33 @@
                     position: absolute;
                     inset: 0;
                     z-index: -1;
-                    background: radial-gradient(120% 90% at 15% 0%, light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.09)), transparent 60%), var(--dp-glass);
                     border-radius: inherit;
-                    box-shadow: inset 0 1px 0 var(--dp-glass-rim), inset 0 0 0 1px var(--dp-glass-edge), var(--dp-shadow);
-                    backdrop-filter: blur(16px) saturate(170%);
                     pointer-events: none;
                 }
+            }
 
-                &.dp-bend::before { backdrop-filter: var(--dp-bend); }
+            /* The sidebar scrolls, which would carry a ::before away, so it is
+               glass itself. A fixed child is then held inside it; a popover,
+               in the top layer, is not. In a deep or spark card it keeps the
+               card's color. */
+            & .dp-sidebar:not(:where(.dp-card--deep, .dp-card--spark) *) { border-color: transparent; }
 
-                @media (prefers-reduced-transparency: reduce) {
-                    &::before,
-                    &.dp-bend::before {
-                        background: var(--dp-raised);
-                        backdrop-filter: none;
-                    }
+            /* The surface they share */
+            & :is(.dp-nav, .dp-hero-note, .dp-panel-button)::before,
+            & .dp-sidebar:not(:where(.dp-card--deep, .dp-card--spark) *) {
+                background: radial-gradient(120% 90% at 15% 0%, light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.09)), transparent 60%), var(--dp-glass);
+                box-shadow: inset 0 1px 0 var(--dp-glass-rim), inset 0 0 0 1px var(--dp-glass-edge), var(--dp-shadow);
+                backdrop-filter: blur(16px) saturate(170%);
+            }
+
+            & :is(.dp-nav, .dp-hero-note, .dp-panel-button).dp-bend::before { backdrop-filter: var(--dp-bend); }
+
+            @media (prefers-reduced-transparency: reduce) {
+                & :is(.dp-nav, .dp-hero-note, .dp-panel-button)::before,
+                & :is(.dp-nav, .dp-hero-note, .dp-panel-button).dp-bend::before,
+                & .dp-sidebar:not(:where(.dp-card--deep, .dp-card--spark) *) {
+                    background: var(--dp-raised);
+                    backdrop-filter: none;
                 }
             }
 

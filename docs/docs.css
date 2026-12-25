@@ -456,6 +456,12 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
 
 .doc-preview .dp-hero { padding-block: var(--dp-space-4); }
 
+/* Room and sizes an example has on this page only, so the code to copy stays
+   plain. Narrow shows a small phone; it comes after the resizable rule to win. */
+.doc-preview.doc-preview--narrow { max-inline-size: 22rem; }
+.doc-preview--roomy .dp-cluster { margin-block: var(--dp-space-4); }
+.doc-preview--large-heading h3 { font-size: var(--dp-step-2); }
+
 .doc-compare {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));

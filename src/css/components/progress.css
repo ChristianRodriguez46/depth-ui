@@ -95,7 +95,7 @@
 
 @media (forced-colors: active) {
     .dp-progress {
-        --dp-progress-fill: CanvasText; /* Highlight can be too light on Canvas, as in Firefox's own colors */
+        --dp-progress-fill: CanvasText; /* not Highlight, too light on Canvas in Firefox's own colors */
         --dp-progress-track: Canvas;
         forced-color-adjust: none;
         border: 1px solid CanvasText;
