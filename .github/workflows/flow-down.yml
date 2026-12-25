@@ -1,19 +1,16 @@
-# Brings changes down to the branches below, so a fix made higher up is never
-# lost and every branch stays up to date with main.
+# Brings main's changes down to the branches below, so a fix made higher up is
+# never lost and every branch stays up to date with main.
 #
-#   testing  changes  ->  a pull request from testing into development
-#   main     changes  ->  a release: nothing, because testing already brings it down
-#                         an urgent fix made on main: pull requests from main into
-#                         testing and into development, so both have it at once
+#   main changes  ->  pull requests from main into testing and into development
 #
-# A release is when main has no commit that testing lacks. When an urgent fix is
-# brought from main into testing, testing changes too, but the open pull request
-# from main into development already brings it, so no second one is opened.
+# Only main brings changes down. When testing changes, development is left
+# alone: it gets them once they reach main, in one merge after the release,
+# instead of after every change to testing.
 #
 # It only opens the pull request; a person merges it, so a conflict shows up
 # there instead of breaking a branch. It does nothing when the lower branch
-# already has the same files (after a normal release, for example), or when
-# such a pull request is already open.
+# already has the same files (testing after a normal release, for example), or
+# when such a pull request is already open.
 #
 # It needs "Allow GitHub Actions to create and approve pull requests" on, in
 # Settings > Actions > General > Workflow permissions.
@@ -25,7 +22,7 @@
 name: flow-down
 on:
   push:
-    branches: [main, testing]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,7 +44,6 @@ jobs:
         run: |
           case "$FROM" in
             main) BELOW="testing development" ;;
-            testing) BELOW="development" ;;
             *) echo "Nothing below $FROM."; exit 0 ;;
           esac
 
@@ -57,27 +53,6 @@ jobs:
               continue
             fi
             git fetch --quiet origin "$INTO"
-
-            # main into development is only for a fix made on main. A release came
-            # from testing, and testing brings it into development itself.
-            if [ "$FROM" = main ] && [ "$INTO" = development ]; then
-              git fetch --quiet origin testing
-              if [ -z "$(git rev-list --no-merges origin/testing..origin/main)" ]; then
-                echo "main has nothing that testing lacks, as after a release. testing brings it into development. Skipped."
-                continue
-              fi
-            fi
-
-            # An open pull request from main into development may already bring it
-            if [ "$FROM" = testing ] && [ "$INTO" = development ]; then
-              git fetch --quiet origin main
-              from_main=$(gh pr list --base development --head main --state open --json number --jq 'length')
-              if [ "$from_main" != "0" ] \
-                && [ -z "$(git rev-list --no-merges origin/development..origin/testing ^origin/main)" ]; then
-                echo "The open pull request from main into development already brings everything testing has. Skipped."
-                continue
-              fi
-            fi
 
             # Usually the case: the branch below already has every commit from above
             if git merge-base --is-ancestor "origin/$FROM" "origin/$INTO"; then
