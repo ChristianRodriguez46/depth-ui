@@ -12,6 +12,8 @@ Data tables: number columns (`dp-table-number`), fit or fill, row and column spa
 
 ### New
 
+`dp-card-head` is a card's title row with a close button, a badge or a small button at its end, and `dp-list-action` holds a button at the end of a list row. A card can be a popover itself.
+
 `dp.hide(element)` hides a part after its leaving motion. While it goes it carries `data-dp-leaving`, for your CSS to move it out, and if focus was inside, the keyboard stays where the part was. Dialogs and popovers are closed, so they can be opened again.
 
 `dp.settled(element)` waits for an element's transitions and animations to end.
