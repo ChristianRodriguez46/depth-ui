@@ -460,7 +460,15 @@
         },
         {
           "name": "dp-tiles",
-          "description": "A grid where each tile can be a different size. Use dp-tile--full, --half, --wide or --fit on the children."
+          "description": "A grid where each tile can be a different size, in the order on the page. Use dp-tile--full, --half, --wide, --tall or --taller on the children."
+        },
+        {
+          "name": "dp-tiles--natural",
+          "description": "Each tile is only as high as its content, and a gap is left beside a longer one. Use with dp-tiles."
+        },
+        {
+          "name": "dp-tiles--dense",
+          "description": "Later tiles move up into gaps, so what you see can differ from the reading and keyboard order. Use with dp-tiles."
         },
         {
           "name": "dp-tile--full",
@@ -476,7 +484,19 @@
         },
         {
           "name": "dp-tile--fit",
-          "description": "A tile that is only as wide as its content."
+          "description": "A tile that is only as high as its content."
+        },
+        {
+          "name": "dp-tile--fill",
+          "description": "A tile that fills its row's height in a grid that doesn't stretch tiles. Use in dp-tiles."
+        },
+        {
+          "name": "dp-tile--tall",
+          "description": "A tile two rows high, beside two short tiles. Use in dp-tiles."
+        },
+        {
+          "name": "dp-tile--taller",
+          "description": "A tile three rows high, beside three short tiles. Use in dp-tiles."
         },
         {
           "name": "dp-list",
@@ -1231,6 +1251,14 @@
         {
           "name": "--dp-card-lone-max",
           "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
+        },
+        {
+          "name": "--dp-tiles-row-gap",
+          "description": "Space between the rows of a dp-tiles grid."
+        },
+        {
+          "name": "--dp-tiles-column-gap",
+          "description": "Space between the columns of a dp-tiles grid. At most a tenth of the grid's width."
         },
         {
           "name": "--dp-close-size",

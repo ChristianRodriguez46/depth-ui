@@ -653,7 +653,7 @@ def fallbacks(browser):
 
 def columns(browser):
     """Tiles, a hero, a list and a card with the picture last answer to their column, not the screen"""
-    # A hero with dp-wrap keeps the page's side margins (tiles share the rule, see card.css)
+    # A hero with dp-wrap keeps the page's side margins (tiles share the rule, see tiles.css)
     for width, text in ((320, ""), (375, ""), (375, "150"), (1280, "")):
         page = open_page(browser, "index.html", width, saved={"version": "basic", "text": text})
         page.wait_for_timeout(300)
@@ -1962,6 +1962,22 @@ LAYOUT_FIXTURE = """
 </div>"""
 
 
+def check_controls(browser, name, path, count):
+    """Every playground control on a docs page changes the code beside it, with no errors"""
+    page = open_page(browser, path, saved={"version": "basic"})
+    page.evaluate("""() => document.querySelectorAll("details.doc-more").forEach((d) => (d.open = true))""")
+    groups = page.evaluate("""() => [...new Set([...document.querySelectorAll('input[name^="doc-play-"]')].map((i) => i.name))]""")
+    check(f"{name} docs: the examples have their controls", len(groups) == count, groups)
+    for group in groups:
+        example = group.removeprefix("doc-play-").rsplit("-", 1)[0]
+        code = page.locator(f'[data-doc-example="{example}"] [data-doc-code]')
+        before = code.inner_text()
+        page.locator(f'input[name="{group}"]').nth(1).check(force=True)
+        check(f"{name} docs: {group} changes the code", code.inner_text() != before)
+    check(f"{name} docs: no errors from the controls", not page.problems, page.problems[:2])
+    page.context.close()
+
+
 def layouts(browser):
     """Stack, cluster, split and grid in narrow and wide boxes, both directions, and on the docs page"""
     for width, wide in (("20rem", False), ("60rem", True)):
@@ -2019,18 +2035,7 @@ def layouts(browser):
         page.context.close()
 
     # Each control changes its layout and the code to copy
-    page = open_page(browser, "docs/layout.html", saved={"version": "basic"})
-    page.evaluate("""() => document.querySelectorAll("details.doc-more").forEach((d) => (d.open = true))""")
-    groups = page.evaluate("""() => [...new Set([...document.querySelectorAll('input[name^="doc-play-"]')].map((i) => i.name))]""")
-    check("layouts docs: the examples have their controls", len(groups) == 12, groups)
-    for group in groups:
-        example = group.removeprefix("doc-play-").rsplit("-", 1)[0]
-        code = page.locator(f'[data-doc-example="{example}"] [data-doc-code]')
-        before = code.inner_text()
-        page.locator(f'input[name="{group}"]').nth(1).check(force=True)
-        check(f"layouts docs: {group} changes the code", code.inner_text() != before)
-    check("layouts docs: no errors from the controls", not page.problems, page.problems[:2])
-    page.context.close()
+    check_controls(browser, "layouts", "docs/layout.html", 12)
 
     if ENGINE != "chrome":
         return  # one engine for the pictures
@@ -3459,7 +3464,108 @@ def menu(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar)
+def tiles_fixture(width, direction):
+    """One grid of each kind in a box of the given width."""
+    long_word = "Averyveryveryveryveryveryverylongunbrokensampleword" * 2
+
+    def grid(name, classes, tiles, style=""):
+        cells = "".join(f'<div class="dp-card {kinds}"><p style="block-size:{height}px;margin:0">{i + 1}</p></div>' for i, (kinds, height) in enumerate(tiles))
+        return f'<div id="{name}" class="dp-tiles {classes}" style="{style}">{cells}</div>'
+
+    half, tall = "dp-tile--half", "dp-tile--half dp-tile--tall"
+    taller = "dp-tile--half dp-tile--taller"
+    words = "".join(f'<div class="dp-card {kinds}"><h3 class="dp-card-title">{long_word}</h3><p class="dp-card-text">{"many sample words " * 12}</p></div>'
+                    for kinds in ("", "dp-tile--tall", "dp-tile--wide", "", "dp-tile--taller", "dp-tile--fit", "dp-tile--fill"))
+    many = "".join(grid(f"n{count}", "dp-tiles--dense", [("", 20)] * count) for count in (1, 2, 5, 13))
+    return f'<div id="box" dir="{direction}" style="inline-size:{width};margin:0 auto">' + "".join([
+        grid("tall", "", [(tall, 20), (half, 120), (half, 30)]),
+        grid("long", "", [(tall, 500), (half, 40), (half, 40)]),
+        grid("taller", "", [(taller, 20), (half, 60), (half, 60), (half, 60)]),
+        grid("second", "", [(half, 40), (tall, 20), (half, 40), (half, 40)]),
+        grid("plain", "", [("", 20), ("", 200), ("dp-tile--fit", 20)]),
+        grid("natural", "dp-tiles--natural", [("", 20), ("", 200), ("dp-tile--fill", 20)]),
+        grid("sparse", "", [("dp-tile--wide", 20), ("dp-tile--wide", 20), ("", 20)]),
+        grid("dense", "dp-tiles--dense", [("dp-tile--wide", 20), ("dp-tile--wide", 20), ("", 20)]),
+        grid("gaps", "", [("", 20)] * 6, "--dp-tiles-row-gap:40px;--dp-tiles-column-gap:8px"),
+        grid("huge", "", [("", 20)] * 4, "--dp-tiles-column-gap:40rem"),
+        many,
+        f'<div id="words" class="dp-tiles">{words}</div>',
+        '<div id="prices" class="dp-tiles"><div class="dp-card dp-tile--half"><table class="dp-table"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Total</th></tr></thead>'
+        '<tbody><tr><td>1048/2</td><td>Sample customer</td><td>Delivered</td><td>$1,240.00</td></tr></tbody></table></div><div class="dp-card dp-tile--half">Other</div></div>',
+    ]) + "</div>"
+
+
+def tiles(browser):
+    """Tiles: tall ones, stretching only where asked, page order, spaces and any content in any column"""
+    for width, text, direction in (("60rem", "", "ltr"), ("60rem", "", "rtl"), ("48rem", "", "ltr"), ("32rem", "", "ltr"), ("20rem", "", "ltr"), ("20rem", "200%", "rtl")):
+        page = open_page(browser, "index.html", 1280, saved={"version": "basic"})
+        page.evaluate("([h, size]) => { document.documentElement.style.fontSize = size; document.body.innerHTML = h }", [tiles_fixture(width, direction), text])
+        page.wait_for_timeout(300)
+        found = page.evaluate("""() => {
+            const rtl = document.querySelector("#box").dir === "rtl", box = document.querySelector("#box").getBoundingClientRect();
+            const grids = {};
+            for (const grid of document.querySelectorAll("#box > .dp-tiles")) {
+                const style = getComputedStyle(grid), origin = grid.getBoundingClientRect();
+                grids[grid.id] = {
+                    gaps: [parseFloat(style.rowGap)],
+                    tiles: [...grid.children].map((tile) => {
+                        const at = tile.getBoundingClientRect();
+                        return { top: at.top - origin.top, height: at.height, width: at.width, start: rtl ? origin.right - at.right : at.left - origin.left };
+                    }),
+                };
+            }
+            // A table too wide for a narrow tile spills as in any card, so it is left to the split check
+            const outside = [...document.querySelectorAll("#box > :not(#prices) *")].filter((e) => {
+                const at = e.getBoundingClientRect();
+                return at.left < box.left - 1 || at.right > box.right + 1;
+            }).length;
+            const spills = [...document.querySelectorAll("#box > :not(#prices) .dp-card")].filter((e) => e.scrollWidth > e.clientWidth + 1).length;
+            // A word, a number or a price that sits on two lines was split inside itself
+            const split = [...document.querySelectorAll("#prices :is(th, td)")].flatMap((cell) => [...cell.textContent.matchAll(/\\S+/g)].filter((word) => {
+                const range = document.createRange();
+                range.setStart(cell.firstChild, word.index);
+                range.setEnd(cell.firstChild, word.index + word[0].length);
+                return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+            }).map((word) => word[0]));
+            return { grids, outside, spills, split };
+        }""")
+        grids = {name: grid["tiles"] for name, grid in found["grids"].items()}
+        name = f"tiles {width} {direction}{' 200% text' if text else ''}"
+        check(f"{name}: a table in a half tile keeps its words and prices whole", not found["split"], found["split"])
+        check(f"{name}: nothing outside its column", found["outside"] == 0 and found["spills"] == 0, (found["outside"], found["spills"]))
+        in_order = [key for key, cells in grids.items() if key not in ("dense", "n1", "n2", "n5", "n13") and any(
+            b["top"] < a["top"] - 1 or (abs(b["top"] - a["top"]) < 1 and b["start"] <= a["start"]) for a, b in zip(cells, cells[1:]))]
+        check(f"{name}: every grid without dense packing shows the page's order", not in_order, in_order)
+        if width == "20rem":
+            stacked = [key for key, cells in grids.items() if any(b["top"] < a["top"] + a["height"] for a, b in zip(cells, cells[1:]))]
+            check(f"{name}: one column", not stacked, stacked)
+            for key in ("tall", "taller"):
+                spaces = [round(b["top"] - a["top"] - a["height"]) for a, b in zip(grids[key], grids[key][1:])]
+                check(f"{name}: a {key} tile leaves no extra space in one column", len(set(spaces)) == 1, spaces)
+        else:
+            bottom = lambda tile: tile["top"] + tile["height"]
+            for key, last in (("tall", 2), ("long", 2), ("taller", 3)):
+                cells = grids[key]
+                beside = all(cell["start"] > cells[0]["start"] for cell in cells[1:last + 1])
+                check(f"{name}: the {key} tile spans the {last} beside it", beside and abs(cells[0]["top"] - cells[1]["top"]) < 1 and bottom(cells[0]) >= bottom(cells[last]) - 1, cells)
+            check(f"{name}: a tall tile fills the rows of the short ones", abs(bottom(grids["tall"][0]) - bottom(grids["tall"][2])) < 1, grids["tall"])
+            check(f"{name}: short tiles beside a long tall one keep their height", grids["long"][1]["height"] < 150 and grids["long"][2]["height"] < 150, grids["long"])
+            plain, natural = grids["plain"], grids["natural"]
+            check(f"{name}: a grid without tall tiles stretches its rows, as before", abs(plain[0]["height"] - plain[1]["height"]) < 1, plain)
+            check(f"{name}: natural keeps each height, and --fill stretches", natural[0]["height"] < 100 and natural[1]["height"] > 200, natural)
+            if width == "60rem":
+                check(f"{name}: --fit and --fill in the same row", plain[2]["height"] < 100 and abs(natural[2]["height"] - natural[1]["height"]) < 1, (plain, natural))
+                check(f"{name}: dense packing moves a later tile up, and only then", grids["dense"][2]["top"] < grids["dense"][1]["top"] and grids["sparse"][2]["top"] >= grids["sparse"][1]["top"], (grids["dense"], grids["sparse"]))
+            cells = grids["gaps"]
+            across = cells[1]["start"] - cells[0]["start"] - cells[0]["width"]
+            below = next(cell for cell in cells if cell["top"] > 1)["top"] - cells[0]["height"]
+            check(f"{name}: row and column space are set apart", abs(across - 8) < 1 and abs(below - 40) < 1, (across, below))
+        check(f"{name}: no errors", not page.problems, page.problems[:2])
+        page.context.close()
+    check_controls(browser, "tiles", "docs/tiles.html", 7)
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

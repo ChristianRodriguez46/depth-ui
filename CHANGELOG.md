@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+Tiles can be tall: `dp-tile--tall` and `dp-tile--taller` sit beside two or three short ones, which keep their own height; one tall tile stops every row of its grid stretching. `dp-tiles--natural` does that without a tall tile, `dp-tile--fill` stretches one tile, `dp-tiles--dense` packs gaps (and can leave the page's order), and `--dp-tiles-row-gap` and `--dp-tiles-column-gap` set the two spaces apart.
+
 ## 0.5.0 (2026-12-24)
 
 ### New
