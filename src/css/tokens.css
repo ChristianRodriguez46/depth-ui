@@ -32,6 +32,13 @@
     --dp-gutter: max(clamp(1rem, 4vw, 2.5rem), env(safe-area-inset-left), env(safe-area-inset-right));
     --dp-target: 2.75rem;       /* smallest size of anything you tap: 44px */
 
+    /* Stacking, for what sits on the page itself. Dialogs, menus and other
+       overlays use the browser's top layer and need no number. */
+    --dp-layer-lift: 1;         /* a field or a sticky head in front of its neighbors */
+    --dp-layer-nav: 50;         /* the sticky top bar */
+    --dp-layer-panel: 60;       /* the accessibility panel button */
+    --dp-layer-skip: 100;       /* the skip link, above everything */
+
     /* Motion */
     --dp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     --dp-fast: 0.18s;

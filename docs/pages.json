@@ -1,12 +1,13 @@
 {
-    "//": "The docs pages by kind, in nav order. tools/build.py writes every page's sidebar and the overview list on index.html from this file; a page in docs/ that is missing here stops the build. A group with no pages yet is left out of the nav.",
+    "//": "The docs pages by kind, in nav order. tools/build.py writes every page's sidebar, kicker (its group's name, or its own \"kicker\") and Previous/Next links, and the overview list on index.html, from this file; a page in docs/ that is missing here stops the build. A group with no pages yet is left out of the nav.",
     "groups": [
         {
             "name": "Start",
             "pages": [
                 {
                     "file": "index.html",
-                    "title": "Overview"
+                    "title": "Overview",
+                    "kicker": "Documentation"
                 },
                 {
                     "file": "install.html",

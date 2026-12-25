@@ -1,0 +1,259 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { build, fakePage } from './dom.js';
+
+const document = fakePage();
+const { settled, hide } = await import('../../src/js/motion.js');
+
+/** A stand-in for one running animation: it ends when finish() is called, and cancel() replaces nothing. */
+function running({ endTime = 200, timeline = document.timeline, playState = 'running', playbackRate = 1 } = {}) {
+    let finish;
+    let fail;
+    const finished = new Promise((resolve, reject) => ((finish = resolve), (fail = reject)));
+    const animation = { timeline, playState, playbackRate, currentTime: 0, effect: { getComputedTiming: () => ({ endTime }) }, finished };
+    animation.finish = () => ((animation.playState = 'finished'), finish());
+    animation.cancel = () => ((animation.playState = 'idle'), fail(new DOMException('cancelled', 'AbortError')));
+    return animation;
+}
+
+/* The leaving motion of an element: it starts once data-dp-leaving is set */
+function leavesWith(element, motion, already = []) {
+    element.getAnimations = () => [...already, ...(element.hasAttribute('data-dp-leaving') ? [motion] : [])];
+}
+
+const pending = (promise) => Promise.race([promise.then(() => 'settled'), new Promise((resolve) => setTimeout(() => resolve('pending'), 20))]);
+
+test('settled ends at once when nothing moves', async () => {
+    assert.equal(await pending(settled(document.createElement('div'))), 'settled');
+});
+
+test('settled waits for a motion that ends, and only that one', async () => {
+    const part = document.createElement('div');
+    const closing = running();
+    part.animations = [closing, running({ endTime: Infinity }), running({ timeline: { scroll: true } })];
+    const done = settled(part);
+    assert.equal(await pending(done), 'pending', 'waits for the closing motion');
+    closing.finish();
+    assert.equal(await pending(done), 'settled', 'a loop and a scroll-driven animation are not waited for');
+});
+
+test('settled does not reject when a motion is cancelled', async () => {
+    const part = document.createElement('div');
+    const motion = running();
+    part.animations = [motion];
+    const done = settled(part);
+    motion.cancel();
+    await assert.doesNotReject(done);
+});
+
+test('settled waits for the motion that replaces a cancelled one', async () => {
+    const part = document.createElement('div');
+    const first = running();
+    const second = running();
+    part.animations = [first];
+    const done = settled(part);
+    part.animations = [second];
+    first.cancel();
+    assert.equal(await pending(done), 'pending');
+    second.finish();
+    assert.equal(await pending(done), 'settled');
+});
+
+test('settled does not wait for paused or stopped motion', async () => {
+    const part = document.createElement('div');
+    part.animations = [running({ playState: 'paused' }), running({ playbackRate: 0 })];
+    assert.equal(await pending(settled(part)), 'settled');
+});
+
+test('settled gives up on motion paused on the way', async () => {
+    const part = document.createElement('div');
+    const countdown = running({ endTime: 10 });
+    part.animations = [countdown];
+    const done = settled(part);
+    countdown.playState = 'paused';
+    await done;
+});
+
+test('settled ends when the tab is hidden on the way', async () => {
+    const part = document.createElement('div');
+    part.animations = [running()];
+    const done = settled(part);
+    document.hidden = true;
+    try {
+        document.dispatchEvent(new Event('visibilitychange'));
+        assert.equal(await pending(done), 'settled');
+    } finally {
+        document.hidden = false;
+    }
+});
+
+test('settled ends at once in a hidden tab', async () => {
+    const part = document.createElement('div');
+    part.animations = [running()];
+    document.hidden = true;
+    try {
+        assert.equal(await pending(settled(part)), 'settled');
+    } finally {
+        document.hidden = false;
+    }
+});
+
+for (const wrong of [undefined, null, '', 'div', 42, {}, [], () => {}]) {
+    test(`settled and hide refuse ${JSON.stringify(wrong) ?? String(wrong)}`, async () => {
+        await assert.rejects(settled(/** @type {any} */ (wrong)), TypeError);
+        await assert.rejects(hide(/** @type {any} */ (wrong)), TypeError);
+    });
+}
+
+test('hide marks the element as leaving and inert, then hides it', async () => {
+    const notice = document.createElement('div');
+    document.body.append(notice);
+    const leaving = running();
+    leavesWith(notice, leaving);
+    const done = hide(notice);
+    assert.equal(notice.hasAttribute('data-dp-leaving'), true);
+    assert.equal(notice.inert, true);
+    assert.equal(notice.hidden, false, 'still shown while it leaves');
+    leaving.finish();
+    await done;
+    assert.equal(notice.hidden, true);
+    assert.equal(notice.hasAttribute('data-dp-leaving'), false);
+    assert.equal(notice.inert, false, 'usable again once shown again');
+    assert.equal(notice.isConnected, true, "the author's element stays in the page");
+});
+
+test('hide moves focus to a spot where the element was, which goes once focus moves on', async () => {
+    const notice = document.createElement('div');
+    const close = document.createElement('button');
+    const after = document.createElement('p');
+    notice.append(close);
+    document.body.append(notice, after);
+    close.focus();
+    await hide(notice, { said: 'Message dismissed' });
+    const stand = document.activeElement;
+    assert.notEqual(stand, close);
+    assert.equal(stand.textContent, 'Message dismissed');
+    assert.equal(stand.tabIndex, -1);
+    assert.equal(stand.parentNode.childNodes.indexOf(stand), stand.parentNode.childNodes.indexOf(notice) + 1, 'right after the element');
+    stand.dispatchEvent(new Event('blur'));
+    assert.equal(stand.isConnected, true, 'stays when only the window lost focus');
+    document.body.focus();
+    stand.dispatchEvent(new Event('blur'));
+    assert.equal(stand.isConnected, false);
+});
+
+test('hide does not wait for motion that was already running', async () => {
+    const toast = document.createElement('div');
+    leavesWith(toast, running({ playState: 'paused' }), [running({ endTime: 8000 })]);
+    document.body.append(toast);
+    assert.equal(await pending(hide(toast)), 'settled');
+    assert.equal(toast.hidden, true);
+});
+
+test('hide twice waits once, for the same motion', async () => {
+    const notice = document.createElement('div');
+    const motion = running();
+    leavesWith(notice, motion);
+    const first = hide(notice);
+    const second = hide(notice);
+    assert.equal(await pending(second), 'pending');
+    motion.finish();
+    await Promise.all([first, second]);
+    assert.equal(notice.hidden, true);
+});
+
+test('removing data-dp-leaving calls hide off, and inert goes back to what it was', async () => {
+    for (const inert of [false, true]) {
+        const notice = document.createElement('div');
+        notice.inert = inert;
+        const motion = running();
+        leavesWith(notice, motion);
+        const done = hide(notice);
+        notice.removeAttribute('data-dp-leaving');
+        motion.cancel();
+        await done;
+        assert.equal(notice.hidden, false);
+        assert.equal(notice.inert, inert);
+    }
+});
+
+test('hide called off and started again hides once, when the later motion ends', async () => {
+    const notice = document.createElement('div');
+    const first = running();
+    leavesWith(notice, first);
+    const called = hide(notice);
+    notice.removeAttribute('data-dp-leaving');
+    const second = running();
+    leavesWith(notice, second);
+    const again = hide(notice);
+    first.cancel();
+    await called;
+    assert.equal(notice.hidden, false);
+    second.finish();
+    await again;
+    assert.equal(notice.hidden, true);
+    assert.equal(notice.inert, false);
+});
+
+for (const [kind, open, isOpen] of [
+    ['dialog', (part) => part.showModal(), (part) => part.open],
+    ['popover', (part) => part.showPopover(), (part) => part.popoverOpen]
+]) {
+    test(`hide closes a ${kind} and never sets hidden on it`, async () => {
+        const part = document.createElement(kind === 'dialog' ? 'dialog' : 'div');
+        if (kind === 'popover') part.setAttribute('popover', '');
+        const close = document.createElement('button');
+        part.append(close);
+        document.body.append(part);
+        open(part);
+        close.focus();
+        await hide(part, { said: 'Closed' });
+        assert.equal(Boolean(isOpen(part)), false);
+        assert.equal(part.hidden, false);
+        assert.equal(part.inert, false);
+        assert.equal(part.hasAttribute('data-dp-leaving'), false);
+        assert.equal(document.activeElement.textContent, 'Closed', 'the fake browser returns no focus, so the spot takes it');
+        await hide(part);
+        assert.equal(part.hidden, false, 'already closed: left alone');
+    });
+}
+
+for (const [what, tree, item, after] of [
+    ['a list item', ['div', {}, ['ul', {}, ['li', { id: 'x' }, ['button']]]], 'x', 'ul'],
+    ['a table cell', ['div', {}, ['table', {}, ['tbody', {}, ['tr', {}, ['td', { id: 'x' }, ['button']]]]]], 'x', 'table'],
+    ['a table row', ['div', {}, ['table', {}, ['tbody', {}, ['tr', { id: 'x' }, ['td', {}, ['button']]]]]], 'x', 'table'],
+    ['a term in a wrapped list', ['div', {}, ['dl', {}, ['div', {}, ['dt', { id: 'x' }, ['button']]]]], 'x', 'dl']
+]) {
+    test(`hide puts the focus spot where a span is allowed, for ${what}`, async () => {
+        const root = build(document, tree);
+        document.body.append(root);
+        const part = root.querySelector(`#${item}`);
+        part.querySelector('button').focus();
+        await hide(part);
+        const spot = document.activeElement;
+        const siblings = spot.parentNode.childNodes;
+        assert.equal(siblings[siblings.indexOf(spot) - 1].localName, after);
+    });
+}
+
+test('hide leaves focus alone when it was somewhere else', async () => {
+    const notice = document.createElement('div');
+    const elsewhere = document.createElement('button');
+    document.body.append(notice, elsewhere);
+    elsewhere.focus();
+    await hide(notice, { said: 'Message dismissed' });
+    assert.equal(document.activeElement, elsewhere);
+});
+
+for (const said of ['<img src=x onerror=alert(1)>', 'javascript:alert(1)', '😀 مرحبا', ' ', 'x'.repeat(5000), 7, null]) {
+    test(`hide says ${JSON.stringify(said).slice(0, 40)} as plain text`, async () => {
+        const notice = document.createElement('div');
+        const close = document.createElement('button');
+        notice.append(close);
+        document.body.append(notice);
+        close.focus();
+        await hide(notice, { said: /** @type {any} */ (said) });
+        assert.equal(document.activeElement.textContent, String(said ?? ''));
+        assert.deepEqual(document.activeElement.innerHTMLWrites, []);
+    });
+}

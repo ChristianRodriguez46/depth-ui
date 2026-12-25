@@ -388,6 +388,10 @@
       ]
     },
     {
+      "name": "data-dp-leaving",
+      "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden."
+    },
+    {
       "name": "data-dp-sidebar-toggle",
       "description": "On a button inside a dp-sidebar: collapses it to icons and expands it again."
     },

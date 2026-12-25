@@ -104,11 +104,12 @@ def stamp_versions():
 
 
 def write_docs_nav():
-    """Writes every docs page's sidebar and the overview list on index.html from docs/pages.json.
+    """Writes each docs page's sidebar, kicker and Previous/Next links, and the overview list on index.html, from docs/pages.json.
 
-    One list, so the groups and their order are the same on every page. A page
-    in docs/ that the list leaves out (or a listed page that is gone) stops the
-    build, so no page is left where the nav can't reach it.
+    One list, so the groups and their order are the same on every page. The
+    kicker is the page's group, unless the page has a "kicker" of its own. A page
+    in docs/ that the list leaves out, a listed page that is gone, or a page
+    without one of those places stops the build before any page is written.
     """
     docs = ROOT / "docs"
     nav = json.loads((docs / "pages.json").read_text(encoding="utf-8"))
@@ -143,14 +144,33 @@ def write_docs_nav():
         + "</ul>"
         for group in groups[1:]  # the Start pages are the page you are on and its neighbors
     )
-    for name in listed:
-        page = docs / name
-        text = page.read_text(encoding="utf-8")
-        text = re.sub(r'(<div class="doc-menu-pages">).*?(</div>)', lambda m: m.group(1) + side(name) + m.group(2), text, count=1, flags=re.S)
-        text = re.sub(r'(<nav class="doc-side" aria-label="All pages">).*?(</nav>)', lambda m: m.group(1) + side(name) + m.group(2), text, count=1, flags=re.S)
+    def pager_link(side_name, label, page):
+        return f'<a class="doc-pager-{side_name}" href="{page["file"]}"><span>{label}</span> {html.escape(page["title"])}</a>'
+
+    def fill(text, name, start, end, content):
+        """Puts content between the start and end patterns, and stops the build if the page lacks them."""
+        new, found = re.subn(f"({start}).*?({end})", lambda m: m.group(1) + content + m.group(2), text, count=1, flags=re.S)
+        if not found:
+            sys.exit(f"docs/{name} has no place for part of the nav: it needs {start} ... {end}")
+        return new
+
+    pages = [{"kicker": group["name"], **page} for group in groups for page in group["pages"]]
+    written = {}
+    for i, entry in enumerate(pages):
+        name = entry["file"]
+        text = (docs / name).read_text(encoding="utf-8")
+        text = fill(text, name, '<div class="doc-menu-pages">', "</div>", side(name))
+        text = fill(text, name, '<nav class="doc-side" aria-label="All pages">', "</nav>", side(name))
+        text = fill(text, name, '<p class="doc-head-kicker">', "</p>", html.escape(entry["kicker"]))
+        pager = pager_link("prev", "Previous", pages[i - 1]) if i else ""
+        if i + 1 < len(pages):
+            pager += pager_link("next", "Next", pages[i + 1])
+        text = fill(text, name, '<nav class="doc-pager" aria-label="Previous and next page">', "</nav>", pager)
         if name == "index.html":
-            text = re.sub(r'(<h2 id="components">[^<]*</h2>).*?(<h2 id="support">)', lambda m: m.group(1) + overview + m.group(2), text, count=1, flags=re.S)
-        update(page, text)
+            text = fill(text, name, "<!-- overview:begin -->", "<!-- overview:end -->", overview)
+        written[name] = text
+    for name, text in written.items():
+        update(docs / name, text)
 
 
 def write_editor_data(version):
@@ -209,9 +229,9 @@ def main():
     text = re.sub(r"(export const version = ')[^']*", rf"\g<1>{VERSION}", script.read_text(encoding="utf-8"))
     update(script, re.sub(r"(such as ')[^']*", rf"\g<1>{VERSION}", text))
 
+    write_docs_nav()  # first: a mistake in the nav stops the build while dist/ is still whole
     shutil.rmtree(DIST, ignore_errors=True)
     DIST.mkdir()
-    write_docs_nav()
     stamp_versions()
 
     head = f"/* Depth UI {VERSION}, MIT license. Made by tools/build.py; edit src/ instead. */\n"

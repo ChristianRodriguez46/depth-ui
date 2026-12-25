@@ -296,6 +296,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
     :root:not([data-dp-motion="off"]) .dp-sidebar:has(> .dp-sidebar-toggle) {
+        /* motion exception (property): collapsing is a change of width, and the content beside it follows */
         transition: inline-size var(--dp-fast) var(--dp-ease);
 
         /* What is inside takes its final width at once, and the frame reveals

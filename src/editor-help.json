@@ -103,6 +103,7 @@
         "dp-sidebar-bottom": "Any content at the foot of the sidebar, such as the person signed in."
     },
     "attributes": {
+        "data-dp-leaving": { "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden." },
         "data-dp-sidebar-toggle": { "description": "On a button inside a dp-sidebar: collapses it to icons and expands it again." },
         "data-dp-collapsed": { "description": "On a dp-sidebar: shows icons only. The collapse button sets it; you can set it too." },
         "data-dp-theme": {
@@ -217,6 +218,10 @@
         "--dp-content": "The widest the page content gets.",
         "--dp-gutter": "The space at the sides of the page.",
         "--dp-target": "The smallest size of anything you tap: 44px.",
+        "--dp-layer-lift": "The stacking order of a field or sticky head that sits in front of its neighbors.",
+        "--dp-layer-nav": "The stacking order of the sticky top bar.",
+        "--dp-layer-panel": "The stacking order of the accessibility panel button.",
+        "--dp-layer-skip": "The stacking order of the skip link, above everything else on the page.",
         "--dp-ease": "The easing curve of movements.",
         "--dp-fast": "The length of quick movements.",
         "--dp-slow": "The length of slower movements.",

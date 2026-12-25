@@ -7,6 +7,14 @@
     "html": {
       "attributes": [
         {
+          "name": "data-dp-leaving",
+          "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
           "name": "data-dp-sidebar-toggle",
           "description": "On a button inside a dp-sidebar: collapses it to icons and expands it again.",
           "value": {
@@ -811,6 +819,22 @@
         {
           "name": "--dp-target",
           "description": "The smallest size of anything you tap: 44px."
+        },
+        {
+          "name": "--dp-layer-lift",
+          "description": "The stacking order of a field or sticky head that sits in front of its neighbors."
+        },
+        {
+          "name": "--dp-layer-nav",
+          "description": "The stacking order of the sticky top bar."
+        },
+        {
+          "name": "--dp-layer-panel",
+          "description": "The stacking order of the accessibility panel button."
+        },
+        {
+          "name": "--dp-layer-skip",
+          "description": "The stacking order of the skip link, above everything else on the page."
         },
         {
           "name": "--dp-ease",
