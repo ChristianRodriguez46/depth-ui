@@ -48,6 +48,8 @@
     --dp-toast-out: 180ms;
     --dp-dialog-in: 280ms;
     --dp-dialog-out: 180ms;
+    --dp-menu-in: 140ms;
+    --dp-menu-out: 100ms;
 }
 
 /* Worked out from the theme's colors, again wherever those colors change */

@@ -10,12 +10,15 @@
 import { startSettings } from './settings.js';
 import { startStatus } from './status.js';
 import { startNav } from './nav.js';
+import { startMenu } from './menu.js';
 import { startRendered, refreshRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
 import { startForm } from './form.js';
 import { startFields } from './field.js';
+import { startTables } from './table.js';
 import { addSettingsPanel } from './panel.js';
 import { startDialogs, revealDismiss } from './dialog.js';
+import { startSidebar } from './sidebar.js';
 
 export * as skeletons from './skeletons.js';
 export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
@@ -43,6 +46,7 @@ function setUp(part) {
     all('.dp-object').forEach(watchPicture);
     all('[data-dp-dismiss]').forEach(revealDismiss);
     startFields(part);
+    startTables(part);
     refreshRendered(part);
 }
 
@@ -66,6 +70,8 @@ export function start(options = {}) {
     startSettings();
     startStatus();
     startDialogs();
+    startSidebar();
+    startMenu();
     setUp(document);
     if (options.panel !== false) {
         addSettingsPanel(options.panel || {});
