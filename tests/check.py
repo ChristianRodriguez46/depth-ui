@@ -3014,6 +3014,8 @@ def sidebar(browser):
     check("sidebar: a row above the content in a 20rem box, the next link peeking", narrow["above"] and narrow["scrolls"] and narrow["peeks"] and not narrow["small"], narrow)
     page.evaluate(box, "")
 
+    fits = page.evaluate(box, "")
+    check("sidebar: the docs column at 1280px shows it beside the content", fits["beside"], fits)
     playground = page.locator('[data-doc-example="basic"]')
     for choice in ("Rail", "Yes", "End"):
         playground.get_by_role("radio", name=choice, exact=True).check()
@@ -3060,6 +3062,16 @@ def sidebar(browser):
     spilled = page.evaluate(cut, "14rem")
     check("sidebar: with motion allowed, nothing is cut off in a box narrower than the sidebar", not spilled, spilled)
     page.evaluate(cut, "")
+    alone = page.evaluate("""() => { const side = document.querySelector('[data-doc-example="collapsible"] .dp-sidebar').cloneNode(true);
+        const box = document.createElement('div');
+        box.style.inlineSize = '12rem';
+        box.append(side);
+        document.querySelector('.doc-main').prepend(box);
+        const edge = side.getBoundingClientRect().right;
+        const cut = [...side.children].filter((part) => part.getBoundingClientRect().right > edge).length;
+        box.remove();
+        return cut; }""")
+    check("sidebar: on its own in a narrow box, nothing is cut off", not alone, alone)
     page.evaluate("document.documentElement.dataset.dpMotion = 'off'")
     check("sidebar: no width motion with motion turned off", side.evaluate("(el) => getComputedStyle(el).transitionDuration") == "0s")
 
@@ -3093,6 +3105,15 @@ def sidebar(browser):
     label = row.locator(".dp-sidebar-link .dp-sidebar-label").first.bounding_box()["width"]
     check("sidebar: in a row a collapsed sidebar still shows its words, with no button", label > 20 and not row.locator(".dp-sidebar-toggle").is_visible(), label)
     check("sidebar: 320px at 150% text keeps the row and its targets", small["above"] and not small["small"], small)
+    page.context.close()
+
+    page = open_page(browser, page_path, 320, reduced_motion="reduce")
+    long = page.evaluate("""() => { const links = [...document.querySelectorAll('[data-doc-example="collapsible"] .dp-sidebar-link')];
+        links[3].querySelector('.dp-sidebar-label').textContent = 'Every long running project of the whole sample studio';
+        const badge = links[1].querySelector('.dp-badge').getBoundingClientRect(), icon = links[1].querySelector('svg').getBoundingClientRect();
+        return { height: links[3].offsetHeight, wide: links[3].offsetWidth > 1.5 * links[0].offsetWidth, badge: Math.abs(badge.top - icon.top) }; }""")
+    check("sidebar: a long name widens its link in the row, and a count stays by its icon",
+          long["wide"] and long["height"] < 180 and long["badge"] < 16, long)
     page.context.close()
 
     page = open_page(browser, page_path, forced_colors="active", reduced_motion="reduce")

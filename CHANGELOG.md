@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+A sidebar (`dp-sidebar`): grouped links beside the content, with a rail, a collapse button, end-side and sticky versions. In a narrow layout the links become a row above the content.
+
 ## 0.4.0 (2026-12-23)
 
 ### New

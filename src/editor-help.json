@@ -25,6 +25,7 @@
             "--dp-shimmer",
             "--dp-nav-space",
             "--dp-sidebar-size",
+            "--dp-sidebar-link-size",
             "--dp-sidebar-pad",
             "--dp-sidebar-chevron",
             "--dp-sidebar-chevron-open",

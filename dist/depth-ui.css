@@ -3256,9 +3256,11 @@ textarea.dp-input {
             }
 
             & .dp-sidebar-wide { display: revert; }
+            & :is(.dp-sidebar-top, .dp-sidebar-bottom) { padding-inline: var(--dp-space-3); }
         }
 
         & .dp-sidebar-nav {
+            position: relative; /* holds the hidden titles, so they scroll with the row */
             flex-direction: row;
             gap: var(--dp-space-1);
             padding-block-end: var(--dp-space-2); /* room for a scrollbar, where one takes space */
@@ -3288,12 +3290,17 @@ textarea.dp-input {
             white-space: nowrap;
         }
 
-        /* Three and a bit links fit, so the next one peeks in and says scroll */
-        & .dp-sidebar-list > li { inline-size: calc((100cqi - 2 * var(--dp-sidebar-pad)) / 3.4); }
+        /* Three and a bit links fit, so the next one peeks in and says scroll.
+           A long name takes up to twice that room before it wraps. */
+        & .dp-sidebar-list > li {
+            --dp-sidebar-link-size: calc((100cqi - 2 * var(--dp-sidebar-pad)) / 3.4);
+
+            min-inline-size: var(--dp-sidebar-link-size);
+            max-inline-size: calc(2 * var(--dp-sidebar-link-size));
+        }
 
         & .dp-sidebar-link {
             flex-direction: column;
-            justify-content: center;
             gap: var(--dp-space-1);
             block-size: 100%;
             padding-inline: var(--dp-space-1);
@@ -3319,7 +3326,7 @@ textarea.dp-input {
 }
 
 @container dp-sidebar-layout (min-width: 30rem) and (max-width: 36rem) {
-    .dp-sidebar-layout > .dp-sidebar .dp-sidebar-list > li { inline-size: calc((100cqi - 2 * var(--dp-sidebar-pad)) / 5.4); }
+    .dp-sidebar-layout > .dp-sidebar .dp-sidebar-list > li { --dp-sidebar-link-size: calc((100cqi - 2 * var(--dp-sidebar-pad)) / 5.4); }
 }
 
 /* Without scripts the button can't do anything, so it is left out */
@@ -3332,11 +3339,14 @@ textarea.dp-input {
         /* motion exception (property): collapsing is a change of width, and the content beside it follows */
         transition: inline-size var(--dp-fast) var(--dp-ease);
 
-        /* What is inside takes its final width at once, and the frame reveals
-           or covers it, so no label rewraps and no row changes height on the way */
-        & > * { min-inline-size: calc(var(--dp-sidebar-size) - 2 * var(--dp-sidebar-pad) - 2px); }
-
         & .dp-sidebar-toggle::before { transition: rotate var(--dp-fast) var(--dp-ease); }
+    }
+
+    /* What is inside takes its final width at once, and the frame reveals or
+       covers it, so no label rewraps and no row changes height on the way. Only
+       in a layout: a sidebar on its own may sit in a box narrower than itself. */
+    :root:not([data-dp-motion="off"]) .dp-sidebar-layout > .dp-sidebar:has(> .dp-sidebar-toggle) > * {
+        min-inline-size: calc(var(--dp-sidebar-size) - 2 * var(--dp-sidebar-pad) - 2px);
     }
 }
 
