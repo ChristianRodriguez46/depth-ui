@@ -3296,6 +3296,49 @@ def sidebar(browser):
 
 
 
+def menu_matrix(browser):
+    """Temporary: where each way of placing the menu lands, right to left and left to right, to find the Firefox bug"""
+    variants = {
+        "as shipped": {},
+        "no fallbacks": {"position-try-fallbacks": "none"},
+        "flip-block only": {"position-try-fallbacks": "flip-block"},
+        "justify normal": {"justify-self": "normal"},
+        "justify end": {"justify-self": "end"},
+        "justify right": {"justify-self": "right"},
+        "justify right, no fallbacks": {"justify-self": "right", "position-try-fallbacks": "none"},
+        "justify end, no fallbacks": {"justify-self": "end", "position-try-fallbacks": "none"},
+        "physical": {"position-area": "bottom span-left", "justify-self": "normal"},
+        "physical, no fallbacks": {"position-area": "bottom span-left", "justify-self": "normal", "position-try-fallbacks": "none"},
+        "physical right, no fallbacks": {"position-area": "bottom span-left", "justify-self": "right", "position-try-fallbacks": "none"},
+        "containing block words": {"position-area": "block-end span-inline-start", "justify-self": "normal", "position-try-fallbacks": "none"},
+        "anchor auto": {"position-anchor": "auto"},
+        "area left only": {"position-area": "bottom left", "justify-self": "normal", "position-try-fallbacks": "none"},
+        "anchor() right": {"position-area": "none", "justify-self": "normal", "inset": "anchor(bottom) anchor(right) auto auto", "position-try-fallbacks": "none"},
+        "menu itself ltr": {"direction": "ltr"},
+    }
+    for way in ("rtl", "ltr"):
+        page = open_page(browser, "docs/menu.html", 1280, 800, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        page.evaluate("(way) => { document.querySelector('[data-doc-example=\"menu-actions\"] [data-doc-preview]').dir = way }", way)
+        opener = page.locator("[popovertarget=menu-actions]")
+        opener.evaluate("(b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })")
+        opener.click()
+        page.wait_for_timeout(150)
+        for name, styles in variants.items():
+            found = page.evaluate("""async (styles) => {
+                const menu = document.getElementById('menu-actions'), kept = menu.style.cssText;
+                for (const [key, value] of Object.entries(styles)) menu.style.setProperty(key, value);
+                await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+                const m = menu.getBoundingClientRect(), b = document.querySelector('[popovertarget="menu-actions"]').getBoundingClientRect(), s = getComputedStyle(menu);
+                const out = { menu: [m.left, m.right, m.top].map(Math.round), button: [b.left, b.right, b.bottom].map(Math.round),
+                    open: menu.matches(':popover-open'), justify: s.justifySelf, area: s.positionArea, tries: s.positionTryFallbacks, width: s.width };
+                menu.style.cssText = kept;
+                return out;
+            }""", styles)
+            note(f"menu matrix {way}: {name}", found)
+        page.context.close()
+
+
 def menu(browser):
     """Dropdown menu: keyboard, closing, choices, placement, forced colors, motion, contrast"""
     opened = lambda page, ident: page.evaluate(f"document.getElementById('{ident}').matches(':popover-open')")
@@ -3365,6 +3408,8 @@ def menu(browser):
                               supportsArea: CSS.supports('position-area: block-end'), supportsAuto: CSS.supports('position-anchor: auto'), supportsName: CSS.supports('anchor-name: --x'),
                               supportsSelf: CSS.supports('position-area: self-block-end span-self-inline-end'), dir: m.direction }; })() };
     }"""
+    if ENGINE == "firefox" or "--menu-matrix" in sys.argv:
+        menu_matrix(browser)
     for name, width, saved, side, box in (("wide box", 1280, None, "start", ""), ("20rem box", 1280, None, "start", "20rem"),
                                           ("right to left", 1280, None, "end", ""), ("320px at 150% text", 320, {"text": "150"}, "", "")):
         page = open_page(browser, "docs/menu.html", width, 800, saved=saved, reduced_motion="reduce")
