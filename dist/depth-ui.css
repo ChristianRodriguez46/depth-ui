@@ -3607,6 +3607,8 @@ textarea.dp-input {
     .dp-menu {
         position-anchor: auto; /* the button that opened it */
         position-area: var(--dp-menu-side) var(--dp-menu-align);
+        /* Lined up with the button's edge, not the far side of the area: Firefox needs it said */
+        justify-self: self-start;
         /* The last two are for a menu wider than the room on either side of its button */
         position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, block-end span-all, block-start span-all;
         inset: auto;
@@ -3616,6 +3618,7 @@ textarea.dp-input {
         transform-origin: center top;
     }
 
+    .dp-menu--end { justify-self: self-end; }
     .dp-menu--above { transform-origin: center bottom; }
 }
 
