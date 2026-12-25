@@ -217,6 +217,8 @@
     }
 }
 
+/* Marks use CanvasText and Canvas, not Highlight, which can be under 3:1 on
+   the page, as in Firefox's own colors */
 @media (forced-colors: active) {
     .dp-button { border-color: ButtonText; }
 
@@ -233,7 +235,7 @@
             border-inline-end-color: transparent;
         }
 
-        &:focus-visible { outline-color: Highlight; }
+        &:focus-visible { outline-color: CanvasText; }
     }
 
     .dp-buttons {
@@ -248,19 +250,20 @@
     .dp-button:is([aria-pressed="true"], :has(> input:checked)),
     .dp-button:is([aria-pressed="true"], :has(> input:checked)):hover {
         forced-color-adjust: none;
-        color: HighlightText;
-        background: Highlight;
+        color: Canvas;
+        background: CanvasText;
+        outline-color: CanvasText; /* the focus ring isn't forced once the button isn't */
     }
 
     .dp-button[aria-pressed="true"][data-dp-busy] {
         color: transparent;
 
         &::before {
-            border-color: HighlightText;
+            border-color: Canvas;
             border-inline-end-color: transparent;
         }
     }
 
     .dp-buttons > .dp-button[data-dp-busy]:focus-visible { outline-color: ButtonText; }
-    .dp-buttons > .dp-button[aria-pressed="true"][data-dp-busy]:focus-visible { outline-color: HighlightText; }
+    .dp-buttons > .dp-button[aria-pressed="true"][data-dp-busy]:focus-visible { outline-color: Canvas; }
 }

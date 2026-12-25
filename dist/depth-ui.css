@@ -716,6 +716,8 @@
     }
 }
 
+/* Marks use CanvasText and Canvas, not Highlight, which can be under 3:1 on
+   the page, as in Firefox's own colors */
 @media (forced-colors: active) {
     .dp-button { border-color: ButtonText; }
 
@@ -732,7 +734,7 @@
             border-inline-end-color: transparent;
         }
 
-        &:focus-visible { outline-color: Highlight; }
+        &:focus-visible { outline-color: CanvasText; }
     }
 
     .dp-buttons {
@@ -747,21 +749,22 @@
     .dp-button:is([aria-pressed="true"], :has(> input:checked)),
     .dp-button:is([aria-pressed="true"], :has(> input:checked)):hover {
         forced-color-adjust: none;
-        color: HighlightText;
-        background: Highlight;
+        color: Canvas;
+        background: CanvasText;
+        outline-color: CanvasText; /* the focus ring isn't forced once the button isn't */
     }
 
     .dp-button[aria-pressed="true"][data-dp-busy] {
         color: transparent;
 
         &::before {
-            border-color: HighlightText;
+            border-color: Canvas;
             border-inline-end-color: transparent;
         }
     }
 
     .dp-buttons > .dp-button[data-dp-busy]:focus-visible { outline-color: ButtonText; }
-    .dp-buttons > .dp-button[aria-pressed="true"][data-dp-busy]:focus-visible { outline-color: HighlightText; }
+    .dp-buttons > .dp-button[aria-pressed="true"][data-dp-busy]:focus-visible { outline-color: Canvas; }
 }
 
 /* Card. Slots: -media, -title, -text, -meta, -action. Every slot is
@@ -1591,7 +1594,7 @@
 @media (forced-colors: active) {
     .dp-nav, .dp-nav-menu:popover-open { border: 1px solid CanvasText; }
     .dp-nav--plain { border: 0; }
-    .dp-nav-links a[aria-current] { outline: 2px solid Highlight; }
+    .dp-nav-links a[aria-current] { outline: 2px solid CanvasText; }
 }
 
 /* Hero. Slots: -title, -text, actions, -stage (a picture or an object) and
@@ -1900,7 +1903,7 @@ textarea.dp-input {
 }
 
 @media (forced-colors: active) {
-    .dp-choice input:checked + span { outline: 3px solid Highlight; }
+    .dp-choice input:checked + span { outline: 3px solid CanvasText; }
 }
 
 /* Accessibility panel. Built by panel.js; a popover, so it closes with Escape
@@ -2590,7 +2593,7 @@ textarea.dp-input {
 
 @media (forced-colors: active) {
     .dp-progress {
-        --dp-progress-fill: CanvasText; /* Highlight can be too light on Canvas, as in Firefox's own colors */
+        --dp-progress-fill: CanvasText; /* not Highlight, too light on Canvas in Firefox's own colors */
         --dp-progress-track: Canvas;
         forced-color-adjust: none;
         border: 1px solid CanvasText;
@@ -3236,8 +3239,9 @@ textarea.dp-input {
 
     [data-dp-password-toggle][aria-pressed="true"] {
         forced-color-adjust: none;
-        color: HighlightText;
-        background: Highlight;
+        color: Canvas;
+        background: CanvasText;
+        outline-color: CanvasText;
     }
 }
 
@@ -3571,8 +3575,8 @@ textarea.dp-input {
 
 @media (forced-colors: active) {
     .dp-sidebar { border-color: CanvasText; }
-    .dp-sidebar-link[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
-    .dp-sidebar-link[aria-current]::before { background: Highlight; }
+    .dp-sidebar-link[aria-current] { outline: 2px solid CanvasText; outline-offset: -2px; }
+    .dp-sidebar-link[aria-current]::before { background: CanvasText; }
 }
 
 /* Dropdown menu. <button popovertarget aria-haspopup="menu"> opens
@@ -3776,7 +3780,7 @@ textarea.dp-input {
 
 @media (forced-colors: active) {
     .dp-menu { border-color: CanvasText; }
-    .dp-menu-item:hover { outline: 2px solid Highlight; outline-offset: -2px; }
+    .dp-menu-item:hover { outline: 2px solid CanvasText; outline-offset: -2px; }
     .dp-menu-item:is(:disabled, [aria-disabled="true"]) { color: GrayText; }
 }
 }

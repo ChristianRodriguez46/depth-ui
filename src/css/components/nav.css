@@ -339,5 +339,5 @@
 @media (forced-colors: active) {
     .dp-nav, .dp-nav-menu:popover-open { border: 1px solid CanvasText; }
     .dp-nav--plain { border: 0; }
-    .dp-nav-links a[aria-current] { outline: 2px solid Highlight; }
+    .dp-nav-links a[aria-current] { outline: 2px solid CanvasText; }
 }

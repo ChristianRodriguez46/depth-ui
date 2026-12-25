@@ -1220,6 +1220,56 @@ def cards_in_color_blocks(browser):
     page.context.close()
 
 
+# What shows each state in forced colors: the part, and the colors that mark it
+FORCED_MARKS = """<button class="dp-button" aria-pressed="true" data-mark="pressed toggle" data-paints="fill">On</button>
+<button class="dp-button" data-dp-password-toggle aria-pressed="true" data-mark="password button" data-paints="fill">Show</button>
+<button class="dp-button" data-dp-busy data-mark="busy button's focus ring" data-paints="outline" data-focus>Saving</button>
+<button class="dp-button" aria-pressed="true" data-mark="pressed toggle's focus ring" data-paints="outline" data-focus>On</button>
+<fieldset class="dp-choices"><label class="dp-choice"><input type="radio" checked><span data-mark="chosen choice" data-paints="outline">Yes</span></label></fieldset>
+<div class="dp-menu" role="menu"><button type="button" class="dp-menu-item" data-mark="hovered menu item" data-paints="outline" data-hover>Rename</button></div>
+<header class="dp-nav"><ul class="dp-nav-links"><li><a href="#a" aria-current="page" data-mark="current nav link" data-paints="outline">Home</a></li></ul></header>
+<aside class="dp-sidebar"><a class="dp-sidebar-link" href="#a" aria-current="page" data-mark="current sidebar link" data-paints="outline bar">Home</a></aside>"""
+
+
+def forced_marks(browser):
+    """In forced colors the color that marks a state stands out from the page, and a filled part's words from its fill"""
+    for look in ("light", "dark"):
+        page = open_page(browser, SHOP, forced_colors="active", color_scheme=look, reduced_motion="reduce")
+        page.wait_for_timeout(300)
+        if not page.evaluate("matchMedia('(forced-colors: active)').matches"):
+            note(f"contrast: {ENGINE} has no forced colors, so the state marks are not measured")
+            page.context.close()
+            return
+        page.evaluate("(html) => { document.body.innerHTML = html; }", FORCED_MARKS)
+        marks = page.locator("[data-mark]")
+        found = []
+        for i in range(marks.count()):
+            mark = marks.nth(i)
+            if mark.get_attribute("data-hover") is not None:
+                mark.hover()
+            if mark.get_attribute("data-focus") is not None:
+                page.keyboard.press("Shift")  # so the focus that follows counts as the keyboard's
+                mark.focus()
+            found.append(mark.evaluate("(el) => {" + COLOR_MATH + """
+                const style = getComputedStyle(el);
+                const canvas = el.appendChild(document.createElement('i'));
+                canvas.style.forcedColorAdjust = 'none';
+                canvas.style.color = 'Canvas';
+                const page = rgba(getComputedStyle(canvas).color);
+                canvas.remove();
+                const against = (color) => Math.round(ratio(over(rgba(color), page), page) * 100) / 100;
+                const paints = {
+                    fill: () => [against(style.backgroundColor), Math.round(ratio(rgba(style.color), rgba(style.backgroundColor)) * 100) / 100],
+                    outline: () => [style.outlineStyle === 'none' ? 0 : against(style.outlineColor)],
+                    bar: () => [against(getComputedStyle(el, '::before').backgroundColor)]
+                };
+                return [el.dataset.mark, el.dataset.paints.split(' ').flatMap((paint) => paints[paint]())];
+            }"""))
+        low = [(name, ratios) for name, ratios in found if ratios[0] < 3 or min(ratios[1:], default=3) < 3]
+        check(f"contrast: forced colors, {look}: every state mark stands out from the page", len(found) == 8 and not low, low or found)
+        page.context.close()
+
+
 def contrast(browser):
     """Every text and surface pair, computed by the browser itself (light-dark, color-mix and all)"""
     page = open_page(browser, SHOP, reduced_motion="reduce")
@@ -1250,6 +1300,7 @@ def contrast(browser):
     check("contrast: every text and surface pair passes (3 themes x 2 looks x 2 versions x 2 contrast settings)", not fails, fails)
     page.context.close()
     cards_in_color_blocks(browser)
+    forced_marks(browser)
 
 
 SHOTS = ROOT / "tests" / "shots"

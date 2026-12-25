@@ -177,7 +177,8 @@
 
     [data-dp-password-toggle][aria-pressed="true"] {
         forced-color-adjust: none;
-        color: HighlightText;
-        background: Highlight;
+        color: Canvas;
+        background: CanvasText;
+        outline-color: CanvasText;
     }
 }
