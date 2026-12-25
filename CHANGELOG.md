@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+Data tables: number columns (`dp-table-number`), fit or fill, row and column spacing, stripes, hover, a sticky header, sorting from the column headers (`data-dp-sort`) and rows that stack in a narrow box (`dp-table--stack`).
+
 ## 0.4.0 (2026-12-23)
 
 ### New

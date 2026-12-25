@@ -14,6 +14,7 @@ import { startRendered, refreshRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
 import { startForm } from './form.js';
 import { startFields } from './field.js';
+import { startTables } from './table.js';
 import { addSettingsPanel } from './panel.js';
 import { startDialogs, revealDismiss } from './dialog.js';
 
@@ -43,6 +44,7 @@ function setUp(part) {
     all('.dp-object').forEach(watchPicture);
     all('[data-dp-dismiss]').forEach(revealDismiss);
     startFields(part);
+    startTables(part);
     refreshRendered(part);
 }
 
