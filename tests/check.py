@@ -1642,7 +1642,7 @@ def spinner(browser):
         const result = {
             inButtons: inButtons.every((s) => inside(s, s.parentElement)),
             likeBusy: [own.width, own.borderTopWidth] + '' === [other.width, other.borderTopWidth] + '',
-            followsText: width('h4 .dp-spinner') !== width('p .dp-spinner'),
+            followsText: width('h3 .dp-spinner') !== width('p .dp-spinner'),
             small: width('.dp-spinner--small') < width('.dp-spinner')
         };
         busy.remove();

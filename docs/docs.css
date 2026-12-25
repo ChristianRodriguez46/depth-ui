@@ -384,6 +384,9 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
     border-radius: var(--dp-radius-l);
 }
 
+/* An example that shows a small phone */
+.doc-preview--narrow { max-inline-size: 22rem; }
+
 /* In Rendered the theme's own wash, so the glass shows the example's colors, not the page's */
 :root[data-dp-version="rendered"] .doc-preview { background: linear-gradient(160deg, var(--dp-wash-from), var(--dp-wash-to)); }
 
