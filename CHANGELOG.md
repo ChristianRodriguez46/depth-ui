@@ -6,7 +6,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### Fixes
 
-A plain card inside a deep or spark card is readable in every theme, light and dark. It was light text on the theme's light well.
+A plain card inside a deep card in the light look, or a spark card in the dark look, is readable in every theme. It was light text on a light well, or dark text on a dark one.
 
 In forced colors, pressed toggles, the password button, the chosen choice, the current page and the hovered menu item are marked in the text color instead of `Highlight`, which can be hard to see, as in Firefox.
 

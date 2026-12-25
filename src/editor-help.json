@@ -4,7 +4,7 @@
         "classes": [],
         "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready", "data-dp-shown", "data-dp-field-ready"],
         "tokens": [
-            "--dp-card-block",
+            "--dp-card-well",
             "--dp-choice-fill",
             "--dp-code-box",
             "--dp-code-cell",
