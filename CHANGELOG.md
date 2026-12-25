@@ -6,6 +6,8 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### New
 
+A sidebar (`dp-sidebar`): grouped links beside the content, with a rail, a collapse button, end-side and sticky versions. In a narrow layout the links become a row above the content.
+
 Data tables: number columns (`dp-table-number`), fit or fill, row and column spacing, stripes, hover, a sticky header, sorting from the column headers (`data-dp-sort`) and rows that stack in a narrow box (`dp-table--stack`).
 
 ## 0.4.0 (2026-12-23)

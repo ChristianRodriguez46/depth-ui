@@ -15,6 +15,7 @@ Where everything is.
 | The names a page imports (`import * as dp`) | `src/js/depth-ui.js` |
 | Skeletons and loading states | `src/css/components/skeleton.css`, `src/js/loading.js`, `src/js/skeletons.js` |
 | Form checks and states | `src/js/form.js` |
+| The sidebar's collapse button | `src/js/sidebar.js` (the rest of the sidebar is CSS) |
 | Table sorting and stacking | `src/js/table.js`, `src/css/components/list.css` |
 | Accessibility panel, saved choices | `src/js/panel.js`, `src/js/settings.js` (`dp.settings` is `src/js/settings-api.js`), `src/js/head.js` |
 | The version number in the scripts | `src/js/version.js` (written by `tools/build.py`) |

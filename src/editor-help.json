@@ -24,6 +24,12 @@
             "--dp-lines",
             "--dp-shimmer",
             "--dp-nav-space",
+            "--dp-sidebar-size",
+            "--dp-sidebar-link-size",
+            "--dp-sidebar-pad",
+            "--dp-sidebar-chevron",
+            "--dp-sidebar-chevron-open",
+            "--dp-sidebar-chevron-folded",
             "--dp-badge-under",
             "--dp-split-side",
             "--dp-split-main",
@@ -189,7 +195,22 @@
         "dp-input-group-icon": "An icon inside a dp-input-group. Set aria-hidden on it.",
         "dp-one-time-code": "Draws the input inside as a box for each digit. maxlength, from 4 to 8, sets how many.",
         "dp-one-time-code-input": "The one real input of a dp-one-time-code. Set dir ltr, inputmode numeric and autocomplete one-time-code.",
-        "dp-field-count": "Shows how much of the field's maxlength is used, such as 42 / 60."
+        "dp-field-count": "Shows how much of the field's maxlength is used, such as 42 / 60.",
+        "dp-sidebar-layout": "Puts a dp-sidebar beside one content element. In a narrow layout the links become a row above it.",
+        "dp-sidebar": "A column of grouped links. Use an aside element with a labelled nav inside.",
+        "dp-sidebar--rail": "Shows icons only. The labels are still read out. Use with dp-sidebar.",
+        "dp-sidebar--end": "Puts the sidebar at the end side of a dp-sidebar-layout. Use with dp-sidebar.",
+        "dp-sidebar--sticky": "Keeps the sidebar in view under the navigation bar while the page scrolls. Use with dp-sidebar.",
+        "dp-sidebar-top": "Any content above the links, such as a name or a search field.",
+        "dp-sidebar-toggle": "The button that collapses and expands the sidebar. Use with data-dp-sidebar-toggle.",
+        "dp-sidebar-nav": "The nav element that holds the groups of links.",
+        "dp-sidebar-group": "One group of links with its title.",
+        "dp-sidebar-title": "The title of a group of links.",
+        "dp-sidebar-list": "The list of links in a group.",
+        "dp-sidebar-link": "A link in a sidebar. Mark the page you are on with aria-current.",
+        "dp-sidebar-label": "The words of a sidebar link. In a rail they are read out but not shown.",
+        "dp-sidebar-wide": "Content left out while the sidebar shows icons only, such as a search field.",
+        "dp-sidebar-bottom": "Any content at the foot of the sidebar, such as the person signed in."
     },
     "attributes": {
         "data-dp-leaving": { "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden." },
@@ -260,7 +281,9 @@
         "data-dp-sort": { "description": "On a column header in a table's thead. Depth UI puts a button in it that sorts the column." },
         "data-dp-value": { "description": "On a table cell: what it sorts by when its text isn't that, such as 2026-01-08 for Jan 8." },
         "data-dp-code-length": { "description": "On a dp-one-time-code-input: how many digits it takes. The script sets it from maxlength." },
-        "data-dp-over": { "description": "Set by the script on a dp-field-count when the text is longer than maxlength." }
+        "data-dp-over": { "description": "Set by the script on a dp-field-count when the text is longer than maxlength." },
+        "data-dp-sidebar-toggle": { "description": "On a button inside a dp-sidebar: collapses it to icons and expands it again." },
+        "data-dp-collapsed": { "description": "On a dp-sidebar: shows icons only. The collapse button sets it; you can set it too." }
     },
     "tokens": {
         "--dp-table-row-space": "Space above and below the text of a table row.",
@@ -360,6 +383,7 @@
         "--dp-dialog-pad": "The space inside a dialog's head, body and foot.",
         "--dp-dialog-in": "How long a dialog takes to open.",
         "--dp-dialog-out": "How long a dialog takes to close.",
-        "--dp-ease-out": "The curve parts use as they leave."
+        "--dp-ease-out": "The curve parts use as they leave.",
+        "--dp-sidebar-width": "How wide a sidebar is when expanded. 16rem unless you change it."
     }
 }

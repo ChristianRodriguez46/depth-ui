@@ -392,6 +392,10 @@
     {
       "name": "--dp-ease-out",
       "description": "The curve parts use as they leave."
+    },
+    {
+      "name": "--dp-sidebar-width",
+      "description": "How wide a sidebar is when expanded. 16rem unless you change it."
     }
   ]
 }

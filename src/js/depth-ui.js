@@ -17,6 +17,7 @@ import { startFields } from './field.js';
 import { startTables } from './table.js';
 import { addSettingsPanel } from './panel.js';
 import { startDialogs, revealDismiss } from './dialog.js';
+import { startSidebar } from './sidebar.js';
 
 export * as skeletons from './skeletons.js';
 export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
@@ -68,6 +69,7 @@ export function start(options = {}) {
     startSettings();
     startStatus();
     startDialogs();
+    startSidebar();
     setUp(document);
     if (options.panel !== false) {
         addSettingsPanel(options.panel || {});

@@ -261,6 +261,22 @@
             "kind": "plain",
             "type": "string"
           }
+        },
+        {
+          "name": "data-dp-sidebar-toggle",
+          "description": "On a button inside a dp-sidebar: collapses it to icons and expands it again.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
+          "name": "data-dp-collapsed",
+          "description": "On a dp-sidebar: shows icons only. The collapse button sets it; you can set it too.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
         }
       ]
     },
@@ -869,6 +885,66 @@
         {
           "name": "dp-field-count",
           "description": "Shows how much of the field's maxlength is used, such as 42 / 60."
+        },
+        {
+          "name": "dp-sidebar-layout",
+          "description": "Puts a dp-sidebar beside one content element. In a narrow layout the links become a row above it."
+        },
+        {
+          "name": "dp-sidebar",
+          "description": "A column of grouped links. Use an aside element with a labelled nav inside."
+        },
+        {
+          "name": "dp-sidebar--rail",
+          "description": "Shows icons only. The labels are still read out. Use with dp-sidebar."
+        },
+        {
+          "name": "dp-sidebar--end",
+          "description": "Puts the sidebar at the end side of a dp-sidebar-layout. Use with dp-sidebar."
+        },
+        {
+          "name": "dp-sidebar--sticky",
+          "description": "Keeps the sidebar in view under the navigation bar while the page scrolls. Use with dp-sidebar."
+        },
+        {
+          "name": "dp-sidebar-top",
+          "description": "Any content above the links, such as a name or a search field."
+        },
+        {
+          "name": "dp-sidebar-toggle",
+          "description": "The button that collapses and expands the sidebar. Use with data-dp-sidebar-toggle."
+        },
+        {
+          "name": "dp-sidebar-nav",
+          "description": "The nav element that holds the groups of links."
+        },
+        {
+          "name": "dp-sidebar-group",
+          "description": "One group of links with its title."
+        },
+        {
+          "name": "dp-sidebar-title",
+          "description": "The title of a group of links."
+        },
+        {
+          "name": "dp-sidebar-list",
+          "description": "The list of links in a group."
+        },
+        {
+          "name": "dp-sidebar-link",
+          "description": "A link in a sidebar. Mark the page you are on with aria-current."
+        },
+        {
+          "name": "dp-sidebar-label",
+          "description": "The words of a sidebar link. In a rail they are read out but not shown."
+        },
+        {
+          "name": "dp-sidebar-wide",
+          "description": "Content left out while the sidebar shows icons only, such as a search field."
+        },
+        {
+          "name": "dp-sidebar-bottom",
+          "description": "Any content at the foot of the sidebar, such as the person signed in."
         }
       ],
       "properties": [
@@ -1263,6 +1339,10 @@
         {
           "name": "--dp-ease-out",
           "description": "The curve parts use as they leave."
+        },
+        {
+          "name": "--dp-sidebar-width",
+          "description": "How wide a sidebar is when expanded. 16rem unless you change it."
         }
       ]
     }
