@@ -10,6 +10,7 @@
             "--dp-code-edge",
             "--dp-code-fill",
             "--dp-code-gap",
+            "--dp-tiles-column-capped",
             "--dp-code-length",
             "--dp-code-line",
             "--dp-code-row",

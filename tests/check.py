@@ -3474,7 +3474,7 @@ def tiles_fixture(width, direction):
 
     half, tall = "dp-tile--half", "dp-tile--half dp-tile--tall"
     taller = "dp-tile--half dp-tile--taller"
-    words = "".join(f'<div class="dp-card {kinds}"><h3 class="dp-card-title">{long_word}</h3><p class="dp-card-text">{long_word}</p></div>'
+    words = "".join(f'<div class="dp-card {kinds}"><h3 class="dp-card-title">{long_word}</h3><p class="dp-card-text">{"many sample words " * 12}</p></div>'
                     for kinds in ("", "dp-tile--tall", "dp-tile--wide", "", "dp-tile--taller", "dp-tile--fit", "dp-tile--fill"))
     many = "".join(grid(f"n{count}", "dp-tiles--dense", [("", 20)] * count) for count in (1, 2, 5, 13))
     return f'<div id="box" dir="{direction}" style="inline-size:{width};margin:0 auto">' + "".join([
@@ -3490,14 +3490,16 @@ def tiles_fixture(width, direction):
         grid("huge", "", [("", 20)] * 4, "--dp-tiles-column-gap:40rem"),
         many,
         f'<div id="words" class="dp-tiles">{words}</div>',
+        '<div id="prices" class="dp-tiles"><div class="dp-card dp-tile--half"><table class="dp-table"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Total</th></tr></thead>'
+        '<tbody><tr><td>1048/2</td><td>Sample customer</td><td>Delivered</td><td>$1,240.00</td></tr></tbody></table></div><div class="dp-card dp-tile--half">Other</div></div>',
     ]) + "</div>"
 
 
 def tiles(browser):
     """Tiles: tall ones, stretching only where asked, page order, spaces and any content in any column"""
-    for width, text, direction in (("60rem", "", "ltr"), ("60rem", "", "rtl"), ("32rem", "", "ltr"), ("20rem", "", "ltr"), ("20rem", "200", "rtl")):
-        page = open_page(browser, "index.html", 1280, saved={"version": "basic", "text": text})
-        page.evaluate("(h) => { document.body.innerHTML = h }", tiles_fixture(width, direction))
+    for width, text, direction in (("60rem", "", "ltr"), ("60rem", "", "rtl"), ("48rem", "", "ltr"), ("32rem", "", "ltr"), ("20rem", "", "ltr"), ("20rem", "200%", "rtl")):
+        page = open_page(browser, "index.html", 1280, saved={"version": "basic"})
+        page.evaluate("([h, size]) => { document.documentElement.style.fontSize = size; document.body.innerHTML = h }", [tiles_fixture(width, direction), text])
         page.wait_for_timeout(300)
         found = page.evaluate("""() => {
             const rtl = document.querySelector("#box").dir === "rtl", box = document.querySelector("#box").getBoundingClientRect();
@@ -3512,17 +3514,26 @@ def tiles(browser):
                     }),
                 };
             }
-            const outside = [...document.querySelectorAll("#box *")].filter((e) => {
+            // A table too wide for a narrow tile spills as in any card, so it is left to the split check
+            const outside = [...document.querySelectorAll("#box > :not(#prices) *")].filter((e) => {
                 const at = e.getBoundingClientRect();
                 return at.left < box.left - 1 || at.right > box.right + 1;
             }).length;
-            const spills = [...document.querySelectorAll("#box .dp-card")].filter((e) => e.scrollWidth > e.clientWidth + 1).length;
-            return { grids, outside, spills };
+            const spills = [...document.querySelectorAll("#box > :not(#prices) .dp-card")].filter((e) => e.scrollWidth > e.clientWidth + 1).length;
+            // A word, a number or a price that sits on two lines was split inside itself
+            const split = [...document.querySelectorAll("#prices :is(th, td)")].flatMap((cell) => [...cell.textContent.matchAll(/\\S+/g)].filter((word) => {
+                const range = document.createRange();
+                range.setStart(cell.firstChild, word.index);
+                range.setEnd(cell.firstChild, word.index + word[0].length);
+                return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+            }).map((word) => word[0]));
+            return { grids, outside, spills, split };
         }""")
         grids = {name: grid["tiles"] for name, grid in found["grids"].items()}
         name = f"tiles {width} {direction}{' 200% text' if text else ''}"
+        check(f"{name}: a table in a half tile keeps its words and prices whole", not found["split"], found["split"])
         check(f"{name}: nothing outside its column", found["outside"] == 0 and found["spills"] == 0, (found["outside"], found["spills"]))
-        in_order = [key for key, cells in grids.items() if key != "dense" and not key.startswith("n") and any(
+        in_order = [key for key, cells in grids.items() if key not in ("dense", "n1", "n2", "n5", "n13") and any(
             b["top"] < a["top"] - 1 or (abs(b["top"] - a["top"]) < 1 and b["start"] <= a["start"]) for a, b in zip(cells, cells[1:]))]
         check(f"{name}: every grid without dense packing shows the page's order", not in_order, in_order)
         if width == "20rem":
