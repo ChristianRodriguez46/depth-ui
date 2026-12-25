@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+Dropdown menus: `dp-menu` on the `popover` attribute, opened by a button, with arrow keys, Home, End and typing to move, checkbox and radio choices, a danger item and shortcut hints. It stays by its button, or becomes a sheet at the bottom where the browser can't place it there.
+
 ## 0.4.0 (2026-12-23)
 
 ### New

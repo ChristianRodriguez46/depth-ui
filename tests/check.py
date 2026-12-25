@@ -3096,6 +3096,26 @@ def menu(browser):
             page.keyboard.press("Escape")
         page.context.close()
 
+    page = open_page(browser, "docs/menu.html", 320, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    page.evaluate("document.querySelector('#menu-actions .dp-menu-item').firstChild.textContent = 'sample_file_name_'.repeat(9)")
+    page.locator("[popovertarget=menu-actions]").click()
+    over = page.evaluate("document.getElementById('menu-actions').scrollWidth - document.getElementById('menu-actions').clientWidth")
+    check("menu: a long unbroken name wraps inside the menu", over <= 0, over)
+    page.context.close()
+
+    page = open_page(browser, "docs/menu.html", 375, has_touch=True, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    button = page.locator("[popovertarget=menu-actions]")
+    button.evaluate("(b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })")
+    for name, tap, stays in (("a tap opens it", button.tap, True), ("a tap on a disabled item keeps it open", lambda: page.locator("#menu-actions [aria-disabled]").tap(force=True), True),
+                             ("a tap on an item closes it", lambda: page.locator("#menu-actions .dp-menu-item").first.tap(), False),
+                             ("it opens again", button.tap, True), ("a tap outside closes it", lambda: page.touchscreen.tap(2, 100), False)):
+        tap()
+        page.wait_for_timeout(100)
+        check(f"menu: touch, {name}", opened(page, "menu-actions") == stays)
+    page.context.close()
+
     page = open_page(browser, "docs/menu.html", forced_colors="active", reduced_motion="reduce")
     page.wait_for_timeout(500)
     page.locator("[popovertarget=menu-view]").click()

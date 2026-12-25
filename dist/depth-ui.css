@@ -88,6 +88,8 @@
     --dp-toast-out: 180ms;
     --dp-dialog-in: 280ms;
     --dp-dialog-out: 180ms;
+    --dp-menu-in: 140ms;
+    --dp-menu-out: 100ms;
 }
 
 /* Worked out from the theme's colors, again wherever those colors change */
@@ -3050,6 +3052,7 @@ textarea.dp-input {
     overscroll-behavior: contain;
     font: 400 var(--dp-step-0) / 1.35 var(--dp-font-text);
     text-align: start;
+    overflow-wrap: anywhere; /* a long file name wraps instead of scrolling sideways */
     color: var(--dp-ink);
     background: var(--dp-menu-surface);
     border: 1px solid var(--dp-hair);
@@ -3199,14 +3202,14 @@ textarea.dp-input {
         opacity: 0;
         scale: 0.95;
         transition-property: opacity, scale, display, overlay;
-        transition-duration: var(--dp-menu-out, 100ms);
-        transition-timing-function: var(--dp-ease-out, cubic-bezier(0.4, 0, 1, 1));
+        transition-duration: var(--dp-menu-out);
+        transition-timing-function: var(--dp-ease-out);
         transition-behavior: allow-discrete;
 
         &:popover-open {
             opacity: 1;
             scale: 1;
-            transition-duration: var(--dp-menu-in, 140ms);
+            transition-duration: var(--dp-menu-in);
             transition-timing-function: var(--dp-ease);
 
             @starting-style {
