@@ -254,6 +254,14 @@
       "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
     },
     {
+      "name": "--dp-tiles-row-gap",
+      "description": "Space between the rows of a dp-tiles grid."
+    },
+    {
+      "name": "--dp-tiles-column-gap",
+      "description": "Space between the columns of a dp-tiles grid. At most a tenth of the grid's width."
+    },
+    {
       "name": "--dp-close-size",
       "description": "Width and height of the tap area of a close button. 44px unless you change it."
     },

@@ -4,6 +4,10 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ## Unreleased
 
+### New
+
+Tiles can be tall: `dp-tile--tall` and `dp-tile--taller` sit beside two or three short ones, which keep their own height; one tall tile stops every row of its grid stretching. `dp-tiles--natural` does that without a tall tile, `dp-tile--fill` stretches one tile, `dp-tiles--dense` packs gaps (and can leave the page's order), and `--dp-tiles-row-gap` and `--dp-tiles-column-gap` set the two spaces apart.
+
 ### Fixes
 
 A plain card inside a deep card in the light look, or a spark card in the dark look, is readable in every theme. It was light text on a light well, or dark text on a dark one.

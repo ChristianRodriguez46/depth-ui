@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tiles, Depth UI</title>
+    <meta name="description" content="Tiles of different sizes in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.5.0</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="tiles.html" aria-current="page">Tiles</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="table.html">Table</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Start</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Layout</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="tiles.html" aria-current="page">Tiles</a></li><li><a href="hero.html">Hero</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="table.html">Table</a></li></ul><p class="doc-side-group">Components</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="badge.html">Badge</a></li><li><a href="button-group.html">Button group</a></li><li><a href="card.html">Card</a></li><li><a href="close.html">Close button</a></li><li><a href="navigation.html">Navigation</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="loading.html">Loading</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="progress.html">Progress</a></li></ul><p class="doc-side-group">Overlays</p><ul class="doc-pages"><li><a href="panel.html">Accessibility panel</a></li><li><a href="toast.html">Toast</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Forms</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Effects</p><ul class="doc-pages"><li><a href="object.html">3D object</a></li><li><a href="motion.html">Motion</a></li></ul><p class="doc-side-group">Themes</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#reference">Quick reference</a></li><li><a href="#examples">Examples</a></li><li><a href="#versions">Versions</a></li><li><a href="#sizes">Sizes</a></li><li><a href="#rules">Do and don’t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#looks">Basic and Rendered</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Layout</p>
+                <h1>Tiles</h1>
+                <p class="doc-head-intro">A grid of tiles in different sizes, in the order you write them. It never moves a tile out of that order unless you ask.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#reference">Quick reference</a></li><li><a href="#examples">Examples</a></li><li><a href="#versions">Versions</a></li><li><a href="#sizes">Sizes</a></li><li><a href="#rules">Do and don’t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#looks">Basic and Rendered</a></li></ul></nav>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div>
+            <h2 id="reference">Quick reference</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tiles classes and settings</caption><thead><tr><th scope="col">Class or setting</th><th scope="col">What it does</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-tiles</code></th><td data-label="What it does">The grid. Its children are the tiles, usually <code>dp-card</code>.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-tiles--natural</code></th><td data-label="What it does">Every tile is as high as its own content. A longer neighbor leaves a gap.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-tiles--dense</code></th><td data-label="What it does">Later tiles move up into gaps. What you see can then differ from the reading order.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-tile--half</code></th><td data-label="What it does">Half of the grid.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-tile--wide</code></th><td data-label="What it does">Two thirds of the grid, and all of it in a middle-sized one.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-tile--full</code></th><td data-label="What it does">The whole row.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-tile--tall</code></th><td data-label="What it does">Two rows high. No tile in its grid is stretched to a row's height, except tall and --fill ones.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-tile--taller</code></th><td data-label="What it does">Three rows high.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-tile--fit</code></th><td data-label="What it does">Only as high as its content, also in a stretching grid or beside a tall tile.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-tile--fill</code></th><td data-label="What it does">Fills its row's height in a grid that doesn't stretch tiles.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>--dp-tiles-row-gap</code>, <code>--dp-tiles-column-gap</code></th><td data-label="What it does">The space between rows, and between columns.</td><td data-label="Needed?">Optional</td></tr></tbody></table></div><h2 id="examples">Examples</h2><p class="doc-prose">Try the part before you use it. Box width makes the preview a column, a phone or a sidebar, or drag its bottom corner to any width: the tiles follow the width of their own grid, not the window. Each tile here is a <a href="card.html">card</a>.</p><section class="doc-example" data-doc-example="mix" data-doc-states="long short one many loading" aria-labelledby="mix-title">
+    <h3 id="mix-title">Sizes and spaces</h3>
+    <p class="doc-prose">Six columns in a wide grid, two in a middle one and one in a narrow one. A tile without a size takes a third of the wide grid and half of the middle one.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        {"label": "First tile", "on": ".dp-card:first-child", "set": "class", "options": [["Wide", "dp-tile--wide"], ["Half", "dp-tile--half"], ["Full", "dp-tile--full"]]},
+        {"label": "Row space", "set": "--dp-tiles-row-gap", "options": [["Normal", ""], ["Small", "0.5rem"], ["Large", "2.5rem"]]},
+        {"label": "Column space", "set": "--dp-tiles-column-gap", "options": [["Normal", ""], ["Small", "0.5rem"], ["Large", "2.5rem"]]}
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-tiles" data-doc-items>
+            <div class="dp-card dp-card--deep dp-tile--wide">
+                <h3 class="dp-card-title">Sample news</h3>
+                <p class="dp-card-text">A wide tile for what matters most.</p>
+            </div>
+            <div class="dp-card dp-card--spark">
+                <h3 class="dp-card-title">Sample offer</h3>
+                <p class="dp-card-text">A tile without a size.</p>
+            </div>
+            <div class="dp-card dp-tile--half">
+                <h3 class="dp-card-title">Sample hours</h3>
+                <p class="dp-card-text">Half of the grid.</p>
+            </div>
+            <div class="dp-card dp-tile--half">
+                <h3 class="dp-card-title">Sample address</h3>
+                <p class="dp-card-text">The other half.</p>
+            </div>
+            <div class="dp-card dp-tile--full">
+                <h3 class="dp-card-title">Sample note</h3>
+                <p class="dp-card-text">The whole row.</p>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Sizes and spaces" data-doc-code><code>&lt;div class="dp-tiles"&gt;
+    &lt;div class="dp-card dp-card--deep dp-tile--wide"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample news&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;A wide tile for what matters most.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-card--spark"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample offer&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;A tile without a size.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-tile--half"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample hours&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;Half of the grid.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-tile--half"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample address&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;The other half.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-tile--full"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample note&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;The whole row.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="tall" data-doc-states="long short one many loading" aria-labelledby="tall-title">
+    <h3 id="tall-title">A tall tile beside two</h3>
+    <p class="doc-prose">The tall tile is as high as both rows. The short tiles keep their own height, and so does every other tile in the grid: give one dp-tile--fill to stretch it (try Short tiles). When the tall one has more to say, the room left over stays empty, between the short tiles.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        {"label": "Short tiles", "on": ".dp-card:not(:first-child)", "set": "class", "options": [["Own height", ""], ["Fill", "dp-tile--fill"]]}
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-tiles" data-doc-items>
+            <div class="dp-card dp-card--deep dp-tile--half dp-tile--tall">
+                <h3 class="dp-card-title">Sample feature</h3>
+                <p class="dp-card-text">The tall tile. It fills the rows beside it, or makes them longer when its content needs the room.</p>
+            </div>
+            <div class="dp-card dp-tile--half">
+                <h3 class="dp-card-title">Sample item 1</h3>
+                <p class="dp-card-text">One short tile.</p>
+            </div>
+            <div class="dp-card dp-tile--half">
+                <h3 class="dp-card-title">Sample item 2</h3>
+                <p class="dp-card-text">Another short tile.</p>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A tall tile beside two" data-doc-code><code>&lt;div class="dp-tiles"&gt;
+    &lt;div class="dp-card dp-card--deep dp-tile--half dp-tile--tall"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample feature&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;The tall tile. It fills the rows beside it, or makes them longer when its content needs the room.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-tile--half"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample item 1&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;One short tile.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-tile--half"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample item 2&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;Another short tile.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="taller" data-doc-states="long short one many loading" aria-labelledby="taller-title">
+    <h3 id="taller-title">A taller tile beside three</h3>
+    <p class="doc-prose">The same with three rows.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        {"label": "Short tiles", "on": ".dp-card:not(:first-child)", "set": "class", "options": [["Own height", ""], ["Fill", "dp-tile--fill"]]}
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-tiles" data-doc-items>
+            <div class="dp-card dp-card--deep dp-tile--half dp-tile--taller">
+                <h3 class="dp-card-title">Sample feature</h3>
+                <p class="dp-card-text">The tall tile. It fills the rows beside it, or makes them longer when its content needs the room.</p>
+            </div>
+            <div class="dp-card dp-tile--half">
+                <h3 class="dp-card-title">Sample item 1</h3>
+                <p class="dp-card-text">One short tile.</p>
+            </div>
+            <div class="dp-card dp-tile--half">
+                <h3 class="dp-card-title">Sample item 2</h3>
+                <p class="dp-card-text">Another short tile.</p>
+            </div>
+            <div class="dp-card dp-tile--half">
+                <h3 class="dp-card-title">Sample item 3</h3>
+                <p class="dp-card-text">A third short tile.</p>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A taller tile beside three" data-doc-code><code>&lt;div class="dp-tiles"&gt;
+    &lt;div class="dp-card dp-card--deep dp-tile--half dp-tile--taller"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample feature&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;The tall tile. It fills the rows beside it, or makes them longer when its content needs the room.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-tile--half"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample item 1&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;One short tile.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-tile--half"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample item 2&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;Another short tile.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-tile--half"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample item 3&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;A third short tile.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="stacked" data-doc-states="long short loading" aria-labelledby="stacked-title">
+    <h3 id="stacked-title">A long tile beside a stack</h3>
+    <p class="doc-prose">A grid can't close the holes between short tiles beside a longer one. Put the short cards in one tile as a dp-stack and they sit under each other, with the room left over below them.</p>
+    <div class="doc-states" hidden></div>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-tiles" data-doc-items>
+            <div class="dp-card dp-card--deep dp-tile--half">
+                <h3 class="dp-card-title">Sample story</h3>
+                <p class="dp-card-text">A tile with much more to say than the two cards beside it. It goes on for long enough to be taller than both of them together, so you can see that the cards stay close and the empty room is under the second one, not between them. A few more sample words make sure of that in a wide box.</p>
+            </div>
+            <div class="dp-stack dp-tile--half">
+                <div class="dp-card">
+                    <h3 class="dp-card-title">Sample note 1</h3>
+                    <p class="dp-card-text">One short card.</p>
+                </div>
+                <div class="dp-card">
+                    <h3 class="dp-card-title">Sample note 2</h3>
+                    <p class="dp-card-text">Another short card.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A long tile beside a stack" data-doc-code><code>&lt;div class="dp-tiles"&gt;
+    &lt;div class="dp-card dp-card--deep dp-tile--half"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample story&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;A tile with much more to say than the two cards beside it. It goes on for long enough to be taller than both of them together, so you can see that the cards stay close and the empty room is under the second one, not between them. A few more sample words make sure of that in a wide box.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-stack dp-tile--half"&gt;
+        &lt;div class="dp-card"&gt;
+            &lt;h3 class="dp-card-title"&gt;Sample note 1&lt;/h3&gt;
+            &lt;p class="dp-card-text"&gt;One short card.&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class="dp-card"&gt;
+            &lt;h3 class="dp-card-title"&gt;Sample note 2&lt;/h3&gt;
+            &lt;p class="dp-card-text"&gt;Another short card.&lt;/p&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><p class="doc-prose">Use a tall tile when the short ones together are about as high as it or higher: the rows line up and the tall one fills them. Use a stack when the long one is clearly the longer.</p><h2 id="versions">Versions</h2><p class="doc-prose">Both are asked for. Without them a grid keeps the page's order, and stretches the tiles of each row unless it holds a tall tile. One tall tile stops the stretching in every row of its grid; <code>dp-tile--fill</code> stretches a tile there.</p><section class="doc-example" data-doc-example="natural" data-doc-states="long short one many loading" aria-labelledby="natural-title">
+    <h3 id="natural-title">Stretched or natural</h3>
+    <p class="doc-prose">A grid stretches the tiles of a row to the same height, so their actions line up. Natural keeps each tile as high as its content.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        {"label": "Tile height", "set": "class", "options": [["Natural", "dp-tiles--natural"], ["Stretched", ""]]}
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-tiles dp-tiles--natural" data-doc-items>
+            <div class="dp-card">
+                <h3 class="dp-card-title">Sample short</h3>
+                <p class="dp-card-text">One line.</p>
+                <p class="dp-card-action"><a class="dp-link" href="#short">Open sample short</a></p>
+            </div>
+            <div class="dp-card">
+                <h3 class="dp-card-title">Sample long</h3>
+                <p class="dp-card-text">A tile with much more to say than its neighbors. It is here to make its row high, so you can see what the other two do: stay small and leave the room empty, or stretch down to meet it.</p>
+                <p class="dp-card-action"><a class="dp-link" href="#long">Open sample long</a></p>
+            </div>
+            <div class="dp-card">
+                <h3 class="dp-card-title">Sample other</h3>
+                <p class="dp-card-text">Also short.</p>
+                <p class="dp-card-action"><a class="dp-link" href="#other">Open sample other</a></p>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Stretched or natural" data-doc-code><code>&lt;div class="dp-tiles dp-tiles--natural"&gt;
+    &lt;div class="dp-card"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample short&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;One line.&lt;/p&gt;
+        &lt;p class="dp-card-action"&gt;&lt;a class="dp-link" href="#short"&gt;Open sample short&lt;/a&gt;&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample long&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;A tile with much more to say than its neighbors. It is here to make its row high, so you can see what the other two do: stay small and leave the room empty, or stretch down to meet it.&lt;/p&gt;
+        &lt;p class="dp-card-action"&gt;&lt;a class="dp-link" href="#long"&gt;Open sample long&lt;/a&gt;&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample other&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;Also short.&lt;/p&gt;
+        &lt;p class="dp-card-action"&gt;&lt;a class="dp-link" href="#other"&gt;Open sample other&lt;/a&gt;&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="dense" data-doc-states="long short one many loading" aria-labelledby="dense-title">
+    <h3 id="dense-title">Tighter packing</h3>
+    <p class="doc-prose">In a grid with two columns or more, the full tile doesn't fit beside the first, so it starts a new row and leaves a gap. Dense packing lets a later, smaller tile move up into it. Press Tab through the links to see the difference.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+        {"label": "Packing", "set": "class", "options": [["Page order", ""], ["Dense", "dp-tiles--dense"]]}
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-tiles" data-doc-items>
+            <div class="dp-card">
+                <h3 class="dp-card-title">Sample first</h3>
+                <p class="dp-card-text">First in the page.</p>
+                <p class="dp-card-action"><a class="dp-link" href="#first">Open sample first</a></p>
+            </div>
+            <div class="dp-card dp-tile--full">
+                <h3 class="dp-card-title">Sample second</h3>
+                <p class="dp-card-text">Second in the page.</p>
+                <p class="dp-card-action"><a class="dp-link" href="#second">Open sample second</a></p>
+            </div>
+            <div class="dp-card">
+                <h3 class="dp-card-title">Sample third</h3>
+                <p class="dp-card-text">Third in the page.</p>
+                <p class="dp-card-action"><a class="dp-link" href="#third">Open sample third</a></p>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tighter packing" data-doc-code><code>&lt;div class="dp-tiles"&gt;
+    &lt;div class="dp-card"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample first&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;First in the page.&lt;/p&gt;
+        &lt;p class="dp-card-action"&gt;&lt;a class="dp-link" href="#first"&gt;Open sample first&lt;/a&gt;&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-tile--full"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample second&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;Second in the page.&lt;/p&gt;
+        &lt;p class="dp-card-action"&gt;&lt;a class="dp-link" href="#second"&gt;Open sample second&lt;/a&gt;&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample third&lt;/h3&gt;
+        &lt;p class="dp-card-text"&gt;Third in the page.&lt;/p&gt;
+        &lt;p class="dp-card-action"&gt;&lt;a class="dp-link" href="#third"&gt;Open sample third&lt;/a&gt;&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><h2 id="sizes">Sizes</h2><p class="doc-prose">The grid reads its own width. Under 26rem every tile takes a row of its own, in page order, and the sizes wait. From 26rem there are two columns: <code>dp-tile--wide</code> and <code>dp-tile--full</code> take both. From 40rem there are six: a plain tile takes two, a half three, a wide one four and a full one all six.</p><h2 id="rules">Do and don&rsquo;t</h2><div class="doc-notes"><div><h3>Do</h3><ul><li>Beside a tall tile, give all the tiles <code>dp-tile--half</code>, so the tall one and its neighbors share the row in two columns and in six.</li><li>Put the tiles in the order they should be read.</li><li>Leave a gap when there is nothing to say. It reads better than a stretched, empty card.</li></ul></div><div><h3>Don't</h3><ul><li>Put a tall tile and a wide one side by side: in a middle-sized grid the wide one takes both columns and moves below. In a wide grid it moves below too when the tall one is a half, since 3 and 4 columns are more than 6.</li><li>Use <code>dp-tiles--dense</code> where order means something, such as steps, a ranking or news by date.</li><li>Add a layout class to <code>dp-tiles</code>: it lays out its own children.</li></ul></div></div><h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>Tiles add no tab stops. Tab follows the order of the HTML.</li><li>Without <code>dp-tiles--dense</code>, what you see follows that order too: across a row, then the next, from the right in right-to-left pages.</li><li>With <code>dp-tiles--dense</code>, a later tile can show before an earlier one, so focus can jump up or back. Only use it where no order is expected, such as a mix of unrelated pictures.</li></ul></div><div><h3>Screen readers</h3><ul><li>The grid and the sizes add no roles or names, and screen readers read the order of the HTML, with dense packing too.</li><li>Give each tile a real heading, so people can move from one to the next.</li></ul></div></div><h2 id="restyle">Restyle it</h2><p class="doc-prose">Set the two spaces on the grid, in your own class. They reach grids inside it too. The tiles take their look from the <a href="card.html#restyle">card</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Settings of dp-tiles</caption><thead><tr><th scope="col">Setting</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-tiles-row-gap</code></th><td data-label="Changes">The space between rows. Default <code>--dp-space-4</code>.</td></tr><tr><th scope="row"><code>--dp-tiles-column-gap</code></th><td data-label="Changes">The space between columns. Default <code>--dp-space-4</code>, and never more than a tenth of the grid.</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle tiles" data-doc-code><code>.dp-tiles.shop {
+    --dp-tiles-row-gap: 2rem;
+    --dp-tiles-column-gap: 1rem;
+}</code></pre></div><h2 id="looks">Basic and Rendered</h2><p class="doc-prose">The grid is the same in both. Rendered changes only how the cards in it look and move. A browser without container queries shows one column. One without <code>:has()</code> stretches the short tiles beside a tall one; add <code>dp-tiles--natural</code> to stop that there too.</p>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="layout.html"><span>Previous</span> Stack, cluster, split, grid</a><a class="doc-pager-next" href="hero.html"><span>Next</span> Hero</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.5.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/tiles.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>

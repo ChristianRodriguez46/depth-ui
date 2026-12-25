@@ -173,36 +173,6 @@
     & > li { display: grid; min-inline-size: 0; }
 }
 
-/* Tiles of different sizes: the size says what matters most. The grid
-   answers to its own width, not the screen's: one column when narrow, two
-   across in the middle, a six-part grid when wide. Browsers without
-   container queries keep the one column. */
-.dp-tiles {
-    container: dp-tiles / inline-size;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: var(--dp-space-4);
-    min-inline-size: min(100%, 20rem); /* as in hero.css: no inline-size, so dp-wrap keeps its margins */
-
-    &.dp-wrap { min-inline-size: 0; } /* as in hero.css */
-
-    & > * { grid-column: 1 / -1; min-inline-size: 0; }
-}
-
-@container dp-tiles (min-width: 26rem) {
-    .dp-tiles > * { grid-column: span 3; }
-    .dp-tiles > .dp-tile--wide,
-    .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
-    .dp-tiles > .dp-tile--fit { align-self: start; }
-}
-
-@container dp-tiles (min-width: 40rem) {
-    .dp-tiles > * { grid-column: span 2; }
-    .dp-tiles > .dp-tile--half { grid-column: span 3; }
-    .dp-tiles > .dp-tile--wide { grid-column: span 4; }
-    .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
-}
-
 @media (forced-colors: active) {
     .dp-card { border: 1px solid CanvasText; }
 }
