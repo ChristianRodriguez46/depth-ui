@@ -392,8 +392,11 @@
    hidden="until-found" keeps the browser's own way: find in page opens it. */
 [hidden]:not([hidden="until-found"]) { display: none !important; }
 
-/* Read out by screen readers, not shown */
-.dp-hidden {
+/* Read out by screen readers, not shown. A compact sidebar's labels and
+   titles are hidden the same way; a narrow layout repeats this for its titles
+   in sidebar.css. */
+.dp-hidden,
+.dp-sidebar:is(.dp-sidebar--rail, [data-dp-collapsed]) :is(.dp-sidebar-label, .dp-sidebar-title) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -3421,16 +3424,7 @@ textarea.dp-input {
 .dp-sidebar:is(.dp-sidebar--rail, [data-dp-collapsed]) {
     --dp-sidebar-size: calc(var(--dp-target) + 2 * var(--dp-sidebar-pad) + 2px);
 
-    /* Still read out as the names of the links, only not shown */
-    & :is(.dp-sidebar-label, .dp-sidebar-title) {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-
+    /* The labels and titles are read out but not shown: the rule is base.css's, with .dp-hidden */
     & :is(.dp-sidebar-top, .dp-sidebar-bottom) { padding-inline: 0; }
     & .dp-sidebar-wide { display: none; }
 
@@ -3502,8 +3496,8 @@ textarea.dp-input {
         }
 
         /* The row shows the links alone; titles are still read out. CSS can't share a rule
-           across a container query, so this repeats the compact sidebar's hidden text above:
-           change both together. */
+           across a container query, so this repeats .dp-hidden in base.css: change both
+           together. */
         & .dp-sidebar-title {
             position: absolute;
             inline-size: 1px;

@@ -89,8 +89,11 @@
    hidden="until-found" keeps the browser's own way: find in page opens it. */
 [hidden]:not([hidden="until-found"]) { display: none !important; }
 
-/* Read out by screen readers, not shown */
-.dp-hidden {
+/* Read out by screen readers, not shown. A compact sidebar's labels and
+   titles are hidden the same way; a narrow layout repeats this for its titles
+   in sidebar.css. */
+.dp-hidden,
+.dp-sidebar:is(.dp-sidebar--rail, [data-dp-collapsed]) :is(.dp-sidebar-label, .dp-sidebar-title) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
