@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Alert, Depth UI</title>
+    <meta name="description" content="Alerts and banners in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.5.0</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Get started</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Lay out a page</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="tiles.html">Tiles</a></li><li><a href="hero.html">Hero</a></li></ul><p class="doc-side-group">Show content</p><ul class="doc-pages"><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="table.html">Table</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="badge.html">Badge</a></li></ul><p class="doc-side-group">Let people act</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="button-group.html">Button group</a></li><li><a href="close.html">Close button</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Fill in a form</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Move around the site</p><ul class="doc-pages"><li><a href="navigation.html">Navigation</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li></ul><p class="doc-side-group">Say what&#x27;s happening</p><ul class="doc-pages"><li><a href="toast.html">Toast</a></li><li><a href="progress.html">Progress</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="loading.html">Loading</a></li><li><a href="alert.html" aria-current="page">Alert</a></li></ul><p class="doc-side-group">Show something on top</p><ul class="doc-pages"><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Change the look</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li><li><a href="depth.html">Depth levels</a></li><li><a href="motion.html">Motion</a></li><li><a href="object.html">3D object</a></li><li><a href="panel.html">Accessibility panel</a></li></ul><p class="doc-side-group">Look something up</p><ul class="doc-pages"><li><a href="javascript.html">JavaScript reference</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Get started</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Lay out a page</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="tiles.html">Tiles</a></li><li><a href="hero.html">Hero</a></li></ul><p class="doc-side-group">Show content</p><ul class="doc-pages"><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="table.html">Table</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="badge.html">Badge</a></li></ul><p class="doc-side-group">Let people act</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="button-group.html">Button group</a></li><li><a href="close.html">Close button</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Fill in a form</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Move around the site</p><ul class="doc-pages"><li><a href="navigation.html">Navigation</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li></ul><p class="doc-side-group">Say what&#x27;s happening</p><ul class="doc-pages"><li><a href="toast.html">Toast</a></li><li><a href="progress.html">Progress</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="loading.html">Loading</a></li><li><a href="alert.html" aria-current="page">Alert</a></li></ul><p class="doc-side-group">Show something on top</p><ul class="doc-pages"><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Change the look</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li><li><a href="depth.html">Depth levels</a></li><li><a href="motion.html">Motion</a></li><li><a href="object.html">3D object</a></li><li><a href="panel.html">Accessibility panel</a></li></ul><p class="doc-side-group">Look something up</p><ul class="doc-pages"><li><a href="javascript.html">JavaScript reference</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#slots">Quick reference</a></li><li><a href="#examples">Examples</a></li><li><a href="#versions">Versions</a></li><li><a href="#when">Do and don&#x27;t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#looks">Basic and Rendered</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Say what&#x27;s happening</p>
+                <h1>Alert</h1>
+                <p class="doc-head-intro">Also called a notice, callout or banner. A message that sits in the page, with an optional title, actions and close button. New in 0.7.0.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#slots">Quick reference</a></li><li><a href="#examples">Examples</a></li><li><a href="#versions">Versions</a></li><li><a href="#when">Do and don&#x27;t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#looks">Basic and Rendered</a></li></ul></nav>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div>
+<h2 id="slots">Quick reference</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Alert classes and attributes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What goes in it</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-alert</code></th><td data-label="What goes in it">The message. Every part inside it can be left out.</td><td data-label="Needed?">Required</td></tr><tr><th scope="row"><code>dp-alert--ok</code>, <code>dp-alert--danger</code></th><td data-label="What goes in it">Something worked, or something is wrong.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-alert-icon</code></th><td data-label="What goes in it">A <code>span</code> with the tone's word in a <code>dp-hidden</code> span. It draws the mark of a toned alert.</td><td data-label="Needed?">With a tone</td></tr><tr><th scope="row"><code>dp-alert-title</code></th><td data-label="What goes in it">A short headline, on a <code>p</code> or a heading.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-alert-text</code></th><td data-label="What goes in it">The message.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-actions</code></th><td data-label="What goes in it">Links or buttons.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-close</code> with <code>data-dp-dismiss</code></th><td data-label="What goes in it">Closes the alert. Ship it with <code>hidden</code>; the script shows it.</td><td data-label="Needed?">Optional</td></tr><tr><th scope="row"><code>dp-alert--banner</code></th><td data-label="What goes in it">Runs the alert across the page.</td><td data-label="Needed?">Optional</td></tr></tbody></table></div>
+<h2 id="examples">Examples</h2><p class="doc-prose">An alert is part of the page: you write it where it belongs, and it stays there. It needs no script, except to be closed.</p><section class="doc-example" data-doc-example="alert-main" aria-labelledby="alert-main-title">
+    <h3 id="alert-main-title">An alert</h3>
+    <p class="doc-prose">A title, a line of text, one link and a close button. Leave out what you don't need.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+      { "label": "Version", "on": ".dp-alert", "set": "class", "options": [["Alert", ""], ["Banner", "dp-alert--banner"]] },
+      { "label": "Title", "on": ".dp-alert-title", "set": "hidden", "options": [["Shown", ""], ["Hidden", true]] },
+      { "label": "Surface", "on": ".dp-card", "set": "class", "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]] }
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-card">
+            <div class="dp-alert">
+                <p class="dp-alert-title">Sample opening hours</p>
+                <p class="dp-alert-text">The sample shop opens an hour later this week.</p>
+                <div class="dp-actions">
+                    <a class="dp-link" href="#javascript">See the sample hours</a>
+                </div>
+                <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for An alert" data-doc-code><code>&lt;div class="dp-card"&gt;
+    &lt;div class="dp-alert"&gt;
+        &lt;p class="dp-alert-title"&gt;Sample opening hours&lt;/p&gt;
+        &lt;p class="dp-alert-text"&gt;The sample shop opens an hour later this week.&lt;/p&gt;
+        &lt;div class="dp-actions"&gt;
+            &lt;a class="dp-link" href="#javascript"&gt;See the sample hours&lt;/a&gt;
+        &lt;/div&gt;
+        &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="alert-tones" aria-labelledby="alert-tones-title">
+    <h3 id="alert-tones-title">Tones</h3>
+    <p class="doc-prose">Each tone has its own mark and a word for screen readers, so it does not rest on color alone. Say what happened in the title or text too.</p>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-alert">
+            <p class="dp-alert-title">Sample news</p>
+            <p class="dp-alert-text">A new sample menu starts on Monday.</p>
+            <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+        </div>
+        <div class="dp-alert dp-alert--ok">
+            <span class="dp-alert-icon"><span class="dp-hidden">Done:</span></span>
+            <p class="dp-alert-title">Booking saved</p>
+            <p class="dp-alert-text">Your sample table is held for two.</p>
+            <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+        </div>
+        <div class="dp-alert dp-alert--danger">
+            <span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span>
+            <p class="dp-alert-title">Payment did not go through</p>
+            <p class="dp-alert-text">Nothing was charged. Check the sample card number and try again.</p>
+            <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tones" data-doc-code><code>&lt;div class="dp-alert"&gt;
+    &lt;p class="dp-alert-title"&gt;Sample news&lt;/p&gt;
+    &lt;p class="dp-alert-text"&gt;A new sample menu starts on Monday.&lt;/p&gt;
+    &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class="dp-alert dp-alert--ok"&gt;
+    &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Done:&lt;/span&gt;&lt;/span&gt;
+    &lt;p class="dp-alert-title"&gt;Booking saved&lt;/p&gt;
+    &lt;p class="dp-alert-text"&gt;Your sample table is held for two.&lt;/p&gt;
+    &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class="dp-alert dp-alert--danger"&gt;
+    &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Error:&lt;/span&gt;&lt;/span&gt;
+    &lt;p class="dp-alert-title"&gt;Payment did not go through&lt;/p&gt;
+    &lt;p class="dp-alert-text"&gt;Nothing was charged. Check the sample card number and try again.&lt;/p&gt;
+    &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="alert-scene" aria-labelledby="alert-scene-title">
+    <h3 id="alert-scene-title">In a card</h3>
+    <p class="doc-prose">On a deep or spark card the alert takes the card's color.</p>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-card dp-card--deep">
+            <h4 class="dp-card-title">Sample account</h4>
+            <div class="dp-alert dp-alert--danger">
+                <span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span>
+                <p class="dp-alert-title">Your address is missing</p>
+                <p class="dp-alert-text">Add one so sample orders can reach you.</p>
+                <div class="dp-actions">
+                    <button type="button" class="dp-button dp-button--small">Add address</button>
+                </div>
+                <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+            </div>
+            <p class="dp-card-text">Two sample orders are waiting.</p>
+        </div>
+        <div class="dp-card dp-card--spark">
+            <h4 class="dp-card-title">Sample pickup</h4>
+            <div class="dp-alert dp-alert--ok">
+                <span class="dp-alert-icon"><span class="dp-hidden">Done:</span></span>
+                <p class="dp-alert-text">Your sample order is ready at the counter.</p>
+                <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for In a card" data-doc-code><code>&lt;div class="dp-card dp-card--deep"&gt;
+    &lt;h4 class="dp-card-title"&gt;Sample account&lt;/h4&gt;
+    &lt;div class="dp-alert dp-alert--danger"&gt;
+        &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Error:&lt;/span&gt;&lt;/span&gt;
+        &lt;p class="dp-alert-title"&gt;Your address is missing&lt;/p&gt;
+        &lt;p class="dp-alert-text"&gt;Add one so sample orders can reach you.&lt;/p&gt;
+        &lt;div class="dp-actions"&gt;
+            &lt;button type="button" class="dp-button dp-button--small"&gt;Add address&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;p class="dp-card-text"&gt;Two sample orders are waiting.&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class="dp-card dp-card--spark"&gt;
+    &lt;h4 class="dp-card-title"&gt;Sample pickup&lt;/h4&gt;
+    &lt;div class="dp-alert dp-alert--ok"&gt;
+        &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Done:&lt;/span&gt;&lt;/span&gt;
+        &lt;p class="dp-alert-text"&gt;Your sample order is ready at the counter.&lt;/p&gt;
+        &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><p data-doc-again hidden><button type="button" class="dp-button dp-button--plain dp-button--small">Show dismissed alerts again</button></p>
+<h2 id="versions">Versions</h2><p class="doc-prose"><code>dp-alert--banner</code> is the same alert across the page. Put it at the top of the page or right under the navigation. It stays in the flow of the page and scrolls with it, so it never covers what has the keyboard's focus. In a box 34rem wide or more, the actions move beside the words.</p><section class="doc-example" data-doc-example="alert-banner" aria-labelledby="alert-banner-title">
+    <h3 id="alert-banner-title">A banner</h3>
+    <p class="doc-prose">Give it an icon and a tone the same way as any alert.</p>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-alert dp-alert--banner">
+            <p class="dp-alert-text">The sample shop is closed on Monday for a holiday.</p>
+            <div class="dp-actions">
+                <a class="dp-link" href="#javascript">See the sample hours</a>
+            </div>
+            <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+        </div>
+        <div class="dp-alert dp-alert--danger dp-alert--banner">
+            <span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span>
+            <p class="dp-alert-title">You are offline</p>
+            <p class="dp-alert-text">Changes are kept on this device until you are back.</p>
+            <div class="dp-actions">
+                <button type="button" class="dp-button dp-button--small">Try again</button>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A banner" data-doc-code><code>&lt;div class="dp-alert dp-alert--banner"&gt;
+    &lt;p class="dp-alert-text"&gt;The sample shop is closed on Monday for a holiday.&lt;/p&gt;
+    &lt;div class="dp-actions"&gt;
+        &lt;a class="dp-link" href="#javascript"&gt;See the sample hours&lt;/a&gt;
+    &lt;/div&gt;
+    &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class="dp-alert dp-alert--danger dp-alert--banner"&gt;
+    &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Error:&lt;/span&gt;&lt;/span&gt;
+    &lt;p class="dp-alert-title"&gt;You are offline&lt;/p&gt;
+    &lt;p class="dp-alert-text"&gt;Changes are kept on this device until you are back.&lt;/p&gt;
+    &lt;div class="dp-actions"&gt;
+        &lt;button type="button" class="dp-button dp-button--small"&gt;Try again&lt;/button&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section>
+<h2 id="when">Do and don't</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">When to use what</caption><thead><tr><th scope="col">When</th><th scope="col">Use</th></tr></thead><tbody><tr><th scope="row">Something about this page or part of it that stays true</th><td data-label="Use">An alert, written where it belongs</td></tr><tr><th scope="row">Something the whole site should say, such as closed days</th><td data-label="Use">A banner</td></tr><tr><th scope="row">The result of what the visitor just did, which needs no place on the page</th><td data-label="Use">A <a href="toast.html">toast</a></td></tr><tr><th scope="row">A wrong field in a form</th><td data-label="Use">The field's own message, on the <a href="form.html">form</a> page</td></tr><tr><th scope="row">A decision before going on</th><td data-label="Use">A <a href="dialog.html">dialog</a></td></tr></tbody></table></div><p class="doc-prose"><code>role="alert"</code> makes a screen reader speak at once, over what it is reading. Use it only for an alert that your script adds while the page is open and that can't wait, such as a lost connection. Leave it off an alert that is there when the page loads: it is read in its place. For news that can wait, add the alert and say it with <code>dp.announce()</code>.</p>
+<h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul class=""><li>An alert is not a Tab stop. Its links, buttons and close button are.</li><li>Enter or Space on the close button closes it. Focus moves to where the alert was, so the next Tab goes on from there.</li></ul></div><div><h3>Screen readers</h3><ul class=""><li>The alert is read in place: the tone's word, the title, the text, the actions.</li><li>The close button is named by its <code>aria-label</code>. When the alert closes, "Message dismissed" is said.</li><li>In high contrast mode the border and the mark stay.</li></ul></div></div>
+<h2 id="javascript">JavaScript</h2><p class="doc-prose"><code>data-dp-dismiss</code> with no value closes the alert around the button; <code>dp.start()</code> shows the button and listens. The alert sends <code>dp:dismiss</code> first, which you can cancel, and then leaves with <code>dp.hide()</code>. Call <code>dp.refresh()</code> after you add an alert.</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript code for closing alerts"><code>import * as dp from './depth-ui/js/depth-ui.js';
+
+dp.start();
+document.addEventListener('dp:dismiss', (event) =&gt; {
+    localStorage.setItem('hours-notice', 'seen'); // your own memory of it
+});</code></pre></div>
+<h2 id="restyle">Restyle it</h2><p class="doc-prose">Set these on <code>:root</code> for the whole site, or on the part to change only that. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-raised</code>, <code>--dp-ink</code></th><td data-label="Changes">Surface, text and edge</td></tr><tr><th scope="row"><code>--dp-ok</code>, <code>--dp-danger</code></th><td data-label="Changes">The mark and the start edge of each tone</td></tr><tr><th scope="row"><code>--dp-radius</code></th><td data-label="Changes">Corners. A banner is square.</td></tr><tr><th scope="row"><code>--dp-space-4</code></th><td data-label="Changes">Room inside</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS code for restyling this part" data-doc-code><code>.dp-alert {
+    --dp-radius: 0.25rem;
+}</code></pre></div>
+<h2 id="looks">Basic and Rendered</h2><p class="doc-prose">Both draw an alert the same way, with the theme's colors, type and corners.</p>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="loading.html"><span>Previous</span> Loading</a><a class="doc-pager-next" href="dialog.html"><span>Next</span> Dialog</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.5.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/alert.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+    <script type="module">
+        // Brings back what the close buttons on this page took away
+        const again = document.querySelector('[data-doc-again]');
+        document.addEventListener('dp:dismiss', () => (again.hidden = false));
+        again.addEventListener('click', () => {
+            document.querySelectorAll('[data-doc-preview] .dp-alert[hidden]').forEach((alert) => (alert.hidden = false));
+            again.hidden = true;
+        });
+    </script>
+</body>
+</html>

@@ -1560,6 +1560,7 @@ DRAWN_FIELDS = """<div class="dp-field"><label class="dp-field-label">Label <spa
   <label class="dp-switch">Switch off<input type="checkbox" role="switch" data-edge data-knob></label>
   <label class="dp-switch">Switch on<input type="checkbox" role="switch" checked data-edge data-knob></label>
   <label class="dp-switch">Switch focused<input type="checkbox" role="switch" data-focus data-ring></label>"""
+DRAWN_MARK = '<span class="dp-alert-icon" data-edge></span>'
 DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text">Muted words with <a href="#a">a link</a> and <a href="#a" data-hover>a hovered one</a></p>
   <p>Plain words <span class="dp-sample">Sample</span></p><p class="dp-card-meta">$12.50</p>
   <p class="dp-actions"><a class="dp-link" href="#a">Card link</a><a class="dp-link" href="#a" data-focus data-ring>Focused link</a></p>
@@ -1593,6 +1594,8 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
     <div class="dp-dialog-body"><p>Dialog words</p></div></dialog>
   {"".join(f'<div class="dp-toast{tone}"><span class="dp-toast-icon"></span><p class="dp-toast-text">Toast message</p><button class="dp-button dp-button--small dp-button--plain dp-toast-action" data-edge>Undo</button></div>'
            for tone in ("", " dp-toast--ok", " dp-toast--danger"))}
+  {"".join(f'<div class="dp-alert{tone}">{DRAWN_MARK if "--ok" in tone or "--danger" in tone else ""}<p class="dp-alert-title">Alert title</p><p class="dp-alert-text">Alert words with <a href="#a">a link</a></p><button class="dp-close" aria-label="Dismiss"></button></div>'
+           for tone in ("", " dp-alert--ok", " dp-alert--danger", " dp-alert--banner", " dp-alert--banner dp-alert--danger"))}
   <div class="dp-state"><h3 class="dp-state-title">Nothing yet</h3><p class="dp-state-text">State words</p></div>
   <p class="dp-form-status">Status</p><div data-dp-state="error"><p class="dp-form-status">Not sent</p></div><div data-dp-state="sent"><p class="dp-form-status">Sent</p></div>
   {DRAWN_FIELDS}"""
@@ -5789,7 +5792,87 @@ export const b = 1;
     check("search: a public name on no page stops the build and is named", "on no docs page" in said and "dp-card" in said, said[:200])
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference)
+ALERT_FIXTURE = """<div class="dp-card" style="width: 20rem"><div class="dp-alert dp-alert--danger" data-case="outer">
+    <span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span><p class="dp-alert-title">Averyveryveryverylongunbrokentitlewordthatmustwrapinside</p>
+    <div class="dp-alert" data-case="inner"><span class="dp-alert-icon"></span><p class="dp-alert-text">Inner, with no tone</p></div>
+    <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss></button></div></div>
+<div class="dp-alert" data-case="bare">Only bare words</div>
+<div class="dp-alert dp-alert--banner" data-case="wide"><p class="dp-alert-text">Words</p><div class="dp-actions"><a class="dp-link" href="#a">Go</a></div></div>
+<div style="width: 20rem"><div class="dp-alert dp-alert--banner" data-case="narrow"><p class="dp-alert-text">Words</p><div class="dp-actions"><a class="dp-link" href="#a">Go</a></div></div></div>
+<div class="dp-card dp-card--deep"><div class="dp-alert" data-case="deep"><p class="dp-alert-text">On a deep card</p></div></div>"""
+
+ALERT_SHAPES = """() => {
+    const at = (name) => document.querySelector(`[data-case="${name}"]`);
+    const box = (el) => el.getBoundingClientRect();
+    const shown = (name) => getComputedStyle(at(name).querySelector(':scope > .dp-alert-icon')).display !== 'none';
+    const beside = (name) => box(at(name).querySelector('.dp-actions')).left >= box(at(name).querySelector('.dp-alert-text')).right - 1;
+    const outer = at('outer'), title = outer.querySelector('.dp-alert-title'), close = outer.querySelector('.dp-close');
+    return {
+        icons: [shown('outer'), shown('inner')],
+        spills: [...document.querySelectorAll('.dp-alert, .dp-alert *')].filter((el) => box(el).right > box(el.closest('.dp-alert').parentElement).right + 1).length,
+        level: Math.abs((box(close).top + box(close).height / 2) - (box(title).top + parseFloat(getComputedStyle(title).lineHeight) / 2)),
+        target: [box(close).width, box(close).height],
+        banner: [beside('wide'), beside('narrow')],
+        deep: getComputedStyle(at('deep')).backgroundColor === getComputedStyle(at('deep').parentElement).backgroundColor,
+    };
+}"""
+
+
+def alert(browser):
+    """Alerts and banners: tones, parts left out, narrow and wide boxes, color blocks, closing and no script"""
+    page = open_page(browser, "docs/alert.html", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    preview = page.locator('[data-doc-example="alert-tones"] [data-doc-preview]')
+    marks = preview.evaluate("""(box) => [...box.querySelectorAll('.dp-alert')].map((one) => {
+        const icon = one.querySelector('.dp-alert-icon');
+        return [icon ? icon.textContent.trim() : '', icon ? getComputedStyle(icon, '::before').borderRightWidth + getComputedStyle(icon, '::after').borderLeftWidth : ''];
+    })""")
+    check("alert: each tone has its own word and its own mark", [m[0] for m in marks] == ["", "Done:", "Error:"] and marks[1][1] != marks[2][1], marks)
+    first = page.locator('[data-doc-example="alert-main"] [data-doc-preview] .dp-alert')
+    close = first.get_by_role("button", name="Dismiss")
+    close.focus()
+    page.keyboard.press("Enter")
+    first.wait_for(state="hidden")
+    after = page.evaluate("[document.activeElement.textContent, document.activeElement.closest('[data-doc-preview]') !== null]")
+    check("alert: the close button closes it and focus stays where it was", after == ["Message dismissed", True], after)
+    page.locator("[data-doc-again] button").click()
+    check("alert: the docs page shows it again", first.is_visible())
+    check("alert: no errors", not page.problems, page.problems[:2])
+    page.context.close()
+
+    page = open_page(browser, "docs/alert.html", java_script_enabled=False)
+    check("alert: without JavaScript the alert shows and its close button does not",
+          page.locator('[data-doc-preview] .dp-alert').first.is_visible() and not page.locator("[data-doc-preview] [data-dp-dismiss]").first.is_visible())
+    page.context.close()
+
+    for direction in ("ltr", "rtl"):
+        page = open_page(browser, "docs/alert.html", reduced_motion="reduce")
+        page.wait_for_timeout(300)
+        page.evaluate("([html, dir]) => { document.body.innerHTML = html; document.documentElement.dir = dir; }", [ALERT_FIXTURE, direction])
+        found = page.evaluate(ALERT_SHAPES)
+        check(f"alert, {direction}: the ring shows by the alert's own tone, not one around it", found["icons"] == [True, False], found)
+        check(f"alert, {direction}: a long word stays inside a 20rem box", found["spills"] == 0, found)
+        check(f"alert, {direction}: the close button sits level with the first line, 44px", found["level"] <= 2 and min(found["target"]) >= 44, found)
+        check(f"alert, {direction}: on a deep card it takes the card's color", found["deep"], found)
+        if direction == "ltr":
+            check("alert: a banner's actions sit beside the words in a wide box only", found["banner"] == [True, False], found)
+        page.context.close()
+
+    for name, saved, moves in (("motion allowed", None, True), ("Stop motion", {"motion": "off"}, False)):
+        page = open_page(browser, "docs/alert.html", saved=saved, reduced_motion="no-preference")
+        page.wait_for_timeout(300)
+        time_s = page.locator("[data-doc-preview] .dp-alert").first.evaluate("(a) => getComputedStyle(a).transitionDuration")
+        check(f"alert: {name}: it {'moves' if moves else 'does not move'} on leaving", (time_s != "0s") == moves, time_s)
+        page.context.close()
+
+    page = open_page(browser, "docs/alert.html", forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    edges = page.evaluate("[...document.querySelectorAll('[data-doc-preview] .dp-alert')].map((a) => parseFloat(getComputedStyle(a).borderTopWidth))")
+    check("alert: forced colors keep a border around each", edges and min(edges) >= 1, edges)
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

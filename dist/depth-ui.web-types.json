@@ -383,6 +383,34 @@
           "description": "A smaller close button with a 24px tap area. Use with dp-close."
         },
         {
+          "name": "dp-alert",
+          "description": "A message that is part of the page. Holds an icon, a title, text, a dp-actions row and a dp-close, any of them left out."
+        },
+        {
+          "name": "dp-alert--ok",
+          "description": "An alert saying something worked. Use with dp-alert."
+        },
+        {
+          "name": "dp-alert--danger",
+          "description": "An alert for an error. Use with dp-alert."
+        },
+        {
+          "name": "dp-alert--banner",
+          "description": "An alert across the page, at the top or under the navigation. Use with dp-alert."
+        },
+        {
+          "name": "dp-alert-icon",
+          "description": "The check or exclamation mark of a toned alert. Put the tone's word in it, in a dp-hidden span."
+        },
+        {
+          "name": "dp-alert-title",
+          "description": "The headline of an alert."
+        },
+        {
+          "name": "dp-alert-text",
+          "description": "The message of an alert."
+        },
+        {
           "name": "dp-toasts",
           "description": "The corner of the screen that holds toasts. dp.toast() makes it for you."
         },

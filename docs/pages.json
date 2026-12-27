@@ -176,6 +176,12 @@
                     "title": "Loading",
                     "also": ["components"],
                     "about": "Shapes that hold the place of content, plus empty and error messages."
+                },
+                {
+                    "file": "alert.html",
+                    "title": "Alert",
+                    "also": ["components", "banner", "callout"],
+                    "about": "A message in the page, or a banner across it, that can be closed."
                 }
             ]
         },

@@ -3108,6 +3108,70 @@ textarea.dp-input {
     .dp-close { color: ButtonText; }
 }
 
+/* The tones of the parts that tell you something, toast and alert: the color of
+   each, and a ring with a check or an exclamation mark, so a tone is not only a
+   color. Drawn with borders, which high contrast mode keeps. Each part places
+   the ring itself. */
+.dp-toast,
+.dp-alert { --dp-tone-mark: currentColor; }
+
+.dp-toast--ok,
+.dp-alert--ok { --dp-tone-mark: var(--dp-ok); }
+
+.dp-toast--danger,
+.dp-alert--danger { --dp-tone-mark: var(--dp-danger); }
+
+/* On a deep or spark card the card's text color reads; the tone colors may not */
+:where(.dp-card--deep, .dp-card--spark) :is(.dp-toast--ok, .dp-toast--danger, .dp-alert--ok, .dp-alert--danger) { --dp-tone-mark: currentColor; }
+
+.dp-toast-icon,
+.dp-alert-icon {
+    display: none;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    color: var(--dp-tone-mark);
+    border: 2px solid;
+    border-radius: 50%;
+}
+
+/* An alert's ring follows its own tone only, so one inside another keeps its own */
+:is(.dp-toast--ok, .dp-toast--danger) .dp-toast-icon,
+:is(.dp-alert--ok, .dp-alert--danger) > .dp-alert-icon { display: block; }
+
+:is(.dp-toast--ok .dp-toast-icon, .dp-alert--ok > .dp-alert-icon)::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.15rem;
+    inset-inline-start: 0.35rem;
+    inline-size: 0.2rem;
+    block-size: 0.5rem;
+    border: solid;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+}
+
+:is(.dp-toast--danger .dp-toast-icon, .dp-alert--danger > .dp-alert-icon) {
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        inset-inline-start: calc(50% - 1px);
+        border-inline-start: 2px solid;
+    }
+
+    &::before {
+        inset-block-start: 0.18rem;
+        block-size: 0.45rem;
+    }
+
+    &::after {
+        inset-block-end: 0.18rem;
+        block-size: 2px;
+    }
+}
+
 /* Toast: a short message in a corner. toast.js makes the region, and each
    <div class="dp-toast"> in it holds an icon, the text, at most one action and
    a dp-close. The region is a popover, so it sits above the page; it starts at
@@ -3142,7 +3206,6 @@ textarea.dp-input {
 }
 
 .dp-toast {
-    --dp-toast-mark: currentColor;
     display: grid;
     flex: none;
     grid-template-areas:
@@ -3181,10 +3244,6 @@ textarea.dp-input {
     }
 }
 
-.dp-toast--ok { --dp-toast-mark: var(--dp-ok); }
-.dp-toast--danger { --dp-toast-mark: var(--dp-danger); }
-
-:where(.dp-card--deep, .dp-card--spark) :is(.dp-toast--ok, .dp-toast--danger) { --dp-toast-mark: currentColor; }
 
 .dp-toast-text {
     grid-area: text;
@@ -3203,54 +3262,10 @@ textarea.dp-input {
     margin-block-end: var(--dp-space-2);
 }
 
-/* A ring with a check or an exclamation mark, so the tone is not only a color.
-   Drawn with borders, which high contrast mode keeps. */
 .dp-toast-icon {
-    display: none;
     grid-area: icon;
-    position: relative;
-    box-sizing: border-box;
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
     margin-block-start: calc((var(--dp-target) - 1.25rem) / 2);
     margin-inline-end: var(--dp-space-3);
-    color: var(--dp-toast-mark);
-    border: 2px solid;
-    border-radius: 50%;
-}
-
-:is(.dp-toast--ok, .dp-toast--danger) .dp-toast-icon { display: block; }
-
-.dp-toast--ok .dp-toast-icon::before {
-    content: "";
-    position: absolute;
-    inset-block-start: 0.15rem;
-    inset-inline-start: 0.35rem;
-    inline-size: 0.2rem;
-    block-size: 0.5rem;
-    border: solid;
-    border-width: 0 2px 2px 0;
-    rotate: 45deg;
-}
-
-.dp-toast--danger .dp-toast-icon {
-    &::before,
-    &::after {
-        content: "";
-        position: absolute;
-        inset-inline-start: calc(50% - 1px);
-        border-inline-start: 2px solid;
-    }
-
-    &::before {
-        inset-block-start: 0.18rem;
-        block-size: 0.45rem;
-    }
-
-    &::after {
-        inset-block-end: 0.18rem;
-        block-size: 2px;
-    }
 }
 
 /* It rises into place and sinks away. With motion off it is simply there, and
@@ -4144,6 +4159,92 @@ textarea.dp-input {
     .dp-menu { border-color: CanvasText; }
     .dp-menu-item:hover { outline: 2px solid CanvasText; outline-offset: -2px; }
     .dp-menu-item:is(:disabled, [aria-disabled="true"]) { color: GrayText; }
+}
+
+/* Alert: a message that is part of the page, <div class="dp-alert">. It holds
+   an icon, a title, text, a dp-actions row and a dp-close, any of them left
+   out. Anything else in it lines up with the text. tone.css draws the icon and
+   colors it; data-dp-dismiss on the close button (dialog.js) closes it.
+   --banner runs it across the page, such as under the navigation. */
+.dp-alert {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: start;
+    padding: var(--dp-space-4);
+    line-height: 1.5;
+    color: var(--dp-ink);
+    background: var(--dp-card-tone, var(--dp-raised)); /* in a deep or spark card, its color */
+    border: 1px solid color-mix(in srgb, var(--dp-ink) 25%, transparent);
+    border-radius: var(--dp-radius);
+
+    & > * { grid-column: 2; }
+
+    /* What follows the title or the text keeps a little room. A margin, not a row
+       gap, so parts left out leave none behind. */
+    & > :where(.dp-alert-title, .dp-alert-text) ~ :where(:not(.dp-close)) { margin-block-start: var(--dp-space-2); }
+}
+
+.dp-alert:where(.dp-alert--ok, .dp-alert--danger) {
+    border-inline-start: 0.25rem solid var(--dp-tone-mark);
+}
+
+.dp-alert > .dp-alert-icon {
+    grid-area: 1 / 1;
+    margin-block-start: calc((1.5em - 1.25rem) / 2);
+    margin-inline-end: var(--dp-space-3);
+}
+
+/* The tap area is taller than a line, so it reaches into the padding and the
+   first line stays where it is */
+.dp-alert > .dp-close {
+    grid-area: 1 / 3;
+    margin-block: calc((1.5em - var(--dp-target)) / 2);
+    margin-inline: var(--dp-space-2) calc((1.5em - var(--dp-target)) / 2);
+}
+
+.dp-alert-title {
+    font: 600 var(--dp-step-0) / 1.5 var(--dp-font-text);
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+}
+
+.dp-alert-text { overflow-wrap: anywhere; }
+
+/* Across the page: square, with a line above and below. In a wide one the
+   actions sit beside the words. */
+.dp-alert.dp-alert--banner {
+    container-type: inline-size;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    border-block-width: 1px;
+    border-inline-end-width: 0;
+    border-radius: 0;
+
+    &:not(.dp-alert--ok, .dp-alert--danger) { border-inline-start-width: 0; }
+    & > .dp-close { grid-column: 4; }
+}
+
+@container (inline-size >= 34rem) {
+    .dp-alert--banner > .dp-actions {
+        grid-area: 1 / 3 / span 2;
+        align-self: center;
+        margin-block: 0;
+        margin-inline-start: var(--dp-space-4);
+    }
+}
+
+/* It sinks away when closed; with motion off it is simply gone */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-alert {
+        transition:
+            opacity 0.18s var(--dp-ease-out),
+            translate 0.18s var(--dp-ease-out);
+
+        &[data-dp-leaving] {
+            opacity: 0;
+            translate: 0 0.5rem;
+        }
+    }
 }
 }
 
