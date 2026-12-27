@@ -4689,24 +4689,48 @@ def depth(browser):
 
 # The fixed and sticky things on the page, found once for each walk
 FIND_STUCK = """() => { window.__stuck = [...document.querySelectorAll('body *')].filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position)) }"""
-# What lies over the focused element: null when nothing does. A block taller than
-# the room between the bars can never be wholly clear, so it is left out.
-# Firefox leaves the page where it is while a line of the element shows, so
-# there (lineIsEnough) one clear line will do.
-FOCUS_COVERED = """async (lineIsEnough) => {
+# What lies over the focused element: null when nothing does. The bars at the top
+# and the end take up to 80px each. An element taller than what they leave has to
+# show one end with its focus ring, or fill all of it: no other place would show
+# more. In Firefox an end will do for any tall element, because Firefox leaves
+# the page where it is while a line of the element shows.
+FOCUS_COVERED = """async (firefox) => {
     // WebKit scrolls to the focused element a frame later
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const at = document.activeElement;
     // a choice hides its input, and its label is what the visitor sees
     const seen = (at.getBoundingClientRect().width < 4 && at.closest('label')) || at;
     const box = seen.getBoundingClientRect();
-    if (box.height > innerHeight - 160) return null;
     const name = (e) => e.localName + [...e.classList].map((c) => '.' + c).join('');
-    const by = window.__stuck.filter((over) => {
-        if (over.contains(seen) || seen.contains(over)) return false;
+    const found = (by) => [name(seen), (seen.textContent || seen.ariaLabel || '').trim().slice(0, 30), by, Math.round(box.top)];
+    // the part its own scroll boxes show: what they cut off, nothing covers
+    const shown = { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+    for (let e = seen.parentElement; e !== document.body; e = e.parentElement) {
+        if (getComputedStyle(e).overflowY === 'visible') continue;
+        const o = e.getBoundingClientRect();
+        shown.left = Math.max(shown.left, o.left); shown.right = Math.min(shown.right, o.right);
+        shown.top = Math.max(shown.top, o.top); shown.bottom = Math.min(shown.bottom, o.bottom);
+    }
+    if (shown.right - shown.left < 1 || shown.bottom - shown.top < 1) return found('its own scroll box');
+    const others = window.__stuck.filter((over) => !over.contains(seen) && !seen.contains(over));
+    const tooTall = box.height > innerHeight - 160;
+    if (tooTall && box.top < 80 && box.bottom > innerHeight - 80) return null;
+    if (tooTall || (firefox && box.height > 96)) {
+        const middle = (Math.max(shown.left, 0) + Math.min(shown.right, innerWidth)) / 2;
+        const clear = (from, to) => {
+            for (let y = from; y < to; y++) {
+                const hit = document.elementFromPoint(middle, y);
+                if (!hit || others.some((over) => over.contains(hit))) return false;
+            }
+            return true;
+        };
+        // a line of it, and 5px for the ring outside
+        return clear(box.top - 5, box.top + 16) || clear(box.bottom - 16, box.bottom + 5) ? null : found('at both ends');
+    }
+    const by = others.filter((over) => {
         const o = over.getBoundingClientRect();
-        const left = Math.max(box.left, o.left), right = Math.min(box.right, o.right);
-        const top = Math.max(box.top, o.top), bottom = Math.min(box.bottom, o.bottom);
+        const left = Math.max(shown.left, o.left), right = Math.min(shown.right, o.right);
+        const top = Math.max(shown.top, o.top), bottom = Math.min(shown.bottom, o.bottom);
         if (right - left < 1 || bottom - top < 1) return false;
         // outside a rounded corner the page behind shows, and that covers nothing
         const radius = Math.min(parseFloat(getComputedStyle(seen).borderTopLeftRadius) || 0, box.width / 2, box.height / 2);
@@ -4718,15 +4742,7 @@ FOCUS_COVERED = """async (lineIsEnough) => {
             return hit && over.contains(hit) && !seen.contains(hit);
         }));
     });
-    if (by.length && lineIsEnough) {
-        const middle = (Math.max(box.left, 0) + Math.min(box.right, innerWidth)) / 2;
-        let clear = 0; // pixels in a row
-        for (let y = Math.max(box.top, 0); y < Math.min(box.bottom, innerHeight) && clear < 16; y++) {
-            clear = seen.contains(document.elementFromPoint(middle, y)) ? clear + 1 : 0;
-        }
-        if (clear === 16) return null;
-    }
-    return by.length ? [name(seen), (seen.textContent || seen.ariaLabel || '').trim().slice(0, 30), by.map(name).join(' '), Math.round(box.top)] : null;
+    return by.length ? found(by.map(name).join(' ')) : null;
 }"""
 
 
