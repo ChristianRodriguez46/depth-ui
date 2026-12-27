@@ -4324,8 +4324,17 @@ dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: no
             0 0 0 1px var(--dp-depth-ring);
 
         /* A card with no level stands out of the tray it lies in. One on another
-           surface in the tray belongs to that. */
-        & .dp-card:where(:not([data-dp-depth], [data-dp-theme], .dp-card--deep, .dp-card--spark, [data-dp-depth="0"] :is(.dp-card, dialog, [popover], [data-dp-depth], [data-dp-theme]) *)) { background: var(--dp-depth-block, var(--dp-depth-peak)); }
+           surface in the tray belongs to that.
+           So this leaves out a card with a level, a theme or a color of its
+           own, and (the last line of the list) one inside another card, a
+           dialog, a popover, or a surface with a level or a theme. */
+        & .dp-card:where(:not(
+            [data-dp-depth],
+            [data-dp-theme],
+            .dp-card--deep,
+            .dp-card--spark,
+            [data-dp-depth="0"] :is(.dp-card, dialog, [popover], [data-dp-depth], [data-dp-theme]) *
+        )) { background: var(--dp-depth-block, var(--dp-depth-peak)); }
     }
 
     /* Flat: level with what it lies on, so that shows through, with a thin line
