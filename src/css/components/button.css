@@ -89,10 +89,10 @@
 
 /* An icon keeps its size when the words beside it wrap. An svg with only a
    viewBox has no size of its own, so it is as tall as the text, at its own
-   shape. No weight, so a size you set yourself wins. */
+   shape. One with a class or a style is yours to size. */
 :where(.dp-button, .dp-link) > :where(svg, img) { flex: none; }
 
-:where(.dp-button, .dp-link) > :where(svg[viewBox]:not([width], [height])) {
+:where(.dp-button, .dp-link) > :where(svg[viewBox]:not([width], [height], [class], [style])) {
     inline-size: auto;
     block-size: 1.25em;
 }

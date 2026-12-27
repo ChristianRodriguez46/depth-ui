@@ -2487,7 +2487,7 @@ def button_fixture():
     mark = drawn.replace("0 0 24 24", "0 0 128 32")
     # What each icon is given, and the width and height it should be drawn at (None: the text's height, 1.25em)
     sizes = [(drawn, None, None), (mark, "wordmark", None), (mark.replace("<svg ", '<svg class="tall" '), 128, 32),
-             (drawn.replace("<svg ", '<svg style="inline-size:40px" '), 40, None),
+             (drawn.replace("<svg ", '<svg style="inline-size:40px" '), 40, 40),
              (drawn.replace("<svg ", '<svg class="chevron" '), 12, 12), (sized, 20, 20)]
     icons = "".join(f'<button class="dp-button sizes" data-width="{w or ""}" data-height="{h or ""}">{svg} Save</button>' for svg, w, h in sizes)
     icon = '<button class="dp-button dp-button--icon {size}" aria-label="Search">' + drawn + "</button>"
