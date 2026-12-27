@@ -4057,9 +4057,9 @@ dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: no
    edge. A color block (a deep or spark card, or inside one) takes shades of
    its own color, and the navigation bar keeps its color.
 
-   It sits in depth.utilities, so it beats the look of the part it is put on.
-   Every selector is in :where(), so the order here decides between them and
-   your own CSS always wins. Restyle it with --dp-depth-lift, how far the
+   It sits in depth.utilities, so it beats the look of the part it is put on,
+   and your own CSS, outside any layer, always wins. The level rules are all
+   :where(), so the order here decides between them. Restyle it with --dp-depth-lift, how far the
    shadows reach (1 is the usual, 0 is none), and --dp-depth-shade, their
    color. */
 :where([data-dp-depth="0"], [data-dp-depth="1"], [data-dp-depth="2"], [data-dp-depth="3"], [data-dp-depth="4"], [data-dp-depth="5"]) {

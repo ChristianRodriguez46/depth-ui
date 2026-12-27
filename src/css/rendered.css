@@ -85,6 +85,9 @@
 
             & :is(.dp-nav, .dp-hero-note, .dp-panel-button).dp-bend::before { backdrop-filter: var(--dp-bend); }
 
+            /* On a bar with a depth level, the level casts the shadow, not the glass */
+            & .dp-nav[data-dp-depth]::before { box-shadow: inset 0 1px 0 var(--dp-glass-rim), inset 0 0 0 1px var(--dp-glass-edge); }
+
             @media (prefers-reduced-transparency: reduce) {
                 & :is(.dp-nav, .dp-hero-note, .dp-panel-button)::before,
                 & :is(.dp-nav, .dp-hero-note, .dp-panel-button).dp-bend::before,

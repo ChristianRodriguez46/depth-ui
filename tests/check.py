@@ -4091,6 +4091,9 @@ def depth(browser):
         if version == "basic":
             deep = page.evaluate("() => { const p = document.body.appendChild(document.createElement('i')); p.style.background = 'var(--dp-deep)'; return getComputedStyle(p).backgroundColor; }")
             check("depth: the navigation bar keeps its color", look("bar")["fill"] == deep, (look("bar"), deep))
+        if version == "rendered":
+            glass = page.evaluate("getComputedStyle(document.getElementById('bar'), '::before').boxShadow")
+            check("depth rendered: a bar with a level casts its level's shadow, not the glass's", glass.count("inset") == 2 and glass.count("px") == 8, glass)
         page.evaluate("document.getElementById('surface').style.setProperty('--dp-depth-lift', '0')")
         flat = look("surface")["shadow"]
         check(f"depth {version}: --dp-depth-lift 0 casts nothing", flat.count("0px 0px 0px 0px") >= 2, flat)
