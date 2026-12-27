@@ -1,6 +1,6 @@
 # Roadmap
 
-What's built, what's next, and in what order. Updated 26 December 2026, partway through 0.6.0.
+What's built, what's next, and in what order. Updated 27 December 2026: 0.6.0 is built, and tested as a whole before its release.
 
 The order is simple: finish and refine the parts there are, then add more parts, then give them more looks. A variant of a part that isn't solid yet only copies its problems. Each step ends in a small release, so the site and the CDN links keep working. Version numbers below are the plan, not a promise.
 
@@ -9,12 +9,7 @@ The order is simple: finish and refine the parts there are, then add more parts,
 ```mermaid
 flowchart TD
     v050["<b>0.5.0</b> · Released<br/>Sidebar, dropdown menu, data tables"]
-    subgraph v060["0.6.0 · Now: refine the parts there are"]
-        direction TB
-        surfaces["<b>Done</b><br/>Tiles, cards, depth levels,<br/>readable nested cards"]
-        rest["<b>Next</b><br/>Buttons, fields, contrast,<br/>focus, toasts, docs"]
-        surfaces --> rest
-    end
+    v060["<b>0.6.0</b> · Built, being tested<br/>Tiles, cards, depth levels, buttons, fields,<br/>contrast, focus, toasts, docs"]
     v070["<b>0.7.0</b> · Everyday parts<br/>Tabs, tooltip, alert, chips, sliders, more cards"]
     v080["<b>0.8.0</b> · Shape, light and motion<br/>Cutouts, corners, glass, materials"]
     v090["<b>0.9.0</b> · Themes and whole pages<br/>Four looks, builder, starter pages, framework guides"]
@@ -22,14 +17,14 @@ flowchart TD
     v050 --> v060 --> v070 --> v080 --> v090 --> v100
 
     classDef done fill:#1f6f4a,stroke:#1f6f4a,color:#ffffff
-    classDef now fill:#8a4b00,stroke:#8a4b00,color:#ffffff
+    classDef testing fill:#8a4b00,stroke:#8a4b00,color:#ffffff
     classDef later fill:#3d4b63,stroke:#3d4b63,color:#ffffff
-    class v050,surfaces done
-    class rest now
+    class v050 done
+    class v060 testing
     class v070,v080,v090,v100 later
 ```
 
-Green is done, brown is being built, blue-gray is still to come.
+Green is released, brown is built and being tested, blue-gray is still to come.
 
 ## How the library fits together
 
@@ -87,21 +82,25 @@ These come before any new part. They were split from the everyday parts, which a
 | High contrast marks, glass sidebar in Rendered | Done, in `development` |
 | Cards | Done, in `development` |
 | Depth levels | Done, in `development` |
-| Buttons, fields, contrast, focus, toasts, docs | Next |
+| Buttons and fields | Done, in `development` |
+| Contrast, focus and toasts | Done, in `development` |
+| Docs | Done, in `development` |
 
 - **Tiles (done).** A tall tile sits next to two or three short ones, and no card is stretched to fill a gap. The order on the page stays the reading order; tighter packing is something you ask for. An honest gap beats a stretched card.
 - **Cards (done).** Clear places for a head, body, foot and picture, with the picture above, beside or behind the words. Size, shape, surface and depth are set separately.
-- **Buttons.** As wide as the text or as wide as the space, and icons that line up.
-- **Fields.** One structure for the label, input, hint and error, so every later field look works with every field.
-- **Contrast.** Text and numbers stay readable on every surface: raised, sunken, deep, spark and glass, light and dark, measured on what the browser really draws.
-- **Focus.** A focused control never sits under the panel button or the nav. `dp.hide()` puts focus in the right place for list items and table rows.
-- **Toasts.** A choice in the panel for messages that close by themselves.
+- **Buttons (done).** As wide as the text or as wide as the space, and icons that line up.
+- **Fields (done).** One structure for the label, input, hint and error, so every later field look works with every field.
+- **Contrast (done).** Text and numbers stay readable on every surface: raised, sunken, deep, spark and glass, light and dark, measured on what the browser really draws.
+- **Focus (done).** A focused control never sits under the panel button or the nav. `dp.hide()` puts focus in the right place for list items and table rows.
+- **Toasts (done).** A choice in the panel for messages that close by themselves.
 
 ### Depth levels
 
 Done. One scale for how far a surface sits from the page: sunken, flat, raised, lifted, floating, topmost. Height shows as a slab: its shaded side says most in light, its tone in dark. It covers surface tone, edge and shadow, with one light from the upper left. It is separate from the stacking order, which has its own names since 0.4.0. It's written as one attribute with a value, `data-dp-depth="0"` to `"5"`.
 
 ### Docs
+
+Done.
 
 - Every part page has the same sections: quick reference, examples, versions, sizes, states, keyboard, JavaScript, restyling.
 - A preview you can resize with the mouse or the keyboard, showing its real size.
