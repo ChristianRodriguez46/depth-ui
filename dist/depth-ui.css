@@ -4290,10 +4290,7 @@ textarea.dp-input {
 .dp-alert-title {
     font: 600 var(--dp-step-0) / 1.5 var(--dp-font-text);
     letter-spacing: 0;
-    overflow-wrap: anywhere;
 }
-
-.dp-alert-text { overflow-wrap: anywhere; }
 
 /* Across the page: square, with a line above and below. In a wide one the
    actions sit beside the words. */
