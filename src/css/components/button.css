@@ -55,8 +55,15 @@
 /* Working and marked disabled too, as a form is while it sends: the ring's
    color is made for the action fill, and this button has the quiet one. A toggle
    that is on keeps its own fill. The :where() lets a part that keeps its fill
-   on a disabled button name its own ring. */
-.dp-button:where(:is(:disabled, [aria-disabled="true"]):not([aria-pressed="true"], :has(> input:checked)))[data-dp-busy] {
+   on a disabled button name its own ring.
+   Matches a busy button that is disabled or aria-disabled, and not a toggle
+   that is on. */
+.dp-button:where(
+    :is(:disabled, [aria-disabled="true"]):not(
+        [aria-pressed="true"],
+        :has(> input:checked)
+    )
+)[data-dp-busy] {
     --dp-button-ring: var(--dp-ink);
 }
 
@@ -185,6 +192,7 @@
         /* A busy label is see-through, so its ring can't take currentColor */
         &[data-dp-busy]:focus-visible { outline-color: var(--dp-on-action); }
 
+        /* A busy, focused plain button, or an aria-pressed toggle that is off */
         &:where(.dp-button--plain, [aria-pressed="false"]):not(:where([aria-pressed="true"]))[data-dp-busy]:focus-visible {
             outline-color: var(--dp-ink);
         }
@@ -212,7 +220,12 @@
 /* Saving a toggle that is on: the label hides here too */
 .dp-button:is([aria-pressed], :has(> input))[data-dp-busy] { color: transparent; }
 
-.dp-button:is([aria-pressed], :has(> input)):is(:disabled, [aria-disabled="true"], :has(> input:disabled)):where(:not([data-dp-busy])) {
+/* A toggle that is disabled (itself or its input) and not busy */
+.dp-button:is([aria-pressed], :has(> input)):is(
+    :disabled,
+    [aria-disabled="true"],
+    :has(> input:disabled)
+):where(:not([data-dp-busy])) {
     color: var(--dp-muted);
     background: var(--dp-sunken);
     cursor: not-allowed;
