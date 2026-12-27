@@ -1,6 +1,6 @@
 # Roadmap
 
-What's built, what's next, and in what order. Updated 27 December 2026: 0.6.0 is built, and tested as a whole before its release.
+What's built, what's next, and in what order. Updated 27 December 2026, after 0.6.0.
 
 The order is simple: finish and refine the parts there are, then add more parts, then give them more looks. A variant of a part that isn't solid yet only copies its problems. Each step ends in a small release, so the site and the CDN links keep working. Version numbers below are the plan, not a promise.
 
@@ -9,7 +9,7 @@ The order is simple: finish and refine the parts there are, then add more parts,
 ```mermaid
 flowchart TD
     v050["<b>0.5.0</b> · Released<br/>Sidebar, dropdown menu, data tables"]
-    v060["<b>0.6.0</b> · Built, being tested<br/>Tiles, cards, depth levels, buttons, fields,<br/>contrast, focus, toasts, docs"]
+    v060["<b>0.6.0</b> · Released<br/>Tiles, cards, depth levels, buttons, fields,<br/>contrast, focus, toasts, docs"]
     v070["<b>0.7.0</b> · Everyday parts and forms<br/>Tabs, tooltip, alert, chips, more cards,<br/>forms to copy, docs you can play with"]
     v080["<b>0.8.0</b> · Shape, light and motion<br/>Cutouts, corners, glass, materials"]
     v090["<b>0.9.0</b> · Themes and whole pages<br/>Four looks, builder, starter pages, framework guides"]
@@ -19,12 +19,11 @@ flowchart TD
     classDef done fill:#1f6f4a,stroke:#1f6f4a,color:#ffffff
     classDef testing fill:#8a4b00,stroke:#8a4b00,color:#ffffff
     classDef later fill:#3d4b63,stroke:#3d4b63,color:#ffffff
-    class v050 done
-    class v060 testing
+    class v050,v060 done
     class v070,v080,v090,v100 later
 ```
 
-Green is released, brown is built and being tested, blue-gray is still to come.
+Green is released, blue-gray is still to come.
 
 ## How the library fits together
 
@@ -50,19 +49,19 @@ flowchart TD
     class rendered,theme,script extra
 ```
 
-## Where it stands (0.5.0)
+## Where it stands (0.6.0)
 
 | Area | What's there |
 |---|---|
-| Layout | `dp-stack`, `dp-cluster`, `dp-split`, `dp-grid`, cards with a head row, and tiles |
+| Layout | `dp-stack`, `dp-cluster`, `dp-split`, `dp-grid`, cards with a head row and a picture above, beside or behind, and tiles with tall sizes and tighter packing |
 | Actions | Buttons, button groups and toggles, close button |
 | Forms | Fields, choices, switch, input groups, one-time code, show password, character count, form messages |
 | Navigation | Four nav bars, breadcrumb, sidebar with a rail, dropdown menu |
 | Overlays | Dialog, side dialog, sheet, toast, the settings panel |
 | Feedback | Badge, spinner, progress, loading placeholders |
 | Content | Accordion, list, data table with sorting, gallery, hero, 3D object |
-| Looks | Basic and Rendered; Fig, Orchard and Harbor in light and dark |
-| Tools | npm with types, editor help, CDN with hashes, a tested Vite example |
+| Looks | Basic and Rendered; Fig, Orchard and Harbor in light and dark; depth levels from sunken to topmost; readable on every surface |
+| Tools | npm with types, editor help, CDN with hashes, a tested Vite example; docs grouped by task, with search that finds class names |
 
 ## 0.5.0: finish what's started (released)
 
@@ -71,20 +70,20 @@ flowchart TD
 - **Dropdown menu**, by keyboard, with checkbox and radio choices.
 - **Data tables.** Numbers line up under their headers, a table can fit its content or fill its space, row and column spacing are set apart, with stripes, hover, a sticky header, sorting and a stacked layout for narrow boxes.
 
-## 0.6.0: refine the parts there are
+## 0.6.0: refine the parts there are (released)
 
 These come before any new part. They were split from the everyday parts, which are now 0.7.0, so the fixes don't wait for everything else.
 
 | Part | State |
 |---|---|
-| Tiles | Done, in `development` |
-| Plain card inside a deep card | Done, in `development` |
-| High contrast marks, glass sidebar in Rendered | Done, in `development` |
-| Cards | Done, in `development` |
-| Depth levels | Done, in `development` |
-| Buttons and fields | Done, in `development` |
-| Contrast, focus and toasts | Done, in `development` |
-| Docs | Done, in `development` |
+| Tiles | Released |
+| Plain card inside a deep card | Released |
+| High contrast marks, glass sidebar in Rendered | Released |
+| Cards | Released |
+| Depth levels | Released |
+| Buttons and fields | Released |
+| Contrast, focus and toasts | Released |
+| Docs | Released |
 
 - **Tiles (done).** A tall tile sits next to two or three short ones, and no card is stretched to fill a gap. The order on the page stays the reading order; tighter packing is something you ask for. An honest gap beats a stretched card.
 - **Cards (done).** Clear places for a head, body, foot and picture, with the picture above, beside or behind the words. Size, shape, surface and depth are set separately.

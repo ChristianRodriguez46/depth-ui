@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
-## Unreleased
+## 0.6.0 (2026-12-27)
 
 ### What looks or works differently
 
