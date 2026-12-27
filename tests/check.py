@@ -1044,8 +1044,14 @@ def docs_usability(browser):
     check("docs: the Sidebar width makes the preview 16rem", abs(found["width"] - 256) < 2, found)
     check("docs: the readout gives the box width", "256 px (16.0rem)" in found["readout"], found)
     check("docs: tiles in a sidebar-wide box stack", found["stacked"], found)
-    # A drag writes its own width (as the browser's resize handle does); a preset must replace it
-    page.evaluate("document.querySelector('[data-doc-example=\"tiles\"] [data-doc-preview]').style.width = '300px'")
+    # A drag gives the box a width of its own; a preset must replace it
+    grip = tiles.locator('[role="separator"]')
+    grip.scroll_into_view_if_needed()
+    at = grip.bounding_box()
+    page.mouse.move(at["x"] + at["width"] / 2, at["y"] + 8)
+    page.mouse.down()
+    page.mouse.move(at["x"] + at["width"] / 2 + 44, at["y"] + 8, steps=4)
+    page.mouse.up()
     page.wait_for_timeout(100)
     unpicked = page.evaluate("![...document.querySelectorAll('[name=\"doc-width-tiles\"]')].some((input) => input.checked)")
     check("docs: after a drag no width preset stays picked", unpicked)
@@ -4578,6 +4584,89 @@ def search_reference(browser):
         page.context.close()
 
 
+def resize_handle(browser):
+    """Docs: the handle that resizes a preview, by mouse and keyboard, both ways of reading"""
+    read = """(id) => {
+        const example = document.querySelector(`[data-doc-example="${id}"]`);
+        const handle = example.querySelector('[role="separator"]');
+        const box = example.querySelector('[data-doc-preview]').getBoundingClientRect();
+        const grip = handle.getBoundingClientRect();
+        const at = (name) => Number(handle.getAttribute(name));
+        return { width: Math.round(box.width), room: example.clientWidth, now: at('aria-valuenow'), min: at('aria-valuemin'), max: at('aria-valuemax'),
+            text: handle.getAttribute('aria-valuetext'), readout: example.querySelector('[data-doc-readout]').textContent,
+            picked: [...example.querySelectorAll(`[name="doc-width-${id}"]:checked`)].map((input) => input.value),
+            edge: Math.round(grip.left + grip.width / 2 - (getComputedStyle(handle).direction === 'rtl' ? box.left : box.right)),
+            target: Math.round(Math.min(grip.width, grip.height)), over: document.documentElement.scrollWidth - innerWidth };
+    }"""
+
+    def agrees(found):
+        return (found["now"] == found["width"] and found["text"] == f"{found['width']} pixels" and f" {found['width']} px (" in found["readout"]
+                and abs(found["edge"]) <= 1 and found["target"] >= 24 and found["over"] <= 0)
+
+    for direction, wider, narrower, sign in (("ltr", "ArrowRight", "ArrowLeft", 1), ("rtl", "ArrowLeft", "ArrowRight", -1)):
+        page = open_page(browser, "docs/button.html", before=lambda p: p.add_init_script(
+            f"document.addEventListener('DOMContentLoaded', () => (document.documentElement.dir = '{direction}'))"))
+        page.wait_for_timeout(500)
+        example = page.locator("[data-doc-example]:has([data-doc-preview])").first
+        name = example.get_attribute("data-doc-example")
+        handle = example.locator('[role="separator"]')
+        found = lambda: (page.wait_for_timeout(100), page.evaluate(read, name))[1]
+        check(f"resize {direction}: the handle is named and focusable",
+              handle.count() == 1 and handle.get_attribute("aria-label").startswith("Width of the ") and handle.get_attribute("aria-orientation") == "vertical"
+              and handle.get_attribute("tabindex") == "0", handle.count())
+        if not handle.count():
+            page.context.close()
+            continue
+        full = found()
+        check(f"resize {direction}: it starts Full, on the end edge, as wide as the example",
+              agrees(full) and full["picked"] == ["full"] and full["width"] == full["max"] == full["room"], full)
+        handle.focus()
+        for key, expected in ((narrower, full["width"] - 16), (f"Shift+{narrower}", full["width"] - 80), (wider, full["width"] - 64),
+                              ("PageDown", full["width"] - 128), ("PageUp", full["width"] - 64), ("Home", full["min"])):
+            page.keyboard.press(key)
+            now = found()
+            check(f"resize {direction}: {key} sets the width, and every sign agrees", agrees(now) and now["width"] == expected and not now["picked"], (expected, now))
+        page.keyboard.press(narrower)
+        check(f"resize {direction}: no narrower than the narrowest", found()["width"] == full["min"] == 192, found())
+        page.keyboard.press("End")
+        now = found()
+        check(f"resize {direction}: End is Full again", agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], now)
+        example.locator('[value="phone"]').check(force=True)
+        now = found()
+        check(f"resize {direction}: a preset moves the handle with it", agrees(now) and now["width"] == 368 and now["picked"] == ["phone"], now)
+        handle.scroll_into_view_if_needed()
+        at = handle.bounding_box()
+        x, y = at["x"] + at["width"] / 2, at["y"] + at["height"] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.up()
+        check(f"resize {direction}: a click alone changes nothing", found()["picked"] == ["phone"], found())
+        page.mouse.down()
+        page.mouse.move(x - 100 * sign, y + 40, steps=5)
+        now = found()
+        check(f"resize {direction}: a drag narrows the box, live", agrees(now) and abs(now["width"] - 268) <= 1 and not now["picked"], now)
+        page.mouse.move(x + 2000 * sign, y, steps=5)
+        now = found()
+        check(f"resize {direction}: a drag past the edge stops at Full", agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], now)
+        page.mouse.up()
+        page.mouse.move(x - 100 * sign, y)
+        check(f"resize {direction}: after letting go the box stays put", found()["width"] == full["width"], found())
+        check(f"resize {direction}: the readout is not read out as it changes",
+              example.locator("[data-doc-readout]").evaluate("(line) => !line.closest('[aria-live], [role=status], [role=alert]')"))
+        page.context.close()
+    page = open_page(browser, "docs/button.html", 320, forced_colors="active")
+    page.wait_for_timeout(500)
+    example = page.locator("[data-doc-example]:has([data-doc-preview])").first
+    name = example.get_attribute("data-doc-example")
+    now = page.evaluate(read, name)
+    check("resize: at 320px the handle fits and there is no sideways scroll", agrees(now), now)
+    edge = example.locator('[role="separator"]').evaluate("(handle) => getComputedStyle(handle, '::before').borderInlineStartWidth")
+    check("resize: forced colors keep the grip", float(edge.removesuffix("px")) >= 4, edge)
+    page.context.close()
+    css = (ROOT / "docs" / "docs.css").read_text(encoding="utf-8")
+    check("resize: the browser's corner grip is gone", not re.search(r"^\s*resize\s*:", css, re.M))
+
+
 def make_sample_reference(files, mention="<main><p>dp:x</p></main>"):
     """The reference made from small sources, or the message that stops it"""
     sys.path.insert(0, str(ROOT / "tools"))
@@ -4646,7 +4735,7 @@ export const b = 1;
     check("reference: an event on no page and in no group stops the build", said.startswith("stopped") and "dp:x" in said, said)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, search_reference=search_reference, reference=reference)
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, search_reference=search_reference, reference=reference)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

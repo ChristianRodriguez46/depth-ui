@@ -513,16 +513,124 @@ function shuffle(box) {
     box.append(...children);
 }
 
-/** The line under the choices: what is showing, in a box how wide. */
+const rootFontPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+const boxWidthPx = (preview) => Math.round(preview.getBoundingClientRect().width);
+
+/* ---------- Box width: the presets and the handle at the preview's edge ---------- */
+const STEP_PX = 16; // one press of an arrow key
+const LEAP_PX = 64; // with Shift, or Page Up and Page Down
+
+/** The narrowest and widest a preview can be where it stands, in px. docs.css sets both limits. */
+function boxLimits(preview) {
+    const frame = preview.parentElement;
+    const cap = getComputedStyle(preview).maxInlineSize; // a length, or 100% of the frame
+    const widest = Math.round(Math.min(frame.clientWidth, cap.endsWith('px') ? parseFloat(cap) : Infinity));
+    const narrowest = parseFloat(getComputedStyle(frame).getPropertyValue('--doc-narrowest')) * rootFontPx();
+    return { narrowest: Math.min(widest, Math.round(narrowest)), widest };
+}
+
+/** The one place that sets a box's width, so the presets always say what the box is.
+    @param {string} preset - A key of WIDTHS, or '' for a width of the visitor's own. */
+function setBoxWidth(example, preset, size = WIDTHS[preset].size) {
+    example.preview.style.inlineSize = size;
+    for (const input of example.widthInputs) {
+        input.checked = input.value === preset;
+    }
+    describe(example);
+}
+
+/** Gives a box a width of its own, within its limits. All the way out is Full, which goes on following the page. */
+function resizeBox(example, px) {
+    const { narrowest, widest } = boxLimits(example.preview);
+    const width = Math.round(Math.min(widest, Math.max(narrowest, px)));
+    if (width === boxWidthPx(example.preview)) {
+        return;
+    }
+    if (width === widest) {
+        setBoxWidth(example, 'full');
+    } else {
+        setBoxWidth(example, '', `${width}px`);
+    }
+}
+
+/** Puts a handle on the preview's end edge, for the mouse, touch, pen and keyboard. */
+function addResizeHandle(example, title) {
+    const { preview, id } = example;
+    const frame = document.createElement('div');
+    frame.className = 'doc-frame';
+    preview.before(frame);
+    preview.id ||= `doc-preview-${id}`;
+    const handle = document.createElement('div');
+    handle.className = 'doc-resize';
+    handle.tabIndex = 0;
+    handle.setAttribute('role', 'separator');
+    handle.setAttribute('aria-orientation', 'vertical');
+    handle.setAttribute('aria-label', `Width of the ${title} preview`);
+    handle.setAttribute('aria-controls', preview.id);
+    frame.append(preview, handle);
+
+    // Right to left, the end edge is on the left, so leftward is wider
+    const towardEnd = () => (getComputedStyle(frame).direction === 'rtl' ? -1 : 1);
+    let drag = null;
+    handle.addEventListener('pointerdown', (event) => {
+        if (!event.isPrimary || event.button !== 0) {
+            return;
+        }
+        event.preventDefault(); // no text selection while dragging
+        handle.focus({ preventScroll: true });
+        handle.setPointerCapture(event.pointerId);
+        drag = { pointer: event.pointerId, x: event.clientX, width: boxWidthPx(preview) };
+    });
+    handle.addEventListener('pointermove', (event) => {
+        if (event.pointerId === drag?.pointer) {
+            resizeBox(example, drag.width + (event.clientX - drag.x) * towardEnd());
+        }
+    });
+    handle.addEventListener('lostpointercapture', () => (drag = null));
+    handle.addEventListener('keydown', (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) {
+            return;
+        }
+        const width = boxWidthPx(preview);
+        const { narrowest, widest } = boxLimits(preview);
+        const step = (event.shiftKey ? LEAP_PX : STEP_PX) * towardEnd();
+        const asked = {
+            ArrowRight: width + step,
+            ArrowLeft: width - step,
+            PageUp: width + LEAP_PX,
+            PageDown: width - LEAP_PX,
+            Home: narrowest,
+            End: widest
+        }[event.key];
+        if (asked !== undefined) {
+            event.preventDefault();
+            resizeBox(example, asked);
+        }
+    });
+    example.handle = handle;
+    // The frame too: it sets the widest, even when the box has a width of its own
+    const observer = new ResizeObserver(() => describe(example));
+    observer.observe(frame);
+    observer.observe(preview);
+}
+
+/** Says the box's width in the line under the choices, and on the handle. */
 function describe(example) {
-    const { preview, readout, content, states } = example;
+    const { preview, handle, readout, content, states } = example;
     if (!readout) {
         return;
     }
-    const px = Math.round(preview.getBoundingClientRect().width);
-    const rem = (px / parseFloat(getComputedStyle(document.documentElement).fontSize)).toFixed(1);
+    const px = boxWidthPx(preview);
+    const rem = (px / rootFontPx()).toFixed(1);
     const box = `Box: ${px} px (${rem}rem) wide.`;
     readout.textContent = states.length ? `Content: ${LABELS[content]}. ${box}` : box;
+    if (handle) {
+        const { narrowest, widest } = boxLimits(preview);
+        handle.setAttribute('aria-valuemin', String(narrowest));
+        handle.setAttribute('aria-valuemax', String(widest));
+        handle.setAttribute('aria-valuenow', String(px));
+        handle.setAttribute('aria-valuetext', `${px} pixels`);
+    }
 }
 
 /* In a narrow box only the part's own row and Content stay out, so the example
@@ -538,7 +646,7 @@ function foldWhenNarrow(holder, id) {
         return;
     }
     const place = () => {
-        const narrow = holder.clientWidth < NARROW_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const narrow = holder.clientWidth < NARROW_REM * rootFontPx();
         if (narrow === (extras[0].parentElement === folded)) {
             return;
         }
@@ -648,10 +756,7 @@ for (const example of examples) {
                 preview.removeAttribute('dir');
             }
         } else if (target.name === `doc-width-${id}`) {
-            // A drag leaves its own width behind, so clear it before the preset applies.
-            // The radio says its own label, so nothing is announced here.
-            preview.style.width = '';
-            preview.style.inlineSize = WIDTHS[target.value].size;
+            setBoxWidth(example, target.value); // the radio says its own label, so nothing is announced
         }
         describe(example);
     });
@@ -662,13 +767,8 @@ for (const example of examples) {
 
     if (sizable) {
         preview.dataset.docSizable = '';
-        new ResizeObserver(() => {
-            // Dragging the corner writes a width of its own, so no preset stays picked
-            if (preview.style.width) {
-                holder.querySelectorAll(`[name="doc-width-${id}"]`).forEach((input) => (input.checked = false));
-            }
-            describe(example);
-        }).observe(preview);
+        example.widthInputs = [...holder.querySelectorAll(`[name="doc-width-${id}"]`)];
+        addResizeHandle(example, title);
     }
 }
 
