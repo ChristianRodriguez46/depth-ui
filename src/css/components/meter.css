@@ -12,6 +12,7 @@
     appearance: none;
     display: block;
     inline-size: 100%;
+    min-inline-size: 4rem; /* a table cell would otherwise squeeze it to a sliver */
     block-size: var(--dp-meter-height, 0.75rem);
     border: 0;
     border-radius: 999px;
