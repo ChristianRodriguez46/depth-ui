@@ -63,12 +63,15 @@ function placeRegion() {
 }
 
 /* Says how far up from the window's end the open region reaches. base.css adds
-   it to the page's scroll-padding, so focus lands above the toasts. */
+   it to the page's scroll-padding, so focus lands above the toasts. A region
+   that is closed, or gone with the page around it, has no height. */
 function measureReach() {
     const { style, clientHeight } = document.documentElement;
     const { height, top } = region.getBoundingClientRect();
     if (height) {
         style.setProperty('--dp-toast-reach', `calc(${Math.round(clientHeight - top)}px + 1em)`);
+    } else {
+        style.removeProperty('--dp-toast-reach');
     }
 }
 
@@ -96,6 +99,8 @@ function makeRegion() {
         tidyRegion();
     }).observe(region, { childList: true, subtree: true, attributeFilter: ['hidden'] });
     sizes = new ResizeObserver(measureReach);
+    // a window that only gets taller or shorter moves the region without resizing it
+    addEventListener('resize', measureReach);
     // toggle and close don't bubble, so listen in the capture phase
     document.addEventListener('toggle', followDialogs, true);
     document.addEventListener('close', followDialogs, true);
@@ -115,10 +120,10 @@ function tidyRegion() {
         return;
     }
     sizes.disconnect();
-    document.documentElement.style.removeProperty('--dp-toast-reach');
     if (typeof region.hidePopover === 'function' && region.matches(':popover-open')) {
         region.hidePopover();
     }
+    measureReach();
 }
 
 /* Moves focus out of a toast that is about to close: to the next toast, else

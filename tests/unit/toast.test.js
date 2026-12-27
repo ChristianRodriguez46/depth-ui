@@ -285,7 +285,7 @@ test('choosing stay keeps a toast that was counting down', (t) => {
     assert.equal(item.hasAttribute('data-dp-leaving'), false);
 });
 
-test('a long message stays long enough to be read', (t) => {
+test('a long message stays longer, up to 30 seconds', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     const item = toast('x'.repeat(1000), { timed: true }); // 5000 + 1000 * 60, held to 30000
     t.mock.timers.tick(29999);

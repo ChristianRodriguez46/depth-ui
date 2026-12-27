@@ -4818,7 +4818,25 @@ def toast_clear(browser, html):
     check("focus: 320px: an open toast covers nothing you Tab to", stops and not covered, f"{len(covered)} of {stops}: {covered[:4]}")
     page.context.close()
 
-    page = open_page(browser, "docs/toast.html", java_script_enabled=True)
+    # On a short screen the tab bar isn't stuck, so a toast opened there moves up when the window gets taller.
+    # The panel button's own room would hide a miss, so it goes.
+    page = open_page(browser, "focus-fixture.html", 320, 480, reduced_motion="reduce",
+                     before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+    page.wait_for_timeout(400)
+    page.evaluate("""async () => {
+        document.querySelectorAll('.dp-panel-button, .dp-panel').forEach((part) => part.remove());
+        const dp = await import('/dist/js/depth-ui.js');
+        dp.toast('A sample message');
+    }""")
+    page.wait_for_timeout(200)
+    page.set_viewport_size({"width": 320, "height": 800})
+    page.wait_for_timeout(200)
+    room, needed = page.evaluate("""() => [parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom),
+        innerHeight - document.querySelector('.dp-toasts').getBoundingClientRect().top]""")
+    check("focus: the page keeps room for a toast when the window gets taller", room >= needed, (room, needed))
+    page.context.close()
+
+    page = open_page(browser, "docs/toast.html")
     page.wait_for_timeout(300)
     found = page.evaluate("""async () => {
         const dp = await import('/dist/js/depth-ui.js');
@@ -4831,9 +4849,14 @@ def toast_clear(browser, html):
         const open = read();
         await dp.hide(item);
         await next();
-        return [before, open !== before, read()];
+        const closed = read();
+        dp.toast('Sample');
+        await next();
+        document.querySelector('.dp-toasts').remove(); // as a router that swaps the page does
+        await next();
+        return [before, open !== before, closed, read()];
     }""")
-    check("focus: scroll padding is there only while a toast is", found == ["auto", True, "auto"], found)
+    check("focus: scroll padding is there only while a toast is", found == ["auto", True, "auto", "auto"], found)
     page.context.close()
 
 
