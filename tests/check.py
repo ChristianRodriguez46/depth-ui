@@ -4689,9 +4689,10 @@ def depth(browser):
 
 # The fixed and sticky things on the page, found once for each walk
 FIND_STUCK = """() => { window.__stuck = [...document.querySelectorAll('body *')].filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position)) }"""
-# What lies over the focused element: null when nothing does. The page's scroll
+# What hides the focused element: null when nothing does. The page's scroll
 # padding leaves room between the bars. An element taller than that has to show
 # one end with its focus ring, or fill the room, as WebKit centers a tall one.
+# So does a text area: Chrome and WebKit bring only the line you type on into view.
 FOCUS_COVERED = """async () => {
     // WebKit scrolls to the focused element a frame later
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -4701,22 +4702,23 @@ FOCUS_COVERED = """async () => {
     const box = seen.getBoundingClientRect();
     const name = (e) => e.localName + [...e.classList].map((c) => '.' + c).join('');
     const found = (by) => [name(seen), (seen.textContent || seen.ariaLabel || '').trim().slice(0, 30), by, Math.round(box.top)];
-    // the part its own scroll boxes show: what they cut off, nothing covers
-    const shown = { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+    // the part the window and its own scroll boxes show: what they cut off, nothing covers
+    const shown = { left: box.left, right: box.right, top: Math.max(box.top, 0), bottom: Math.min(box.bottom, innerHeight) };
+    const padding = getComputedStyle(document.documentElement);
+    const start = parseFloat(padding.scrollPaddingTop) || 0, end = innerHeight - (parseFloat(padding.scrollPaddingBottom) || 0);
+    let room = end - start;
     for (let e = seen.parentElement; e !== document.body; e = e.parentElement) {
         if (getComputedStyle(e).overflowY === 'visible') continue;
         const o = e.getBoundingClientRect();
         shown.left = Math.max(shown.left, o.left); shown.right = Math.min(shown.right, o.right);
         shown.top = Math.max(shown.top, o.top); shown.bottom = Math.min(shown.bottom, o.bottom);
+        room = Math.min(room, o.height);
     }
-    if (shown.right - shown.left < 1 || shown.bottom - shown.top < 1) return found('its own scroll box');
-    const cut = (from, to) => box.bottom - box.top <= to - from && (shown.top < from - 1 || shown.bottom > to + 1);
-    if (cut(0, innerHeight)) return found('the edge of the window');
+    const isPartly = box.height > room || seen.localName === 'textarea';
+    if (shown.right - shown.left < 1 || shown.bottom - shown.top < (isPartly ? 1 : box.height - 1)) return found('an edge');
     const others = window.__stuck.filter((over) => !over.contains(seen) && !seen.contains(over));
-    const padding = getComputedStyle(document.documentElement);
-    const start = parseFloat(padding.scrollPaddingTop) || 0, end = innerHeight - (parseFloat(padding.scrollPaddingBottom) || 0);
-    if (box.height > end - start) {
-        if (box.top <= start && box.bottom >= end) return null;
+    if (isPartly) {
+        if (box.top <= start + 1 && box.bottom >= end - 1) return null;
         const middle = (Math.max(shown.left, 0) + Math.min(shown.right, innerWidth)) / 2;
         const clear = (from, to) => {
             for (let y = from; y < to; y++) {
@@ -4857,8 +4859,7 @@ def tab_reveals(browser, html):
                     check(f"focus: {selector} starts with {shows}px showing at the end", abs(room - shows) < 2, room)
                 page.keyboard.press("Tab")
                 found = page.evaluate(FOCUS_COVERED)
-                inside = page.evaluate("() => { const box = next.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; }")
-                check(f"focus: Tab brings {selector} with {shows}px showing at the {at} into view", not found and inside, found)
+                check(f"focus: Tab brings {selector} with {shows}px showing at the {at} into view", not found, found)
     # In a box of its own that scrolls, only that box moves: here a sticky sidebar and a dialog
     page.evaluate("""() => {
         document.body.insertAdjacentHTML('beforeend', `<dialog class="dp-dialog"><div class="dp-dialog-body" style="max-block-size: 200px; overflow-y: auto">
@@ -4884,7 +4885,15 @@ def tab_reveals(browser, html):
     page.keyboard.press("Tab")
     page.wait_for_timeout(100)
     check("focus: Tab to a sidebar link that shows already moves nothing", page.evaluate("look()") == [True, 700], page.evaluate("look()"))
-    page.evaluate("document.querySelector('.dp-dialog').showModal()")
+    # below other content it isn't stuck yet, and then the page has to move
+    page.evaluate("""() => { document.activeElement.blur(); document.querySelector('.dp-sidebar-layout').style.marginBlockStart = '1200px';
+        window.next = document.querySelector('.dp-sidebar-link'); scrollTo({ top: 0, behavior: 'instant' });
+        scrollBy({ top: next.getBoundingClientRect().top - innerHeight + 8, behavior: 'instant' }); }""")
+    page.keyboard.press("Tab")
+    found = page.evaluate(FOCUS_COVERED)
+    check("focus: Tab brings a link into view in a sidebar that isn't stuck yet", not found, found)
+    page.evaluate("""() => { document.querySelector('.dp-sidebar-layout').style.marginBlockStart = '';
+        scrollTo({ top: 700, behavior: 'instant' }); document.querySelector('.dp-dialog').showModal(); }""")
     for shows in (0, 10):
         page.evaluate("(shows) => placeIn(document.querySelector('.dp-dialog button'), document.querySelector('.dp-dialog-body'), shows)", shows)
         page.keyboard.press("Tab")
@@ -4935,7 +4944,7 @@ def tab_bar_clear(browser, html):
 
 
 def toast_clear(browser, html):
-    """An open toast does not cover what has focus, and leaves no scroll padding behind"""
+    """An open toast does not cover what has focus, and leaves none of its scroll padding behind"""
     page = open_page(browser, "focus-fixture.html", 320, 640, reduced_motion="reduce",
                      before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
     page.wait_for_timeout(400)
@@ -4986,9 +4995,10 @@ def toast_clear(browser, html):
         await next();
         document.querySelector('.dp-toasts').remove(); // as a router that swaps the page does
         await next();
-        return [before, open !== before, closed, read()];
+        return [before, open, closed, read()];
     }""")
-    check("focus: scroll padding is there only while a toast is", found == ["auto", True, "auto", "auto"], found)
+    before, opened, closed, removed = found
+    check("focus: the room for a toast is there only while a toast is", opened != before and before == closed == removed, found)
     page.context.close()
 
 

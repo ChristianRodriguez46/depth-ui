@@ -4,6 +4,13 @@
    (base.css). After the Tab key this does the same in Firefox. A mouse click
    never scrolls. */
 
+/* Whether a sticky part has reached the place where it sticks to the window */
+function isStuck(part, { position, top, bottom }) {
+    const box = part.getBoundingClientRect();
+    const isAt = (gap, style) => Math.abs(gap - parseFloat(style)) <= 1;
+    return position === 'sticky' && (isAt(box.top, top) || isAt(innerHeight - box.bottom, bottom));
+}
+
 /**
  * Scrolls an element into view when only a part of it shows. What stays put on
  * the window, such as a sticky sidebar, isn't covered by the bars: there only
@@ -16,13 +23,13 @@ function showAllOf(element) {
     let isCut = false;
     let staysPut = false;
     for (let part = element; part && part !== document.body; part = part.parentElement) {
-        const { position, overflowY } = getComputedStyle(part);
-        if (part !== element && overflowY !== 'visible') {
+        const style = getComputedStyle(part);
+        if (part !== element && style.overflowY !== 'visible') {
             isCut ||= isCutBy(part.getBoundingClientRect());
             staysPut = false; // what is sticky in here sticks to this box
         }
-        staysPut ||= position === 'sticky' || position === 'fixed';
-        if (position === 'fixed') {
+        staysPut ||= style.position === 'fixed' || isStuck(part, style);
+        if (style.position === 'fixed') {
             break;
         }
     }
