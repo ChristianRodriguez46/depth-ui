@@ -10,14 +10,19 @@ It also finds the themes in the CSS and writes their names into
 src/js/themes.js and src/js/head.js, so adding a theme means only its CSS,
 and writes the version from package.json into the docs, the README and
 src/js/version.js, so no page shows an old release.
+It writes docs/javascript.html from the comments in src/js, and the search
+index with every public name and the page that explains it.
 """
 import html
 import json
 import re
 import shutil
 import sys
-from html.parser import HTMLParser
 from pathlib import Path
+
+from names import own_page, place_names
+from open_tags import VOID, OpenTags
+from reference import ReferenceSourceError, make_reference
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, DIST = ROOT / "src", ROOT / "dist"
@@ -109,9 +114,10 @@ def stamp_versions():
 
 
 REPOSITORY = "https://github.com/ChristianRodriguez46/depth-ui"
+REFERENCE_PAGE = "javascript.html"  # made from the comments in src/js, not kept by hand
 
 
-class Headings(HTMLParser):
+class Headings(OpenTags):
     """Collects a docs page's h2 and h3 as (level, id, text), for the On this page list and the search.
 
     Headings inside a preview or a loading region belong to the sample, not to
@@ -119,23 +125,21 @@ class Headings(HTMLParser):
     search result still lands in the right section.
     """
 
-    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
     SAMPLES = ("data-doc-preview", "data-dp-region")
 
     def __init__(self, text):
         super().__init__()
-        self.found = []
-        self.open = []  # (tag, whether it starts or sits in sample content)
+        self.found = []  # self.open keeps whether each tag starts or sits in sample content
         self.anchor = ""
         self.heading = None  # [level, id, text parts] while inside one
         self.feed(text)
 
     def handle_starttag(self, tag, attrs):
-        if tag in self.VOID:
+        if tag in VOID:
             return
         attrs = dict(attrs)
         skipped = (self.open and self.open[-1][1]) or any(name in attrs for name in self.SAMPLES)
-        self.open.append((tag, skipped))
+        self.open_tag(tag, skipped)
         if tag in ("h2", "h3") and not skipped and any(name == "main" for name, _ in self.open):
             self.anchor = attrs.get("id") or self.anchor
             self.heading = [int(tag[1]), self.anchor, []]
@@ -145,10 +149,7 @@ class Headings(HTMLParser):
             level, anchor, parts = self.heading
             self.found.append((level, anchor, " ".join("".join(parts).split())))
             self.heading = None
-        for i in range(len(self.open) - 1, -1, -1):
-            if self.open[i][0] == tag:
-                del self.open[i:]
-                break
+        super().handle_endtag(tag)
 
     def handle_data(self, data):
         if self.heading:
@@ -170,7 +171,7 @@ def write_docs_nav():
     nav = json.loads((docs / "pages.json").read_text(encoding="utf-8"))
     groups = [group for group in nav["groups"] if group["pages"]]
     listed = [page["file"] for group in groups for page in group["pages"]]
-    present = sorted(path.name for path in docs.glob("*.html"))
+    present = sorted({path.name for path in docs.glob("*.html")} | {REFERENCE_PAGE})
     orphans = [name for name in present if name not in listed and name not in nav["unlisted"]]
     missing = [name for name in listed if name not in present]
     if orphans or missing:
@@ -276,11 +277,13 @@ def write_docs_nav():
         return new
 
     pages = [{"kicker": group["name"], "group": group["name"], **page} for group in groups for page in group["pages"]]
+    texts = {page["file"]: (docs / page["file"]).read_text(encoding="utf-8") for page in pages if page["file"] != REFERENCE_PAGE}
+    texts[REFERENCE_PAGE] = make_reference_page({page["file"]: page["title"] for page in pages}, texts)
     written = {}
     index = []
     for i, entry in enumerate(pages):
         name = entry["file"]
-        text = (docs / name).read_text(encoding="utf-8")
+        text = texts[name]
         text, found = re.subn(r'<header class="dp-nav">.*?</header>', lambda _: top_bar(name), text, count=1, flags=re.S)
         if not found:
             sys.exit(f'docs/{name} has no <header class="dp-nav"> for the top bar')
@@ -305,16 +308,44 @@ def write_docs_nav():
         })
     for name, text in written.items():
         update(docs / name, text)
-    write_search_index(docs, index)
+    write_search_index(docs, index, find_names(written))
 
 
-def write_search_index(docs, pages):
-    """Writes docs/search-index.js, one page to a line, which docs.js searches. The text is data, never markup."""
-    lines = ",\n".join(json.dumps(page, ensure_ascii=False) for page in pages)
-    literal = lines.replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${")
+def make_reference_page(titles, pages):
+    """The JavaScript reference without its docs shell. titles and pages are those of the other docs pages."""
+    template = (ROOT / "tools" / REFERENCE_PAGE).read_text(encoding="utf-8").replace("{release}", RELEASE)
+    try:
+        return make_reference(lambda file: (SRC / "js" / file).read_text(encoding="utf-8"), template, titles, pages)
+    except ReferenceSourceError as error:
+        sys.exit(str(error))
+
+
+def find_names(pages):
+    """Every public name of editor-help.json as [name, description, address], for the search.
+
+    A name no page mentions is warned about, and leads to its part's page or the overview.
+    """
+    help_ = json.loads((SRC / "editor-help.json").read_text(encoding="utf-8"))
+    described = {**help_["classes"], **{name: entry["description"] for name, entry in help_["attributes"].items()}, **help_["tokens"]}
+    internal = {name for names in help_["internal"].values() for name in names}
+    public = {name: text for name, text in described.items() if name not in internal}
+    places = place_names(public, pages)
+    if unplaced := [name for name in public if name not in places]:
+        print(f"warning: no docs page mentions {', '.join(unplaced)}")
+    return [[name, text, places.get(name) or own_page(name, pages)] for name, text in public.items()]
+
+
+def write_search_index(docs, pages, names):
+    """Writes docs/search-index.js, one page or name to a line, which docs.js searches. The text is data, never markup."""
+    def data(entries):
+        lines = ",\n".join(json.dumps(entry, ensure_ascii=False) for entry in entries)
+        literal = lines.replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${")
+        return f"JSON.parse(`[\n{literal}\n]`)"
+
     update(docs / "search-index.js",
-           "/* Every docs page and its headings, for the search. Written by tools/build.py; do not edit. */\n"
-           f"export default JSON.parse(`[\n{literal}\n]`);\n")
+           "/* Every docs page, its headings and every public name, for the search. Written by tools/build.py; do not edit. */\n"
+           f"export default {data(pages)};\n"
+           f"export const names = {data(names)};\n")
 
 
 def write_editor_data(version):

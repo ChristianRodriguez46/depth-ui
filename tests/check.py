@@ -4235,7 +4235,66 @@ def depth(browser):
         page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth)
+def search_reference(browser):
+    """The search finds public names, and the JavaScript reference never turns source text into markup"""
+    page = open_page(browser, "docs/card.html")
+    page.wait_for_timeout(300)
+    page.keyboard.press("Control+k")
+    box = page.locator("dialog.doc-search input")
+    first = page.locator('dialog.doc-search [role="option"]').first
+    for typed, expected in (("dp-card--side", "dp-card--side"), ("card side", "dp-card--side"), ("--dp-gap", "--dp-gap"),
+                            ("data-dp-depth", "data-dp-depth"), ("DP-CARD--SIDE", "dp-card--side"), ("button", "Button")):
+        box.fill(typed)
+        title = first.locator("span, code").first.inner_text() if first.count() else ""
+        check(f"search: '{typed}' finds {expected} first", title == expected, title)
+    box.fill("dp-card--side")
+    shown = first.evaluate("(o) => [o.querySelector('code')?.textContent, o.querySelector('small')?.textContent]")
+    check("search: a name reads as code and carries its description", shown[0] == "dp-card--side" and (shown[1] or "").startswith("The picture beside"), shown)
+    found = Axe().run(page).response["violations"]
+    check("search: axe finds nothing among name results", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(600)
+    at = page.evaluate("location.pathname.split('/').pop() + location.hash")
+    check("search: a name leads to the section that documents it", at == "card.html#slots", at)
+    page.context.close()
+
+    # A name or a description with markup in it shows as text
+    hostile = "<img src=x onerror=alert(1)>"
+    body = f"export default [];\nexport const names = {json.dumps([['dp-' + hostile, hostile, 'card.html']])};\n"
+    page = open_page(browser, "docs/card.html", before=lambda p: p.route("**/search-index.js", lambda r: r.fulfill(body=body, content_type="text/javascript")))
+    page.wait_for_timeout(300)
+    page.keyboard.press("Control+k")
+    page.keyboard.type("img")
+    shown = page.locator("dialog.doc-search [role=option]")
+    check("search: a name and description are never markup",
+          shown.count() == 1 and hostile in shown.inner_text() and page.locator("dialog.doc-search img").count() == 0, shown.count())
+    page.context.close()
+
+    for width, text in ((320, ""), (320, "150"), (1280, "")):
+        page = open_page(browser, "docs/javascript.html", width, 700, saved={"text": text})
+        page.wait_for_timeout(300)
+        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        check(f"reference: no sideways scroll or errors at {width}px {text}", over <= 0 and not page.problems, [over, page.problems[:2]])
+        page.context.close()
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    import reference
+    files = {
+        "depth-ui.js": "/** Says <img src=x> & more.\n * @param {Array<b>} [list] - A <script>.\n * @example a('</code>')\n */\nexport function a(list) {}\n",
+        "events.d.ts": "interface DocumentEventMap {\n        /** Sent <b>now</b>. */\n        'dp:x': CustomEvent<null>;\n    }",
+    }
+    made = reference.make_reference(files.get, "<!-- reference -->", {"a.html": "A<i>"}, {"a.html": "<main><p>dp:x</p></main>"})
+    check("reference: strings from the source are never markup", not re.search(r"<(img|script|b|i)\b", made) and "&lt;img" in made and "&lt;/code&gt;" in made, made)
+    files["depth-ui.js"] = "export function bare() {}\n"
+    try:
+        reference.make_reference(files.get, "<!-- reference -->", {}, {})
+        said = ""
+    except reference.ReferenceSourceError as error:
+        said = str(error)
+    check("reference: an export with no description stops the build and names it", "bare" in said and "no description" in said, said)
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, search_reference=search_reference)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

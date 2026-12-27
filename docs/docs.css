@@ -305,6 +305,10 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
     }
 
     & small { font-size: var(--dp-step-s); }
+
+    /* A class or setting reads as code, with what it does on the line below */
+    & code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9375em; overflow-wrap: anywhere; }
+    & .doc-search-name small { flex-basis: 100%; }
 }
 
 .doc-search-head {
@@ -331,6 +335,27 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
     .doc-search-box li[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
     .doc-rail a[aria-current] { border-inline-start-color: Highlight; }
 }
+
+/* ---------- The JavaScript reference ---------- */
+.doc-api-index {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--dp-space-4);
+    padding: 0;
+    list-style: none;
+
+    /* A link on its own line of a list is something to tap */
+    & a { display: inline-flex; align-items: center; min-block-size: var(--dp-target); }
+}
+
+.doc-api { min-inline-size: 0; }
+.doc-api > * + * { margin-block-start: var(--dp-space-3); }
+.doc-api > h3 { margin-block-start: var(--dp-space-6); overflow-wrap: anywhere; }
+/* Beside the other columns, a name must not be squeezed until it breaks inside a word */
+@container doc-slots (width > 34rem) {
+    .doc-api th code { overflow-wrap: normal; }
+}
+.doc-api .doc-slots tbody :is(th, td) { vertical-align: top; }
 
 /* ---------- The bar on the page: example colors ---------- */
 .doc-bar {

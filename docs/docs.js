@@ -4,7 +4,7 @@
    3. wires the Copy buttons;
    4. wires the switches for theme, version and light or dark, and puts the theme on the examples;
    5. marks the section you are reading in the On this page rail;
-   6. opens the search (Ctrl K, or Cmd K on a Mac) over every page and heading;
+   6. opens the search (Ctrl K, or Cmd K on a Mac) over every page, heading and public name;
    7. runs the demos on the loading page.
 
    The top bar, the On this page lists and the search index are written by tools/build.py.
@@ -35,7 +35,7 @@
    The preview and its code change together, so the code is always the HTML to copy.
    A mistake in the data shows in the console, which the browser checks catch. */
 import * as dp from '../dist/js/depth-ui.js';
-import searchIndex from './search-index.js';
+import searchIndex, { names } from './search-index.js';
 
 /* ---------- Code from markup ---------- */
 const EMPTY = /\s(required|hidden|disabled|checked|popover|novalidate|selected|open|autofocus|readonly|multiple|data-[a-z-]+)=""/g;
@@ -729,16 +729,48 @@ addEventListener('load', () => {
     }
 });
 
-/* ---------- Search every page and heading ---------- */
+/* ---------- Search every page, heading and public name ---------- */
 const MOST_RESULTS = 30;
 
-/** Every page, then every heading, each with the words it can be found by. */
+/** The words of a name without its prefix: 'card side' for dp-card--side, so it can be typed that way. */
+const plainName = (name) => name.replace(/^(data-dp-|--dp-|dp-)/, '').replace(/-+/g, ' ');
+
+/** Every page, then every heading, then every name, each with the words it can be found by. */
 const searchEntries = [
     ...searchIndex.map((page) => ({ title: page.title, context: page.group, address: page.file, isPage: true })),
     ...searchIndex.flatMap((page) =>
         page.headings.map(([anchor, heading]) => ({ title: heading, context: page.title, address: `${page.file}#${anchor}`, isPage: false }))
-    )
-].map((entry) => ({ ...entry, words: `${entry.title} ${entry.context}`.toLowerCase() }));
+    ),
+    ...names.map(([name, description, address]) => ({ title: name, context: description, address, plain: plainName(name) }))
+    // A name is found by itself, not by its description, which would match nearly anything
+].map((entry) => ({ ...entry, words: `${entry.title} ${entry.plain ?? entry.context}`.toLowerCase() }));
+
+/** The order of the results, best first */
+const RANK = {
+    wholeName: 0, // typed in full, such as dp-card--side
+    pageStart: 1,
+    plainName: 2, // 'card side'; after the pages, so 'button' still gets the Button page first
+    headingStart: 3,
+    pageHolds: 4,
+    headingHolds: 5,
+    nameStart: 6,
+    pageOther: 7, // the words are spread over the title and its group or page
+    headingOther: 8,
+    nameOther: 9
+};
+
+/** How well an entry answers what was typed. @param {(typeof searchEntries)[number]} entry @param {string} query */
+function rankEntry(entry, query) {
+    const title = entry.title.toLowerCase();
+    if (entry.plain !== undefined) {
+        if (title === query) return RANK.wholeName;
+        if (entry.plain === query) return RANK.plainName;
+        return title.startsWith(query) || entry.plain.startsWith(query) ? RANK.nameStart : RANK.nameOther;
+    }
+    if (title.startsWith(query)) return entry.isPage ? RANK.pageStart : RANK.headingStart;
+    if (title.includes(query)) return entry.isPage ? RANK.pageHolds : RANK.headingHolds;
+    return entry.isPage ? RANK.pageOther : RANK.headingOther;
+}
 
 /** The entries that hold every word typed, best first. With nothing typed, the pages. @param {string} typed */
 function findEntries(typed) {
@@ -747,13 +779,9 @@ function findEntries(typed) {
         return searchEntries.filter((entry) => entry.isPage);
     }
     const terms = query.split(/\s+/);
-    const rank = (entry) => {
-        const title = entry.title.toLowerCase();
-        return (title.startsWith(query) ? 0 : title.includes(query) ? 2 : 4) + (entry.isPage ? 0 : 1);
-    };
     return searchEntries
         .filter((entry) => terms.every((term) => entry.words.includes(term)))
-        .sort((a, b) => rank(a) - rank(b))
+        .sort((a, b) => rankEntry(a, query) - rankEntry(b, query))
         .slice(0, MOST_RESULTS);
 }
 
@@ -780,7 +808,7 @@ function makeSearch() {
     dialog.innerHTML = `<div class="doc-search-box">
         <div class="doc-search-head">
             <input type="text" inputmode="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false"
-                role="combobox" aria-label="Search pages and headings" aria-expanded="true" aria-controls="doc-search-results" aria-autocomplete="list" placeholder="Search the docs">
+                role="combobox" aria-label="Search pages, headings and names" aria-expanded="true" aria-controls="doc-search-results" aria-autocomplete="list" placeholder="Search the docs">
             <button type="button" class="dp-button dp-button--plain dp-button--small">Close</button>
         </div>
         <p class="doc-search-count" role="status"></p>
@@ -810,7 +838,9 @@ function makeSearch() {
                 const option = document.createElement('li');
                 option.id = `doc-search-result-${i}`;
                 option.setAttribute('role', 'option');
-                const title = document.createElement('span');
+                const isName = entry.plain !== undefined;
+                option.className = isName ? 'doc-search-name' : '';
+                const title = document.createElement(isName ? 'code' : 'span');
                 title.textContent = entry.title;
                 const context = document.createElement('small');
                 context.textContent = entry.context;

@@ -30,6 +30,8 @@ Where everything is.
 | The list of examples on the front page | `examples/examples.json` |
 | Help pages with live examples | `docs/` |
 | The docs pages by kind, for every sidebar and the docs home | `docs/pages.json` (`tools/build.py` writes the sidebars from it) |
+| The JavaScript reference (`docs/javascript.html`), made from the comments in `src/js` | `tools/javascript.html` (its introduction), `tools/reference.py` |
+| Which page the search opens for a class, attribute or setting | `tools/names.py` |
 | The playground controls on an example | a `data-doc-play` block next to its preview, read by `docs/docs.js` |
 | A whole sample site | `examples/coffee-shop/` |
 | Depth UI from npm in a Vite and TypeScript project | `examples/vite-ts/` |
