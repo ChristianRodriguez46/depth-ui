@@ -4,6 +4,7 @@
         "classes": [],
         "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready", "data-dp-shown", "data-dp-field-ready"],
         "tokens": [
+            "--dp-button-size",
             "--dp-card-side-picture",
             "--dp-card-side-room",
             "--dp-card-text-inset",
@@ -96,6 +97,7 @@
         "dp-button": "A button, or a link that looks like one. Add dp-button--plain for a quieter one.",
         "dp-button--plain": "A quieter button with no filled background. Use with dp-button.",
         "dp-button--small": "A smaller button. Use with dp-button.",
+        "dp-button--icon": "A square button that holds only an icon. Name it with aria-label. Use with dp-button.",
         "dp-close": "A close button that draws its own x. Leave it empty and name it with aria-label.",
         "dp-close--small": "A smaller close button with a 24px tap area. Use with dp-close.",
         "dp-toasts": "The corner of the screen that holds toasts. dp.toast() makes it for you.",

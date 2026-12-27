@@ -5,7 +5,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--dp-space-2);
-    min-block-size: 3rem;
+    --dp-button-size: 3rem; /* its height, and the width of an icon-only one */
+    min-block-size: var(--dp-button-size);
     max-inline-size: 100%;
     padding: 0.5rem 1.35rem;
     font: 600 var(--dp-step-0) / 1.2 var(--dp-font-text);
@@ -30,6 +31,9 @@
     &[data-dp-busy] {
         color: transparent;
         cursor: progress;
+
+        /* A picture or a colored icon ignores the see-through text color */
+        & > :where(svg, img) { visibility: hidden; }
 
         &::before {
             content: "";
@@ -65,9 +69,32 @@
 }
 
 .dp-button--small {
-    min-block-size: var(--dp-target);
+    --dp-button-size: var(--dp-target);
     padding-inline: 1rem;
     font-size: var(--dp-step-s);
+}
+
+/* Icon only: a square. Its name goes in aria-label or in a dp-hidden span. */
+.dp-button--icon {
+    min-inline-size: var(--dp-button-size);
+    padding: 0;
+}
+
+/* A group sizes its buttons together, so only one on its own has a fixed size */
+.dp-button--icon:where(:not(.dp-buttons > *)) {
+    flex: none;
+    inline-size: var(--dp-button-size);
+    block-size: var(--dp-button-size);
+}
+
+/* An icon keeps its size when the words beside it wrap. An svg with only a
+   viewBox has no size of its own, so it is as tall as the text, at its own
+   shape. One with a class or a style is yours to size. */
+:where(.dp-button, .dp-link) > :where(svg, img) { flex: none; }
+
+:where(.dp-button, .dp-link) > :where(svg[viewBox]:not([width], [height], [class], [style])) {
+    inline-size: auto;
+    block-size: 1.25em;
 }
 
 /* A deep or spark card can be the action color itself, so a filled button or
@@ -137,13 +164,13 @@
 
     & > .dp-button {
         flex: 1 1 auto;
-        min-inline-size: 0;
         overflow-wrap: anywhere;
         border: 0;
         border-radius: 0;
         box-shadow: 0 0 0 1px var(--dp-line);
 
         &:active { translate: none; }
+        &:where(:not(.dp-button--icon)) { min-inline-size: 0; }
 
         /* The frame clips anything outside it, so the ring sits inside */
         &:is(:focus-visible, :has(:focus-visible)) {

@@ -14,6 +14,8 @@ Tiles can be tall: `dp-tile--tall` and `dp-tile--taller` sit beside two or three
 
 Cards can set a picture beside their words (`dp-card--side`), which moves above them when the card itself is narrow, or fill the card with it (`dp-card--cover`). `dp-card-body` keeps the words together, `dp-card--roomy` is a size above the normal one, and `--dp-card-side-width` and `--dp-card-cover-picture-size` set the picture's share.
 
+`dp-button--icon` makes an icon-only button a square. The docs show how the layout classes set a button's width: as wide as its words, as wide as its space, or two the same width.
+
 ### Fixes
 
 A choice chip or a switch with a wrong answer is marked, not only the line under it. A disabled input has a dashed edge on every surface, as groups and chips had. A disabled input group on a deep or spark card keeps the card's color, where its value was hard to read. In forced colors a wrong input has a thicker edge; it looked like a right one.
@@ -31,6 +33,8 @@ In forced colors, pressed toggles, the password button, the chosen choice, the c
 In Rendered, the sidebar is glass like the navigation bar. It was the same as in Basic.
 
 A dropdown menu's button says `aria-expanded="false"` from `dp.start()` on, and `dp.refresh()` does the same for menus added later. It said nothing until the menu first opened.
+
+An icon in a button or a `dp-link` keeps its size when the words wrap: a sized svg could be squeezed to a few pixels. An svg with only a `viewBox` was invisible on one line; it is now as tall as the text, at its own shape. If your CSS sets only the width of such an icon, through the button around it, set its height too. A busy button hides its icon under the ring.
 
 ## 0.5.0 (2026-12-24)
 

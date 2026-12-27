@@ -86,6 +86,10 @@
           "description": "A smaller button. Use with dp-button."
         },
         {
+          "name": "dp-button--icon",
+          "description": "A square button that holds only an icon. Name it with aria-label. Use with dp-button."
+        },
+        {
           "name": "dp-close",
           "description": "A close button that draws its own x. Leave it empty and name it with aria-label."
         },
