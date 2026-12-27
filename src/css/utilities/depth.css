@@ -3,11 +3,12 @@
    0 sunken, 1 flat, 2 raised, 3 lifted, 4 floating, 5 topmost. One light comes
    from the upper left, and depth never sets the stacking order.
 
-   Height shows as the side of a slab: nothing when flat, then a pixel thicker
-   at each level on the sides away from the light. So it works on any color,
-   without room above white. Tone steps up from the theme's ground, and the
-   cast shadow grows. A sunken surface is the reverse. A color block (a deep or
-   spark card, the colored bar, or inside one) steps from its own color.
+   Height shows twice, since each look has room for one. The side of a slab, in
+   shade, gets a pixel thicker at each level: that carries the light look, where
+   nothing is lighter than white. Tone steps up from the theme's ground: that
+   carries the dark look, where shade hardly shows. The cast shadow grows with
+   both, and a sunken surface is the reverse. A color block (a deep or spark
+   card, the colored bar, or inside one) steps from its own color.
 
    It sits in depth.utilities, so it beats the look of the part it is put on,
    and your own CSS, outside any layer, always wins. Everything is nested in
@@ -15,19 +16,20 @@
    --dp-depth-lift, how far the shadows reach (1 is the usual, 0 is none), and
    --dp-depth-shade, their color. */
 :where([data-dp-depth="0"], [data-dp-depth="1"], [data-dp-depth="2"], [data-dp-depth="3"], [data-dp-depth="4"], [data-dp-depth="5"]) {
-    /* The darkest and the lightest surface, the side's direction and the lit
-       edge. The values here are for browsers from before May 2024, which get
-       the light colors. */
+    /* The darkest and the lightest surface and the lit edge. The values here
+       are for browsers from before May 2024, which get the light colors. */
     --dp-depth-floor: color-mix(in oklab, var(--dp-ground), #000 4%);
     --dp-depth-peak: #fff;
-    --dp-depth-turn-default: var(--dp-ink);
     --dp-depth-lit: #fff;
     --dp-depth-shadow-default: color-mix(in srgb, var(--dp-deep) 28%, transparent);
 
     --dp-depth-tone: color-mix(in oklab, var(--dp-ground), var(--dp-depth-peak) var(--dp-depth-rise));
     --dp-depth-block-tone: color-mix(in oklab, var(--dp-depth-block), var(--dp-depth-block-peak) var(--dp-depth-rise));
     --dp-depth-fill: var(--dp-depth-block-tone, var(--dp-depth-tone));
-    --dp-depth-side: color-mix(in oklab, var(--dp-depth-fill), var(--dp-depth-turn, var(--dp-depth-turn-default)) 25%);
+    /* In shade: the theme's deep color, darkened, over the face. More of it in
+       the dark look, where the page is close to it. */
+    --dp-depth-shadow-tint: color-mix(in oklab, var(--dp-deep), #000 85%);
+    --dp-depth-side: color-mix(in oklab, var(--dp-depth-fill), var(--dp-depth-shadow-tint) 35%);
     --dp-depth-ring: color-mix(in srgb, var(--dp-ink) 14%, transparent);
     --dp-depth-drop: calc(var(--dp-depth-height) * 0.125rem * var(--dp-depth-lift, 1) * var(--dp-depth-reach, 1));
 
@@ -35,21 +37,25 @@
     /* The edge is drawn with shadows, which taper round the corners where two
        border colors would meet in a step. A border comes back in forced colors. */
     border: 0;
-    /* The lit edge (the glass rim in Rendered), the slab's side, a thin line
-       round the rest, then what it casts and where it nearly touches */
+    /* A line for stronger contrast, the lit edge (the glass rim in Rendered),
+       the slab's side, a thin line round the face and one round the slab, so the
+       side shows on a page of its own color, then what it casts and where it
+       nearly touches */
     box-shadow:
+        inset 0 0 0 var(--dp-depth-line, 0px) var(--dp-line),
         inset 1px 1px 0 var(--dp-glass-rim, var(--dp-depth-lit)),
         var(--dp-depth-thick) var(--dp-depth-thick) 0 1px var(--dp-depth-side),
         0 0 0 1px var(--dp-depth-ring),
+        var(--dp-depth-thick) var(--dp-depth-thick) 0 calc(1px + min(var(--dp-depth-thick), 1px)) var(--dp-depth-ring),
         calc(var(--dp-depth-drop) / 2) var(--dp-depth-drop) calc(var(--dp-depth-drop) * 2) calc(var(--dp-depth-drop) / -2) var(--dp-depth-shade, var(--dp-depth-shadow-default)),
         calc(var(--dp-depth-drop) / 8) calc(var(--dp-depth-drop) / 8) calc(var(--dp-depth-drop) / 4) var(--dp-depth-shade, var(--dp-depth-shadow-default));
 
     @supports (color: light-dark(#fff, #000)) {
         & {
             --dp-depth-floor: light-dark(color-mix(in oklab, var(--dp-ground), #000 4%), color-mix(in oklab, var(--dp-ground), #000 35%));
-            --dp-depth-peak: light-dark(#fff, color-mix(in oklab, var(--dp-ground), #fff 14%));
-            --dp-depth-turn-default: light-dark(var(--dp-ink), #fff);
+            --dp-depth-peak: light-dark(#fff, color-mix(in oklab, var(--dp-ground), #fff 15%));
             --dp-depth-lit: light-dark(#fff, color-mix(in srgb, #fff 14%, transparent));
+            --dp-depth-side: light-dark(color-mix(in oklab, var(--dp-depth-fill), var(--dp-depth-shadow-tint) 35%), color-mix(in oklab, var(--dp-depth-fill), var(--dp-depth-shadow-tint) 55%));
             --dp-depth-shadow-default: light-dark(color-mix(in srgb, var(--dp-deep) 28%, transparent), color-mix(in srgb, #000 70%, transparent));
         }
     }
@@ -69,18 +75,22 @@
             inset calc(2px * var(--dp-depth-lift, 1)) calc(3px * var(--dp-depth-lift, 1)) calc(8px * var(--dp-depth-lift, 1)) var(--dp-depth-shade, var(--dp-depth-shadow-default)),
             0 0 0 1px var(--dp-depth-ring);
 
-        /* A card with no level stands out of the tray it lies in */
-        & .dp-card:where(:not([data-dp-depth], [data-dp-theme], .dp-card--deep, .dp-card--spark)) { background: var(--dp-depth-block, var(--dp-depth-peak)); }
+        /* A card with no level stands out of the tray it lies in. One on another
+           surface in the tray belongs to that. */
+        & .dp-card:where(:not([data-dp-depth], [data-dp-theme], .dp-card--deep, .dp-card--spark, [data-dp-depth="0"] :is(.dp-card, dialog, [popover], [data-dp-depth], [data-dp-theme]) *)) { background: var(--dp-depth-block, var(--dp-depth-peak)); }
     }
 
-    /* Flat: level with the page, so a thin line all round and no side */
+    /* Flat: level with what it lies on, so that shows through, with a thin line
+       all round and no side */
     &:where([data-dp-depth="1"]) {
         --dp-depth-rise: 0%;
         --dp-depth-thick: 0px;
         --dp-depth-height: 0;
         --dp-depth-side: var(--dp-depth-ring);
-        /* The wash is set in Rendered only, where the page isn't one color */
-        background: var(--dp-depth-block-tone, var(--dp-depth-wash, var(--dp-depth-tone)));
+        background: var(--dp-depth-block-tone, transparent);
+
+        /* What floats over other content has to cover it */
+        &:where([popover], dialog, .dp-toast, .dp-nav, .dp-panel-button) { background: var(--dp-depth-fill); }
     }
 
     &:where([data-dp-depth="2"]) {
@@ -124,19 +134,21 @@
     & > :where(.dp-card-body, .dp-dialog-body) > .dp-table-scroll > .dp-table--sticky,
     &:where(.dp-table-scroll) > .dp-table--sticky { --dp-table-head-fill: var(--dp-depth-fill); }
 
-    /* Stronger contrast, from the panel or the device: the side and the line
-       are the line color. CSS can't name a selector once, so the device's
+    /* Stronger contrast, from the panel or the device: a full line inside the
+       edge, and a side that stands out from the face and the page. CSS can't name a selector once, so the device's
        rule repeats the panel's and base.css's. */
     /* jscpd:ignore-start */
     [data-dp-contrast="more"] & {
-        --dp-depth-side: var(--dp-line);
+        --dp-depth-side: light-dark(color-mix(in oklab, var(--dp-depth-fill), #000 60%), color-mix(in oklab, var(--dp-depth-fill), #fff 45%));
         --dp-depth-ring: var(--dp-line);
+        --dp-depth-line: 1px;
     }
 
     @media (prefers-contrast: more) {
         :root:not([data-dp-contrast]) & {
-            --dp-depth-side: var(--dp-line);
+            --dp-depth-side: light-dark(color-mix(in oklab, var(--dp-depth-fill), #000 60%), color-mix(in oklab, var(--dp-depth-fill), #fff 45%));
             --dp-depth-ring: var(--dp-line);
+            --dp-depth-line: 1px;
         }
     }
     /* jscpd:ignore-end */

@@ -35,13 +35,11 @@
 .dp-nav:not(.dp-nav--plain) {
     --dp-depth-block: var(--dp-deep);
     --dp-depth-block-peak: var(--dp-deep);
-    --dp-depth-turn: #fff;
 }
 
 :where(.dp-nav:not(.dp-nav--plain)) > * {
     --dp-depth-block: initial;
     --dp-depth-block-peak: initial;
-    --dp-depth-turn: initial;
 }
 
 .dp-nav-brand {

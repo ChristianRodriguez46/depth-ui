@@ -58,7 +58,6 @@
 :where([data-dp-theme]) {
     --dp-depth-block: initial;
     --dp-depth-block-peak: initial;
-    --dp-depth-turn: initial;
 }
 
 /* ---------- Layout helpers ---------- */

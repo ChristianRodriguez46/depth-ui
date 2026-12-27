@@ -17,7 +17,6 @@
             & .dp-nav:not(.dp-nav--plain) {
                 --dp-depth-block: inherit;
                 --dp-depth-block-peak: inherit;
-                --dp-depth-turn: inherit;
             }
 
             &,
@@ -26,27 +25,16 @@
                 --dp-glass-rim: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.3));
                 --dp-glass-edge: color-mix(in srgb, var(--dp-ink) 10%, transparent);
                 --dp-shadow: 0 1.5rem 3rem -1.75rem light-dark(rgb(0 0 0 / 0.4), rgb(0 0 0 / 0.85));
-                /* A flat depth level paints the page's own wash under a veil of its ground: close to the
-                   page around it, and a field's edge still reads at the wash's deepest end */
-                --dp-depth-wash:
-                    linear-gradient(color-mix(in srgb, var(--dp-ground) 50%, transparent) 0 0),
-                    linear-gradient(135deg, var(--dp-wash-from), var(--dp-wash-to)) fixed;
             }
 
             /* Stronger contrast makes the glass solid, so nothing shows through behind text */
             &[data-dp-contrast="more"],
-            &[data-dp-contrast="more"] [data-dp-theme] {
-                --dp-glass: var(--dp-raised);
-                --dp-depth-wash: initial;
-            }
+            &[data-dp-contrast="more"] [data-dp-theme] { --dp-glass: var(--dp-raised); }
 
             /* The same when the device asks for more contrast and nothing is chosen in the panel */
             @media (prefers-contrast: more) {
                 &:not([data-dp-contrast]),
-                &:not([data-dp-contrast]) [data-dp-theme] {
-                    --dp-glass: var(--dp-raised);
-                    --dp-depth-wash: initial;
-                }
+                &:not([data-dp-contrast]) [data-dp-theme] { --dp-glass: var(--dp-raised); }
             }
 
             & textarea.dp-input { border-radius: var(--dp-radius); }

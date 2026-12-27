@@ -4021,10 +4021,11 @@ def depth_contrast(browser):
         let lowText = [99, ''], lowEdge = [99, ''];
         // What can be behind the words: the surface's color, or for a flat one in Rendered, its veil over both ends of the wash
         const surfacesOf = (el) => {
-            const surface = el.closest('[data-dp-depth], .dp-card'), style = getComputedStyle(surface);
-            if (!style.backgroundImage.startsWith('linear-gradient')) return [rgba(style.backgroundColor)];
-            const veil = [...token('--dp-ground').slice(0, 3), 128];
-            return ['--dp-wash-from', '--dp-wash-to'].map((end) => [...over(veil, token(end)), 255]);
+            // A flat surface shows what it lies on: a colored card, or the page, whose color is a wash in Rendered
+            let surface = el.closest('[data-dp-depth], .dp-card');
+            while (surface && getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement.closest('[data-dp-depth], .dp-card');
+            if (surface) return [rgba(getComputedStyle(surface).backgroundColor)];
+            return (document.documentElement.dataset.dpVersion === 'rendered' ? ['--dp-wash-from', '--dp-wash-to'] : ['--dp-ground']).map((name) => [...token(name).slice(0, 3), 255]);
         };
         const worst = (color, surfaces) => Math.min(...surfaces.map((under) => ratio(over(color, under), under)));
         eachSetting((version, name) => {
@@ -4038,7 +4039,8 @@ def depth_contrast(browser):
                     if (value < lowText[0]) lowText = [value, where];
                     if (value < 4.5) fails.add(`${where} ${value.toFixed(2)}`);
                 }
-                for (const field of surface.querySelectorAll('[data-edge]')) {
+                // A field on a flat surface on the page has the page itself behind it, as a field without a surface does
+                for (const field of surface.querySelectorAll(surface.dataset.level === '1' && group.startsWith('page') ? '#none' : '[data-edge]')) {
                     const value = worst(rgba(getComputedStyle(field).borderTopColor), surfacesOf(field));
                     const where = `${name}, ${group} level ${surface.dataset.level}, field edge`;
                     if (value < lowEdge[0]) lowEdge = [value, where];
@@ -4077,10 +4079,13 @@ DEPTH_DRAWN = "async ([data]) => {" + READ_SCREENSHOT + """
     };
     const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     const run = (start, step, against) => { let n = 0; while (n < 8 && apart(lab(start[0] + step * n, start[1]), against) > 0.025) n += 1; return n; };
+    // To the outer edge: a side the color of the page still ends in a line
+    const reach = (x, y) => { const page = lab(x + 14, y); let far = 0; for (let n = 0; n < 8; n += 1) if (apart(lab(x + n, y), page) > 0.025) far = n + 1; return far; };
     const drawn = (el) => {
         const box = el.getBoundingClientRect(), middle = box.top + box.height / 2;
         const face = lab(box.left + box.width / 2, middle);
-        return { face, side: run([box.right, middle], 1, lab(box.right + 14, middle)), inside: run([box.left, middle], 1, face) };
+        const shade = lab(box.right + 1, middle);
+        return { face, side: apart(shade, face) > 0.04 ? reach(box.right, middle) : 0, darker: shade[0] < face[0], inside: run([box.left, middle], 1, face), rim: run([box.right - 1, middle], -1, face) };
     };
     const rows = {};
     for (const el of document.querySelectorAll('[data-row]')) (rows[el.dataset.row] ||= []).push(drawn(el));
@@ -4090,7 +4095,7 @@ DEPTH_DRAWN = "async ([data]) => {" + READ_SCREENSHOT + """
 
 
 def depth_drawn(browser):
-    """On the screen, with no shadows: each level's side is thicker than the one below, or its tone differs"""
+    """On the screen, with no shadows: each level has a visibly thicker side than the one below, or a visibly lighter tone"""
     page = open_page(browser, "depth-fixture.html", 800, 600, reduced_motion="reduce",
                      before=lambda p: p.route("**/depth-fixture.html", lambda route: route.fulfill(content_type="text/html",
                          body='<!DOCTYPE html><link rel="stylesheet" href="dist/depth-ui.css"><link rel="stylesheet" href="dist/depth-ui-rendered.css"><body>')))
@@ -4115,14 +4120,16 @@ def depth_drawn(browser):
                 where = f"{name}, {row}, levels {level} and {level + 1}"
                 tone = sum((a - b) ** 2 for a, b in zip(low["face"], high["face"])) ** 0.5
                 side = high["side"] - low["side"]
-                if level == 0:  # sunken is told by the band inside its lit side
-                    if low["inside"] - high["inside"] < 1:
-                        fails.append(f"{where}: no band inside the sunken one")
+                if level == 0:  # sunken is told by the band inside its shaded side, or the lit edge across from it
+                    if max(low["inside"] - high["inside"], low["rim"] - high["rim"]) < 1 and tone < 0.02:
+                        fails.append(f"{where}: no edge inside the sunken one")
                     continue
-                if side < 1:
+                if side < 1 and tone < 0.02:
                     fails.append(f"{where}: side {low['side']}px then {high['side']}px, tone {tone:.3f}")
-                if high["face"][0] < low["face"][0] - 0.004 and not (version == "rendered" and level == 1):
+                if high["face"][0] < low["face"][0] - 0.004:
                     fails.append(f"{where}: the higher one is darker")
+                if high["side"] and high["face"][0] > 0.1 and not high["darker"] and not more:  # nothing is darker than a black face
+                    fails.append(f"{where}: the side is lighter than the face, though the light comes from the other corner")
                 smallest_side = min(smallest_side, (side, where))
                 smallest_tone = min(smallest_tone, (tone, where))
     note("depth: smallest step in side thickness above flat", f"{smallest_side[0]}px at {smallest_side[1]}")
@@ -4185,7 +4192,7 @@ def depth(browser):
         for ident, opener in (("menu", "showPopover"), ("dialog", "showModal"), ("pop", "showPopover")):
             page.evaluate(f"document.getElementById('{ident}').{opener}()")
             open_look = look(ident)
-            check(f"depth {version}: an open {ident} takes its level", open_look["shown"] and open_look["shadow"].count("inset") == 1 and "0px 0px 0px 1px" in open_look["shadow"], open_look)
+            check(f"depth {version}: an open {ident} takes its level", open_look["shown"] and open_look["shadow"].count("inset") == 2 and "0px 0px 0px 1px" in open_look["shadow"], open_look)
             page.evaluate(f"document.getElementById('{ident}').{'close' if ident == 'dialog' else 'hidePopover'}()")
         if version == "basic":
             bar, deep = page.evaluate("() => {" + COLOR_MATH + """
