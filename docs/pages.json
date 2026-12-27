@@ -182,6 +182,12 @@
                     "title": "Alert",
                     "also": ["components", "banner", "callout"],
                     "about": "A message in the page, or a banner across it, that can be closed."
+                },
+                {
+                    "file": "states.html",
+                    "title": "Empty and error states",
+                    "also": ["components", "empty state", "not found"],
+                    "about": "What stands where content would be: nothing yet, nothing found, or it did not load."
                 }
             ]
         },

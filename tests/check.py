@@ -5872,7 +5872,49 @@ def alert(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert)
+def states(browser):
+    """Empty and error messages: long words, the three cases, nothing found, try again and no script"""
+    page = open_page(browser, "docs/states.html", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    spills = page.evaluate("""() => {
+        const box = document.querySelector('[data-doc-example="state-kinds"] [data-doc-preview]');
+        box.style.width = '18rem';
+        for (const words of box.querySelectorAll('.dp-state-title, .dp-state-text')) words.append(' ' + 'unbroken'.repeat(12));
+        return [...box.querySelectorAll('.dp-state > *')].filter((el) => el.getBoundingClientRect().right > el.parentElement.getBoundingClientRect().right).length;
+    }""")
+    check("states: a long word wraps inside a narrow box", spills == 0, spills)
+
+    scene = page.locator("[data-doc-search-scene]")
+    field, message = scene.get_by_label("Search the sample bakery"), scene.locator(".dp-state")
+    field.fill("zzz")
+    check("states: a search with no match shows the message and hides the list", message.is_visible() and not scene.locator(".dp-list").is_visible())
+    page.wait_for_timeout(300)
+    said = page.evaluate("[...document.querySelectorAll('[role=status]')].map((el) => el.textContent).join('|')")
+    check("states: nothing found is said", "Nothing found" in said, said)
+    message.get_by_role("button", name="Clear search").click()
+    check("states: clearing brings the list back and focus to the field",
+          not message.is_visible() and scene.locator(".dp-list-item:visible").count() == 3 and field.evaluate("(el) => el === document.activeElement"))
+
+    region = page.locator("[data-doc-load-scene]")
+    page.locator("[data-doc-fail] button").click()
+    retry = region.get_by_role("button", name="Try again")
+    retry.wait_for()
+    check("states: a failed load shows the error message only",
+          region.get_by_text("The specials did not load").is_visible() and not region.locator("[data-dp-content]").is_visible())
+    retry.click()
+    region.locator("[data-dp-content]").wait_for(state="visible")
+    check("states: Try again loads the content", not region.locator(".dp-state:visible").count())
+    check("states: no errors but the one the demo makes", all("specials" in problem for problem in page.problems), page.problems[:2])
+    page.context.close()
+
+    page = open_page(browser, "docs/states.html", java_script_enabled=False)
+    check("states: without JavaScript the content shows and the demo's messages do not",
+          page.locator("[data-doc-search-scene] .dp-list").is_visible() and not page.locator("[data-doc-search-scene] .dp-state").is_visible()
+          and page.locator("[data-doc-load-scene] [data-dp-content]").is_visible() and not page.locator("[data-doc-fail]").is_visible())
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

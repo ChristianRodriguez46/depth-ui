@@ -4246,6 +4246,12 @@ textarea.dp-input {
         }
     }
 }
+
+/* Empty and error messages (dp-state). Their layout is in skeleton.css, beside
+   the loading states they take over from. Here: a long word, such as a search
+   term, wraps instead of spilling out of a narrow box. */
+.dp-state-title,
+.dp-state-text { overflow-wrap: anywhere; }
 }
 
 @layer depth.utilities {
