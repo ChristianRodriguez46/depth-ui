@@ -1621,16 +1621,17 @@ DRAWN_THEMED = f"""<div data-dp-theme="harbor" style="color: var(--dp-ink); back
   <label class="dp-choice"><input type="checkbox"><span>Not chosen, no ground</span></label>{DRAWN_HEAD}{DRAWN_MENU}</div>"""
 
 
-def drawn_glass(tone, behind):
-    """The glass parts of a color block over the hardest backdrop for its words"""
-    return f"""<div data-surface="glass in {tone}" class="dp-card dp-card--{tone}"><div data-hard style="background: {behind}; padding: 1rem">
+def drawn_glass(tone, behind, theme=""):
+    """The glass parts of a color block, or of one with a theme of its own, over the hardest backdrop for its words"""
+    own = f' data-dp-theme="{theme}"' if theme else ""
+    return f"""<div data-surface="glass in {tone}{' with its own theme' if theme else ''}" class="dp-card dp-card--{tone}"{own}><div data-hard style="background: {behind}; padding: 1rem">
       <header class="dp-nav"><a class="dp-nav-brand" href="#a">Brand</a><div class="dp-nav-menu"><ul class="dp-nav-links"><li><a href="#a">Link</a></li>
         <li><a href="#a" aria-current="page" data-pill="{tone}">Current</a></li></ul></div></header>
       <div class="dp-hero-note"><p class="dp-hero-note-title">Note</p><p class="dp-hero-note-text">Note words with <a href="#a">a link</a></p></div>
       <button class="dp-panel-button" style="position: relative; inset: auto" aria-label="Accessibility" data-edge></button></div></div>"""
 
 
-DRAWN_GLASS = drawn_glass("deep", "#fff") + drawn_glass("spark", "#000")
+DRAWN_GLASS = "".join(drawn_glass(tone, behind, theme) for theme in ("", "harbor") for tone, behind in (("deep", "#fff"), ("spark", "#000")))
 
 
 def drawn_fixtures():

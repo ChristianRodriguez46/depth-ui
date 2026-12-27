@@ -19,6 +19,8 @@
             "--dp-glass-border",
             "--dp-glass-pill",
             "--dp-glass-pill-ink",
+            "--dp-glass-from",
+            "--dp-glass-edge-from",
             "--dp-glass-deep",
             "--dp-glass-deep-tone",
             "--dp-glass-deep-tint",
