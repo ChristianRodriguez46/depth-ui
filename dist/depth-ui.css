@@ -897,19 +897,14 @@
    its padding. */
 .dp-card--flush:where(:not(.dp-card--cover)) {
     --dp-card-pad: 0px;
-}
-
-.dp-card--flush {
     gap: 0;
     overflow: hidden;
 
-    &:where(:not(.dp-card--cover)) {
-        & > :not(.dp-card-media) { padding-inline: var(--dp-card-inset, var(--dp-space-5)); }
-        & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-card-inset, var(--dp-space-5)); }
-        & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-card-inset, var(--dp-space-5)); }
-        & > .dp-card-media { margin-block-end: var(--dp-space-3); }
-        & > .dp-card-media:last-child { margin-block-end: 0; }
-    }
+    & > :not(.dp-card-media) { padding-inline: var(--dp-card-inset, var(--dp-space-5)); }
+    & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-card-inset, var(--dp-space-5)); }
+    & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-card-inset, var(--dp-space-5)); }
+    & > .dp-card-media { margin-block-end: var(--dp-space-3); }
+    & > .dp-card-media:last-child { margin-block-end: 0; }
 }
 
 /* Flush, side and cover cards have no gap between rows, so the picture can meet

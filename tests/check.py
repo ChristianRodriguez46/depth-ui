@@ -3812,7 +3812,7 @@ def cards_children(browser):
                 const image = new Image();
                 image.src = 'data:image/png;base64,' + shot;
                 await image.decode();
-                const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true });
+                const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d', { willReadFrequently: true });
                 canvas.drawImage(image, 0, 0);
                 const c = card.getBoundingClientRect(), tops = [...card.querySelectorAll(':scope > :not(.dp-card-media)')].map((kid) => kid.getBoundingClientRect().top);
                 const loud = (x, y) => { const [r, g, b] = canvas.getImageData(x, y, 1, 1).data; return r > 200 && g < 60 && b > 200; };
@@ -3844,7 +3844,10 @@ def cards_extras(browser):
         page.keyboard.press("Shift")
         page.wait_for_timeout(800)
         after = title.bounding_box()["width"]
-        check(f"cards: a tilted {name} card's words rise", after > before * 1.01, (before, after))
+        keeps = page.evaluate("""(name) => { const card = document.getElementById(name), style = getComputedStyle(card);
+            return [style.overflow, style.transformStyle, getComputedStyle(card.querySelector('.dp-card-title')).transform.startsWith('matrix3d')]; }""", name)
+        # WebKit's boxes leave the perspective out, so only the other engines can measure the rise
+        check(f"cards: a tilted {name} card's words rise", keeps == ["visible", "preserve-3d", True] and (ENGINE == "webkit" or after > before * 1.01), (keeps, before, after))
     page.context.close()
 
     page = open_page(browser, "index.html", 1100, saved={"version": "basic"}, reduced_motion="reduce")
