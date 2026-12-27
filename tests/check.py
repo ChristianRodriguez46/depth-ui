@@ -885,6 +885,51 @@ def columns(browser):
         page.context.close()
 
 
+# The sections of a part page, in the order they come in. A page may have others among them.
+PART_SECTIONS = ["Quick reference", "Examples", "Versions", "Sizes", "States", "Do and don't", "Keyboard and screen readers", "JavaScript", "Restyle it", "Basic and Rendered"]
+ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "JavaScript", "Restyle it"}
+# A part page is one the page list gives an "about" line. These have one and are no part.
+NOT_PART_PAGES = {"javascript.html"}
+# Part pages that don't have these sections yet. Delete this list once they do.
+PAGES_WITHOUT_SECTIONS_YET = {"card.html", "toast.html", "panel.html", "motion.html", "depth.html", "themes.html", "object.html"}
+
+
+def docs_sections(browser, groups):
+    """Every part page has the same sections in the same order, heading ids are used once and links with a # land"""
+    parts = [entry["file"] for group in groups for entry in group["pages"] if "about" in entry and entry["file"] not in NOT_PART_PAGES]
+    ids, links = {}, []
+    for name in [entry["file"] for group in groups for entry in group["pages"]] + ["../index.html"]:
+        path = name[3:] if name.startswith("../") else f"docs/{name}"
+        page = open_page(browser, path)
+        found = page.evaluate("""() => {
+            const outside = (e) => !e.closest('[data-doc-preview], [data-dp-region]');
+            const headings = [...document.querySelectorAll('.doc-main :is(h2, h3, h4)')].filter(outside);
+            const all = [...document.querySelectorAll('[id]')].map((e) => e.id);
+            return { ids: all, twice: headings.map((h) => h.id).filter((id) => id && all.filter((one) => one === id).length > 1),
+                     titles: headings.filter((h) => h.localName === 'h2').map((h) => h.textContent.trim().replace('\u2019', "'")),
+                     empty: headings.filter((h) => h.localName === 'h2' && (!h.nextElementSibling || h.nextElementSibling.matches('h2, .doc-pager'))).map((h) => h.textContent),
+                     links: [...document.querySelectorAll('a[href*="#"]')].filter(outside)
+                         .map((a) => new URL(a.getAttribute('href'), location.href))
+                         .filter((url) => url.origin === location.origin && url.hash.length > 1)
+                         .map((url) => [url.pathname, decodeURIComponent(url.hash.slice(1))]) };
+        }""")
+        page.context.close()
+        ids[path] = set(found["ids"])
+        links += [(path, target, anchor) for target, anchor in found["links"]]
+        check(f"docs sections: no heading id is used twice: {name}", not found["twice"], found["twice"])
+        check(f"docs sections: no section is empty: {name}", not found["empty"], found["empty"])
+        if name in parts and name not in PAGES_WITHOUT_SECTIONS_YET:
+            listed = [title for title in found["titles"] if title in PART_SECTIONS]
+            ordered = sorted(set(listed), key=PART_SECTIONS.index)
+            check(f"docs sections: a part page has the listed sections once, in order: {name}", listed == ordered and ALWAYS_THERE <= set(listed), found["titles"])
+    lost = []
+    for source, target, anchor in links:
+        path = next((known for known in ids if target.endswith(f"/{known}")), None)
+        if path and anchor not in ids[path]:
+            lost.append(f"{source} -> {path}#{anchor}")
+    check("docs sections: every link with a # lands on the page it names", links and not lost, lost[:10])
+
+
 def docs_usability(browser):
     """Docs: named copy buttons, labelled code regions, page list, state legends"""
     page = open_page(browser, "docs/button.html")
@@ -1127,6 +1172,7 @@ def docs_usability(browser):
         check(f"docs: code block names are unique: {path}", len(labels) == len(set(labels)), labels)
         page.context.close()
     docs_shell(browser, [entry["file"] for entry in pages])
+    docs_sections(browser, nav["groups"])
 
 
 def docs_shell(browser, files):
@@ -5058,8 +5104,10 @@ def depth(browser):
 
 # The fixed and sticky things on the page, found once for each walk
 FIND_STUCK = """() => { window.__stuck = [...document.querySelectorAll('body *')].filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position)) }"""
-# What lies over the focused element: null when nothing does. A block taller than
-# the room between the bars can never be wholly clear, so it is left out.
+# What hides the focused element: null when nothing does. The page's scroll
+# padding leaves room between the bars. An element taller than that has to show
+# one end with its focus ring, or fill the room, as WebKit centers a tall one.
+# So does a text area: Chrome and WebKit bring only the line you type on into view.
 FOCUS_COVERED = """async () => {
     // WebKit scrolls to the focused element a frame later
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -5067,13 +5115,40 @@ FOCUS_COVERED = """async () => {
     // a choice hides its input, and its label is what the visitor sees
     const seen = (at.getBoundingClientRect().width < 4 && at.closest('label')) || at;
     const box = seen.getBoundingClientRect();
-    if (box.height > innerHeight - 160) return null;
     const name = (e) => e.localName + [...e.classList].map((c) => '.' + c).join('');
-    const by = window.__stuck.filter((over) => {
-        if (over.contains(seen) || seen.contains(over)) return false;
+    const found = (by) => [name(seen), (seen.textContent || seen.ariaLabel || '').trim().slice(0, 30), by, Math.round(box.top)];
+    // the part the window and its own scroll boxes show: what they cut off, nothing covers
+    const shown = { left: box.left, right: box.right, top: Math.max(box.top, 0), bottom: Math.min(box.bottom, innerHeight) };
+    const padding = getComputedStyle(document.documentElement);
+    const start = parseFloat(padding.scrollPaddingTop) || 0, end = innerHeight - (parseFloat(padding.scrollPaddingBottom) || 0);
+    let room = end - start;
+    for (let e = seen.parentElement; e !== document.body; e = e.parentElement) {
+        if (getComputedStyle(e).overflowY === 'visible') continue;
+        const o = e.getBoundingClientRect();
+        shown.left = Math.max(shown.left, o.left); shown.right = Math.min(shown.right, o.right);
+        shown.top = Math.max(shown.top, o.top); shown.bottom = Math.min(shown.bottom, o.bottom);
+        room = Math.min(room, o.height);
+    }
+    const isPartly = box.height > room || seen.localName === 'textarea';
+    if (shown.right - shown.left < 1 || shown.bottom - shown.top < (isPartly ? 1 : box.height - 1)) return found('an edge');
+    const others = window.__stuck.filter((over) => !over.contains(seen) && !seen.contains(over));
+    if (isPartly) {
+        if (box.top <= start + 1 && box.bottom >= end - 1) return null;
+        const middle = (Math.max(shown.left, 0) + Math.min(shown.right, innerWidth)) / 2;
+        const clear = (from, to) => {
+            for (let y = from; y < to; y++) {
+                const hit = document.elementFromPoint(middle, y);
+                if (!hit || others.some((over) => over.contains(hit))) return false;
+            }
+            return true;
+        };
+        // a line of it, and 5px for the ring outside
+        return clear(box.top - 5, box.top + 16) || clear(box.bottom - 16, box.bottom + 5) ? null : found('at both ends');
+    }
+    const by = others.filter((over) => {
         const o = over.getBoundingClientRect();
-        const left = Math.max(box.left, o.left), right = Math.min(box.right, o.right);
-        const top = Math.max(box.top, o.top), bottom = Math.min(box.bottom, o.bottom);
+        const left = Math.max(shown.left, o.left), right = Math.min(shown.right, o.right);
+        const top = Math.max(shown.top, o.top), bottom = Math.min(shown.bottom, o.bottom);
         if (right - left < 1 || bottom - top < 1) return false;
         // outside a rounded corner the page behind shows, and that covers nothing
         const radius = Math.min(parseFloat(getComputedStyle(seen).borderTopLeftRadius) || 0, box.width / 2, box.height / 2);
@@ -5085,7 +5160,7 @@ FOCUS_COVERED = """async () => {
             return hit && over.contains(hit) && !seen.contains(hit);
         }));
     });
-    return by.length ? [name(seen), (seen.textContent || seen.ariaLabel || '').trim().slice(0, 30), by.map(name).join(' '), Math.round(box.top)] : null;
+    return by.length ? found(by.map(name).join(' ')) : null;
 }"""
 
 
@@ -5126,7 +5201,7 @@ def focus_fixture(bar, sidebar):
     <link rel="stylesheet" href="dist/depth-ui-rendered.css"></head><body><a class="dp-skip" href="#main">Skip</a>{top if 'top' in bar else ''}
     <div class="dp-wrap dp-sidebar-layout"><aside class="dp-sidebar dp-sidebar--sticky {sidebar}" aria-label="Sections">
     <nav class="dp-sidebar-nav" aria-label="Sections"><ul class="dp-sidebar-list">{links}</ul></nav></aside>
-    <main id="main"><h1>Sample</h1>{fields}<div class="dp-table-scroll"><table class="dp-table dp-table--sticky"><thead><tr><th scope="col">Name</th>
+    <main id="main"><h1>Sample</h1>{fields}<div class="dp-table-scroll" tabindex="0" role="region" aria-label="Items"><table class="dp-table dp-table--sticky"><thead><tr><th scope="col">Name</th>
     <th scope="col">Action</th></tr></thead><tbody>{rows}</tbody></table></div>{fields}</main></div>{tabs if 'tabs' in bar else ''}
     <script type="module">import * as dp from './dist/js/depth-ui.js'; dp.start();</script></body></html>"""
 
@@ -5161,8 +5236,102 @@ def focus(browser):
                         check(f"focus: {path} {version} {width}px {text or '100'}% {key}: nothing covered", stops and not covered,
                               f"{len(covered)} of {stops}: {covered[:4]}")
                     page.context.close()
+    tab_reveals(browser, focus_fixture("top", ""))
     tab_bar_clear(browser, focus_fixture("tabs", ""))
     toast_clear(browser, focus_fixture("tabs", ""))
+
+
+def tab_reveals(browser, html):
+    """Tab brings a control that shows only in part wholly into view, also in Firefox, which leaves it there; a click
+    never scrolls. Every browser stands in for Firefox: it says it is one, and its own scroll to the focus is stopped."""
+    page = open_page(browser, "focus-fixture.html", 768, 800, reduced_motion="reduce", before=lambda p: (
+        p.add_init_script("CSS.supports = () => true"),
+        p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html"))))
+    page.wait_for_timeout(400)
+    page.evaluate(FIND_STUCK)
+    page.evaluate("""() => {
+        // puts the first one at the bar, or the last one at the window's end, with this much of it showing
+        window.place = (selector, at, shows) => {
+            document.activeElement.blur();
+            window.next = [...document.querySelectorAll(selector)].at(at === 'bar' ? 0 : -1);
+            const box = next.getBoundingClientRect(), bar = document.querySelector('.dp-nav').getBoundingClientRect().bottom;
+            scrollBy({ top: at === 'bar' ? box.bottom - bar - shows : box.top - innerHeight + shows, behavior: 'instant' });
+        };
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Tab') { event.preventDefault(); next.focus({ preventScroll: true }); }
+        });
+    }""")
+    for selector in ("main .dp-button", "main .dp-input", "main p a", ".dp-table-scroll"):
+        for at in ("bar", "end"):
+            for shows in (0, 10):
+                page.evaluate("(where) => place(...where)", [selector, at, shows])
+                if at == "bar":
+                    page.evaluate("next.focus({ preventScroll: true })")
+                    check(f"focus: the check itself sees {selector} with {shows}px showing", page.evaluate(FOCUS_COVERED))
+                    page.evaluate("next.blur()")
+                else:
+                    room = page.evaluate("Math.round(innerHeight - next.getBoundingClientRect().top)")
+                    check(f"focus: {selector} starts with {shows}px showing at the end", abs(room - shows) < 2, room)
+                page.keyboard.press("Tab")
+                found = page.evaluate(FOCUS_COVERED)
+                check(f"focus: Tab brings {selector} with {shows}px showing at the {at} into view", not found, found)
+    # In a box of its own that scrolls, only that box moves: here a sticky sidebar and a dialog
+    page.evaluate("""() => {
+        document.body.insertAdjacentHTML('beforeend', `<dialog class="dp-dialog"><div class="dp-dialog-body" style="max-block-size: 200px; overflow-y: auto">
+            <p style="block-size: 400px"></p><button type="button">In a dialog</button><p style="block-size: 400px"></p></div></dialog>`);
+        // puts it at the end of its box, with this much of it showing
+        window.placeIn = (element, box, shows) => {
+            document.activeElement.blur();
+            window.next = element;
+            box.scrollBy({ top: element.getBoundingClientRect().top - box.getBoundingClientRect().bottom + shows, behavior: 'instant' });
+        };
+        window.look = () => { const a = next.getBoundingClientRect(), b = next.closest('.dp-sidebar, .dp-dialog-body').getBoundingClientRect();
+            return [a.top >= b.top - 1 && a.bottom <= b.bottom + 1, Math.round(scrollY)]; };
+        scrollTo({ top: 700, behavior: 'instant' });
+    }""")
+    for shows in (0, 10):
+        page.evaluate("(shows) => placeIn(document.querySelectorAll('.dp-sidebar-link')[15], document.querySelector('.dp-sidebar'), shows)", shows)
+        page.keyboard.press("Tab")
+        page.wait_for_timeout(100)
+        check(f"focus: Tab brings a sidebar link with {shows}px showing into view, and the page stays", page.evaluate("look()") == [True, 700], page.evaluate("look()"))
+    # wholly in view in its box, but low on the window, where the page keeps its room for the panel button
+    page.evaluate("""() => { document.activeElement.blur(); const end = document.querySelector('.dp-sidebar').getBoundingClientRect().bottom;
+        window.next = [...document.querySelectorAll('.dp-sidebar-link')].findLast((link) => link.getBoundingClientRect().bottom <= end); }""")
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(100)
+    check("focus: Tab to a sidebar link that shows already moves nothing", page.evaluate("look()") == [True, 700], page.evaluate("look()"))
+    # below other content it isn't stuck yet, and then the page has to move
+    page.evaluate("""() => { document.activeElement.blur(); document.querySelector('.dp-sidebar-layout').style.marginBlockStart = '1200px';
+        window.next = document.querySelector('.dp-sidebar-link'); scrollTo({ top: 0, behavior: 'instant' });
+        scrollBy({ top: next.getBoundingClientRect().top - innerHeight + 8, behavior: 'instant' }); }""")
+    page.keyboard.press("Tab")
+    found = page.evaluate(FOCUS_COVERED)
+    check("focus: Tab brings a link into view in a sidebar that isn't stuck yet", not found, found)
+    page.evaluate("""() => { document.querySelector('.dp-sidebar-layout').style.marginBlockStart = '';
+        scrollTo({ top: 700, behavior: 'instant' }); document.querySelector('.dp-dialog').showModal(); }""")
+    for shows in (0, 10):
+        page.evaluate("(shows) => placeIn(document.querySelector('.dp-dialog button'), document.querySelector('.dp-dialog-body'), shows)", shows)
+        page.keyboard.press("Tab")
+        page.wait_for_timeout(100)
+        check(f"focus: Tab brings a button with {shows}px showing in a dialog into view, and the page stays", page.evaluate("look()") == [True, 700], page.evaluate("look()"))
+    page.evaluate("document.querySelector('.dp-dialog').close()")
+    # A sticky head sticks to its table, so its buttons do go under the bar
+    page.evaluate("""() => { document.querySelector('.dp-table th').innerHTML = '<button type="button" id="sort">Name</button>'; place('#sort', 'bar', 10); }""")
+    page.keyboard.press("Tab")
+    found = page.evaluate(FOCUS_COVERED)
+    check("focus: Tab brings a button in a sticky table head out from under the bar", not found, found)
+    # A click on what still shows of it, and Tab inside what stays put, leave the page where it is
+    page.evaluate("place('main .dp-button', 'bar', 20)")
+    before = page.evaluate("scrollY")
+    box = page.evaluate("() => { const box = next.getBoundingClientRect(); return [box.left + 20, box.bottom - 6]; }")
+    page.mouse.click(*box)
+    page.wait_for_timeout(100)
+    check("focus: a click on a partly covered button never scrolls", page.evaluate("[document.activeElement === next || document.activeElement === document.body, scrollY]") == [True, before])
+    page.evaluate("document.activeElement.blur(); next = document.querySelector('.dp-nav a')")
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(100)
+    check("focus: Tab inside the bar never scrolls", page.evaluate("[document.activeElement === next, scrollY]") == [True, before])
+    page.context.close()
 
 
 def tab_bar_clear(browser, html):
@@ -5190,7 +5359,7 @@ def tab_bar_clear(browser, html):
 
 
 def toast_clear(browser, html):
-    """An open toast does not cover what has focus, and leaves no scroll padding behind"""
+    """An open toast does not cover what has focus, and leaves none of its scroll padding behind"""
     page = open_page(browser, "focus-fixture.html", 320, 640, reduced_motion="reduce",
                      before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
     page.wait_for_timeout(400)
@@ -5241,9 +5410,10 @@ def toast_clear(browser, html):
         await next();
         document.querySelector('.dp-toasts').remove(); // as a router that swaps the page does
         await next();
-        return [before, open !== before, closed, read()];
+        return [before, open, closed, read()];
     }""")
-    check("focus: scroll padding is there only while a toast is", found == ["auto", True, "auto", "auto"], found)
+    before, opened, closed, removed = found
+    check("focus: the room for a toast is there only while a toast is", opened != before and before == closed == removed, found)
     page.context.close()
 
 

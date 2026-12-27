@@ -310,8 +310,9 @@
     scroll-padding-top: var(--dp-nav-space, 6rem);   /* nav.js measures the bar */
     /* The larger of what stays at the window's end (nav.css, panel.css) and
        what open toasts cover (toast.js), which counts for half the window at
-       most. With neither there is no value here, so it stays auto. */
-    scroll-padding-block-end: max(var(--dp-end-stuck, min(var(--dp-toast-reach), 50vh)), min(var(--dp-toast-reach, var(--dp-end-stuck)), 50vh));
+       most. Never under 1.5em: Safari lines up a focused field by its text, so
+       with no room its lower edge and focus ring are outside the window. */
+    scroll-padding-block-end: max(1.5em, var(--dp-end-stuck, 0px), min(var(--dp-toast-reach, 0px), 50vh));
     -webkit-text-size-adjust: 100%;
 }
 
