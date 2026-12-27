@@ -30,10 +30,18 @@
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
 }
 
-/* A dark bar lights its edge as a deep card does (utilities/depth.css) */
+/* The colored bar keeps its color at every level of data-dp-depth. What is
+   inside it, such as a menu, has its own surface and starts over. */
 .dp-nav:not(.dp-nav--plain) {
-    --dp-depth-lit-color: var(--dp-on-deep);
-    --dp-depth-dim-color: #000;
+    --dp-depth-block: var(--dp-deep);
+    --dp-depth-block-peak: var(--dp-deep);
+    --dp-depth-turn: #fff;
+}
+
+:where(.dp-nav:not(.dp-nav--plain)) > * {
+    --dp-depth-block: initial;
+    --dp-depth-block-peak: initial;
+    --dp-depth-turn: initial;
 }
 
 .dp-nav-brand {

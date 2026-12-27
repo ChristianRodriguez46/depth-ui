@@ -6,7 +6,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### New
 
-Depth levels: `data-dp-depth="0"` to `"5"` on any surface sets how far it sits from the page, from sunken to topmost, as tone, edge and shadow with one light from the upper left. It works with every card option, leaves color blocks their own color and never changes the stacking order. `--dp-depth-lift` sets how far the shadows reach and `--dp-depth-shade` their color.
+Depth levels: `data-dp-depth="0"` to `"5"` on any surface sets how far it sits from the page, from sunken to topmost: the side of a slab a pixel thicker at each level, with tone and shadow, and one light from the upper left. It works with every card option, leaves color blocks their own color and never changes the stacking order. `--dp-depth-lift` sets how far the shadows reach and `--dp-depth-shade` their color.
 
 Tiles can be tall: `dp-tile--tall` and `dp-tile--taller` sit beside two or three short ones, which keep their own height; one tall tile stops every row of its grid stretching. `dp-tiles--natural` does that without a tall tile, `dp-tile--fill` stretches one tile, `dp-tiles--dense` packs gaps (and can leave the page's order), and `--dp-tiles-row-gap` and `--dp-tiles-column-gap` set the two spaces apart.
 

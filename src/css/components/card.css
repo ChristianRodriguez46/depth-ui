@@ -256,10 +256,11 @@
     --dp-link: var(--dp-on-deep);
     --dp-line: var(--dp-on-deep-muted);
     --dp-card-well: color-mix(in srgb, var(--dp-ink) 8%, var(--dp-deep));
-    /* What data-dp-depth shades, and the light and dark side of its edge */
+    /* For data-dp-depth: the color it steps from, the lightest step, and the
+       direction of the slab's side */
     --dp-depth-block: var(--dp-deep);
-    --dp-depth-lit-color: var(--dp-ink);
-    --dp-depth-dim-color: #000;
+    --dp-depth-block-peak: color-mix(in oklab, var(--dp-deep), #fff 10%);
+    --dp-depth-turn: #fff;
     background: var(--dp-deep);
 }
 
@@ -284,8 +285,8 @@
     --dp-line: var(--dp-on-spark);
     --dp-card-well: var(--dp-sunken);
     --dp-depth-block: var(--dp-spark);
-    --dp-depth-lit-color: #fff;
-    --dp-depth-dim-color: var(--dp-ink);
+    --dp-depth-block-peak: color-mix(in oklab, var(--dp-spark), #fff 30%);
+    --dp-depth-turn: #000;
     background: var(--dp-spark);
 }
 

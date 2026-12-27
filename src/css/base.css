@@ -57,8 +57,8 @@
    depth shades from the color block around it (utilities/depth.css) */
 :where([data-dp-theme]) {
     --dp-depth-block: initial;
-    --dp-depth-lit-color: initial;
-    --dp-depth-dim-color: initial;
+    --dp-depth-block-peak: initial;
+    --dp-depth-turn: initial;
 }
 
 /* ---------- Layout helpers ---------- */
