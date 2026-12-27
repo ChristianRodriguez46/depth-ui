@@ -100,8 +100,7 @@
 /* A deep or spark card sets its own text and line colors, so an input there
    takes the card's color too. Opaque, so a select's list stays readable. Only
    the color: a one-time code's boxes are a background picture. */
-.dp-card--deep .dp-input { background-color: var(--dp-deep); }
-.dp-card--spark .dp-input { background-color: var(--dp-spark); }
+:is(.dp-card--deep, .dp-card--spark) .dp-input { background-color: var(--dp-card-tone); }
 
 /* A one-time code draws itself in forced colors (field.css), so the card's
    color would stay behind system colored digits */
@@ -121,12 +120,11 @@
    color can be the card's own. */
 :is(.dp-card--deep, .dp-card--spark) .dp-field-error,
 :is(.dp-card--deep, .dp-card--spark) [data-dp-state] > .dp-form-status { color: var(--dp-ink); }
-.dp-card--deep .dp-switch { --dp-action: var(--dp-ink); --dp-on-action: var(--dp-deep); }
-.dp-card--spark .dp-switch { --dp-action: var(--dp-ink); --dp-on-action: var(--dp-spark); }
-.dp-card--deep .dp-choice { --dp-choice-fill: var(--dp-deep); }
-.dp-card--spark .dp-choice { --dp-choice-fill: var(--dp-spark); }
+:is(.dp-card--deep, .dp-card--spark) .dp-switch { --dp-action: var(--dp-ink); --dp-on-action: var(--dp-card-tone); }
 
 :is(.dp-card--deep, .dp-card--spark) .dp-choice {
+    --dp-choice-fill: var(--dp-card-tone); /* the nearest card's color */
+
     & span { background: var(--dp-choice-fill); }
 
     & input:checked + span {
@@ -259,6 +257,7 @@ textarea.dp-input {
 .dp-form-status {
     padding: var(--dp-space-4);
     font-weight: 600;
+    color: var(--dp-ink); /* its own, to go with its own fill */
     background: var(--dp-sunken);
     border-radius: var(--dp-radius);
 

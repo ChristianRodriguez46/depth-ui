@@ -102,10 +102,12 @@
 :is(.dp-nav-menu, .dp-nav-actions) .dp-button {
     color: var(--dp-deep);
     background: var(--dp-on-deep);
+    --dp-button-ring: var(--dp-deep);
 
     &:hover {
         color: var(--dp-on-spark);
         background: var(--dp-spark);
+        --dp-button-ring: var(--dp-on-spark);
     }
 }
 
@@ -161,9 +163,11 @@
             & .dp-button {
                 color: var(--dp-on-action);
                 background: var(--dp-action);
+                --dp-button-ring: var(--dp-on-action);
 
                 &:hover {
                     color: var(--dp-on-action);
+                    --dp-button-ring: var(--dp-on-action);
                     background: var(--dp-action-hover);
                 }
             }
