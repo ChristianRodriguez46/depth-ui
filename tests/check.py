@@ -885,6 +885,48 @@ def columns(browser):
         page.context.close()
 
 
+# The sections of a part page, in the order they come in. A page may have others among them.
+PART_SECTIONS = ["Quick reference", "Examples", "Versions", "Sizes", "States", "Do and don't", "Keyboard and screen readers", "JavaScript", "Restyle it", "Basic and Rendered"]
+ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "JavaScript", "Restyle it"}
+PART_GROUPS = {"Layout", "Components", "Overlays", "Forms", "Effects"}
+# Part pages that don't have these sections yet. Delete this list once they do.
+PAGES_WITHOUT_SECTIONS_YET = {"card.html", "toast.html", "panel.html", "motion.html", "depth.html", "themes.html", "object.html"}
+
+
+def docs_sections(browser, groups):
+    """Every part page has the same sections in the same order, heading ids are used once and links with a # land"""
+    parts = [entry["file"] for group in groups if group["name"] in PART_GROUPS for entry in group["pages"]]
+    ids, links = {}, []
+    for name in [entry["file"] for group in groups for entry in group["pages"]] + ["../index.html"]:
+        path = name[3:] if name.startswith("../") else f"docs/{name}"
+        page = open_page(browser, path)
+        found = page.evaluate("""() => {
+            const outside = (e) => !e.closest('[data-doc-preview], [data-dp-region]');
+            const headings = [...document.querySelectorAll('.doc-main :is(h2, h3, h4)')].filter(outside);
+            const all = [...document.querySelectorAll('[id]')].map((e) => e.id);
+            return { ids: all, twice: headings.map((h) => h.id).filter((id) => id && all.filter((one) => one === id).length > 1),
+                     titles: headings.filter((h) => h.localName === 'h2').map((h) => h.textContent.trim().replace('\u2019', "'")),
+                     links: [...document.querySelectorAll('a[href*="#"]')].filter(outside)
+                         .map((a) => new URL(a.getAttribute('href'), location.href))
+                         .filter((url) => url.origin === location.origin && url.hash.length > 1)
+                         .map((url) => [url.pathname, decodeURIComponent(url.hash.slice(1))]) };
+        }""")
+        page.context.close()
+        ids[path] = set(found["ids"])
+        links += [(path, target, anchor) for target, anchor in found["links"]]
+        check(f"docs sections: no heading id is used twice: {name}", not found["twice"], found["twice"])
+        if name in parts and name not in PAGES_WITHOUT_SECTIONS_YET:
+            listed = [title for title in found["titles"] if title in PART_SECTIONS]
+            ordered = sorted(set(listed), key=PART_SECTIONS.index)
+            check(f"docs sections: a part page has the listed sections once, in order: {name}", listed == ordered and ALWAYS_THERE <= set(listed), found["titles"])
+    lost = []
+    for source, target, anchor in links:
+        path = next((known for known in ids if target.endswith(f"/{known}")), None)
+        if path and anchor not in ids[path]:
+            lost.append(f"{source} -> {path}#{anchor}")
+    check("docs sections: every link with a # lands on the page it names", links and not lost, lost[:10])
+
+
 def docs_usability(browser):
     """Docs: named copy buttons, labelled code regions, page list, state legends"""
     page = open_page(browser, "docs/button.html")
@@ -1109,6 +1151,7 @@ def docs_usability(browser):
         check(f"docs: code block names are unique: {path}", len(labels) == len(set(labels)), labels)
         page.context.close()
     docs_shell(browser, [entry["file"] for entry in pages])
+    docs_sections(browser, nav["groups"])
 
 
 def docs_shell(browser, files):
