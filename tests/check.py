@@ -930,8 +930,16 @@ def docs_sections(browser, groups):
     check("docs sections: every link with a # lands on the page it names", links and not lost, lost[:10])
 
 
+def check_edit_links():
+    """"Edit this page" opens the page it is on"""
+    wrong = [name for name in (Path(path).name for path in DOCS)
+             for link in re.findall(r'/edit/main/docs/([\w-]+\.html)', (ROOT / "docs" / name).read_text(encoding="utf-8")) if link != name]
+    check("docs: every edit link opens its own page", not wrong, wrong)
+
+
 def docs_usability(browser):
     """Docs: named copy buttons, labelled code regions, page list, state legends"""
+    check_edit_links()
     page = open_page(browser, "docs/button.html")
     page.wait_for_timeout(500)
     names = page.evaluate("[...document.querySelectorAll('[data-doc-copy]')].map((b) => b.getAttribute('aria-label'))")
