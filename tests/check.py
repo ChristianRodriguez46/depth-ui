@@ -1005,6 +1005,18 @@ def docs_usability(browser):
         section = "Themes" if entry["file"] == "themes.html" else "Docs"
         check(f"docs: kicker, pager and top bar follow the page list: {entry['file']}", found == [entry["kicker"], links, [section]], found)
         page.context.close()
+    # Every page stands under one heading, in the sidebar, the phone sheet and on the overview
+    headings = ["Get started", "Lay out a page", "Show content", "Let people act", "Fill in a form", "Move around the site",
+                "Say what's happening", "Show something on top", "Change the look", "Look something up"]
+    listed = sorted(entry["file"] for entry in pages)
+    check("docs: every page is in exactly one group", listed == sorted(path.name for path in (ROOT / "docs").glob("*.html") if path.name not in nav["unlisted"]), listed)
+    for width, side in ((1280, ".doc-side"), (375, ".doc-menu-pages")):
+        page = open_page(browser, "docs/index.html", width)
+        shown = page.evaluate("(side) => [...document.querySelectorAll(`${side} .doc-side-group`)].map((name) => [name.textContent, [...name.nextElementSibling.querySelectorAll('a')].map((a) => a.getAttribute('href'))])", side)
+        check(f"docs: the page list at {width}px names the groups in order", [name for name, _ in shown] == headings and sorted(file for _, files in shown for file in files) == listed, shown)
+        overview = page.evaluate("[document.getElementById('components').textContent, [...document.querySelectorAll('.doc-group-title')].map((h) => h.textContent)]")
+        check(f"docs: the overview lists the same groups at {width}px", overview == ["Every page, by what you want to do", headings[1:]], overview)
+        page.context.close()
     # A bar inside the page keeps its glass in the bar; a static bar let it cover the first screen
     page = open_page(browser, "docs/navigation.html", 1600, saved={"version": "rendered"}, color_scheme="dark")
     page.wait_for_timeout(500)
@@ -1044,8 +1056,14 @@ def docs_usability(browser):
     check("docs: the Sidebar width makes the preview 16rem", abs(found["width"] - 256) < 2, found)
     check("docs: the readout gives the box width", "256 px (16.0rem)" in found["readout"], found)
     check("docs: tiles in a sidebar-wide box stack", found["stacked"], found)
-    # A drag writes its own width (as the browser's resize handle does); a preset must replace it
-    page.evaluate("document.querySelector('[data-doc-example=\"tiles\"] [data-doc-preview]').style.width = '300px'")
+    # A drag gives the box a width of its own; a preset must replace it
+    grip = tiles.locator('[role="separator"]')
+    grip.scroll_into_view_if_needed()
+    at = grip.bounding_box()
+    page.mouse.move(at["x"] + at["width"] / 2, at["y"] + 8)
+    page.mouse.down()
+    page.mouse.move(at["x"] + at["width"] / 2 + 44, at["y"] + 8, steps=4)
+    page.mouse.up()
     page.wait_for_timeout(100)
     unpicked = page.evaluate("![...document.querySelectorAll('[name=\"doc-width-tiles\"]')].some((input) => input.checked)")
     check("docs: after a drag no width preset stays picked", unpicked)
@@ -1095,7 +1113,7 @@ def docs_usability(browser):
     page.locator("body > .dp-nav .dp-nav-toggle").click()
     menu = page.locator("body > .dp-nav .dp-nav-menu")
     shown = [line.strip() for line in menu.inner_text().splitlines()]
-    check("docs: the phone menu names no page group twice and keeps Portfolio", shown[:4] == ["Close", "Docs", "Examples", "Portfolio"] and shown.count("Components") == 1, shown)
+    check("docs: the phone menu names no page group twice and keeps Portfolio", shown[:4] == ["Close", "Docs", "Examples", "Portfolio"] and shown.count("Themes") == 1 and shown.count("Show content") == 1, shown)
     page.context.close()
     page = open_page(browser, "docs/card.html")
     page.wait_for_timeout(500)
@@ -2222,7 +2240,7 @@ def navbar(browser):
         return { bar: q('.dp-nav'), brand: q('.dp-nav-brand'), menu: q('.dp-nav-menu'), actions: q('.dp-nav-actions'), box: q('[data-doc-preview]') }; }"""
     wide = page.evaluate(boxes, "nav-center")
     middle = lambda r: r["x"] + r["width"] / 2
-    check("navbar: center has the name in the middle, menu before it, actions after", abs(middle(wide["brand"]) - middle(wide["bar"])) < 2 and wide["menu"]["right"] <= wide["brand"]["left"] < wide["actions"]["left"], wide)
+    check("navbar: center has the name in the middle, menu before it, actions after", abs(middle(wide["brand"]) - middle(wide["bar"])) < 2 and 0 < wide["menu"]["right"] <= wide["brand"]["left"] < wide["actions"]["left"], wide)
     page.evaluate("document.querySelector('[data-doc-example=nav-center] [data-doc-preview]').dir = 'rtl'")
     found = page.evaluate(boxes, "nav-center")
     check("navbar: center mirrors right to left", found["actions"]["right"] <= found["brand"]["left"] < found["menu"]["left"], found)
@@ -4885,6 +4903,38 @@ def search_reference(browser):
             return pages.filter((p) => holds(`${p.title} ${p.group}`)).length + Math.min(headings.length, 30);
         }""", word)
         check(f"search: names push no page or heading out of '{word}'", listed == expected, (listed, expected))
+    listed = lambda typed: (box.fill(typed), page.evaluate("""[...document.querySelectorAll('dialog.doc-search li')].map((o) => ({
+        title: o.firstElementChild.textContent, context: o.querySelector('small').textContent, name: o.classList.contains('doc-search-name') }))"""))[1]
+    found = listed("button")
+    pages = next((i for i, entry in enumerate(found) if entry["name"]), 0)
+    check("search: the exact class comes right after the matching pages",
+          [entry["title"] for entry in found[:pages + 1]] == ["Button", "Button group", "Close button", "dp-button"], [e["title"] for e in found[:6]])
+    every = page.evaluate("async () => (await import('./search-index.js')).names.map(([name]) => name)")
+    for start in ("--", "data-", "dp-"):
+        found = [entry["title"] for entry in listed(start)]
+        check(f"search: '{start}' lists every name that starts so, and nothing else", found == [name for name in every if name.startswith(start)] and found, found[:5])
+    for typed, title in (("grid", "Stack, cluster, split, grid"), ("gallery", "List, table, gallery")):
+        found = listed(typed)
+        box.press("Enter")
+        page.wait_for_timeout(600)
+        at = page.evaluate("location.pathname.split('/').pop() + location.hash")
+        expected = {"grid": "layout.html#grid-title", "gallery": "list.html#gallery-title"}[typed]
+        check(f"search: '{typed}' opens the heading about it", at == expected and found[0]["title"] == title and typed in found[0]["context"].lower(), [at, found[:1]])
+        page.goto(BASE + "docs/card.html")
+        page.wait_for_timeout(300)
+        page.keyboard.press("Control+k")
+    for typed, title in (("forms", "Form"), ("components", "Button"), ("overlays", "Accessibility panel"), ("effects", "Depth levels"),
+                         ("btn", "Button"), ("modal", "Dialog"), ("popup", "Dialog"), ("dropdown", "Dropdown menu"), ("dark mode", "Themes"),
+                         ("navbar", "Navigation"), ("price", "List, table, gallery"), ("focus", "Motion")):
+        found = [entry["title"] for entry in listed(typed) if not entry["name"]]
+        check(f"search: '{typed}' finds {title}", title in found[:11], found[:6])
+    found = [entry["title"] for entry in listed("layout")]
+    check("search: 'layout' finds every layout page", {"Stack, cluster, split, grid", "Tiles", "Hero", "List, table, gallery", "Sidebar", "Table"} <= set(found), found[:12])
+    found = [entry["title"] for entry in listed("lay") if not entry["name"]]
+    check("search: a page's other words are found from their start: 'lay' is not in 'overlays'", "Tiles" in found and "Dialog" not in found, found[:12])
+    found = listed("say what's happening")
+    check("search: a group's name finds its pages and shows it", [e["title"] for e in found[:4]] == ["Toast", "Progress", "Spinner", "Loading"]
+          and all(e["context"] == "Say what's happening" for e in found[:4]), found[:4])
     box.fill("dp-card--side")
     shown = first.evaluate("(o) => [o.querySelector('code')?.textContent, o.querySelector('small')?.textContent]")
     check("search: a name reads as code and carries its description", shown[0] == "dp-card--side" and (shown[1] or "").startswith("The picture beside"), shown)
@@ -4916,6 +4966,139 @@ def search_reference(browser):
         page.context.close()
 
 
+def resize_handle(browser):
+    """Docs: the handle that resizes a preview, by mouse and keyboard, both ways of reading"""
+    read = """(id) => {
+        const example = document.querySelector(`[data-doc-example="${id}"]`);
+        const handle = example.querySelector('[role="separator"]');
+        const box = example.querySelector('[data-doc-preview]').getBoundingClientRect();
+        const grip = handle.getBoundingClientRect();
+        const at = (name) => Number(handle.getAttribute(name));
+        return { width: Math.round(box.width), room: example.clientWidth, now: at('aria-valuenow'), min: at('aria-valuemin'), max: at('aria-valuemax'),
+            text: handle.getAttribute('aria-valuetext'), readout: example.querySelector('[data-doc-readout]').textContent,
+            picked: [...example.querySelectorAll(`[name="doc-width-${id}"]:checked`)].map((input) => input.value),
+            edge: Math.round(grip.left + grip.width / 2 - (getComputedStyle(handle).direction === 'rtl' ? box.left : box.right)),
+            target: Math.round(Math.min(grip.width, grip.height)), over: document.documentElement.scrollWidth - innerWidth };
+    }"""
+
+    def agrees(found):
+        return (found["now"] == found["width"] and found["text"] == f"{found['width']} pixels" and f" {found['width']} px (" in found["readout"]
+                and abs(found["edge"]) <= 1 and found["target"] >= 24 and found["over"] <= 0)
+
+    for direction, wider, narrower, sign in (("ltr", "ArrowRight", "ArrowLeft", 1), ("rtl", "ArrowLeft", "ArrowRight", -1)):
+        page = open_page(browser, "docs/button.html", before=lambda p: p.add_init_script(
+            f"document.addEventListener('DOMContentLoaded', () => (document.documentElement.dir = '{direction}'))"))
+        page.wait_for_timeout(500)
+        example = page.locator("[data-doc-example]:has([data-doc-preview])").first
+        name = example.get_attribute("data-doc-example")
+        handle = example.locator('[role="separator"]')
+        found = lambda: (page.wait_for_timeout(100), page.evaluate(read, name))[1]
+        check(f"resize {direction}: the handle is named and focusable",
+              handle.count() == 1 and handle.get_attribute("aria-label").startswith("Width of the ") and handle.get_attribute("aria-orientation") == "vertical"
+              and handle.get_attribute("tabindex") == "0", handle.count())
+        if not handle.count():
+            page.context.close()
+            continue
+        full = found()
+        check(f"resize {direction}: it starts Full, on the end edge, as wide as the example",
+              agrees(full) and full["picked"] == ["full"] and full["width"] == full["max"] == full["room"], full)
+        handle.focus()
+        for key, expected in ((narrower, full["width"] - 16), (f"Shift+{narrower}", full["width"] - 80), (wider, full["width"] - 64),
+                              ("PageDown", full["width"] - 128), ("PageUp", full["width"] - 64), ("Home", full["min"])):
+            page.keyboard.press(key)
+            now = found()
+            check(f"resize {direction}: {key} sets the width, and every sign agrees", agrees(now) and now["width"] == expected and not now["picked"], (expected, now))
+        page.keyboard.press(narrower)
+        check(f"resize {direction}: no narrower than the narrowest", found()["width"] == full["min"] == 192, found())
+        page.keyboard.press("End")
+        now = found()
+        check(f"resize {direction}: End is Full again", agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], now)
+        example.locator('[value="phone"]').check(force=True)
+        now = found()
+        check(f"resize {direction}: a preset moves the handle with it", agrees(now) and now["width"] == 368 and now["picked"] == ["phone"], now)
+        handle.scroll_into_view_if_needed()
+        at = handle.bounding_box()
+        x, y = at["x"] + at["width"] / 2, at["y"] + at["height"] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.up()
+        check(f"resize {direction}: a click alone changes nothing", found()["picked"] == ["phone"], found())
+        for what, dx, dy in (("a few px sideways", 3, 0), ("a swipe mostly up or down", 30, 120)):
+            page.mouse.down()
+            page.mouse.move(x - dx * sign, y + dy, steps=10)
+            now = found()
+            check(f"resize {direction}: {what} resizes nothing", now["width"] == 368 and now["picked"] == ["phone"], now)
+            page.mouse.up()
+            page.mouse.move(x, y)
+        handle.evaluate("(handle) => handle.addEventListener('pointerdown', (event) => (handle.dataset.pointer = event.pointerId))")
+        page.mouse.down()
+        page.mouse.move(x - 100 * sign, y, steps=5)
+        handle.evaluate("(handle) => handle.dispatchEvent(new PointerEvent('pointercancel', { pointerId: Number(handle.dataset.pointer), bubbles: true }))")
+        now = found()
+        check(f"resize {direction}: a cancelled drag puts the box back", agrees(now) and now["width"] == 368 and now["picked"] == ["phone"], now)
+        page.mouse.up()
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x - 100 * sign, y + 40, steps=5)
+        now = found()
+        check(f"resize {direction}: a drag narrows the box, and the line follows live",
+              abs(now["width"] - 268) <= 1 and f" {now['width']} px (" in now["readout"] and not now["picked"], now)
+        check(f"resize {direction}: the handle's value waits for the drag to end", now["now"] == 368 and now["text"] == "368 pixels", now)
+        page.mouse.up()
+        now = found()
+        check(f"resize {direction}: letting go says the new width", agrees(now), now)
+        at = handle.bounding_box()
+        page.mouse.move(at["x"] + at["width"] / 2, y)
+        page.mouse.down()
+        # Past the edge but inside the window: Playwright's Firefox loses the mouse outside it
+        page.mouse.move(1270 if sign > 0 else 10, y, steps=5)
+        page.mouse.up()
+        now = found()
+        check(f"resize {direction}: a drag past the edge stops at Full", agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], now)
+        page.mouse.move(x - 100 * sign, y)
+        check(f"resize {direction}: after letting go the box stays put", found()["width"] == full["width"], found())
+        # A release the page never hears, as over another window: the next move has no button down, and ends the drag
+        at = handle.bounding_box()
+        edge = at["x"] + at["width"] / 2
+        page.mouse.move(edge, y)
+        page.mouse.down()
+        page.mouse.move(edge - 50 * sign, y, steps=5)
+        handle.evaluate("(handle) => handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: Number(handle.dataset.pointer), buttons: 0, clientX: 0, bubbles: true }))")
+        now = found()
+        check(f"resize {direction}: a move with no button down ends the drag", agrees(now) and abs(now["width"] - full["width"] + 50) <= 1, now)
+        page.mouse.up()
+        check(f"resize {direction}: the readout is not read out as it changes",
+              example.locator("[data-doc-readout]").evaluate("(line) => !line.closest('[aria-live], [role=status], [role=alert]')"))
+        # A width of one's own that a narrower window leaves no room beyond: End still means Full
+        handle.focus()
+        for _ in range(3):
+            page.keyboard.press(narrower)
+        own = found()["width"]
+        page.set_viewport_size({"width": 500, "height": 800})
+        page.wait_for_timeout(300)
+        page.keyboard.press("End")
+        page.set_viewport_size({"width": 1280, "height": 800})
+        page.wait_for_timeout(300)
+        now = found()
+        check(f"resize {direction}: End in a narrow window stays Full when it widens",
+              own < full["width"] and agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], (own, now))
+        page.context.close()
+    page = open_page(browser, "docs/button.html", 320, forced_colors="active")
+    page.wait_for_timeout(500)
+    example = page.locator("[data-doc-example]:has([data-doc-preview])").first
+    name = example.get_attribute("data-doc-example")
+    handles = example.locator('[role="separator"]')
+    check("resize: at 320px there is a handle", handles.count() == 1, handles.count())
+    if handles.count():
+        now = page.evaluate(read, name)
+        check("resize: at 320px the handle fits and there is no sideways scroll", agrees(now), now)
+        edge = handles.evaluate("(handle) => getComputedStyle(handle, '::before').borderInlineStartWidth")
+        check("resize: forced colors keep the grip", float(edge.removesuffix("px")) >= 4, edge)
+    page.context.close()
+    css = (ROOT / "docs" / "docs.css").read_text(encoding="utf-8")
+    check("resize: the browser's corner grip is gone", not re.search(r"^\s*resize\s*:", css, re.M))
+
+
 def make_sample_reference(files, mention="<main><p>dp:x</p></main>"):
     """The reference made from small sources, or the message that stops it"""
     sys.path.insert(0, str(ROOT / "tools"))
@@ -4940,7 +5123,7 @@ def reference(browser):
 /**
  * `dp-x` does it.
  * @param {string[]} [list=[]] - What to take.
- * @param {Options} [options]
+ * @param {Options} [options] - How.
  * @param {Power} $power - The state.
  * @returns {number} How many.
  * @throws {TypeError} When it is wrong.
@@ -4976,15 +5159,30 @@ export const b = 1;
         ("a @typedef with no name", documented % "@returns {void}" + "/** @typedef {string} */\n", "depth-ui.js", "@typedef {type} Name"),
         ("an export it can't read", "export default 1;\n", "depth-ui.js", "export function"),
         ("a list part it can't read", "export { a b } from './x.js';\n", "depth-ui.js", "name as other"),
+        ("a @param for no argument", documented % "@param {string} b - B.\n * @returns {void}", "takes no argument called b", "Take that @param out"),
+        ("an argument with no @param", "/** Does it.\n * @returns {void} */\nexport function a(b) {}\n", "a has no @param for argument 1", "@param {type} b - what it is"),
+        ("a taken-apart argument with no @param", "/** Does it.\n * @returns {void} */\nexport const a = ({ b, c = ',)' } = {}) => b;\n",
+         "a has no @param for argument 1", "@param {type} options - what it is"),
+        ("a second taken-apart argument with no @param", "/** Does it.\n * @param {object} first - F.\n * @returns {void} */\nexport function a({ x }, { y }) {}\n",
+         "a has no @param for argument 2", "@param {type} options - what it is"),
+        ("a taken-apart argument before a named one", "/** Does it.\n * @param {string} b - B.\n * @returns {void} */\nexport function a({ x }, b) {}\n",
+         "a has no @param for argument 1", "@param {type} options - what it is"),
+        ("@param tags out of order", "/** Does it.\n * @param {string} c - C.\n * @param {string} b - B.\n * @returns {void} */\nexport function a(b, c) {}\n",
+         "for each argument", "in this order: b, c"),
+        ("a @param with no type", documented % "@param a - A.", "depth-ui.js", "name - what it is"),
+        ("a @param with no text", documented % "@param {string} a", "depth-ui.js", "name - what it is"),
     )
     for what, source, names, advice in stops:
         said = make_sample_reference({"depth-ui.js": source})
         check(f"reference: {what} stops the build and says what to write", said.startswith("stopped") and names in said and advice in said, said)
+    quoted = 'interface DocumentEventMap {\n        /** Sent later. */\n        "dp:x": CustomEvent<null>;\n    }'
+    made = make_sample_reference({"depth-ui.js": documented % "@returns {void}", "events.d.ts": quoted})
+    check("reference: an event in double quotes is read", "Sent later." in made, made[:600])
     said = make_sample_reference({"depth-ui.js": documented % "@returns {void}"}, mention="<main></main>")
     check("reference: an event on no page and in no group stops the build", said.startswith("stopped") and "dp:x" in said, said)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, search_reference=search_reference, reference=reference)
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, search_reference=search_reference, reference=reference)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
