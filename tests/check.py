@@ -3879,13 +3879,13 @@ def cards_extras(browser):
 
 
 def cards_around(browser):
-    """What a card's layout must leave alone: closed popovers, menus and dialogs inside, and a foot's own size"""
+    """What a card's layout must leave alone: closed popovers, narrow columns, menus and dialogs inside, and a foot's own size"""
     page = open_page(browser, "index.html", 1200, 800, saved={"version": "basic"}, reduced_motion="reduce")
     picture = '<div class="dp-card-media"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></div>'
     page.evaluate("(h) => { document.body.innerHTML = h }", "".join(
         f'<div class="dp-card {kind}" popover id="pop-{i}">{picture}<p>Words</p></div>' for i, kind in enumerate(("", "dp-card--side", "dp-card--cover", "dp-card--flush")))
-        + f'<div id="fit" style="display: inline-block"><div class="dp-card dp-card--side">{picture}<p>Words</p></div></div>'
         + "".join(f'<div class="dp-card {kind}" style="inline-size: 50rem">{picture}<p>Words</p><p>More</p><dialog class="dp-dialog" id="dialog-{i}">Sample</dialog></div>' for i, kind in enumerate(("dp-card--side", "dp-card--cover")))
+        + f'<div id="narrow" style="display: flex; inline-size: 18rem">{f'<div style="flex: 1"><div class="dp-card dp-card--side">{picture}<p>Words</p></div></div>' * 2}</div>'
         + '<div class="dp-card dp-card--flush"><p>Words</p><button class="dp-button dp-card-action" id="flush-foot">Go</button></div>'
           '<div class="dp-card"><p>Words</p><button class="dp-button dp-card-action" id="plain-foot">Go</button></div>')
     shown = page.evaluate("[...document.querySelectorAll('[popover]')].filter((card) => card.getBoundingClientRect().height).map((card) => card.id)")
@@ -3893,8 +3893,8 @@ def cards_around(browser):
     page.evaluate("document.getElementById('pop-2').showPopover()")
     check("cards: a cover popover card shows once it opens", page.locator("#pop-2").is_visible())
     page.evaluate("document.getElementById('pop-2').hidePopover()")
-    width = page.locator("#fit .dp-card").bounding_box()["width"]
-    check("cards: a side card in a parent that fits its content keeps a card's width", width >= 320, width)
+    columns = page.evaluate("[...document.querySelectorAll('#narrow > div')].map((column) => column.getBoundingClientRect().width)")
+    check("cards: side cards share a narrow row evenly", abs(columns[0] - columns[1]) < 1 and sum(columns) < 290, columns)
     for i, kind in enumerate(("side", "cover")):
         off = page.evaluate("""(id) => { const dialog = document.getElementById(id); dialog.showModal(); const box = dialog.getBoundingClientRect(); dialog.close();
             return [box.left + box.right - document.documentElement.clientWidth, box.top + box.bottom - innerHeight].map(Math.abs) }""", f"dialog-{i}")

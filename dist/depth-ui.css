@@ -900,24 +900,22 @@
 }
 
 /* Flush and cover cards have no gap between rows, so the picture can meet the
-   edge; the words still need air between them. A foot has its auto margin, so
-   the part before it gives the air. */
+   edge; the words still need air between them. A flush card's foot has its auto
+   margin, so the part before it gives the air. A menu or dialog places itself. */
 .dp-card--flush > :not(.dp-card-media) + :not(.dp-card-media, .dp-card-action),
-.dp-card--cover > :not(.dp-card-media) ~ :not(.dp-card-media, .dp-card-action, [popover], dialog) {
+.dp-card--cover > :not(.dp-card-media) ~ :not(.dp-card-media, :where([popover], dialog)) {
     margin-block-start: var(--dp-space-2);
 }
 
-:is(.dp-card--flush, .dp-card--cover) > :not(.dp-card-media):has(+ .dp-card-action) { margin-block-end: var(--dp-space-2); }
+.dp-card--flush > :not(.dp-card-media, :where([popover], dialog)):has(+ .dp-card-action) { margin-block-end: var(--dp-space-2); }
 
 /* An ordinary card while it is narrow. Once the card itself is wide enough, its
    first picture sits at the start, or at the end when it is written last, from
    edge to edge, and every other part makes room for it. A box that answers to
-   its own width can't take its width from its content: it keeps at least this
-   much, as in hero.css, and asks for a side card's width where its parent fits
-   its content. */
+   its own width can't take its width from its content, so it keeps at least
+   this much, as in hero.css. A parent that fits its content needs a width. */
 .dp-card--side {
     container: dp-card-side / inline-size;
-    contain-intrinsic-inline-size: min(32rem, 100vw - 2 * var(--dp-space-5));
     min-inline-size: min(100%, 20rem);
 
     &.dp-wrap { min-inline-size: 0; } /* as in hero.css */
