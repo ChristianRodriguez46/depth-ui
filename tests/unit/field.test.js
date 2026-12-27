@@ -173,9 +173,10 @@ test('a disabled password stays hidden, and a button with no input does nothing'
 test('the listeners go on once, and the page is marked so the buttons show', () => {
     const { document } = passwordPage();
     startFields(document);
+    const once = { ...document.listening };
+    assert.equal(once.click, 1);
     startFields(document.body);
-    assert.equal(document.listening.click, 1);
-    assert.equal(document.listening.input, 1);
+    assert.deepEqual({ ...document.listening }, once);
     assert.equal(document.documentElement.hasAttribute('data-dp-field-ready'), true);
 });
 

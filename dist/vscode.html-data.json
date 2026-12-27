@@ -86,6 +86,10 @@
           "description": "A smaller button. Use with dp-button."
         },
         {
+          "name": "dp-button--icon",
+          "description": "A square button that holds only an icon. Name it with aria-label. Use with dp-button."
+        },
+        {
           "name": "dp-close",
           "description": "A close button that draws its own x. Leave it empty and name it with aria-label."
         },
@@ -142,6 +146,22 @@
           "description": "A tighter card, with less padding. Handy in sidebars and lists. Use with dp-card."
         },
         {
+          "name": "dp-card--roomy",
+          "description": "A card with more padding, for one that matters. Use with dp-card."
+        },
+        {
+          "name": "dp-card--side",
+          "description": "The picture beside the card's words while the card is wide enough, above them when it is not. Use with dp-card."
+        },
+        {
+          "name": "dp-card--cover",
+          "description": "The picture fills the card and the words sit on the card's color over its lower part. Use with dp-card."
+        },
+        {
+          "name": "dp-card-body",
+          "description": "The words of a card, kept together. It takes the spare height, so the foot stays down."
+        },
+        {
           "name": "dp-card--flush",
           "description": "A card with no padding, so a picture or a table fills it edge to edge. Use with dp-card."
         },
@@ -151,7 +171,7 @@
         },
         {
           "name": "dp-card-media",
-          "description": "The picture area at the top of a card."
+          "description": "The picture area of a card."
         },
         {
           "name": "dp-card-media--contain",
@@ -175,7 +195,7 @@
         },
         {
           "name": "dp-card-action",
-          "description": "The row at the bottom of a card for its button or link."
+          "description": "The foot of a card, for its button or link. Add dp-actions for more than one."
         },
         {
           "name": "dp-cards",
@@ -183,7 +203,15 @@
         },
         {
           "name": "dp-tiles",
-          "description": "A grid where each tile can be a different size. Use dp-tile--full, --half, --wide or --fit on the children."
+          "description": "A grid where each tile can be a different size, in the order on the page. Use dp-tile--full, --half, --wide, --tall or --taller on the children."
+        },
+        {
+          "name": "dp-tiles--natural",
+          "description": "Each tile is only as high as its content, and a gap is left beside a longer one. Use with dp-tiles."
+        },
+        {
+          "name": "dp-tiles--dense",
+          "description": "Later tiles move up into gaps, so what you see can differ from the reading and keyboard order. Use with dp-tiles."
         },
         {
           "name": "dp-tile--full",
@@ -199,7 +227,19 @@
         },
         {
           "name": "dp-tile--fit",
-          "description": "A tile that is only as wide as its content."
+          "description": "A tile that is only as high as its content."
+        },
+        {
+          "name": "dp-tile--fill",
+          "description": "A tile that fills its row's height in a grid that doesn't stretch tiles. Use in dp-tiles."
+        },
+        {
+          "name": "dp-tile--rows-2",
+          "description": "A tile two rows high, beside two short tiles. Only directly in dp-tiles."
+        },
+        {
+          "name": "dp-tile--rows-3",
+          "description": "A tile three rows high, beside three short tiles. Only directly in dp-tiles."
         },
         {
           "name": "dp-list",
@@ -383,7 +423,7 @@
         },
         {
           "name": "dp-field",
-          "description": "One field: its label, the input, a hint and an error message."
+          "description": "One question: its label, the control, any hint and count, and the error message. Use a fieldset for a group of choices."
         },
         {
           "name": "dp-field-label",
@@ -391,7 +431,7 @@
         },
         {
           "name": "dp-field-hint",
-          "description": "Help text under a field. Link it with aria-describedby."
+          "description": "Help text for a field. Link it with aria-describedby. Inside the label it marks a question, such as (optional)."
         },
         {
           "name": "dp-field-error",
@@ -411,7 +451,7 @@
         },
         {
           "name": "dp-switch",
-          "description": "An on and off switch. Put it on a checkbox."
+          "description": "An on and off switch. Put it on the label around a checkbox."
         },
         {
           "name": "dp-state",
@@ -704,16 +744,50 @@
       ]
     },
     {
+      "name": "data-dp-depth",
+      "description": "How far a surface sits from the page: its tone, edge and shadow. It never changes the stacking order.",
+      "values": [
+        {
+          "name": "0",
+          "description": "Sunken: below the page, like a tray."
+        },
+        {
+          "name": "1",
+          "description": "Flat: level with the page."
+        },
+        {
+          "name": "2",
+          "description": "Raised: just off the page."
+        },
+        {
+          "name": "3",
+          "description": "Lifted: picked up."
+        },
+        {
+          "name": "4",
+          "description": "Floating: well above the page, such as a menu."
+        },
+        {
+          "name": "5",
+          "description": "Topmost: such as a dialog."
+        }
+      ]
+    },
+    {
       "name": "data-dp-leaving",
       "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden."
     },
     {
       "name": "data-dp-toasts",
-      "description": "Put it on the html element to let toasts close by themselves. Errors and toasts with a button still stay.",
+      "description": "Put it on the html element to say how toasts close. Errors and toasts with a button always stay.",
       "values": [
         {
+          "name": "stay",
+          "description": "Toasts stay until closed, also those that ask for time."
+        },
+        {
           "name": "timed",
-          "description": "Toasts close after a few seconds."
+          "description": "Toasts close after a few seconds, longer for longer text."
         }
       ]
     },
@@ -893,7 +967,7 @@
     },
     {
       "name": "data-dp-reset",
-      "description": "On a button: puts the form back to empty."
+      "description": "On the accessibility panel's 'Reset everything' button. The panel adds it."
     },
     {
       "name": "data-dp-content",

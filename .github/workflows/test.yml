@@ -1,6 +1,7 @@
-# Runs the checks on every pull request, and on every push to main, testing
-# and development. Once "Require status checks to pass" is on in the repo's
-# ruleset, a pull request can only be merged when this passes.
+# Runs the checks on every pull request, and on every push to main, testing,
+# development and the check/ branches, which try a merge out first. Once
+# "Require status checks to pass" is on in the repo's ruleset, a pull request
+# can only be merged when this passes.
 #
 #   1. Nothing private in the files (tests/clean.py).
 #   2. The JavaScript matches its JSDoc (npm run check:types).
@@ -14,10 +15,11 @@
 #
 # The browsers job checks every page in Chrome, Firefox and WebKit (Safari's
 # engine): layout, themes, keyboard, loading, forms, pictures, fallbacks and an
-# accessibility scan (tests/check.py). Each browser runs as three jobs side by
-# side: the layout part for Basic, the layout part for Rendered, and every
-# other part. Nothing is skipped; the split only makes the run shorter. The
-# Chrome screenshots are kept as an artifact, to look at by eye.
+# accessibility scan (tests/check.py). Each browser runs as six jobs side by
+# side: the layout part for Basic and for Rendered, the focus part at each of
+# its three window widths, and every other part. Nothing is skipped; the split
+# only makes the run shorter. The Chrome screenshots are kept as an artifact,
+# to look at by eye.
 #
 # The package job checks the npm package the way someone installs it: npm pack,
 # then the tarball in a small Vite and TypeScript project (examples/vite-ts),
@@ -27,7 +29,7 @@ name: test
 on:
   pull_request:
   push:
-    branches: [main, testing, development]
+    branches: [main, testing, development, "check/**"]
 permissions:
   contents: read
 concurrency:
@@ -102,7 +104,7 @@ jobs:
       fail-fast: false
       matrix:
         engine: [chrome, firefox, webkit]
-        group: [layout-basic, layout-rendered, others]
+        group: [layout-basic, layout-rendered, focus-320, focus-768, focus-1280, others]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -122,7 +124,8 @@ jobs:
           case "$GROUP" in
             layout-basic) python tests/check.py layout --version=basic --browser="$ENGINE" ;;
             layout-rendered) python tests/check.py layout --version=rendered --browser="$ENGINE" ;;
-            others) python tests/check.py --skip=layout --browser="$ENGINE" ;;
+            focus-*) python tests/check.py focus --window="${GROUP#focus-}" --browser="$ENGINE" ;;
+            others) python tests/check.py --skip=layout,focus --browser="$ENGINE" ;;
             *) echo "::error::Unknown group $GROUP"; exit 1 ;;
           esac
 

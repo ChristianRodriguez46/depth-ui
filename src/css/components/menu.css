@@ -3,7 +3,7 @@
    -key. It opens beside its button where the browser can place it there, and
    as a sheet at the bottom of the screen everywhere else. */
 .dp-menu {
-    --dp-menu-surface: var(--dp-raised);
+    --dp-menu-surface: var(--dp-card-tone, var(--dp-raised)); /* in a deep or spark card, its color */
     --dp-menu-danger: var(--dp-danger);
     /* Measured by the screen, not the strip beside the button: a menu that is too
        wide for that strip has to overflow it, or it never flips to the other side */
@@ -168,9 +168,7 @@
     unicode-bidi: isolate;
 }
 
-/* The menu takes its card's colors, since its words already do */
-.dp-card--deep .dp-menu { --dp-menu-surface: var(--dp-deep); }
-.dp-card--spark .dp-menu { --dp-menu-surface: var(--dp-spark); }
+/* The danger color is too close to a deep or spark card's own */
 :is(.dp-card--deep, .dp-card--spark) .dp-menu { --dp-menu-danger: var(--dp-ink); }
 
 /* Grows out of its button, and shrinks back a little faster */
@@ -199,6 +197,6 @@
 
 @media (forced-colors: active) {
     .dp-menu { border-color: CanvasText; }
-    .dp-menu-item:hover { outline: 2px solid Highlight; outline-offset: -2px; }
+    .dp-menu-item:hover { outline: 2px solid CanvasText; outline-offset: -2px; }
     .dp-menu-item:is(:disabled, [aria-disabled="true"]) { color: GrayText; }
 }

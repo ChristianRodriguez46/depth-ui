@@ -8,6 +8,7 @@
      contrast  more
      links     underline
      spacing   wide
+     toasts    stay, timed
 
    Choices are saved in this browser only. A page can set any of them in its
    HTML; a visitor's choice wins over that. Nothing here runs on import, so
@@ -21,7 +22,7 @@ const KEY = 'depth-ui';
  * @example dp.settings.get(NAMES[0]) // the theme
  * @type {string[]}
  */
-export const NAMES = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing'];
+export const NAMES = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing', 'toasts'];
 
 /* What each setting can be; '' means "nothing chosen". Anything else is
    ignored, so a broken or edited save can't put odd values on the page. A
@@ -43,7 +44,8 @@ const VALUES = {
     motion: ['off'],
     contrast: ['more'],
     links: ['underline'],
-    spacing: ['wide']
+    spacing: ['wide'],
+    toasts: ['stay', 'timed']
 };
 const allowed = (name, value) => value === '' || (typeof value === 'string' && (name === 'theme' ? isTheme(value) : VALUES[name].includes(value)));
 
@@ -98,7 +100,7 @@ const noPage = () => typeof window === 'undefined' || typeof document === 'undef
 /**
  * Reads one setting from <html>.
  * @example dp.settings.get('theme') // 'orchard'
- * @param {string} name - A setting: 'theme', 'look', 'version', 'text', 'motion', 'contrast', 'links' or 'spacing'.
+ * @param {string} name - A setting: 'theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing' or 'toasts'.
  * @returns {string} Its value, or '' when nothing is set or there is no page.
  */
 export function get(name) {
@@ -117,6 +119,7 @@ export function get(name) {
  * @property {'' | 'more'} [contrast] - 'more' gives stronger contrast.
  * @property {'' | 'underline'} [links] - 'underline' underlines every text link.
  * @property {'' | 'wide'} [spacing] - 'wide' adds space between letters, words and lines.
+ * @property {'' | 'stay' | 'timed'} [toasts] - 'stay' keeps every toast until it is closed; 'timed' lets toasts close by themselves.
  */
 
 /**

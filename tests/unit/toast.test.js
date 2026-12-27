@@ -20,7 +20,7 @@ globalThis.MutationObserver = class {
         const { callback } = this;
         prototype.setAttribute = function (name, value) {
             setAttribute.call(this, name, value);
-            if (name === 'hidden' && target.contains(this)) queueMicrotask(callback);
+            if (name === 'hidden' && target.contains(this)) queueMicrotask(() => callback([])); // the browser always passes a list
         };
     }
 };
@@ -270,4 +270,26 @@ test('the leaving curve is used only by what leaves', () => {
         assert.ok(rules.length, `${name} has a leaving curve`);
         for (const rule of rules) assert.match(rule, /\[data-dp-leaving\]|transition-duration/, name);
     }
+});
+
+test('a choice of stay keeps a toast that asks for time', async (t) => {
+    page.documentElement.setAttribute('data-dp-toasts', 'stay');
+    assert.equal(await stays(t, { timed: true }), true);
+});
+
+test('choosing stay keeps a toast that was counting down', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const item = toast('Saved', { timed: true });
+    page.documentElement.setAttribute('data-dp-toasts', 'stay'); // by hand, so with no event
+    t.mock.timers.tick(600000);
+    assert.equal(item.hasAttribute('data-dp-leaving'), false);
+});
+
+test('a long message stays longer, up to 30 seconds', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const item = toast('x'.repeat(1000), { timed: true }); // 5000 + 1000 * 60, held to 30000
+    t.mock.timers.tick(29999);
+    assert.equal(item.hasAttribute('data-dp-leaving'), false);
+    t.mock.timers.tick(1);
+    assert.equal(item.hasAttribute('data-dp-leaving'), true);
 });

@@ -4,7 +4,13 @@
 }
 
 :where(html) {
-    scroll-padding-top: var(--dp-nav-space, 6rem);   /* nav.js measures the bar */
+    /* Never under 2em at either end: Safari lines up a focused field by its
+       text, so with less room its edge and focus ring are outside the window.
+       At the top, nav.js measures the bar. At the end it's the larger of what
+       stays there (nav.css, panel.css) and what open toasts cover (toast.js),
+       which counts for half the window at most. */
+    scroll-padding-top: max(2em, var(--dp-nav-space, 6rem));
+    scroll-padding-block-end: max(2em, var(--dp-end-stuck, 0px), min(var(--dp-toast-reach, 0px), 50vh));
     -webkit-text-size-adjust: 100%;
 }
 
@@ -53,6 +59,13 @@
     :root:not([data-dp-motion="off"]) { scroll-behavior: smooth; }
 }
 
+/* A box with a theme of its own brings its own colors, so it stops taking
+   depth shades from the color block around it (utilities/depth.css) */
+:where([data-dp-theme]) {
+    --dp-depth-block: initial;
+    --dp-depth-block-peak: initial;
+}
+
 /* ---------- Layout helpers ---------- */
 .dp-wrap {
     inline-size: min(var(--dp-content), 100% - 2 * var(--dp-gutter));
@@ -89,8 +102,11 @@
    hidden="until-found" keeps the browser's own way: find in page opens it. */
 [hidden]:not([hidden="until-found"]) { display: none !important; }
 
-/* Read out by screen readers, not shown */
-.dp-hidden {
+/* Read out by screen readers, not shown. A compact sidebar's labels and
+   titles are hidden the same way; a narrow layout repeats this for its titles
+   in sidebar.css. */
+.dp-hidden,
+.dp-sidebar:is(.dp-sidebar--rail, [data-dp-collapsed]) :is(.dp-sidebar-label, .dp-sidebar-title) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;

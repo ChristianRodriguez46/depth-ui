@@ -30,6 +30,18 @@
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
 }
 
+/* The colored bar keeps its color at every level of data-dp-depth. What is
+   inside it, such as a menu, has its own surface and starts over. */
+.dp-nav:not(.dp-nav--plain) {
+    --dp-depth-block: var(--dp-deep);
+    --dp-depth-block-peak: var(--dp-deep);
+}
+
+:where(.dp-nav:not(.dp-nav--plain)) > * {
+    --dp-depth-block: initial;
+    --dp-depth-block-peak: initial;
+}
+
 .dp-nav-brand {
     /* Takes the room the menu leaves and wraps its words in it, but never gets
        narrower than its longest word, so it can't run into the links */
@@ -90,10 +102,12 @@
 :is(.dp-nav-menu, .dp-nav-actions) .dp-button {
     color: var(--dp-deep);
     background: var(--dp-on-deep);
+    --dp-button-ring: var(--dp-deep);
 
     &:hover {
         color: var(--dp-on-spark);
         background: var(--dp-spark);
+        --dp-button-ring: var(--dp-on-spark);
     }
 }
 
@@ -132,7 +146,7 @@
             overflow-y: auto;
             overscroll-behavior: contain;
             color: var(--dp-ink);
-            background: var(--dp-raised);
+            background: var(--dp-card-tone, var(--dp-raised)); /* in a color block its words are the block's */
             border-radius: var(--dp-radius-l);
             box-shadow: 0 1.5rem 4rem -1rem rgb(0 0 0 / 0.5);
 
@@ -146,12 +160,20 @@
             &::backdrop { background: rgb(0 0 0 / 0.5); }
             & :focus-visible { outline-color: var(--dp-link); }
 
+            /* In a spark card the sheet has the mark's own color, so this turns them round */
+            .dp-card--spark & a[aria-current] {
+                color: var(--dp-card-tone);
+                background: var(--dp-ink);
+            }
+
             & .dp-button {
                 color: var(--dp-on-action);
                 background: var(--dp-action);
+                --dp-button-ring: var(--dp-on-action);
 
                 &:hover {
                     color: var(--dp-on-action);
+                    --dp-button-ring: var(--dp-on-action);
                     background: var(--dp-action-hover);
                 }
             }
@@ -328,16 +350,28 @@
     margin: 0;
 }
 
-/* Room at the end of the page, so a focused field never hides under the
-   page's own tab bar. CSS can't name a selector once, so this repeats the
-   list above: change both together. */
-:root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
-    scroll-padding-bottom: 7rem;
+/* Room at the end of the window, so nothing you focus hides under the page's
+   own tab bar. The panel button, toasts and a sticky sidebar keep it too. On a
+   short screen the bar isn't stuck, so there is nothing to clear. CSS can't name
+   a selector once, so this repeats the list above: change both together. */
+@media (min-height: 32.01rem) {
+    :root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
+        /* nav.js measures the bar; 7rem until it has */
+        --dp-nav-tabs-space: var(--dp-nav-tabs-measured, 7rem);
+        /* and 1em more: Safari lines up a field by its text, not its edge */
+        --dp-end-stuck: calc(var(--dp-nav-tabs-space) + 1em);
+    }
+}
+
+/* On a narrow screen the panel button floats above the tab bar, so the page
+   ends with room for it there (panel.css) */
+@media (max-width: 47.99rem) {
+    .dp-nav--bottom { margin-block-start: max(var(--dp-space-3), var(--dp-panel-space, 0px)); }
 }
 
 /* ---------- High contrast ---------- */
 @media (forced-colors: active) {
     .dp-nav, .dp-nav-menu:popover-open { border: 1px solid CanvasText; }
     .dp-nav--plain { border: 0; }
-    .dp-nav-links a[aria-current] { outline: 2px solid Highlight; }
+    .dp-nav-links a[aria-current] { outline: 2px solid CanvasText; }
 }

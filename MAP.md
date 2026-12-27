@@ -10,11 +10,15 @@ Where everything is.
 | The list of theme names for the scripts | `src/js/themes.js` (made by `tools/build.py` from `src/css/themes/`) |
 | Text, links, page layout | `src/css/base.css` |
 | A component's styles | `src/css/components/<name>.css` |
+| Tiles of different sizes | `src/css/components/tiles.css`, `docs/tiles.html` |
 | Layout classes, such as `dp-stack` and `dp-grid` | `src/css/utilities/layout.css` |
+| Depth levels, `data-dp-depth` | `src/css/utilities/depth.css`, `docs/depth.html` |
 | Everything Rendered adds | `src/css/rendered.css`, `src/js/rendered.js`, `src/js/effects/` |
 | The names a page imports (`import * as dp`) | `src/js/depth-ui.js` |
 | Skeletons and loading states | `src/css/components/skeleton.css`, `src/js/loading.js`, `src/js/skeletons.js` |
 | Form checks and states | `src/js/form.js` |
+| What belongs to a field, and tying hints and errors to its controls | `src/js/field-parts.js` (`src/js/field.js` has show password and the character count) |
+| Keeping a control reached with Tab in view | `src/css/base.css` (scroll padding), `src/js/tab-focus.js` (for Firefox) |
 | The sidebar's collapse button | `src/js/sidebar.js` (the rest of the sidebar is CSS) |
 | Table sorting and stacking | `src/js/table.js`, `src/css/components/list.css` |
 | Dropdown menus | `src/css/components/menu.css`, `src/js/menu.js`, `docs/menu.html` |
@@ -28,6 +32,8 @@ Where everything is.
 | The list of examples on the front page | `examples/examples.json` |
 | Help pages with live examples | `docs/` |
 | The docs pages by kind, for every sidebar and the docs home | `docs/pages.json` (`tools/build.py` writes the sidebars from it) |
+| The JavaScript reference (`docs/javascript.html`), made from the comments in `src/js` | `tools/javascript.html` (its introduction), `tools/jsdoc.py` (reading the source), `tools/reference.py` (the page) |
+| Which page the search opens for a class, attribute or setting | `tools/names.py`, with `tools/page_reader.py` to read the pages |
 | The playground controls on an example | a `data-doc-play` block next to its preview, read by `docs/docs.js` |
 | A whole sample site | `examples/coffee-shop/` |
 | Depth UI from npm in a Vite and TypeScript project | `examples/vite-ts/` |

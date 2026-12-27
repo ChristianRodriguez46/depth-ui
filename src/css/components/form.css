@@ -1,5 +1,7 @@
-/* Form. Each .dp-field holds a label, a control, an optional hint and the
-   error line. form.js checks the answers and sets the states:
+/* Form. Every question is one .dp-field: its label, then the control, then
+   any hint and count, then the error line. A control is an input, textarea or
+   select, an input group or a one-time code (field.css), choices or a switch.
+   form.js checks the answers and sets the states:
    data-dp-state="sending", "error" or "sent" on the form. */
 .dp-form {
     display: grid;
@@ -14,6 +16,9 @@
 
 .dp-field {
     display: grid;
+    /* Never wider than the field, though a date or file input would like to be.
+       Auto columns, so a field that is also a dp-form-row keeps its columns. */
+    grid-auto-columns: minmax(0, 1fr);
     gap: var(--dp-space-2);
     align-content: start;
     min-inline-size: 0;
@@ -29,50 +34,106 @@
 
 .dp-field-hint { font-size: max(1rem, var(--dp-step-s)); color: var(--dp-muted); }
 
+/* A hint inside the label, such as (optional), is part of the question's name */
+.dp-field-label .dp-field-hint { font-weight: 400; }
+
+/* What a field's look is made of, for every kind of box. The settings are read
+   here only, and the states below change what was read. */
+.dp-input,
+.dp-input-group,
+.dp-one-time-code {
+    --dp-field-paint: var(--dp-field-fill, var(--dp-raised));
+    --dp-field-stroke: var(--dp-field-line, var(--dp-line));
+    --dp-field-corner: var(--dp-field-radius, var(--dp-radius-button));
+}
+
+.dp-input,
+.dp-input-group {
+    background: var(--dp-field-paint);
+    border: 1.5px solid var(--dp-field-stroke);
+    border-radius: var(--dp-field-corner);
+
+    &:hover { border-color: var(--dp-ink); }
+}
+
 .dp-input {
     inline-size: 100%;
     min-block-size: 3rem;
     padding: 0.6rem 0.9rem;
     font: 400 max(1rem, var(--dp-step-0)) / 1.4 var(--dp-font-text);
     color: var(--dp-ink);
-    background: var(--dp-raised);
-    border: 1.5px solid var(--dp-line);
-    border-radius: var(--dp-radius-button);
 
     &::placeholder { color: var(--dp-muted); opacity: 1; }
-    &:hover { border-color: var(--dp-ink); }
-    &:disabled { background: var(--dp-sunken); cursor: not-allowed; }
+
+    /* Read only has a double edge and disabled a dashed one, both in a well.
+       Their edge keeps the theme's line color, whatever --dp-field-line is. */
+    &[readonly]:where(:not(:disabled)) {
+        --dp-field-paint: var(--dp-sunken);
+        border-color: var(--dp-line);
+        border-style: double;
+        border-width: 3px;
+    }
+
+    &:disabled {
+        --dp-field-paint: var(--dp-sunken);
+        border-color: var(--dp-line);
+        border-style: dashed;
+        cursor: not-allowed;
+    }
 }
 
-/* A wrong answer, in a plain input or in the box of an input group (field.css) */
-.dp-input[aria-invalid="true"],
-.dp-input-group:has(> .dp-input[aria-invalid="true"]) {
-    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
-    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
+/* The same two states for an input group. Each :has() has a rule of its own, so
+   a browser without it drops only that rule. */
+.dp-input-group:has(> .dp-input[readonly]:where(:not(:disabled))) {
+    --dp-field-paint: var(--dp-sunken);
+    border-color: var(--dp-line);
+    border-style: double;
+    border-width: 3px;
+}
+
+.dp-input-group:has(> .dp-input:disabled) {
+    --dp-field-paint: var(--dp-sunken);
+    border-color: var(--dp-line);
+    border-style: dashed;
 }
 
 /* A deep or spark card sets its own text and line colors, so an input there
-   takes the card's color too. Opaque, so a select's list stays readable. */
-.dp-card--deep .dp-input { background: var(--dp-deep); }
-.dp-card--spark .dp-input { background: var(--dp-spark); }
+   takes the card's color too. Opaque, so a select's list stays readable. Only
+   the color: a one-time code's boxes are a background picture. */
+:is(.dp-card--deep, .dp-card--spark) .dp-input { background-color: var(--dp-card-tone); }
+
+/* A one-time code draws itself in forced colors (field.css), so the card's
+   color would stay behind system colored digits */
+@media (forced-colors: active) {
+    :is(.dp-card--deep, .dp-card--spark) .dp-one-time-code-input { background-color: Canvas; }
+}
 
 /* The danger color is too close to these, so anything wrong there takes the
-   text color and a thicker edge. field.css reads them too. */
+   text color and a thicker edge. field.css reads them too. In a box there with
+   a theme of its own, fields have its surface, so its danger color is back. */
+:where(.dp-card--deep, .dp-card--spark) :where([data-dp-theme]) {
+    --dp-field-wrong-edge: initial;
+    --dp-field-wrong-width: initial;
+}
 :where(.dp-card--deep, .dp-card--spark) {
     --dp-field-wrong-edge: var(--dp-ink);
     --dp-field-wrong-width: 2px;
 }
 
-:where(.dp-card--deep, .dp-card--spark) .dp-input:disabled { border-style: dashed; }
-
-/* Errors and choices there follow the card too. A checked chip turns the
-   card's colors round, because the action color can be the card's own. */
-:is(.dp-card--deep, .dp-card--spark) .dp-field-error { color: var(--dp-ink); }
-.dp-card--deep .dp-choice { --dp-choice-fill: var(--dp-deep); }
-.dp-card--spark .dp-choice { --dp-choice-fill: var(--dp-spark); }
+/* Errors, choices and switches there follow the card too. A checked chip turns
+   the card's colors round, and so does a switch that is on, because the action
+   color can be the card's own. */
+:is(.dp-card--deep, .dp-card--spark) .dp-field-error,
+:is(.dp-card--deep, .dp-card--spark) [data-dp-state] > .dp-form-status { color: var(--dp-ink); }
+:is(.dp-card--deep, .dp-card--spark) .dp-switch { --dp-action: var(--dp-ink); --dp-on-action: var(--dp-card-tone); }
 
 :is(.dp-card--deep, .dp-card--spark) .dp-choice {
-    & span { background: var(--dp-choice-fill); }
+    --dp-choice-fill: var(--dp-card-tone); /* the nearest card's color */
+
+    & span {
+        color: var(--dp-ink);
+        background: var(--dp-choice-fill);
+    }
 
     & input:checked + span {
         color: var(--dp-choice-fill);
@@ -174,10 +235,37 @@ textarea.dp-input {
     }
 }
 
+/* A wrong answer looks the same on every kind of box. Forced colors leave out
+   the shadow and the red, so there a thicker edge says wrong. */
+.dp-input[aria-invalid="true"],
+.dp-choice input[aria-invalid="true"] + span {
+    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
+    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
+
+    @media (forced-colors: active) { border-width: 3px; }
+}
+
+/* Written twice on purpose: in one list, a browser without :has() would drop both */
+/* jscpd:ignore-start */
+.dp-input-group:has(> .dp-input[aria-invalid="true"]) {
+    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
+    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
+
+    @media (forced-colors: active) { border-width: 3px; }
+}
+/* jscpd:ignore-end */
+
+/* A switch has no edge of its own, so it gets a ring. The focus ring wins. */
+.dp-switch input[aria-invalid="true"]:not(:focus-visible) {
+    outline: 2px solid var(--dp-field-wrong-edge, var(--dp-danger));
+    outline-offset: 2px;
+}
+
 /* What happened after sending */
 .dp-form-status {
     padding: var(--dp-space-4);
     font-weight: 600;
+    color: var(--dp-ink); /* its own, to go with its own fill */
     background: var(--dp-sunken);
     border-radius: var(--dp-radius);
 
@@ -198,5 +286,5 @@ textarea.dp-input {
 }
 
 @media (forced-colors: active) {
-    .dp-choice input:checked + span { outline: 3px solid Highlight; }
+    .dp-choice input:checked + span { outline: 3px solid CanvasText; }
 }

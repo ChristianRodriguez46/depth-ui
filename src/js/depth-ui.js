@@ -10,7 +10,7 @@
 import { startSettings } from './settings.js';
 import { startStatus } from './status.js';
 import { startNav } from './nav.js';
-import { startMenu } from './menu.js';
+import { startMenu, markMenuButton } from './menu.js';
 import { startRendered, refreshRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
 import { startForm } from './form.js';
@@ -19,6 +19,7 @@ import { startTables } from './table.js';
 import { addSettingsPanel } from './panel.js';
 import { startDialogs, revealDismiss } from './dialog.js';
 import { startSidebar } from './sidebar.js';
+import { startTabFocus } from './tab-focus.js';
 
 export * as skeletons from './skeletons.js';
 export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
@@ -45,6 +46,7 @@ function setUp(part) {
     all('form[data-dp-form]').forEach(startForm);
     all('.dp-object').forEach(watchPicture);
     all('[data-dp-dismiss]').forEach(revealDismiss);
+    all('[popovertarget]').forEach(markMenuButton);
     startFields(part);
     startTables(part);
     refreshRendered(part);
@@ -72,6 +74,7 @@ export function start(options = {}) {
     startDialogs();
     startSidebar();
     startMenu();
+    startTabFocus();
     setUp(document);
     if (options.panel !== false) {
         addSettingsPanel(options.panel || {});
@@ -80,11 +83,12 @@ export function start(options = {}) {
 }
 
 /**
- * Sets up Depth UI in content added after start(): navigation, forms with
- * data-dp-form, 3D objects and the Rendered effects. Safe to call as often as
- * you like: what is set up already is left as it is. Call it once the
- * content is on the page; effects skip content that is not. It also stops
- * the effects of parts you took off the page.
+ * Sets up Depth UI in content added after start(): navigation, menu buttons,
+ * forms with data-dp-form, fields, tables, data-dp-dismiss buttons, 3D objects
+ * and the Rendered effects. Safe to call as often as you like: what is set up
+ * already is left as it is. Call it once the content is on the page; effects
+ * skip content that is not. It also stops the effects of parts you took off
+ * the page.
  * @example list.append(newCards); dp.refresh(list);
  * @param {Document | Element | DocumentFragment} [part] - Where the new content is. The whole page if left out.
  * @returns {void}

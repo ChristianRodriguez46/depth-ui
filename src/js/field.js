@@ -1,12 +1,14 @@
-/* Field extras: the show password button, the character counter and the length
-   of a one-time code. One set of listeners on the page serves every field, also
-   the ones added later.
+/* Fields: ties each hint, unit and count to its control for screen readers,
+   and runs the show password button, the character counter and the length of a
+   one-time code. One set of listeners on the page serves every field, also the
+   ones added later.
 
      <input class="dp-one-time-code-input" maxlength="6">           keeps digits only, so a paste with spaces or dashes fits
      <button type="button" data-dp-password-toggle aria-pressed="false">   shows the password of its field
      <p class="dp-field-count">                                            counts the field's maxlength
 
    The input group is CSS only, and so are the boxes of a code. */
+import { describeField, findField, findOwn } from './field-parts.js';
 import { announce } from './status.js';
 
 /** @typedef {HTMLInputElement | HTMLTextAreaElement} TextControl */
@@ -26,8 +28,10 @@ const OVER = 3;
 const findAll = (element, selector) => [...(element instanceof Element && element.matches(selector) ? [element] : []), ...element.querySelectorAll(selector)];
 
 /** @param {Element} counter @returns {TextControl | null} The control in the counter's field that has a maxlength. */
-const findCounted = (counter) =>
-    /** @type {TextControl | null} */ (counter.closest('.dp-field')?.querySelector('textarea[maxlength], input[maxlength]') ?? null);
+function findCounted(counter) {
+    const field = findField(counter);
+    return /** @type {TextControl | null} */ ((field && findOwn(field, 'input[maxlength], textarea[maxlength]')[0]) || null);
+}
 
 /** @param {number} count @returns {string} */
 const nameCharacters = (count) => `${count} ${count === 1 ? 'character' : 'characters'}`;
@@ -143,7 +147,8 @@ function cleanCode(event) {
 /** @param {Event} event */
 function countFromInput(event) {
     const control = /** @type {Element} */ (event.target);
-    const counter = control?.closest?.('.dp-field')?.querySelector('.dp-field-count');
+    const field = findField(control);
+    const counter = field && findOwn(field, '.dp-field-count')[0];
     if (counter && findCounted(counter) === control) {
         showCount(counter, true);
     }
@@ -153,6 +158,14 @@ function countFromInput(event) {
 function handleInput(event) {
     cleanCode(event);
     countFromInput(event);
+}
+
+/** @param {Event} event Ties the words the page's own listeners just showed, and unties those they hid. */
+function describeFromInput(event) {
+    const field = findField(/** @type {Element} */ (event.target));
+    if (field) {
+        describeField(field);
+    }
 }
 
 /* A password goes back to dots before it is sent, so the browser keeps treating it as one */
@@ -170,8 +183,9 @@ function resetFields(event) {
 }
 
 /**
- * Sets up the field extras in a part of the page: listens once for the whole
- * page, and fills the counters in that part. start() and refresh() use it.
+ * Sets up the fields in a part of the page: listens once for the whole page,
+ * fills the counters in that part and ties each field's hints to its controls.
+ * start() and refresh() use it.
  * @example startFields(document)
  * @param {Document | Element | DocumentFragment} part
  * @returns {void}
@@ -181,10 +195,12 @@ export function startFields(part) {
         listening.add(document);
         document.addEventListener('click', toggleFromClick);
         document.addEventListener('input', handleInput, true); // capture: a code is clean before the form checks it
+        document.addEventListener('input', describeFromInput); // no capture: after the page's own listeners
         document.addEventListener('submit', hideOnSubmit, true);
         document.addEventListener('reset', resetFields, true);
         document.documentElement.setAttribute('data-dp-field-ready', ''); // the password buttons show from here on
     }
     findAll(/** @type {Element} */ (part), '.dp-one-time-code-input[maxlength]').forEach(takeOverLength);
     findAll(/** @type {Element} */ (part), '.dp-field-count').forEach((counter) => showCount(counter, false));
+    findAll(/** @type {Element} */ (part), '.dp-field').forEach(describeField);
 }

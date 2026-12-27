@@ -30,7 +30,8 @@ body > .dp-nav,
 .doc-main > * + * { margin-block-start: var(--dp-space-4); }
 
 .doc-head { display: grid; gap: var(--dp-space-3); max-inline-size: 44rem; }
-.doc-head h1 { font-size: var(--dp-step-3); }
+/* A long word at a large text size breaks instead of pushing a phone sideways */
+.doc-head h1 { font-size: var(--dp-step-3); overflow-wrap: anywhere; }
 .doc-head-kicker { font-size: var(--dp-step-s); font-weight: 600; color: var(--dp-muted); }
 .doc-head-intro { font-size: var(--dp-step-1); line-height: 1.5; color: var(--dp-muted); }
 
@@ -57,7 +58,7 @@ ul.doc-prose, ol.doc-prose { padding-inline-start: 1.25rem; }
     border-radius: var(--dp-radius);
 }
 
-/* In the phone sheet the page groups follow right below, so a top link with a group's name would say it twice */
+/* In the phone sheet the page list follows right below, so a top link with a name from it would say it twice */
 body > .dp-nav .dp-nav-menu:popover-open li[data-doc-repeats] { display: none; }
 
 /* ---------- Page list ---------- */
@@ -161,7 +162,7 @@ body > .dp-nav .dp-nav-menu:popover-open li[data-doc-repeats] { display: none; }
             grid-area: 1 / 3;
             position: sticky;
             inset-block-start: 6rem;
-            max-block-size: calc(100dvh - 7rem);
+            max-block-size: calc(100dvh - 6rem - var(--dp-panel-space, 1rem)); /* above the panel button */
             overflow-y: auto;
             overscroll-behavior: contain;
         }
@@ -305,6 +306,10 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
     }
 
     & small { font-size: var(--dp-step-s); }
+
+    /* A class or setting reads as code, with what it does on the line below */
+    & code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9375em; overflow-wrap: anywhere; }
+    & .doc-search-name small { flex-basis: 100%; }
 }
 
 .doc-search-head {
@@ -331,6 +336,27 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
     .doc-search-box li[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
     .doc-rail a[aria-current] { border-inline-start-color: Highlight; }
 }
+
+/* ---------- The JavaScript reference ---------- */
+.doc-api-index {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--dp-space-4);
+    padding: 0;
+    list-style: none;
+
+    /* A link on its own line of a list is something to tap */
+    & a { display: inline-flex; align-items: center; min-block-size: var(--dp-target); }
+}
+
+.doc-api { min-inline-size: 0; }
+.doc-api > * + * { margin-block-start: var(--dp-space-3); }
+.doc-api > h3 { margin-block-start: var(--dp-space-6); overflow-wrap: anywhere; }
+/* Beside the other columns, a name must not be squeezed until it breaks inside a word */
+@container doc-slots (width > 34rem) {
+    .doc-api th code { overflow-wrap: normal; }
+}
+.doc-api .doc-slots tbody :is(th, td) { vertical-align: top; }
 
 /* ---------- The bar on the page: example colors ---------- */
 .doc-bar {
@@ -436,25 +462,56 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
     font-variant-numeric: tabular-nums;
 }
 
-/* A preview you can make narrower, by a preset or by dragging its corner.
-   Touch screens can't drag it, so they get the presets and no grip lines. */
+/* A preview you can make narrower, by a preset or by the handle on its end edge */
+.doc-frame {
+    --doc-narrowest: 12rem; /* docs.js reads it for the handle */
+    display: flex;
+}
+
 .doc-preview[data-doc-sizable] {
-    resize: horizontal;
+    flex: none;
     overflow: auto;
-    min-inline-size: min(100%, 12rem);
+    inline-size: 100%;
+    min-inline-size: min(100%, var(--doc-narrowest));
     max-inline-size: 100%;
 }
 
-@media (pointer: fine) {
-    .doc-preview[data-doc-sizable] {
-        background-image: linear-gradient(135deg, transparent 0 55%, var(--dp-muted) 55% 60%, transparent 60% 72%, var(--dp-muted) 72% 77%, transparent 77%);
-        background-position: right 3px bottom 3px;
-        background-size: 0.9rem 0.9rem;
-        background-repeat: no-repeat;
+/* It straddles the edge and its margins take its width back, so the preview is
+   as wide as it was without one. Up and down still scrolls the page by touch. */
+.doc-resize {
+    --doc-resize-width: 1.5rem;
+    z-index: 1;
+    flex: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    inline-size: var(--doc-resize-width);
+    margin-inline: calc(var(--doc-resize-width) / -2);
+    color: var(--dp-muted);
+    border-radius: var(--dp-radius-s);
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+
+    /* A border, not a background, so forced colors keep the grip */
+    &::before {
+        content: "";
+        block-size: min(3rem, 80%);
+        border-inline-start: 0.375rem solid;
+        border-radius: 1rem;
     }
+
+    &:hover, &:focus-visible { color: var(--dp-ink); }
 }
 
 .doc-preview .dp-hero { padding-block: var(--dp-space-4); }
+
+/* Room and sizes an example has on this page only, so the code to copy stays
+   plain. Narrow shows a small phone; it comes after the resizable rule to win. */
+.doc-preview.doc-preview--narrow { max-inline-size: 22rem; }
+.doc-preview--roomy .dp-cluster { margin-block: var(--dp-space-4); }
+.doc-preview--large-heading h3 { font-size: var(--dp-step-2); }
 
 .doc-compare {
     display: grid;

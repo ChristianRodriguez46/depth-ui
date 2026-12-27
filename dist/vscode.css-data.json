@@ -26,6 +26,14 @@
       "description": "The tint of the row under the pointer in a dp-table--hover table."
     },
     {
+      "name": "--dp-depth-lift",
+      "description": "How far the shadows of data-dp-depth reach, as a number. Default 1; 0 takes them away."
+    },
+    {
+      "name": "--dp-depth-shade",
+      "description": "The color of the shadows data-dp-depth casts."
+    },
+    {
       "name": "--dp-gap",
       "description": "Space between the children of a dp-stack, dp-cluster, dp-split or dp-grid. Not inherited."
     },
@@ -250,8 +258,24 @@
       "description": "Space inside a card. A picture in the card bleeds out by the same amount."
     },
     {
+      "name": "--dp-card-side-width",
+      "description": "How wide the picture of a dp-card--side starts. 12rem unless you change it."
+    },
+    {
+      "name": "--dp-card-cover-picture-size",
+      "description": "The least picture left above the words of a dp-card--cover. 10rem unless you change it."
+    },
+    {
       "name": "--dp-card-lone-max",
       "description": "Widest a card gets when it is alone in a row of cards. 28rem unless you change it."
+    },
+    {
+      "name": "--dp-tiles-row-gap",
+      "description": "Space between the rows of a dp-tiles grid."
+    },
+    {
+      "name": "--dp-tiles-column-gap",
+      "description": "Space between the columns of a dp-tiles grid. At most a tenth of the grid's width."
     },
     {
       "name": "--dp-close-size",
@@ -284,6 +308,18 @@
     {
       "name": "--dp-target",
       "description": "The smallest size of anything you tap: 44px."
+    },
+    {
+      "name": "--dp-field-fill",
+      "description": "The background inside fields. Deep and spark cards keep their own color."
+    },
+    {
+      "name": "--dp-field-line",
+      "description": "The edge color of fields, before anyone types or points at them."
+    },
+    {
+      "name": "--dp-field-radius",
+      "description": "How round the corners of fields are."
     },
     {
       "name": "--dp-layer-lift",
