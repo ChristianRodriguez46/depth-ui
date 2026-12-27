@@ -5831,6 +5831,35 @@ export const b = 1;
     check("search: a public name on no page stops the build and is named", "on no docs page" in said and "dp-card" in said, said[:200])
 
 
+def place_uses(browser, path, html, width):
+    """A part's real uses, written into its docs page so the page's styles and scripts serve them"""
+    page = open_page(browser, path, width, reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    page.evaluate("(html) => { document.body.innerHTML = html; }", html)
+    return page
+
+
+def find_spills(page, parts):
+    """How far the page scrolls sideways, and the parts that stick out of what holds them"""
+    return page.evaluate("""(parts) => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll(parts)]
+        .filter((el) => el.getClientRects().length)
+        .filter((el) => { const box = el.getBoundingClientRect(), around = el.parentElement.getBoundingClientRect(); return box.right > around.right + 1 || box.left < around.left - 1; })
+        .map((el) => el.outerHTML.slice(0, 80))]""", parts)
+
+
+def sample_alert(name, more=""):
+    return (f'<div class="dp-alert dp-alert--danger {more}" data-case="{name}"><span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span>'
+            f'<p class="dp-alert-title">Sample {name}</p><p class="dp-alert-text">The sample shop opens an hour later this week.</p>'
+            f'<div class="dp-actions"><a class="dp-link" href="#a">See {name} hours</a></div>'
+            f'<button type="button" class="dp-close" aria-label="Dismiss {name}" data-dp-dismiss></button></div>')
+
+
+ALERT_USES = (sample_alert("page", "dp-alert--banner")
+    + f'<div class="dp-card">{sample_alert("card")}</div>'
+    + f'<form class="dp-form">{sample_alert("form")}<button class="dp-button">Send</button></form>'
+    + '<button type="button" class="dp-button" data-dp-dialog="uses">Open</button><dialog class="dp-dialog" id="uses" aria-label="Sample">'
+    + f'<div class="dp-dialog-body">{sample_alert("dialog")}{sample_alert("second")}</div></dialog>')
+
 ALERT_FIXTURE = """<div class="dp-card" style="width: 20rem"><div class="dp-alert dp-alert--danger" data-case="outer">
     <span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span><p class="dp-alert-title">Averyveryveryverylongunbrokentitlewordthatmustwrapinside</p>
     <div class="dp-alert" data-case="inner"><span class="dp-alert-icon"></span><p class="dp-alert-text">Inner, with no tone</p></div>
@@ -5879,6 +5908,30 @@ def alert(browser):
     check("alert: no errors", not page.problems, page.problems[:2])
     page.context.close()
 
+    for width in (320, 1280):
+        page = place_uses(browser, "docs/alert.html", ALERT_USES, width)
+        found = find_spills(page, ".dp-alert, .dp-alert *")
+        check(f"alert, {width}px: nothing spills at the top of a page, in a card or a form", found == [0, []], found)
+        page.get_by_role("button", name="Open").click()
+        found = find_spills(page, "dialog .dp-alert, dialog .dp-alert *")
+        check(f"alert, {width}px: nothing spills in a dialog", found == [0, []], found)
+        page.context.close()
+
+    page = place_uses(browser, "docs/alert.html", ALERT_USES, 1280)
+    page.get_by_role("button", name="Dismiss card").focus()
+    page.keyboard.press("Enter")
+    page.locator('[data-case="card"]').wait_for(state="hidden")
+    check("alert: closing one leaves the other copies", page.locator('[data-case="page"]').is_visible() and page.locator('[data-case="form"]').is_visible())
+    page.keyboard.press("Tab")
+    check("alert: the next Tab goes on to what follows it", page.evaluate("document.activeElement.textContent") == "See form hours")
+    page.get_by_role("button", name="Open").click()
+    page.get_by_role("button", name="Dismiss dialog").focus()
+    page.keyboard.press("Enter")
+    page.locator('[data-case="dialog"]').wait_for(state="hidden")
+    check("alert: in a dialog it closes alone, and focus stays in the dialog",
+          page.evaluate("[document.querySelector('dialog').open, !!document.activeElement.closest('dialog'), !document.querySelector('[data-case=second]').hidden]") == [True, True, True])
+    page.context.close()
+
     page = open_page(browser, "docs/alert.html", java_script_enabled=False)
     check("alert: without JavaScript the alert shows and its close button does not",
           page.locator('[data-doc-preview] .dp-alert').first.is_visible() and not page.locator("[data-doc-preview] [data-dp-dismiss]").first.is_visible())
@@ -5909,6 +5962,13 @@ def alert(browser):
     edges = page.evaluate("[...document.querySelectorAll('[data-doc-preview] .dp-alert')].map((a) => parseFloat(getComputedStyle(a).borderTopWidth))")
     check("alert: forced colors keep a border around each", edges and min(edges) >= 1, edges)
     page.context.close()
+
+
+STATE_SAMPLE = """<div class="dp-state"><h3 class="dp-state-title">Nothing found for "averyveryveryverylongunbrokensearchword"</h3>
+    <p class="dp-state-text">Check the spelling, or search for fewer words.</p><button type="button" class="dp-button dp-button--small">Clear search</button></div>"""
+
+STATE_USES = f"""<main style="padding: 1rem">{STATE_SAMPLE}<div class="dp-card">{STATE_SAMPLE}</div>
+<div class="dp-table-scroll"><table class="dp-table"><thead><tr><th>Item</th><th>Price</th></tr></thead><tbody><tr><td colspan="2">{STATE_SAMPLE}</td></tr></tbody></table></div></main>"""
 
 
 def states(browser):
@@ -5946,6 +6006,12 @@ def states(browser):
     check("states: no errors but the one the demo makes", all("specials" in problem for problem in page.problems), page.problems[:2])
     page.context.close()
 
+    for width in (320, 1280):
+        page = place_uses(browser, "docs/states.html", STATE_USES, width)
+        found = find_spills(page, ".dp-state, .dp-state *")
+        check(f"states, {width}px: it fits a whole page, a card and a table's place", found == [0, []], found)
+        page.context.close()
+
     page = open_page(browser, "docs/states.html", java_script_enabled=False)
     check("states: without JavaScript the content shows and the demo's messages do not",
           page.locator("[data-doc-search-scene] .dp-list").is_visible() and not page.locator("[data-doc-search-scene] .dp-state").is_visible()
@@ -5960,6 +6026,15 @@ def each_look(page):
             for look in ("light", "dark"):
                 page.evaluate("([theme, version, look]) => Object.assign(document.documentElement.dataset, { dpTheme: theme, dpVersion: version, dpLook: look })", [theme, version, look])
                 yield f"{theme} {version} {look}"
+
+
+def sample_ring(percent):
+    return (f'<div class="dp-progress-dial"><progress class="dp-progress dp-progress--ring" max="100" value="{percent}" style="--dp-progress-percent: {percent}" '
+            f'aria-label="Sample goal {percent}">{percent}%</progress><span aria-hidden="true">{percent}%</span></div>')
+
+
+RING_USES = f"""<main style="padding: 1rem"><div class="dp-card">{sample_ring(40)}</div>
+<div class="dp-tiles"><div class="dp-card">{sample_ring(70)}</div><div class="dp-card">{sample_ring(100)}</div></div></main>"""
 
 
 def progress_ring(browser):
@@ -6000,12 +6075,30 @@ def progress_ring(browser):
     check("ring: no errors", not page.problems, page.problems[:2])
     page.context.close()
 
+    for width in (320, 1280):
+        page = place_uses(browser, "docs/progress-ring.html", RING_USES, width)
+        found = find_spills(page, ".dp-progress-dial, .dp-progress-dial *")
+        check(f"ring, {width}px: it fits a card and a tile", found == [0, []], found)
+        widths = page.evaluate("[...document.querySelectorAll('progress')].map((r) => r.offsetWidth)")
+        check(f"ring, {width}px: copies keep their size", widths == [80, 80, 80], widths)
+        page.context.close()
+
     page = open_page(browser, "docs/progress-ring.html", forced_colors="active", reduced_motion="reduce")
     page.wait_for_timeout(500)
     ring = page.get_by_role("progressbar", name="Uploading sample photos")
     filled, track = bar_colors(page, ring, [0.93, 0.07])
     check("ring: forced colors keep the filled part apart from the rest", ratio(filled, track) >= 3, [filled, track])
     page.context.close()
+
+
+def sample_meter(name):
+    return f'<meter class="dp-meter" min="0" max="100" value="60" aria-label="Sample {name}">60 of 100</meter>'
+
+
+METER_USES = f"""<main style="padding: 1rem"><div class="dp-card">{sample_meter("card")}</div>
+<div class="dp-tiles"><div class="dp-card">{sample_meter("tile")}</div></div>
+<div class="dp-card"><div class="dp-table-scroll"><table class="dp-table"><thead><tr><th>Item</th><th>Stock</th><th>Price</th><th>Supplier</th></tr></thead>
+<tbody><tr><td>Sample flour, stone ground</td><td>{sample_meter("cell")}</td><td>4.00</td><td>Sample Mill and Sons</td></tr></tbody></table></div></div></main>"""
 
 
 def meter(browser):
@@ -6045,6 +6138,14 @@ def meter(browser):
     page.wait_for_timeout(500)
     check("meter: no sideways scroll at 320px and 150% text", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
     page.context.close()
+
+    for width in (320, 1280):
+        page = place_uses(browser, "docs/meter.html", METER_USES, width)
+        found = find_spills(page, ".dp-meter")
+        check(f"meter, {width}px: it fits a card, a tile and a table cell", found == [0, []], found)
+        widths = page.evaluate("[...document.querySelectorAll('meter')].map((m) => m.offsetWidth)")
+        check(f"meter, {width}px: every copy stays wide enough to read", min(widths) >= 64, widths)
+        page.context.close()
 
     page = open_page(browser, "docs/meter.html", forced_colors="active", reduced_motion="reduce")
     page.wait_for_timeout(500)
