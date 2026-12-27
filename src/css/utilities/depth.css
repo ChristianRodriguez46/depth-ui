@@ -1,0 +1,143 @@
+/* Depth: data-dp-depth="0" to "5" says how far a surface sits from the page,
+   on a card, tile, panel, dialog, menu, toast, sidebar or any box of your own.
+   0 sunken, 1 flat, 2 raised, 3 lifted, 4 floating, 5 topmost. It sets the
+   tone, edge and shadow, with one light from the upper left, and never the
+   stacking order.
+
+   Higher is lighter, casts further and, above flat, has a stronger shaded
+   edge. A color block (a deep or spark card, or inside one) takes shades of
+   its own color, and the navigation bar keeps its color.
+
+   It sits in depth.utilities, so it beats the look of the part it is put on.
+   Every selector is in :where(), so the order here decides between them and
+   your own CSS always wins. Restyle it with --dp-depth-lift, how far the
+   shadows reach (1 is the usual, 0 is none), and --dp-depth-shade, their
+   color. */
+:where([data-dp-depth="0"], [data-dp-depth="1"], [data-dp-depth="2"], [data-dp-depth="3"], [data-dp-depth="4"], [data-dp-depth="5"]) {
+    /* The darkest and lightest surface. The values here are for browsers from
+       before May 2024, which get the light colors. */
+    --dp-depth-floor: color-mix(in srgb, var(--dp-sunken), var(--dp-ground) 20%);
+    --dp-depth-peak: #fff;
+    /* The two sides of the edge: toward the light and away from it. A color
+       block says its own, since its text color runs the other way. */
+    --dp-depth-lit-default: #fff;
+    --dp-depth-dim-default: var(--dp-ink);
+    --dp-depth-lit: color-mix(in srgb, var(--dp-depth-lit-color, var(--dp-depth-lit-default)) var(--dp-depth-key), transparent);
+    --dp-depth-dim: color-mix(in srgb, var(--dp-depth-dim-color, var(--dp-depth-dim-default)) var(--dp-depth-key), transparent);
+    --dp-depth-shadow-default: color-mix(in srgb, var(--dp-depth-dim-color, var(--dp-deep)) 28%, transparent);
+    --dp-depth-drop: calc(var(--dp-depth-height) * 0.125rem * var(--dp-depth-lift, 1) * var(--dp-depth-reach, 1));
+    --dp-depth-fill: var(--dp-depth-block-tone, var(--dp-depth-tone));
+
+    /* A surface that paints its own tone says its text color too, so a box
+       with a theme of its own stays readable */
+    color: var(--dp-ink);
+    background: var(--dp-depth-fill);
+    border: 1px solid;
+    border-color: var(--dp-depth-lit) var(--dp-depth-dim) var(--dp-depth-dim) var(--dp-depth-lit);
+    /* The glass rim is set in Rendered only. The two shadows are what the
+       surface casts and, close under it, where it nearly touches. */
+    box-shadow:
+        inset 0 1px 0 var(--dp-glass-rim, transparent),
+        calc(var(--dp-depth-drop) / 2) var(--dp-depth-drop) calc(var(--dp-depth-drop) * 2) calc(var(--dp-depth-drop) / -2) var(--dp-depth-shade, var(--dp-depth-shadow-default)),
+        calc(var(--dp-depth-drop) / 8) calc(var(--dp-depth-drop) / 8) calc(var(--dp-depth-drop) / 4) var(--dp-depth-shade, var(--dp-depth-shadow-default));
+}
+
+@supports (color: light-dark(#fff, #000)) {
+    :where([data-dp-depth]) {
+        --dp-depth-floor: light-dark(color-mix(in srgb, var(--dp-sunken), var(--dp-ground) 20%), color-mix(in srgb, var(--dp-ground), #000 40%));
+        --dp-depth-peak: light-dark(#fff, color-mix(in srgb, var(--dp-raised), #fff 7%));
+        --dp-depth-lit-default: light-dark(#fff, var(--dp-ink));
+        --dp-depth-dim-default: light-dark(var(--dp-ink), #000);
+        --dp-depth-shadow-default: light-dark(color-mix(in srgb, var(--dp-depth-dim-color, var(--dp-deep)) 28%, transparent), color-mix(in srgb, #000 70%, transparent));
+    }
+}
+
+/* The navigation bar is a color block of its own, so it keeps its color and
+   its text */
+:where(.dp-nav:not(.dp-nav--plain)[data-dp-depth]) {
+    color: revert-layer;
+    background: revert-layer;
+}
+
+/* Sunken: the light falls into it, so the edge turns round and the shadow is inside */
+:where([data-dp-depth="0"]) {
+    --dp-depth-tone: var(--dp-depth-floor);
+    --dp-depth-block-tone: color-mix(in oklab, var(--dp-depth-block), #000 14%);
+    --dp-depth-key: 40%;
+    border-color: var(--dp-depth-dim) var(--dp-depth-lit) var(--dp-depth-lit) var(--dp-depth-dim);
+    box-shadow: inset calc(2px * var(--dp-depth-lift, 1)) calc(3px * var(--dp-depth-lift, 1)) calc(8px * var(--dp-depth-lift, 1)) var(--dp-depth-shade, var(--dp-depth-shadow-default));
+}
+
+/* Flat: level with the page, so the edge is the same all round and nothing is cast */
+:where([data-dp-depth="1"]) {
+    --dp-depth-tone: var(--dp-ground);
+    --dp-depth-block-tone: var(--dp-depth-block);
+    --dp-depth-height: 0;
+    --dp-depth-key: 0%;
+    --dp-depth-lit: color-mix(in srgb, currentColor 24%, transparent);
+    --dp-depth-dim: var(--dp-depth-lit);
+}
+
+:where([data-dp-depth="2"]) {
+    --dp-depth-tone: color-mix(in srgb, var(--dp-ground), var(--dp-raised) 55%);
+    --dp-depth-block-tone: color-mix(in oklab, var(--dp-depth-block), #fff 3%);
+    --dp-depth-height: 1.5;
+    --dp-depth-key: 16%;
+}
+
+:where([data-dp-depth="3"]) {
+    --dp-depth-tone: var(--dp-raised);
+    --dp-depth-block-tone: color-mix(in oklab, var(--dp-depth-block), #fff 5%);
+    --dp-depth-height: 4;
+    --dp-depth-key: 28%;
+}
+
+:where([data-dp-depth="4"]) {
+    --dp-depth-tone: color-mix(in srgb, var(--dp-raised), var(--dp-depth-peak) 50%);
+    --dp-depth-block-tone: color-mix(in oklab, var(--dp-depth-block), #fff 7%);
+    --dp-depth-height: 8;
+    --dp-depth-key: 42%;
+}
+
+:where([data-dp-depth="5"]) {
+    --dp-depth-tone: var(--dp-depth-peak);
+    --dp-depth-block-tone: color-mix(in oklab, var(--dp-depth-block), #fff 10%);
+    --dp-depth-height: 14;
+    --dp-depth-key: 58%;
+}
+
+/* In Rendered the hero note's glass lies on ::before and would hide the tone */
+:where([data-dp-depth]).dp-hero-note::before { content: none; }
+
+/* A plain card inside a deep or spark card that has a level sits in a well
+   made from that level's tone, away from the color of its words */
+:where(.dp-card--deep)[data-dp-depth] { --dp-card-well: color-mix(in srgb, var(--dp-depth-fill), #000 16%); }
+:where(.dp-card--spark)[data-dp-depth] { --dp-card-well: color-mix(in srgb, var(--dp-depth-fill), #fff 30%); }
+
+/* Sticky heads paint the surface under them, so they take the same tone. A
+   table in a card of its own, inside, keeps that card's. */
+:where([data-dp-depth]) > .dp-panel-head { background: inherit; }
+
+:where([data-dp-depth]) .dp-table--sticky:where(:not([data-dp-depth] .dp-card:not([data-dp-depth]) .dp-table--sticky)) { --dp-table-head-fill: var(--dp-depth-fill); }
+
+/* Stronger contrast, from the panel or the device: every edge is the line
+   color at least, with the shaded side nearer the text color the higher it is */
+[data-dp-contrast="more"] :where([data-dp-depth]) {
+    --dp-depth-lit: var(--dp-line);
+    --dp-depth-dim: color-mix(in srgb, var(--dp-line), var(--dp-ink) var(--dp-depth-key));
+}
+
+/* The same when the device asks. The selectors repeat base.css's and the
+   block above on purpose: CSS can't name a selector once. */
+/* jscpd:ignore-start */
+@media (prefers-contrast: more) {
+    :root:not([data-dp-contrast]) :where([data-dp-depth]) {
+        --dp-depth-lit: var(--dp-line);
+        --dp-depth-dim: color-mix(in srgb, var(--dp-line), var(--dp-ink) var(--dp-depth-key));
+    }
+}
+/* jscpd:ignore-end */
+
+@media (forced-colors: active) {
+    :where([data-dp-depth]) { border-color: CanvasText; }
+}

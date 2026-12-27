@@ -53,6 +53,14 @@
     :root:not([data-dp-motion="off"]) { scroll-behavior: smooth; }
 }
 
+/* A box with a theme of its own brings its own colors, so it stops taking
+   depth shades from the color block around it (utilities/depth.css) */
+:where([data-dp-theme]) {
+    --dp-depth-block: initial;
+    --dp-depth-lit-color: initial;
+    --dp-depth-dim-color: initial;
+}
+
 /* ---------- Layout helpers ---------- */
 .dp-wrap {
     inline-size: min(var(--dp-content), 100% - 2 * var(--dp-gutter));

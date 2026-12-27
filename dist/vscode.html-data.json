@@ -740,6 +740,36 @@
       ]
     },
     {
+      "name": "data-dp-depth",
+      "description": "How far a surface sits from the page: its tone, edge and shadow. It never changes the stacking order.",
+      "values": [
+        {
+          "name": "0",
+          "description": "Sunken: below the page, like a tray."
+        },
+        {
+          "name": "1",
+          "description": "Flat: level with the page."
+        },
+        {
+          "name": "2",
+          "description": "Raised: just off the page."
+        },
+        {
+          "name": "3",
+          "description": "Lifted: picked up."
+        },
+        {
+          "name": "4",
+          "description": "Floating: well above the page, such as a menu."
+        },
+        {
+          "name": "5",
+          "description": "Topmost: such as a dialog."
+        }
+      ]
+    },
+    {
       "name": "data-dp-leaving",
       "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden."
     },

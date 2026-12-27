@@ -162,6 +162,11 @@
             "name": "Effects",
             "pages": [
                 {
+                    "file": "depth.html",
+                    "title": "Depth levels",
+                    "about": "Six levels, sunken to topmost, for any surface."
+                },
+                {
                     "file": "object.html",
                     "title": "3D object",
                     "about": "A picture that is a shape first, then a still, then moves."

@@ -7,6 +7,14 @@
     "html": {
       "attributes": [
         {
+          "name": "data-dp-depth",
+          "description": "How far a surface sits from the page: its tone, edge and shadow. It never changes the stacking order. Values: 0, 1, 2, 3, 4, 5.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
           "name": "data-dp-leaving",
           "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden.",
           "value": {
@@ -1039,6 +1047,14 @@
         {
           "name": "--dp-table-hover",
           "description": "The tint of the row under the pointer in a dp-table--hover table."
+        },
+        {
+          "name": "--dp-depth-lift",
+          "description": "How far the shadows of data-dp-depth reach, as a number. Default 1; 0 takes them away."
+        },
+        {
+          "name": "--dp-depth-shade",
+          "description": "The color of the shadows data-dp-depth casts."
         },
         {
           "name": "--dp-gap",

@@ -30,6 +30,12 @@
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
 }
 
+/* A dark bar lights its edge as a deep card does (utilities/depth.css) */
+.dp-nav:not(.dp-nav--plain) {
+    --dp-depth-lit-color: var(--dp-on-deep);
+    --dp-depth-dim-color: #000;
+}
+
 .dp-nav-brand {
     /* Takes the room the menu leaves and wraps its words in it, but never gets
        narrower than its longest word, so it can't run into the links */

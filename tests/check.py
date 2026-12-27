@@ -3987,7 +3987,128 @@ def cards_text(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards)
+# Text and edges that sit on a surface at any level
+DEPTH_WORDS = """<h3 class="dp-card-title" data-need="4.5">Title</h3><p class="dp-card-text" data-need="4.5">Muted text</p>
+<p data-need="4.5"><a class="dp-link" href="#a">Link</a></p><input class="dp-input" aria-label="Sample" data-edge>"""
+# The tones for wrong and right, which a color block has no colors of its own for
+DEPTH_TONES = """<p data-need="4.5" style="color: var(--dp-danger)">Wrong</p><p data-need="4.5" style="color: var(--dp-ok)">Right</p>"""
+
+
+def depth_fixture():
+    """A card and a plain box at every level, alone and inside a deep and a spark card"""
+    def row(holder, words):
+        return "".join(f'<div class="dp-card" data-dp-depth="{level}" data-level="{level}" data-in="{holder} card">{words}</div>'
+                       f'<div data-dp-depth="{level}" data-level="{level}" data-in="{holder} box">{words}</div>' for level in range(6))
+    blocks = "".join(f'<div class="dp-card dp-card--{tone}">{row(tone, DEPTH_WORDS)}</div>' for tone in ("deep", "spark"))
+    own = "".join(f'<div class="dp-card dp-card--{tone}" data-dp-depth="{level}" data-level="{level}" data-in="a {tone} card itself">{DEPTH_WORDS}'
+                  f'<div class="dp-card">{DEPTH_WORDS}</div></div>' for tone in ("deep", "spark") for level in range(6))
+    return row("page", DEPTH_WORDS + DEPTH_TONES) + blocks + own
+
+
+def depth_contrast(browser):
+    """Text keeps 4.5:1 and a field's edge 3:1 on every level, and neighboring levels differ in tone and edge"""
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    found = page.evaluate("(html) => {" + COLOR_MATH + """
+        document.body.innerHTML = html;
+        const fails = new Set();
+        let lowText = [99, ''], lowEdge = [99, ''];
+        const surfaceOf = (el) => rgba(getComputedStyle(el.closest('[data-dp-depth], .dp-card')).backgroundColor);
+        eachSetting((version, name) => {
+            const seen = new Map();
+            for (const surface of document.querySelectorAll('[data-level]')) {
+                const style = getComputedStyle(surface), group = surface.dataset.in;
+                const fill = rgba(style.backgroundColor);
+                if (fill[3] < 255) fails.add(`${name} ${group} ${surface.dataset.level}: see-through`);
+                const look = [fill, style.borderTopColor, style.borderBottomColor] + '';
+                if (seen.get(group) === look) fails.add(`${name} ${group}: level ${surface.dataset.level} looks like the one below`);
+                seen.set(group, look);
+                for (const el of surface.querySelectorAll('[data-need]')) {
+                    const text = el.querySelector('a') || el;
+                    const value = ratio(rgba(getComputedStyle(text).color), surfaceOf(el));
+                    const where = `${name}, ${group} level ${surface.dataset.level}, ${el.textContent}`;
+                    if (value < lowText[0]) lowText = [value, where];
+                    if (value < 4.5) fails.add(`${where} ${value.toFixed(2)}`);
+                }
+                for (const field of surface.querySelectorAll('[data-edge]')) {
+                    const under = surfaceOf(field);
+                    const value = ratio(over(rgba(getComputedStyle(field).borderTopColor), under), under);
+                    const where = `${name}, ${group} level ${surface.dataset.level}, field edge`;
+                    if (value < lowEdge[0]) lowEdge = [value, where];
+                    if (value < 3) fails.add(`${where} ${value.toFixed(2)}`);
+                }
+            }
+        });
+        return { fails: [...fails], lowText, lowEdge };
+    }""", depth_fixture())
+    note("depth: lowest text contrast", f"{found['lowText'][0]:.2f} on {found['lowText'][1]}")
+    note("depth: lowest field edge contrast", f"{found['lowEdge'][0]:.2f} on {found['lowEdge'][1]}")
+    check("depth: text and field edges read on every level, and no level looks like its neighbor", not found["fails"], (len(found["fails"]), found["fails"][:8]))
+    page.context.close()
+
+
+# Parts written in odd ways: closed ones stay closed, and nothing but the look changes
+DEPTH_PARTS = """<div id="plain" class="dp-card">Plain</div>
+<div class="dp-card" id="wrong" data-dp-depth="9">Not a level</div>
+<div id="surface" data-dp-depth="3">
+  <div popover class="dp-menu" role="menu" id="menu" data-dp-depth="4"><button type="button" class="dp-menu-item">Sample</button></div>
+  <dialog class="dp-dialog" id="dialog" data-dp-depth="5" aria-label="Sample"><p>Sample</p></dialog>
+  <div class="dp-card" popover id="pop" data-dp-depth="2">Sample</div>
+  <div class="dp-card" hidden id="gone" data-dp-depth="2">Sample</div>
+  <p id="inner">No level of its own</p>
+  <div data-dp-depth="0" id="nested">Sunken inside lifted</div>
+</div>
+<header class="dp-nav" id="bar" data-dp-depth="4"><a class="dp-nav-brand" href="#a">Sample</a></header>
+<div class="dp-card dp-card--deep"><div data-dp-theme="harbor" data-dp-depth="3" id="themed">Its own theme</div></div>
+<div data-dp-theme="harbor" data-dp-depth="3" id="alone">Its own theme</div>"""
+
+DEPTH_LOOK = """(id) => { const s = getComputedStyle(document.getElementById(id));
+    return { fill: s.backgroundColor, ink: s.color, edge: s.borderTopWidth + ' ' + s.borderTopStyle, color: s.borderBottomColor,
+             shadow: s.boxShadow, z: s.zIndex, shown: s.display !== 'none' }; }"""
+
+
+def depth(browser):
+    """data-dp-depth: six levels that read, on any surface, without opening, hiding or stacking anything"""
+    depth_contrast(browser)
+    for version in ("basic", "rendered"):
+        page = open_page(browser, "docs/depth.html", saved={"version": version}, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        page.evaluate("(html) => { document.body.innerHTML = html; }", DEPTH_PARTS)
+        look = lambda ident: page.evaluate(DEPTH_LOOK, ident)
+        plain, wrong = look("plain"), look("wrong")
+        check(f"depth {version}: a value that isn't a level leaves the card as it was", wrong == plain, (plain, wrong))
+        check(f"depth {version}: a card without a level has no edge", plain["edge"] == "0px none", plain)
+        check(f"depth {version}: closed menus, dialogs, popovers and hidden cards stay away", not any(look(i)["shown"] for i in ("menu", "dialog", "pop", "gone")))
+        check(f"depth {version}: a level never sets the stacking order", all(look(i)["z"] == "auto" for i in ("surface", "nested", "wrong")))
+        check(f"depth {version}: what is inside gets no level of its own", look("inner")["edge"] == "0px none" and look("inner")["shadow"] == "none", look("inner"))
+        check(f"depth {version}: a level inside a level keeps its own", look("nested")["fill"] != look("surface")["fill"] and "inset" in look("nested")["shadow"], (look("surface"), look("nested")))
+        check(f"depth {version}: a box with a theme of its own looks the same in a deep card as outside", look("themed") == look("alone"), (look("themed"), look("alone")))
+        for ident, opener in (("menu", "showPopover"), ("dialog", "showModal"), ("pop", "showPopover")):
+            page.evaluate(f"document.getElementById('{ident}').{opener}()")
+            open_look = look(ident)
+            check(f"depth {version}: an open {ident} takes its level", open_look["shown"] and open_look["edge"] == "1px solid" and open_look["shadow"] != "none", open_look)
+            page.evaluate(f"document.getElementById('{ident}').{'close' if ident == 'dialog' else 'hidePopover'}()")
+        if version == "basic":
+            deep = page.evaluate("() => { const p = document.body.appendChild(document.createElement('i')); p.style.background = 'var(--dp-deep)'; return getComputedStyle(p).backgroundColor; }")
+            check("depth: the navigation bar keeps its color", look("bar")["fill"] == deep, (look("bar"), deep))
+        page.evaluate("document.getElementById('surface').style.setProperty('--dp-depth-lift', '0')")
+        flat = look("surface")["shadow"]
+        check(f"depth {version}: --dp-depth-lift 0 casts nothing", flat.count("0px 0px 0px 0px") >= 2, flat)
+        page.context.close()
+    for look in ("light", "dark"):
+        page = open_page(browser, "docs/depth.html", color_scheme=look, forced_colors="active", reduced_motion="reduce")
+        page.wait_for_timeout(300)
+        if page.evaluate("matchMedia('(forced-colors: active)').matches"):
+            page.evaluate("(html) => { document.body.innerHTML = html; }", depth_fixture())
+            edges = page.evaluate("""() => [...document.querySelectorAll('[data-level]')].filter((el) => {
+                const s = getComputedStyle(el); return s.borderTopWidth !== '1px' || s.borderTopStyle !== 'solid' || s.borderTopColor === s.backgroundColor; }).length""")
+            check(f"depth: forced colors, {look}: every surface keeps an edge", edges == 0, edges)
+        else:
+            note(f"depth: {ENGINE} has no forced colors, so the edges are not measured")
+        page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

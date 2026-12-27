@@ -26,6 +26,14 @@
       "description": "The tint of the row under the pointer in a dp-table--hover table."
     },
     {
+      "name": "--dp-depth-lift",
+      "description": "How far the shadows of data-dp-depth reach, as a number. Default 1; 0 takes them away."
+    },
+    {
+      "name": "--dp-depth-shade",
+      "description": "The color of the shadows data-dp-depth casts."
+    },
+    {
       "name": "--dp-gap",
       "description": "Space between the children of a dp-stack, dp-cluster, dp-split or dp-grid. Not inherited."
     },

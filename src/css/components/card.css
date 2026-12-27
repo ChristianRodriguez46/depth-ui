@@ -256,6 +256,10 @@
     --dp-link: var(--dp-on-deep);
     --dp-line: var(--dp-on-deep-muted);
     --dp-card-well: color-mix(in srgb, var(--dp-ink) 8%, var(--dp-deep));
+    /* What data-dp-depth shades, and the light and dark side of its edge */
+    --dp-depth-block: var(--dp-deep);
+    --dp-depth-lit-color: var(--dp-ink);
+    --dp-depth-dim-color: #000;
     background: var(--dp-deep);
 }
 
@@ -279,6 +283,9 @@
     --dp-link: var(--dp-on-spark);
     --dp-line: var(--dp-on-spark);
     --dp-card-well: var(--dp-sunken);
+    --dp-depth-block: var(--dp-spark);
+    --dp-depth-lit-color: #fff;
+    --dp-depth-dim-color: var(--dp-ink);
     background: var(--dp-spark);
 }
 
