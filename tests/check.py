@@ -5970,6 +5970,7 @@ TIMELINE_PARTS = """() => [...document.querySelector('.dp-timeline').children].m
     return { dot: dot.content !== 'none' && [parseFloat(dot.width), dot.borderTopStyle], mark: Boolean(mark),
         line: line.content !== 'none' && [parseFloat(line.height), line.borderInlineStartStyle], height: box.height,
         indent: document.documentElement.dir === 'rtl' ? box.right - words.right : words.left - box.left,
+        lineStart: parseFloat(document.documentElement.dir === 'rtl' ? line.right : line.left),
         outline: getComputedStyle(mark || item, mark ? null : '::before').outlineStyle };
 })"""
 
@@ -5981,8 +5982,20 @@ TIMELINE_USES = """<main id="box">
     <ol class="dp-timeline"><li class="dp-timeline-item dp-timeline-item--ok"><time datetime="2030-01-03">Jan 3</time><p>Sample paid</p></li></ol></div></main>"""
 
 
+def check_timeline_tones(browser):
+    """A tone on a coming item never shows, so each tone in the docs' examples is also on one that has happened"""
+    page = open_page(browser, "docs/timeline.html", reduced_motion="reduce")
+    hidden = page.evaluate("""['ok', 'danger', 'spark', 'deep'].filter((tone) => [...document.querySelectorAll('[data-doc-preview]')].some((box) => {
+        const toned = [...box.querySelectorAll('.dp-timeline-item--' + tone)];
+        return toned.length && toned.every((item) => item.hasAttribute('data-dp-coming'));
+    }))""")
+    check("timeline: every tone in an example is on an item where it shows", not hidden, hidden)
+    page.context.close()
+
+
 def timeline(browser):
     """Timelines: the dot or mark, a line as tall as its item, the current and coming items, right to left and the listed uses"""
+    check_timeline_tones(browser)
     check_uses(browser, "timeline", TIMELINE_USES, ".dp-timeline")
     for width, direction in ((1280, "ltr"), (320, "ltr"), (320, "rtl")):
         page = part_page(browser, TIMELINE, width)
@@ -5992,6 +6005,7 @@ def timeline(browser):
         check(f"{name}: an item gets a 12px dot, and a mark takes its place", first["dot"] == [12, "solid"] and current["mark"] and not current["dot"], (first, current))
         check(f"{name}: the line runs the height of its item, and the last item has none",
               all(item["line"] and item["height"] - item["line"][0] < 40 for item in (first, current)) and not coming["line"], (first, current, coming))
+        check(f"{name}: the line is under the marks, on the start side", all(item["lineStart"] == 11 for item in (first, current)), [i["lineStart"] for i in (first, current)])
         check(f"{name}: words start beside the marks, on the start side", all(30 <= item["indent"] <= 40 for item in (first, current, coming)), [i["indent"] for i in (first, current, coming)])
         check(f"{name}: the current item has a ring", current["outline"] == "solid" and first["outline"] == "none", (current["outline"], first["outline"]))
         check(f"{name}: a coming item is hollow and dashed, as is the line up to it",
