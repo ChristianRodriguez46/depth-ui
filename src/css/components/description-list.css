@@ -24,8 +24,6 @@
         border-block-end: 1px solid var(--dp-hair);
     }
 
-    & > div:first-child { border-block-start: 1px solid var(--dp-hair); }
-
     & > dt,
     & > div > dt {
         grid-column: 1;
@@ -54,6 +52,9 @@
     /* In a group it stays on the first line, however many values there are */
     & > div > .dp-description-list-action { grid-row: 1; }
 }
+
+/* A list of groups is closed at the top too */
+.dp-description-list:has(> div) { border-block-start: 1px solid var(--dp-hair); }
 
 @container dp-description-list (max-width: 30rem) {
     .dp-description-list,
