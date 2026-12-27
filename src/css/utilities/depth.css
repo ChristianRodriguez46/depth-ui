@@ -139,8 +139,9 @@
     }
 
     /* Stronger contrast, from the panel or the device: a full line inside the
-       edge, and a side that stands out from the face and the page. CSS can't name a selector once, so the device's
-       rule repeats the panel's and base.css's. */
+       edge, and a side that stands out from the face and the page. CSS can't
+       name a selector once, so the device's rule repeats the panel's and
+       base.css's. */
     /* jscpd:ignore-start */
     [data-dp-contrast="more"] & {
         --dp-depth-side: var(--dp-depth-side-strong);
