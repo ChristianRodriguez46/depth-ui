@@ -4691,7 +4691,9 @@ def depth(browser):
 FIND_STUCK = """() => { window.__stuck = [...document.querySelectorAll('body *')].filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position)) }"""
 # What lies over the focused element: null when nothing does. A block taller than
 # the room between the bars can never be wholly clear, so it is left out.
-FOCUS_COVERED = """async () => {
+# Firefox leaves the page where it is while a line of the element shows, so
+# there (lineIsEnough) one clear line will do.
+FOCUS_COVERED = """async (lineIsEnough) => {
     // WebKit scrolls to the focused element a frame later
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const at = document.activeElement;
@@ -4716,6 +4718,14 @@ FOCUS_COVERED = """async () => {
             return hit && over.contains(hit) && !seen.contains(hit);
         }));
     });
+    if (by.length && lineIsEnough) {
+        const middle = (Math.max(box.left, 0) + Math.min(box.right, innerWidth)) / 2;
+        let clear = 0; // pixels in a row
+        for (let y = Math.max(box.top, 0); y < Math.min(box.bottom, innerHeight) && clear < 16; y++) {
+            clear = seen.contains(document.elementFromPoint(middle, y)) ? clear + 1 : 0;
+        }
+        if (clear === 16) return null;
+    }
     return by.length ? [name(seen), (seen.textContent || seen.ariaLabel || '').trim().slice(0, 30), by.map(name).join(' '), Math.round(box.top)] : null;
 }"""
 
@@ -4734,7 +4744,7 @@ def walk_focus(page, key):
             break
         if state == "new":
             stops += 1
-            found = page.evaluate(FOCUS_COVERED)
+            found = page.evaluate(FOCUS_COVERED, ENGINE == "firefox")
             if found:
                 covered.append(found)
     return stops, covered
