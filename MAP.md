@@ -21,6 +21,8 @@ Where everything is.
 | What belongs to a field, and tying hints and errors to its controls | `src/js/field-parts.js` (`src/js/field.js` has show password and the character count) |
 | Keeping a control reached with Tab in view | `src/css/base.css` (scroll padding), `src/js/tab-focus.js` (for Firefox) |
 | The sidebar's collapse button | `src/js/sidebar.js` (the rest of the sidebar is CSS) |
+| Tabs | `src/css/components/tabs.css`, `src/js/tabs.js`, `docs/tabs.html`, `tests/unit/tabs.test.js` |
+| Pagination and steps | `src/css/components/pagination.css` and `steps.css`, `docs/pagination.html`, `docs/steps.html` |
 | Table sorting and stacking | `src/js/table.js`, `src/css/components/list.css` |
 | Dropdown menus | `src/css/components/menu.css`, `src/js/menu.js`, `docs/menu.html` |
 | Accessibility panel, saved choices | `src/js/panel.js`, `src/js/settings.js` (`dp.settings` is `src/js/settings-api.js`), `src/js/head.js` |

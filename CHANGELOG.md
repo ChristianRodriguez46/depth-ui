@@ -2,6 +2,16 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+Tabs (`dp-tabs`): links and sections that `dp.start()` turns into accessible tabs. New in 0.7.0.
+
+Pagination (`dp-pagination`): page links that shorten to previous, this page and next in a narrow box. New in 0.7.0.
+
+Steps (`dp-steps`): where you are in a task, with done and wrong steps marked. New in 0.7.0.
+
 ## 0.6.0 (2026-12-27)
 
 ### What looks or works differently
