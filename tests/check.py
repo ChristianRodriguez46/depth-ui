@@ -1598,16 +1598,23 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
   {DRAWN_FIELDS}"""
 
 
+# What fills its own background with its card's color, and the badges on it
+DRAWN_FILLED = """<div class="dp-menu" role="menu" style="position: static"><button class="dp-menu-item">Item</button><button class="dp-menu-item dp-menu-item--danger">Delete</button></div>
+  <dialog class="dp-dialog" open style="position: static; margin: 0"><div class="dp-dialog-body"><p>Dialog words</p></div></dialog>
+  <table class="dp-table dp-table--sticky"><thead><tr><th>Sticky head</th></tr></thead><tbody><tr><td>Cell</td></tr></tbody></table>
+  <p class="dp-actions"><span class="dp-badge">4</span><span class="dp-badge dp-badge--subtle">9</span></p>"""
+
+
 # A themed box in a color block, with the theme's own words and ground: every part must
 # take the box's colors, and a color block in it its own
-DRAWN_THEMED = """<div data-dp-theme="harbor" style="color: var(--dp-ink); background: var(--dp-ground); padding: 1rem"><div class="dp-state"><p class="dp-state-text">State words</p></div>
+DRAWN_THEMED = f"""<div data-dp-theme="harbor" style="color: var(--dp-ink); background: var(--dp-ground); padding: 1rem"><div class="dp-state"><p class="dp-state-text">State words</p></div>
   <p class="dp-form-status">Status</p><div class="dp-hero-note"><p class="dp-hero-note-text">Note words</p></div>
   <button class="dp-panel-button" style="position: relative; inset: auto" aria-label="Accessibility"></button>
   <div class="dp-card"><p class="dp-card-text">Card words</p></div>
   <p class="dp-actions"><button class="dp-button">Filled</button><button class="dp-button dp-button--plain" data-edge>Plain</button></p>
   <input class="dp-input" placeholder="Field words" data-edge><label class="dp-choice"><input type="checkbox" checked><span data-edge>Chosen</span></label>
   <label class="dp-switch">Switch on<input type="checkbox" role="switch" checked data-edge data-knob></label>
-  <input class="dp-input" placeholder="Wrong words" aria-invalid="true" data-edge>
+  <input class="dp-input" placeholder="Wrong words" aria-invalid="true" data-edge>{DRAWN_FILLED}
   <div class="dp-card dp-card--deep"><button class="dp-button">Filled in deep</button><input class="dp-input" placeholder="Field in deep" data-edge></div></div>
   <div data-dp-theme="harbor"><button class="dp-button">No ground</button><input class="dp-input" placeholder="No ground either">
   <label class="dp-choice"><input type="checkbox"><span>Not chosen, no ground</span></label></div>"""
@@ -1638,7 +1645,7 @@ def drawn_fixtures():
     for tone in ("deep", "spark"):
         surfaces.append(surface(tone, f'class="dp-card dp-card--{tone}"'))
         surfaces.append(surface(f"card in {tone}", f'class="dp-card dp-card--{tone}"', f'<div class="dp-card">{DRAWN_KIT}</div>'))
-    nested = f'<p class="dp-card-text">Muted <a href="#a">link</a></p><p class="dp-actions">{DRAWN_BUTTONS}</p>{DRAWN_FIELDS}'
+    nested = f'<p class="dp-card-text">Muted <a href="#a">link</a></p><p class="dp-actions">{DRAWN_BUTTONS}</p>{DRAWN_FILLED}{DRAWN_FIELDS}'
     for tone, other in (("deep", "spark"), ("spark", "deep")):
         surfaces.append(surface(f"themed box in {tone}", f'class="dp-card dp-card--{tone}"', DRAWN_THEMED))
         surfaces.append(surface(f"{tone} in {other}", f'class="dp-card dp-card--{other}"',
