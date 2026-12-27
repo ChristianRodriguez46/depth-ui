@@ -262,12 +262,12 @@
           "description": "A tile that fills its row's height in a grid that doesn't stretch tiles. Use in dp-tiles."
         },
         {
-          "name": "dp-tile--tall",
-          "description": "A tile two rows high, beside two short tiles. Use in dp-tiles."
+          "name": "dp-tile--rows-2",
+          "description": "A tile two rows high, beside two short tiles. Only directly in dp-tiles."
         },
         {
-          "name": "dp-tile--taller",
-          "description": "A tile three rows high, beside three short tiles. Use in dp-tiles."
+          "name": "dp-tile--rows-3",
+          "description": "A tile three rows high, beside three short tiles. Only directly in dp-tiles."
         },
         {
           "name": "dp-list",
