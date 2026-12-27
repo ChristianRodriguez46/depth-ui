@@ -20,6 +20,14 @@ Cards can set a picture beside their words (`dp-card--side`), which moves above 
 
 ### Fixes
 
+Inside a deep or spark card, a hero note, a form status, a state box, the accessibility button, a switch that is on and a one-time code took the card's own color, so their words and edges, and the code's boxes, could not be seen. Errors and sent messages there use the text color. Buttons, switches, fields and choices in a `data-dp-theme` box inside such a card take the box's colors, and the phone menu of a bar there takes the card's. In Rendered, the glass of the bar, the hero note and the accessibility button takes the card's tone where the page's glass could not carry the card's words, and turns solid in that tone with stronger contrast or reduced transparency. A themed box inside such a card keeps its theme's fills, and a deep card inside a spark card, or a spark card inside a deep one, has controls in its own colors.
+
+A switch that is off is an outline with a knob, so the knob shows on every surface. It could not be seen on a spark card.
+
+Theme colors changed so that words and the edges of fields and buttons read on every surface. `--dp-line`: fig, orchard and harbor, light and dark; in orchard and harbor the dark value is clearly lighter. `--dp-danger`: fig, light. `--dp-muted`: harbor, light. `--dp-on-deep-muted`: orchard, light and dark. A sunken spark card darkens less. Colors you set yourself are unchanged.
+
+A working button shows its turning ring in the bar, its wide menu and its sheet, without its label behind the ring. A button that is also marked disabled, as a form's button is while it sends, shows the ring too; that part needs a browser with `:has()`. `.dp-form-status` sets its own text color.
+
 A choice chip or a switch with a wrong answer is marked, not only the line under it. A disabled input has a dashed edge on every surface, as groups and chips had. A disabled input group on a deep or spark card keeps the card's color, where its value was hard to read. In forced colors a wrong input has a thicker edge; it looked like a right one.
 
 On a small screen with large text, a date input no longer pushes its field past the box around it.

@@ -157,14 +157,14 @@
     --dp-on-deep-muted: #e6bfd0;
     --dp-ink: #2e0f27;
     --dp-muted: #6b4058;
-    --dp-line: #93607f;
+    --dp-line: #8e5c7b;
     --dp-action: #3d1433;
     --dp-action-hover: #6a2350;
     --dp-on-action: #fff6f1;
     --dp-spark: #ffb45c;
     --dp-on-spark: #2e0f27;
     --dp-link: #8c2352;
-    --dp-danger: #a81b2e;
+    --dp-danger: #a4152b;
     --dp-ok: #1d5f3a;
     --dp-wash-from: #ffd9c9;
     --dp-wash-to: #ffc98f;
@@ -182,14 +182,14 @@
         --dp-on-deep-muted: light-dark(#e6bfd0, #e6bfd0);
         --dp-ink: light-dark(#2e0f27, #ffeadf);
         --dp-muted: light-dark(#6b4058, #d8b4c6);
-        --dp-line: light-dark(#93607f, #9c6f8e);
+        --dp-line: light-dark(#8e5c7b, #a67897);
         --dp-action: light-dark(#3d1433, #ffb45c);
         --dp-action-hover: light-dark(#6a2350, #ffc98a);
         --dp-on-action: light-dark(#fff6f1, #2a0c22);
         --dp-spark: light-dark(#ffb45c, #ffb45c);
         --dp-on-spark: light-dark(#2e0f27, #2e0f27);
         --dp-link: light-dark(#8c2352, #ffc27d);
-        --dp-danger: light-dark(#a81b2e, #ffb3ab);
+        --dp-danger: light-dark(#a4152b, #ffb3ab);
         --dp-ok: light-dark(#1d5f3a, #a5e0b6);
         --dp-wash-from: light-dark(#ffd9c9, #1f0a1b);
         --dp-wash-to: light-dark(#ffc98f, #6b2138);
@@ -208,8 +208,8 @@
     --dp-on-deep: #eef4ff;
     --dp-on-deep-muted: #b9c9ea;
     --dp-ink: #0d1b3e;
-    --dp-muted: #43567c;
-    --dp-line: #617aa8;
+    --dp-muted: #405278;
+    --dp-line: #576f9d;
     --dp-action: #12275a;
     --dp-action-hover: #24479b;
     --dp-on-action: #f5f9fe;
@@ -232,8 +232,8 @@
         --dp-on-deep: light-dark(#eef4ff, #eef4ff);
         --dp-on-deep-muted: light-dark(#b9c9ea, #b9c9ea);
         --dp-ink: light-dark(#0d1b3e, #eaf1ff);
-        --dp-muted: light-dark(#43567c, #a9bbdd);
-        --dp-line: light-dark(#617aa8, #6079ae);
+        --dp-muted: light-dark(#405278, #a9bbdd);
+        --dp-line: light-dark(#576f9d, #758fc5);
         --dp-action: light-dark(#12275a, #ff9a78);
         --dp-action-hover: light-dark(#24479b, #ffb79d);
         --dp-on-action: light-dark(#f5f9fe, #0a1226);
@@ -257,10 +257,10 @@
     --dp-sunken: #c6dcc9;
     --dp-deep: #0f3a2a;
     --dp-on-deep: #eef8ee;
-    --dp-on-deep-muted: #b5d3be;
+    --dp-on-deep-muted: #b9d8c2;
     --dp-ink: #0c2a1f;
     --dp-muted: #3d5c4b;
-    --dp-line: #5b7f6b;
+    --dp-line: #537663;
     --dp-action: #0f3a2a;
     --dp-action-hover: #1c5a3e;
     --dp-on-action: #f1f8f0;
@@ -281,10 +281,10 @@
         --dp-sunken: light-dark(#c6dcc9, #1d3a2d);
         --dp-deep: light-dark(#0f3a2a, #1a4a36);
         --dp-on-deep: light-dark(#eef8ee, #eef8ee);
-        --dp-on-deep-muted: light-dark(#b5d3be, #b5d3be);
+        --dp-on-deep-muted: light-dark(#b9d8c2, #b9d8c2);
         --dp-ink: light-dark(#0c2a1f, #e9f5ea);
         --dp-muted: light-dark(#3d5c4b, #a9c6b2);
-        --dp-line: light-dark(#5b7f6b, #5f8a73);
+        --dp-line: light-dark(#537663, #74a088);
         --dp-action: light-dark(#0f3a2a, #f5c63c);
         --dp-action-hover: light-dark(#1c5a3e, #ffdb74);
         --dp-on-action: light-dark(#f1f8f0, #0c2a1f);
@@ -544,6 +544,8 @@
     /* Working: keeps its size, shows a turning ring. Set by form.js. */
     &[data-dp-busy] {
         color: transparent;
+        /* Also where a part that colors its own buttons wins over the line above */
+        -webkit-text-fill-color: transparent;
         cursor: progress;
 
         /* A picture or a colored icon ignores the see-through text color */
@@ -556,11 +558,20 @@
             inline-size: 1.25em;
             block-size: 1.25em;
             margin: auto;
-            border: 2.5px solid var(--dp-on-action);
-            border-inline-end-color: color-mix(in srgb, var(--dp-on-action) 35%, transparent);
+            /* --dp-button-ring is for a part that fills the button with another color */
+            border: 2.5px solid var(--dp-button-ring, var(--dp-on-action));
+            border-inline-end-color: color-mix(in srgb, var(--dp-button-ring, var(--dp-on-action)) 35%, transparent);
             border-radius: 50%;
         }
     }
+}
+
+/* Working and marked disabled too, as a form is while it sends: the ring's
+   color is made for the action fill, and this button has the quiet one. A toggle
+   that is on keeps its own fill. The :where() lets a part that keeps its fill
+   on a disabled button name its own ring. */
+.dp-button:where(:is(:disabled, [aria-disabled="true"]):not([aria-pressed="true"], :has(> input:checked)))[data-dp-busy] {
+    --dp-button-ring: var(--dp-ink);
 }
 
 /* Second choice next to a solid button, and a toggle that is off. The :where()
@@ -577,8 +588,8 @@
 
     /* A plain toggle that is on keeps the ring of its filled look */
     &:not(:where([aria-pressed="true"], :has(> input:checked)))[data-dp-busy]::before {
-        border-color: var(--dp-ink);
-        border-inline-end-color: color-mix(in srgb, var(--dp-ink) 35%, transparent);
+        border-color: var(--dp-button-ring, var(--dp-ink));
+        border-inline-end-color: color-mix(in srgb, var(--dp-button-ring, var(--dp-ink)) 35%, transparent);
     }
 }
 
@@ -614,18 +625,11 @@
 /* A deep or spark card can be the action color itself, so a filled button or
    toggle there fills with the card's text color and writes in the card's color.
    A disabled one gets a faint fill of the card, so its label stays readable. */
-.dp-card--deep .dp-button {
-    --dp-action: var(--dp-on-deep);
-    --dp-action-hover: color-mix(in srgb, var(--dp-on-deep) 85%, var(--dp-deep));
-    --dp-on-action: var(--dp-deep);
-    --dp-sunken: color-mix(in srgb, var(--dp-on-deep) 12%, var(--dp-deep));
-}
-
-.dp-card--spark .dp-button {
-    --dp-action: var(--dp-on-spark);
-    --dp-action-hover: color-mix(in srgb, var(--dp-on-spark) 85%, var(--dp-spark));
-    --dp-on-action: var(--dp-spark);
-    --dp-sunken: color-mix(in srgb, var(--dp-on-spark) 12%, var(--dp-spark));
+:is(.dp-card--deep, .dp-card--spark) .dp-button {
+    --dp-action: var(--dp-ink);
+    --dp-action-hover: color-mix(in srgb, var(--dp-ink) 85%, var(--dp-card-tone));
+    --dp-on-action: var(--dp-card-tone);
+    --dp-sunken: color-mix(in srgb, var(--dp-ink) 12%, var(--dp-card-tone));
 }
 
 /* A text link with an arrow, for the action on a card */
@@ -1060,6 +1064,11 @@
     &:not(:popover-open) { display: none; }
 }
 
+/* A box with a theme of its own in a color block: its controls take the box's
+   surface, not the block's. The blocks come after it, so one in such a box, or
+   with a theme itself, still sets its own. */
+:where(.dp-card--deep, .dp-card--spark) [data-dp-theme] { --dp-card-tone: var(--dp-raised); }
+
 /* Flat color blocks */
 .dp-card--deep {
     --dp-ink: var(--dp-on-deep);
@@ -1067,9 +1076,11 @@
     --dp-link: var(--dp-on-deep);
     --dp-line: var(--dp-on-deep-muted);
     --dp-card-well: color-mix(in srgb, var(--dp-ink) 8%, var(--dp-deep));
+    --dp-card-tone: var(--dp-deep); /* what its controls sit on, also inside a bar */
     /* For data-dp-depth: the color it steps from and the lightest step */
     --dp-depth-block: var(--dp-deep);
     --dp-depth-block-peak: color-mix(in oklab, var(--dp-deep), #fff 12%);
+    --dp-depth-block-sink: initial; /* a spark card around it sets its own */
     background: var(--dp-deep);
 }
 
@@ -1093,8 +1104,10 @@
     --dp-link: var(--dp-on-spark);
     --dp-line: var(--dp-on-spark);
     --dp-card-well: var(--dp-sunken);
+    --dp-card-tone: var(--dp-spark);
     --dp-depth-block: var(--dp-spark);
     --dp-depth-block-peak: color-mix(in oklab, var(--dp-spark), #fff 30%);
+    --dp-depth-block-sink: 6%; /* its words are dark, so sunken it darkens less */
     background: var(--dp-spark);
 }
 
@@ -1107,8 +1120,11 @@
     .dp-card--spark { --dp-card-well: light-dark(var(--dp-sunken), color-mix(in srgb, var(--dp-ink) 8%, var(--dp-spark))); }
 }
 
-/* A card with a theme of its own brings its own colors, and keeps its own well */
-:where(.dp-card--deep, .dp-card--spark) .dp-card:not(.dp-card--deep, .dp-card--spark, [data-dp-theme], :is(.dp-card--deep, .dp-card--spark) [data-dp-theme] *) {
+/* Other parts that paint a fill of their own take the same well there, so the
+   block's words read on them too. A card or box with a theme of its own brings
+   its own colors, and what is in it keeps its own fill. */
+:where(.dp-card--deep, .dp-card--spark)
+    :is(.dp-card, .dp-hero-note, .dp-form-status, .dp-state, .dp-panel-button):not(.dp-card--deep, .dp-card--spark, [data-dp-theme], :is(.dp-card--deep, .dp-card--spark) [data-dp-theme] *) {
     background: var(--dp-card-well);
 }
 
@@ -1567,10 +1583,12 @@
 :is(.dp-nav-menu, .dp-nav-actions) .dp-button {
     color: var(--dp-deep);
     background: var(--dp-on-deep);
+    --dp-button-ring: var(--dp-deep);
 
     &:hover {
         color: var(--dp-on-spark);
         background: var(--dp-spark);
+        --dp-button-ring: var(--dp-on-spark);
     }
 }
 
@@ -1609,7 +1627,7 @@
             overflow-y: auto;
             overscroll-behavior: contain;
             color: var(--dp-ink);
-            background: var(--dp-raised);
+            background: var(--dp-card-tone, var(--dp-raised)); /* in a color block its words are the block's */
             border-radius: var(--dp-radius-l);
             box-shadow: 0 1.5rem 4rem -1rem rgb(0 0 0 / 0.5);
 
@@ -1623,12 +1641,20 @@
             &::backdrop { background: rgb(0 0 0 / 0.5); }
             & :focus-visible { outline-color: var(--dp-link); }
 
+            /* In a spark card the sheet has the mark's own color, so this turns them round */
+            .dp-card--spark & a[aria-current] {
+                color: var(--dp-card-tone);
+                background: var(--dp-ink);
+            }
+
             & .dp-button {
                 color: var(--dp-on-action);
                 background: var(--dp-action);
+                --dp-button-ring: var(--dp-on-action);
 
                 &:hover {
                     color: var(--dp-on-action);
+                    --dp-button-ring: var(--dp-on-action);
                     background: var(--dp-action-hover);
                 }
             }
@@ -2037,25 +2063,42 @@
 }
 
 /* A deep or spark card sets its own text and line colors, so an input there
-   takes the card's color too. Opaque, so a select's list stays readable. */
-.dp-card--deep .dp-input { background: var(--dp-deep); }
-.dp-card--spark .dp-input { background: var(--dp-spark); }
+   takes the card's color too. Opaque, so a select's list stays readable. Only
+   the color: a one-time code's boxes are a background picture. */
+:is(.dp-card--deep, .dp-card--spark) .dp-input { background-color: var(--dp-card-tone); }
+
+/* A one-time code draws itself in forced colors (field.css), so the card's
+   color would stay behind system colored digits */
+@media (forced-colors: active) {
+    :is(.dp-card--deep, .dp-card--spark) .dp-one-time-code-input { background-color: Canvas; }
+}
 
 /* The danger color is too close to these, so anything wrong there takes the
-   text color and a thicker edge. field.css reads them too. */
+   text color and a thicker edge. field.css reads them too. In a box there with
+   a theme of its own, fields have its surface, so its danger color is back. */
+:where(.dp-card--deep, .dp-card--spark) :where([data-dp-theme]) {
+    --dp-field-wrong-edge: initial;
+    --dp-field-wrong-width: initial;
+}
 :where(.dp-card--deep, .dp-card--spark) {
     --dp-field-wrong-edge: var(--dp-ink);
     --dp-field-wrong-width: 2px;
 }
 
-/* Errors and choices there follow the card too. A checked chip turns the
-   card's colors round, because the action color can be the card's own. */
-:is(.dp-card--deep, .dp-card--spark) .dp-field-error { color: var(--dp-ink); }
-.dp-card--deep .dp-choice { --dp-choice-fill: var(--dp-deep); }
-.dp-card--spark .dp-choice { --dp-choice-fill: var(--dp-spark); }
+/* Errors, choices and switches there follow the card too. A checked chip turns
+   the card's colors round, and so does a switch that is on, because the action
+   color can be the card's own. */
+:is(.dp-card--deep, .dp-card--spark) .dp-field-error,
+:is(.dp-card--deep, .dp-card--spark) [data-dp-state] > .dp-form-status { color: var(--dp-ink); }
+:is(.dp-card--deep, .dp-card--spark) .dp-switch { --dp-action: var(--dp-ink); --dp-on-action: var(--dp-card-tone); }
 
 :is(.dp-card--deep, .dp-card--spark) .dp-choice {
-    & span { background: var(--dp-choice-fill); }
+    --dp-choice-fill: var(--dp-card-tone); /* the nearest card's color */
+
+    & span {
+        color: var(--dp-ink);
+        background: var(--dp-choice-fill);
+    }
 
     & input:checked + span {
         color: var(--dp-choice-fill);
@@ -2187,6 +2230,7 @@ textarea.dp-input {
 .dp-form-status {
     padding: var(--dp-space-4);
     font-weight: 600;
+    color: var(--dp-ink); /* its own, to go with its own fill */
     background: var(--dp-sunken);
     border-radius: var(--dp-radius);
 
@@ -2381,12 +2425,17 @@ textarea.dp-input {
         block-size: 1.75rem;
         margin: 0;
         appearance: none;
-        /* Off is a pale track with a dark knob, so it looks different from On in every look */
-        background: radial-gradient(circle at 0.875rem 50%, var(--dp-ink) 0.56rem, transparent 0.6rem), var(--dp-line);
+        /* Off is an outline with a knob, On is filled. Both are the text color on
+           what is behind, so the knob shows on any surface. */
+        background: radial-gradient(circle at 0.875rem 50%, var(--dp-ink) 0.56rem, transparent 0.6rem);
+        box-shadow: inset 0 0 0 2px var(--dp-ink);
         border-radius: 1rem;
         cursor: pointer;
 
-        &:checked { background: radial-gradient(circle at 2.125rem 50%, var(--dp-on-action) 0.56rem, transparent 0.6rem), var(--dp-action); }
+        &:checked {
+            background: radial-gradient(circle at 2.125rem 50%, var(--dp-on-action) 0.56rem, transparent 0.6rem), var(--dp-action);
+            box-shadow: none;
+        }
     }
 
     /* The state in words, so it does not rest on position or color alone */
@@ -2539,7 +2588,8 @@ textarea.dp-input {
         & .dp-link { --dp-last-line: 100%; inline-size: 7rem; min-block-size: var(--dp-target); }
         & .dp-link::after { inset: calc(50% - 0.5lh) auto auto 0; }
         & .dp-field-label { inline-size: 8rem; }
-        & .dp-button { background: none; border-color: transparent; &:where(:not(.dp-button--icon)) { min-inline-size: 8.5rem; } }
+        & .dp-button { background: none; border-color: transparent; }
+        & .dp-button:where(:not(.dp-button--icon)) { min-inline-size: 8.5rem; }
         & .dp-nav-links a { min-inline-size: 5.5rem; margin-inline: var(--dp-space-1); }
         & .dp-choice { min-inline-size: 6rem; min-block-size: var(--dp-target); border-radius: var(--dp-radius-button); }
         & .dp-card-media { background: none; }
@@ -4251,7 +4301,7 @@ dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: no
     /* Sunken: the light falls into it, so the dark side turns round, inside */
     &:where([data-dp-depth="0"]) {
         --dp-depth-tone: var(--dp-depth-floor);
-        --dp-depth-block-tone: color-mix(in oklab, var(--dp-depth-block), #000 14%);
+        --dp-depth-block-tone: color-mix(in oklab, var(--dp-depth-block), #000 var(--dp-depth-block-sink, 14%));
         --dp-depth-thick: 0px; /* not the thickness of a box around it */
         box-shadow:
             inset 2px 2px 0 var(--dp-depth-side),
@@ -4321,8 +4371,9 @@ dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: no
     }
 
     /* Stronger contrast, from the panel or the device: a full line inside the
-       edge, and a side that stands out from the face and the page. CSS can't name a selector once, so the device's
-       rule repeats the panel's and base.css's. */
+       edge, and a side that stands out from the face and the page. CSS can't
+       name a selector once, so the device's rule repeats the panel's and
+       base.css's. */
     /* jscpd:ignore-start */
     [data-dp-contrast="more"] & {
         --dp-depth-side: var(--dp-depth-side-strong);

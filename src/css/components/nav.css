@@ -102,10 +102,12 @@
 :is(.dp-nav-menu, .dp-nav-actions) .dp-button {
     color: var(--dp-deep);
     background: var(--dp-on-deep);
+    --dp-button-ring: var(--dp-deep);
 
     &:hover {
         color: var(--dp-on-spark);
         background: var(--dp-spark);
+        --dp-button-ring: var(--dp-on-spark);
     }
 }
 
@@ -144,7 +146,7 @@
             overflow-y: auto;
             overscroll-behavior: contain;
             color: var(--dp-ink);
-            background: var(--dp-raised);
+            background: var(--dp-card-tone, var(--dp-raised)); /* in a color block its words are the block's */
             border-radius: var(--dp-radius-l);
             box-shadow: 0 1.5rem 4rem -1rem rgb(0 0 0 / 0.5);
 
@@ -158,12 +160,20 @@
             &::backdrop { background: rgb(0 0 0 / 0.5); }
             & :focus-visible { outline-color: var(--dp-link); }
 
+            /* In a spark card the sheet has the mark's own color, so this turns them round */
+            .dp-card--spark & a[aria-current] {
+                color: var(--dp-card-tone);
+                background: var(--dp-ink);
+            }
+
             & .dp-button {
                 color: var(--dp-on-action);
                 background: var(--dp-action);
+                --dp-button-ring: var(--dp-on-action);
 
                 &:hover {
                     color: var(--dp-on-action);
+                    --dp-button-ring: var(--dp-on-action);
                     background: var(--dp-action-hover);
                 }
             }

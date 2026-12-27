@@ -1390,6 +1390,14 @@ def usability_css(browser):
         page.context.close()
 
 
+READ_SCREENSHOT = """
+    // Decoded in full before it is drawn: a very tall <img> could be drawn blank in places
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, 0, 0);
+"""
+
 # For scripts that measure contrast in the page: rgba(), over(), lum() and ratio()
 COLOR_MATH = """
         const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -1500,6 +1508,382 @@ def forced_marks(browser):
             }"""))
         low = [(name, ratios) for name, ratios in found if ratios[0] < 3 or min(ratios[1:], default=3) < 3]
         check(f"contrast: forced colors, {look}: every state mark stands out from the page", len(found) == 8 and not low, low or found)
+        # A code keeps its own colors there, so it needs the system's ground, not the theme's color for the card
+        grounds = page.evaluate("""() => {
+            document.body.innerHTML = ['deep', 'spark'].map((tone) => `<div class="dp-card dp-card--${tone}">`
+                + '<div class="dp-one-time-code"><input class="dp-input dp-one-time-code-input"></div></div>').join('');
+            const system = document.body.appendChild(document.createElement('i'));
+            system.style.backgroundColor = 'Canvas';
+            return [system, ...document.querySelectorAll('.dp-one-time-code-input')].map((el) => getComputedStyle(el).backgroundColor);
+        }""")
+        check(f"contrast: forced colors, {look}: a one-time code in a color block lies on the system's color", len(set(grounds)) == 1, grounds)
+        page.context.close()
+
+
+# Every part that writes or has an edge, in each state that changes a color. Left
+# to other checks: forced colors (forced_marks), disabled controls, which WCAG
+# exempts (a working button's ring is read all the same, to say it is working), and words drawn by CSS, which
+# take the colors of real words measured here (a switch's On and Off) or are
+# decoration (the breadcrumb's mark). In
+# the fixture's copy of the CSS, [data-hover] and [data-focus] stand for :hover
+# and :focus-visible, so all states are drawn at once.
+DRAWN_BUTTONS = "".join(
+    f'<button class="dp-button{kind}" {state} data-hover>Hovered</button><button class="dp-button{kind}" {state}>Button</button>'
+    for kind, state in (("", ""), (" dp-button--plain", "data-edge"), (" dp-button--small", 'aria-pressed="false" data-edge'), ("", 'aria-pressed="true"')))
+# Working buttons, as they are and as form.js leaves them while a form sends
+DRAWN_BUSY = "".join(
+    f'<button class="dp-button{kind}" {state} data-dp-busy data-spin>Saving</button>'
+    for kind, state in (("", ""), (" dp-button--plain", ""), ("", 'aria-pressed="true"'), ("", 'aria-pressed="false"'))
+    for state in (state, f'{state} aria-disabled="true"', f"{state} disabled"))
+# The same in the bar, its wide menu and its sheet, where the bar picks the fill
+DRAWN_BAR_BUSY = "".join(f'<button class="dp-button{kind}" data-dp-busy data-spin {state}>Saving</button>'
+                         for kind in ("", " dp-button--plain") for state in ("", "disabled"))
+DRAWN_BADGES = "".join(f'<span class="dp-badge {tone} {style}">{(tone or "neutral")[-3:]} 12</span>'
+                       for tone in ("", "dp-badge--ok", "dp-badge--danger", "dp-badge--spark", "dp-badge--deep")
+                       for style in ("", "dp-badge--subtle", "dp-badge--outline"))
+DRAWN_FIELDS = """<div class="dp-field"><label class="dp-field-label">Label <span class="dp-field-hint">(optional)</span></label>
+    <input class="dp-input" placeholder="Placeholder" data-edge><input class="dp-input" value="Typed words" data-edge>
+    <p class="dp-field-hint">Hint</p><p class="dp-field-count">12 of 80</p><p class="dp-field-count" data-dp-over>90 of 80</p>
+    <p class="dp-field-error">Wrong answer</p></div>
+  <input class="dp-input" value="Read only" readonly data-edge><input class="dp-input" value="Wrong" aria-invalid="true" data-edge>
+  <input class="dp-input" value="Hovered" data-hover data-edge><input class="dp-input" value="Focused" data-focus data-ring>
+  <select class="dp-input" data-edge><option>Selected option</option></select>
+  <div class="dp-input-group" data-edge><span class="dp-input-group-text">$</span><input class="dp-input" value="42.00"></div>
+  <div class="dp-one-time-code"><input class="dp-input dp-one-time-code-input" value="123456" data-edge="top"></div>
+  <div class="dp-choices"><label class="dp-choice"><input type="checkbox"><span data-edge>Off</span></label>
+    <label class="dp-choice"><input type="checkbox" checked><span data-edge>Chosen</span></label>
+    <label class="dp-choice"><input type="radio" data-hover><span data-edge>Hovered</span></label>
+    <label class="dp-choice"><input type="radio" aria-invalid="true"><span data-edge>Wrong</span></label>
+    <label class="dp-choice"><input type="checkbox" data-focus><span data-ring>Focused</span></label></div>
+  <label class="dp-switch">Switch off<input type="checkbox" role="switch" data-edge data-knob></label>
+  <label class="dp-switch">Switch on<input type="checkbox" role="switch" checked data-edge data-knob></label>
+  <label class="dp-switch">Switch focused<input type="checkbox" role="switch" data-focus data-ring></label>"""
+DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text">Muted words with <a href="#a">a link</a> and <a href="#a" data-hover>a hovered one</a></p>
+  <p>Plain words <span class="dp-sample">Sample</span></p><p class="dp-card-meta">$12.50</p>
+  <p class="dp-actions"><a class="dp-link" href="#a">Card link</a><a class="dp-link" href="#a" data-focus data-ring>Focused link</a></p>
+  <p class="dp-actions">{DRAWN_BUTTONS}<button class="dp-button" data-focus data-ring>Focused</button>
+    <button class="dp-button dp-button--plain" data-focus data-ring>Focused plain</button></p>
+  <p class="dp-actions">{DRAWN_BUSY}</p>
+  <div class="dp-buttons" role="group" data-edge><button class="dp-button dp-button--plain">One</button><button class="dp-button dp-button--plain" data-focus data-ring>Ring</button>
+    <button class="dp-button" aria-pressed="true">Two</button></div>
+  <p class="dp-actions">{DRAWN_BADGES}</p>
+  <div class="dp-table-scroll"><table class="dp-table dp-table--stripes dp-table--hover"><caption>Caption</caption>
+    <thead><tr><th>Item</th><th class="dp-table-number" aria-sort="ascending"><button type="button" class="dp-table-sort">Price</button></th></tr></thead>
+    <tbody><tr><th scope="row">Loaf</th><td class="dp-table-number">4.50</td></tr><tr><th scope="row">Roll</th><td class="dp-table-number">1.25</td></tr>
+    <tr data-hover><th scope="row">Cake</th><td class="dp-table-number">9.00</td></tr></tbody></table></div>
+  <ul class="dp-list"><li class="dp-list-item"><h4 class="dp-list-title">Row title</h4><p class="dp-list-text">Row words</p><span class="dp-list-end">3.20</span></li></ul>
+  <details class="dp-fold"><summary>Closed question</summary></details><details class="dp-fold"><summary data-hover>Hovered question</summary></details>
+  <details class="dp-fold" open><summary data-focus data-ring>Open question</summary><div class="dp-fold-body"><p>Answer</p></div></details>
+  <nav class="dp-breadcrumb" aria-label="Path"><ol class="dp-breadcrumb-list"><li class="dp-breadcrumb-item"><a href="#a">Home</a></li>
+    <li class="dp-breadcrumb-item"><a href="#a" data-hover>Hovered</a></li><li class="dp-breadcrumb-item"><a href="#a" aria-current="page">Here</a></li></ol></nav>
+  <div class="dp-menu" role="menu" style="position: static"><span class="dp-menu-label">Label</span><button class="dp-menu-item">Item <span class="dp-menu-key">Ctrl K</span></button>
+    <button class="dp-menu-item" data-hover>Hovered <span class="dp-menu-key">Ctrl H</span></button><button class="dp-menu-item dp-menu-item--danger">Delete</button>
+    <button class="dp-menu-item dp-menu-item--danger" data-hover>Delete hovered</button><button class="dp-menu-item" role="menuitemradio" aria-checked="true" data-focus data-ring>Chosen</button></div>
+  <aside class="dp-sidebar"><p class="dp-sidebar-title">Group</p><a class="dp-sidebar-link" href="#a"><span class="dp-sidebar-label">Link</span><span class="dp-badge">4</span></a>
+    <a class="dp-sidebar-link" href="#a" data-hover><span class="dp-sidebar-label">Hovered</span></a><a class="dp-sidebar-link" href="#a" aria-current="page"><span class="dp-sidebar-label">Current</span></a>
+    <a class="dp-sidebar-link" href="#a" data-focus data-ring><span class="dp-sidebar-label">Focused</span></a></aside>
+  <header class="dp-nav"><a class="dp-nav-brand" href="#a">Brand</a><div class="dp-nav-menu"><ul class="dp-nav-links"><li><a href="#a">Link</a></li>
+    <li><a href="#a" data-hover>Hovered</a></li><li><a href="#a" aria-current="page">Current</a></li><li><a href="#a" data-focus data-ring>Ring</a></li></ul></div>
+    <div class="dp-nav-actions"><a class="dp-button" href="#a">Order</a><a class="dp-button" href="#a" data-hover>Hovered</a></div></header>
+  <div class="dp-hero-note"><p class="dp-hero-note-title">Note</p><p class="dp-hero-note-text">Note words with <a href="#a">a link</a></p></div>
+  <button class="dp-panel-button" style="position: relative; inset: auto" aria-label="Accessibility"></button>
+  <dialog class="dp-dialog" open style="position: static; margin: 0"><div class="dp-dialog-head"><h3 class="dp-dialog-title">Dialog</h3></div>
+    <div class="dp-dialog-body"><p>Dialog words</p></div></dialog>
+  {"".join(f'<div class="dp-toast{tone}"><span class="dp-toast-icon"></span><p class="dp-toast-text">Toast message</p><button class="dp-button dp-button--small dp-button--plain dp-toast-action" data-edge>Undo</button></div>'
+           for tone in ("", " dp-toast--ok", " dp-toast--danger"))}
+  <div class="dp-state"><h3 class="dp-state-title">Nothing yet</h3><p class="dp-state-text">State words</p></div>
+  <p class="dp-form-status">Status</p><div data-dp-state="error"><p class="dp-form-status">Not sent</p></div><div data-dp-state="sent"><p class="dp-form-status">Sent</p></div>
+  {DRAWN_FIELDS}"""
+
+
+# A themed box in a color block, with the theme's own words and ground: every part must
+# take the box's colors, and a color block in it its own
+DRAWN_THEMED = """<div data-dp-theme="harbor" style="color: var(--dp-ink); background: var(--dp-ground); padding: 1rem"><div class="dp-state"><p class="dp-state-text">State words</p></div>
+  <p class="dp-form-status">Status</p><div class="dp-hero-note"><p class="dp-hero-note-text">Note words</p></div>
+  <button class="dp-panel-button" style="position: relative; inset: auto" aria-label="Accessibility"></button>
+  <div class="dp-card"><p class="dp-card-text">Card words</p></div>
+  <p class="dp-actions"><button class="dp-button">Filled</button><button class="dp-button dp-button--plain" data-edge>Plain</button></p>
+  <input class="dp-input" placeholder="Field words" data-edge><label class="dp-choice"><input type="checkbox" checked><span data-edge>Chosen</span></label>
+  <label class="dp-switch">Switch on<input type="checkbox" role="switch" checked data-edge data-knob></label>
+  <input class="dp-input" placeholder="Wrong words" aria-invalid="true" data-edge>
+  <div class="dp-card dp-card--deep"><button class="dp-button">Filled in deep</button><input class="dp-input" placeholder="Field in deep" data-edge></div></div>
+  <div data-dp-theme="harbor"><button class="dp-button">No ground</button><input class="dp-input" placeholder="No ground either">
+  <label class="dp-choice"><input type="checkbox"><span>Not chosen, no ground</span></label></div>"""
+
+
+def drawn_glass(tone, behind):
+    """The glass parts of a color block over the hardest backdrop for its words"""
+    return f"""<div data-surface="glass in {tone}" class="dp-card dp-card--{tone}"><div data-hard style="background: {behind}; padding: 1rem">
+      <header class="dp-nav"><a class="dp-nav-brand" href="#a">Brand</a><div class="dp-nav-menu"><ul class="dp-nav-links"><li><a href="#a">Link</a></li>
+        <li><a href="#a" aria-current="page" data-pill="{tone}">Current</a></li></ul></div></header>
+      <div class="dp-hero-note"><p class="dp-hero-note-title">Note</p><p class="dp-hero-note-text">Note words with <a href="#a">a link</a></p></div>
+      <button class="dp-panel-button" style="position: relative; inset: auto" aria-label="Accessibility" data-edge></button></div></div>"""
+
+
+DRAWN_GLASS = drawn_glass("deep", "#fff") + drawn_glass("spark", "#000")
+
+
+def drawn_fixtures():
+    """The kit on the page, on each surface and nested, then at each depth level:
+    two pages, because Chrome leaves parts of one very tall screenshot unpainted.
+    The page's own color comes first and last, where the color wash is at its ends."""
+    words = """<h3 class="dp-card-title">Nested</h3><p class="dp-card-text">Muted <a href="#a">link</a></p><p class="dp-field-error">Wrong</p>
+        <input class="dp-input" placeholder="Nested" data-edge><button class="dp-button dp-button--plain" data-edge>Plain</button><span class="dp-badge dp-badge--subtle">9</span>"""
+    def surface(name, attributes, inner=DRAWN_KIT):
+        return f'<div data-surface="{name}" {attributes}>{inner}</div>'
+    surfaces = [surface("page", ""), surface("card", 'class="dp-card"'),
+                surface("sunken", 'class="dp-card"', f'<div class="dp-card">{DRAWN_KIT}</div>')]
+    for tone in ("deep", "spark"):
+        surfaces.append(surface(tone, f'class="dp-card dp-card--{tone}"'))
+        surfaces.append(surface(f"card in {tone}", f'class="dp-card dp-card--{tone}"', f'<div class="dp-card">{DRAWN_KIT}</div>'))
+    nested = f'<p class="dp-card-text">Muted <a href="#a">link</a></p><p class="dp-actions">{DRAWN_BUTTONS}</p>{DRAWN_FIELDS}'
+    for tone, other in (("deep", "spark"), ("spark", "deep")):
+        surfaces.append(surface(f"themed box in {tone}", f'class="dp-card dp-card--{tone}"', DRAWN_THEMED))
+        surfaces.append(surface(f"{tone} in {other}", f'class="dp-card dp-card--{other}"',
+                                f'<div class="dp-card dp-card--{tone}" data-dp-depth="0">{nested}</div>'))
+    # The bar's working buttons in its wide menu and beside it, then in its sheet
+    bar = (f'<header class="dp-nav"><div class="dp-nav-menu">{DRAWN_BAR_BUSY}</div>'
+           f'<div class="dp-nav-actions">{DRAWN_BAR_BUSY}</div></header>')
+    for name, attributes in (("bar", ""), ("bar in deep", 'class="dp-card dp-card--deep"'), ("bar in spark", 'class="dp-card dp-card--spark"')):
+        surfaces.append(surface(name, f"data-bar {attributes}", bar))
+    def sheet(current):
+        return ('<header class="dp-nav"><div class="dp-nav-menu" popover data-open><ul class="dp-nav-links"><li><a href="#a">Link</a></li>'
+                f'<li><a href="#a" aria-current="page" {current}>Current</a></li></ul>{DRAWN_BAR_BUSY}<a class="dp-button" href="#a">Order</a></div></header>')
+    surfaces.append(surface("sheet", "data-sheet", sheet("")))
+    for tone in ("deep", "spark"):
+        surfaces.append(surface(f"sheet in {tone}", f'data-sheet class="dp-card dp-card--{tone}"', sheet("data-edge")))
+    surfaces.append(DRAWN_GLASS)
+    flat, surfaces = surfaces, []
+    for level in range(6):
+        for tone in ("", " dp-card--deep", " dp-card--spark"):
+            surfaces.append(surface(f"depth {level}{tone.replace(' dp-card--', ' ')}", f'class="dp-card{tone}" data-dp-depth="{level}"',
+                                    f'{DRAWN_KIT if level in (0, 5) else words}<div class="dp-card">{words}</div>'))
+    surfaces.append(surface("box at depth 0 in depth 5", 'data-dp-depth="5"', f'<div data-dp-depth="0" style="padding: 1rem">{words}</div>'))
+    end = surface("page", "", DRAWN_FIELDS + words)
+    return "".join(flat + [end]), "".join([surface("page", "")] + surfaces + [end])
+
+
+# Reads a screenshot taken with the words see-through: for each piece of text the
+# worst pixel behind it, for each edge and focus ring the pixels it touches.
+DRAWN_MEASURE = "async ([data, unread]) => {" + READ_SCREENSHOT + COLOR_MATH + """
+    const found = new Map(), counted = { text: 0, edge: 0, ring: 0, knob: 0 };
+    const pixel = (x, y) => [...context.getImageData(Math.round(x), Math.round(y), 1, 1).data.slice(0, 3)];
+    const record = (kind, el, value, need) => {
+        counted[kind] += 1;
+        if (value >= need) return;
+        const part = `${kind} ${el.tagName.toLowerCase()}${el.className ? '.' + String(el.className).trim().replaceAll(/ +/g, '.') : ''}`
+            + `${el.closest('[data-hover]') ? ' hovered' : ''} "${(el.textContent || el.value || '').trim().slice(0, 18)}"`;
+        const key = `${part} | ${el.closest('[data-surface]').dataset.surface}`;
+        if (!found.has(key) || value < found.get(key)[0]) found.set(key, [value, need]);
+    };
+    // Left out: disabled controls, which WCAG exempts, and what is only for screen readers or decoration
+    const exempt = (el) => el.closest(':disabled, [aria-disabled="true"], .dp-hidden, [aria-hidden="true"]') || el.matches('input:disabled + *');
+    const opacity = (el) => el ? Number(getComputedStyle(el).opacity) * opacity(el.parentElement) : 1;
+
+    const readText = (el, color, boxes) => {
+        const style = getComputedStyle(el);
+        const ink = rgba(color);
+        // A working button hides its own label; any other words with no color are a fault
+        if (exempt(el) || el.closest('[data-dp-busy]') || !el.checkVisibility({ visibilityProperty: true })) return;
+        ink[3] *= opacity(el);
+        const size = parseFloat(style.fontSize);
+        const need = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
+        let worst = 99;
+        for (const box of boxes) {
+            const x = Math.ceil(box.left) + 1, y = Math.ceil(box.top) + 1, width = Math.floor(box.right) - 1 - x, height = Math.floor(box.bottom) - 1 - y;
+            if (width < 1 || height < 1) continue;
+            const bytes = context.getImageData(x, y, width, height).data;
+            const colors = new Set();
+            for (let i = 0; i < bytes.length; i += 4) colors.add((bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2]);
+            for (const c of colors) {
+                const under = [c >> 16, (c >> 8) & 255, c & 255];
+                worst = Math.min(worst, ratio(over(ink, under), under));
+            }
+        }
+        if (worst < 99) record('text', el, worst, need);
+    };
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.data.trim() || node.parentElement.closest('option, style, script')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        readText(node.parentElement, getComputedStyle(node.parentElement).color, range.getClientRects());
+    }
+    // A control's value or placeholder is no text node: its content box is read instead
+    for (const el of document.querySelectorAll('input:not([type="checkbox"], [type="radio"]), select')) {
+        if (unread && el.matches(unread)) continue;
+        const style = getComputedStyle(el), box = el.getBoundingClientRect(), side = (name) => parseFloat(style[name]);
+        const left = box.left + side('borderLeftWidth') + side('paddingLeft');
+        let right = box.right - side('borderRightWidth') - side('paddingRight');
+        if (el.tagName === 'SELECT') right = left + (right - left) / 2; // short of the browser's arrow
+        if (el.matches('.dp-one-time-code-input')) right = left + side('fontSize') / 2; // inside the first digit's box
+        const middle = box.top + box.height / 2, half = side('fontSize') / 2;
+        readText(el, el.value ? style.color : getComputedStyle(el, '::placeholder').color, [{ left, right, top: middle - half, bottom: middle + half }]);
+    }
+
+    // Points on each side of a box, as [x, y, outward x, outward y], on its straight part where it has one
+    const sides = (el, which) => {
+        const box = el.getBoundingClientRect(), corner = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, box.width / 2, box.height / 2);
+        return [
+            ...[0.2, 0.5, 0.8].flatMap((at) => [['top', box.left + corner + (box.width - 2 * corner) * at, box.top, 0, -1],
+                ['bottom', box.left + corner + (box.width - 2 * corner) * at, box.bottom - 1, 0, 1]]),
+            // A pill's ends are all curve, where smoothing thins a line, so it is read above and below only
+            ...(2 * corner >= box.height ? [] : [['left', box.left, box.top + box.height / 2, -1, 0], ['right', box.right - 1, box.top + box.height / 2, 1, 0]])
+        ].filter(([side]) => !which || which === side).map(([, ...point]) => point);
+    };
+    // An edge: something drawn across a control's boundary stands out from what is just outside it.
+    // data-edge="top" reads one side only, for a one-time code, whose boxes have gaps down the others.
+    for (const el of document.querySelectorAll('[data-edge]')) {
+        if (exempt(el)) continue;
+        let worst = 99;
+        for (const [x, y, dx, dy] of sides(el, el.dataset.edge)) {
+            const outside = pixel(x + 3 * dx, y + 3 * dy);
+            let best = 1;
+            for (let step = 1; step >= -2; step -= 1) best = Math.max(best, ratio(pixel(x + step * dx, y + step * dy), outside));
+            worst = Math.min(worst, best);
+        }
+        record('edge', el, worst, 3);
+    }
+    // A switch's knob stands out from its track, read where the knob sits when turned the other way
+    for (const el of document.querySelectorAll('[data-knob]')) {
+        const box = el.getBoundingClientRect(), y = box.top + box.height / 2;
+        const [start, end] = [pixel(box.left + box.height / 2, y), pixel(box.right - box.height / 2, y)];
+        record('knob', el, ratio(start, end), 3);
+    }
+    // The current page's pill stands out from glass that is toned like its card
+    const toned = document.documentElement.dataset.dpLook === 'dark' || 'dpContrast' in document.documentElement.dataset;
+    for (const el of document.querySelectorAll('[data-pill="spark"]')) {
+        if (!toned || document.documentElement.dataset.dpVersion !== 'rendered') continue;
+        const box = el.getBoundingClientRect(), x = box.left + box.width / 2;
+        record('edge', el, ratio(pixel(x, box.top + 2), pixel(x, box.top - 3)), 3);
+    }
+    // A working button's ring stands out from the button: read at its top, against its middle
+    for (const el of document.querySelectorAll('[data-spin]')) {
+        const box = el.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+        const spinner = getComputedStyle(el, '::before');
+        const top = y - parseFloat(spinner.height) / 2 - parseFloat(spinner.borderTopWidth);
+        record('ring', el, Math.max(...[0, 1, 2].map((step) => ratio(pixel(x, top + step), pixel(x, y)))), 3);
+    }
+    // A focus ring: it stands out from what it touches, on both sides
+    for (const el of document.querySelectorAll('[data-ring]')) {
+        const style = getComputedStyle(el), width = parseFloat(style.outlineWidth), offset = parseFloat(style.outlineOffset);
+        if (style.outlineStyle === 'none' || !width) { record('ring', el, 0, 3); continue; }
+        let worst = 99;
+        // Above and below: in a row of links the ring lies over its neighbors at the sides
+        for (const [x, y, dx, dy] of sides(el).filter(([, , , up]) => up)) {
+            const at = (step) => pixel(x + step * dx, y + step * dy);
+            const start = offset + 1; // the first pixel of the ring, counted outward from the box's last one
+            const ring = at(start + Math.floor(width / 2));
+            worst = Math.min(worst, ratio(ring, at(start + width + 1)), ratio(ring, at(start - 2)));
+        }
+        record('ring', el, worst, 3);
+    }
+    return { fails: [...found].map(([key, [value, need]]) => [key, value, need]), counted };
+}"""
+
+DRAWN_WIDTH = 2800  # seven columns, which keeps the page short enough for one screenshot
+
+# The same words, with nothing to see of them; currentColor stays what it was
+DRAWN_UNSEEN = """*, *::before, *::after, ::placeholder { -webkit-text-fill-color: transparent !important; text-shadow: none !important;
+    text-decoration-color: transparent !important; caret-color: transparent !important; }
+body { columns: 7; column-gap: 24px; padding: 24px; }
+[data-bar] :is(.dp-nav, .dp-nav-menu, .dp-nav-actions) { display: grid; gap: 16px; }
+/* The sheet where it would lie in the page: opened for real, it would dim everything else */
+[data-sheet] .dp-nav-menu[popover] { position: static !important; }
+[data-hard] { display: grid; gap: 16px; }
+/* The shine at its strongest over all of the glass */
+[data-hard] :is(.dp-nav, .dp-hero-note, .dp-panel-button)::before {
+    background: linear-gradient(var(--dp-glass-shine, transparent), var(--dp-glass-shine, transparent)), var(--dp-glass) !important; }
+[data-surface], [data-surface] .dp-card { display: grid; gap: 16px; }
+[data-surface] { break-inside: avoid; margin-block-end: 24px; }
+[data-surface] .dp-actions { row-gap: 24px; }"""
+
+
+def steady_screenshot(page, tries=5):
+    """A screenshot, as base64. Chrome now and then hands back a very tall one with
+    parts not yet painted, so there two takes in a row have to agree."""
+    if ENGINE != "chrome":
+        return base64.b64encode(page.screenshot()).decode()
+    session = page.context.new_cdp_session(page)
+
+    def take():  # the same pixels as page.screenshot(), far sooner
+        return session.send("Page.captureScreenshot", {"format": "png", "optimizeForSpeed": True})["data"]
+    last = take()
+    for _ in range(tries):
+        last, before = take(), last
+        if last == before:
+            break
+    session.detach()
+    return last
+
+
+def drawn_page(browser, body, reduced_transparency=False):
+    """The drawn fixture with :hover, :focus-visible and :popover-open turned into attributes"""
+    def fixture(page):
+        def with_states(route):
+            css = (ROOT / "dist" / route.request.url.rsplit("/", 1)[1]).read_text(encoding="utf-8")
+            css = css.replace(":hover", "[data-hover]").replace(":focus-visible", "[data-focus]").replace(":popover-open", "[data-open]")
+            if reduced_transparency:  # Playwright cannot ask for it, so the rules are made to apply
+                css = css.replace("(prefers-reduced-transparency: reduce)", "all")
+            route.fulfill(content_type="text/css", body=css)
+        page.route("**/dist/depth-ui*.css", with_states)
+        page.route("**/drawn-fixture.html", lambda route: route.fulfill(content_type="text/html", body=
+            '<!DOCTYPE html><html lang="en" data-dp-theme="fig"><link rel="stylesheet" href="dist/depth-ui.css">'
+            f'<link rel="stylesheet" href="dist/depth-ui-rendered.css"><style>{DRAWN_UNSEEN}</style><body>{body}'))
+    return open_page(browser, "drawn-fixture.html", DRAWN_WIDTH, 1000, before=fixture, reduced_motion="reduce")
+
+
+def measure_drawn(page, theme, look, version, more):
+    """One setting: what fell short, how many of each kind were read, and two of the colors on screen"""
+    palette, height = page.evaluate("""async ([theme, look, version, more]) => {
+        const root = document.documentElement;
+        Object.assign(root.dataset, { dpTheme: theme, dpLook: look, dpVersion: version });
+        if (more) root.dataset.dpContrast = 'more'; else delete root.dataset.dpContrast;
+        const card = document.querySelector('.dp-card--deep');
+        root.scrollHeight;              // lays the page out, which asks for the theme's fonts
+        await document.fonts.ready;     // so nothing moves between the picture and the measuring
+        return [`${getComputedStyle(document.body).backgroundColor} ${getComputedStyle(card).backgroundColor}`, root.scrollHeight];
+    }""", [theme, look, version, more])
+    assert height <= 16384, f"the drawn fixture is {height}px tall, past what one screenshot can hold"
+    page.set_viewport_size({"width": DRAWN_WIDTH, "height": height})
+    page.evaluate("new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(() => document.fonts.ready.then(drawn))))")
+    # WebKit's box for a select is its own light gray whatever the page asks, and
+    # it draws the words there itself, so they cannot be made see-through
+    unread = "select" if ENGINE == "webkit" else ""
+    found = page.evaluate(DRAWN_MEASURE, [steady_screenshot(page), unread])
+    return found["fails"], found["counted"], palette
+
+
+def drawn_contrast(browser):
+    """Text, edges and focus rings as the browser draws them: every part on every surface, in every theme and look"""
+    if ENGINE == "webkit":
+        note("contrast: webkit draws a select's box and words itself, so its words are not measured")
+    settings = [(theme, look, version, more) for theme in ("fig", "orchard", "harbor") for look in ("light", "dark")
+                for version in ("basic", "rendered") for more in (False, True)]
+    # The fewest of each kind a setting has to read for its result to mean anything
+    flat, depths = drawn_fixtures()
+    for name, body, chosen, least, solid in (
+            ("flat and nested surfaces", flat, settings, {"text": 500, "edge": 150, "ring": 150, "knob": 20}, False),
+            ("depth levels", depths, settings, {"text": 500, "edge": 150, "ring": 100, "knob": 10}, False),
+            ("glass with reduced transparency", DRAWN_GLASS, [s for s in settings if s[2] == "rendered" and not s[3]],
+             {"text": 8, "edge": 2}, True)):
+        page = drawn_page(browser, body, reduced_transparency=solid)
+        fails, palettes, thin = [], {}, {}
+        for theme, look, version, more in chosen:
+            setting = f"{theme} {look} {version}{' more contrast' if more else ''}"
+            short, counted, palette = measure_drawn(page, theme, look, version, more)
+            if not more:  # the device's own black and white are the same in every theme
+                palettes[theme, look] = palette
+            if any(counted[kind] < count for kind, count in least.items()):
+                thin[setting] = counted
+            fails += [(f"{setting}: {what}", value, need) for what, value, need in short]
+        check(f"contrast: {name}: the drawn fixture really changes with theme and look",
+              len(set(palettes.values())) == len(palettes), palettes)
+        fails.sort(key=lambda fail: fail[1] / fail[2])
+        check(f"contrast: {name}: drawn text, edges and focus rings pass, in {len(chosen)} settings",
+              not thin and not fails,
+              (len(fails), thin, [f"{what} {value:.2f} < {need}" for what, value, need in fails[:12]]))
         page.context.close()
 
 
@@ -1537,6 +1921,7 @@ def contrast(browser):
     page.context.close()
     cards_in_color_blocks(browser)
     forced_marks(browser)
+    drawn_contrast(browser)
 
 
 SHOTS = ROOT / "tests" / "shots"
@@ -2460,16 +2845,6 @@ def layouts(browser):
                 page.screenshot(path=str(folder / f"{version}-{theme}-{look}.png"), full_page=True)
                 page.context.close()
 
-
-# Draws a screenshot, given as base64 in `data`, on a canvas, to read its pixels
-READ_SCREENSHOT = """
-    const image = new Image();
-    image.src = `data:image/png;base64,${data}`;
-    await image.decode();
-    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    context.drawImage(image, 0, 0);
-"""
 
 # The colors along the middle of a screenshot: at these fractions of the bar's width
 SAMPLE = "async ([data, at]) => {" + READ_SCREENSHOT + """
@@ -5219,7 +5594,7 @@ def resize_handle(browser):
         page.mouse.move(at["x"] + at["width"] / 2, y)
         page.mouse.down()
         # Past the edge but inside the window: Playwright's Firefox loses the mouse outside it
-        page.mouse.move(1270 if sign > 0 else 10, y, steps=5)
+        page.mouse.move(page.viewport_size["width"] - 10 if sign > 0 else 10, y, steps=5)
         page.mouse.up()
         now = found()
         check(f"resize {direction}: a drag past the edge stops at Full", agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], now)

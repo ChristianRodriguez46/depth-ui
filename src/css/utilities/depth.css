@@ -69,7 +69,7 @@
     /* Sunken: the light falls into it, so the dark side turns round, inside */
     &:where([data-dp-depth="0"]) {
         --dp-depth-tone: var(--dp-depth-floor);
-        --dp-depth-block-tone: color-mix(in oklab, var(--dp-depth-block), #000 14%);
+        --dp-depth-block-tone: color-mix(in oklab, var(--dp-depth-block), #000 var(--dp-depth-block-sink, 14%));
         --dp-depth-thick: 0px; /* not the thickness of a box around it */
         box-shadow:
             inset 2px 2px 0 var(--dp-depth-side),
@@ -139,8 +139,9 @@
     }
 
     /* Stronger contrast, from the panel or the device: a full line inside the
-       edge, and a side that stands out from the face and the page. CSS can't name a selector once, so the device's
-       rule repeats the panel's and base.css's. */
+       edge, and a side that stands out from the face and the page. CSS can't
+       name a selector once, so the device's rule repeats the panel's and
+       base.css's. */
     /* jscpd:ignore-start */
     [data-dp-contrast="more"] & {
         --dp-depth-side: var(--dp-depth-side-strong);

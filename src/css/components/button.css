@@ -30,6 +30,8 @@
     /* Working: keeps its size, shows a turning ring. Set by form.js. */
     &[data-dp-busy] {
         color: transparent;
+        /* Also where a part that colors its own buttons wins over the line above */
+        -webkit-text-fill-color: transparent;
         cursor: progress;
 
         /* A picture or a colored icon ignores the see-through text color */
@@ -42,11 +44,20 @@
             inline-size: 1.25em;
             block-size: 1.25em;
             margin: auto;
-            border: 2.5px solid var(--dp-on-action);
-            border-inline-end-color: color-mix(in srgb, var(--dp-on-action) 35%, transparent);
+            /* --dp-button-ring is for a part that fills the button with another color */
+            border: 2.5px solid var(--dp-button-ring, var(--dp-on-action));
+            border-inline-end-color: color-mix(in srgb, var(--dp-button-ring, var(--dp-on-action)) 35%, transparent);
             border-radius: 50%;
         }
     }
+}
+
+/* Working and marked disabled too, as a form is while it sends: the ring's
+   color is made for the action fill, and this button has the quiet one. A toggle
+   that is on keeps its own fill. The :where() lets a part that keeps its fill
+   on a disabled button name its own ring. */
+.dp-button:where(:is(:disabled, [aria-disabled="true"]):not([aria-pressed="true"], :has(> input:checked)))[data-dp-busy] {
+    --dp-button-ring: var(--dp-ink);
 }
 
 /* Second choice next to a solid button, and a toggle that is off. The :where()
@@ -63,8 +74,8 @@
 
     /* A plain toggle that is on keeps the ring of its filled look */
     &:not(:where([aria-pressed="true"], :has(> input:checked)))[data-dp-busy]::before {
-        border-color: var(--dp-ink);
-        border-inline-end-color: color-mix(in srgb, var(--dp-ink) 35%, transparent);
+        border-color: var(--dp-button-ring, var(--dp-ink));
+        border-inline-end-color: color-mix(in srgb, var(--dp-button-ring, var(--dp-ink)) 35%, transparent);
     }
 }
 
@@ -100,18 +111,11 @@
 /* A deep or spark card can be the action color itself, so a filled button or
    toggle there fills with the card's text color and writes in the card's color.
    A disabled one gets a faint fill of the card, so its label stays readable. */
-.dp-card--deep .dp-button {
-    --dp-action: var(--dp-on-deep);
-    --dp-action-hover: color-mix(in srgb, var(--dp-on-deep) 85%, var(--dp-deep));
-    --dp-on-action: var(--dp-deep);
-    --dp-sunken: color-mix(in srgb, var(--dp-on-deep) 12%, var(--dp-deep));
-}
-
-.dp-card--spark .dp-button {
-    --dp-action: var(--dp-on-spark);
-    --dp-action-hover: color-mix(in srgb, var(--dp-on-spark) 85%, var(--dp-spark));
-    --dp-on-action: var(--dp-spark);
-    --dp-sunken: color-mix(in srgb, var(--dp-on-spark) 12%, var(--dp-spark));
+:is(.dp-card--deep, .dp-card--spark) .dp-button {
+    --dp-action: var(--dp-ink);
+    --dp-action-hover: color-mix(in srgb, var(--dp-ink) 85%, var(--dp-card-tone));
+    --dp-on-action: var(--dp-card-tone);
+    --dp-sunken: color-mix(in srgb, var(--dp-ink) 12%, var(--dp-card-tone));
 }
 
 /* A text link with an arrow, for the action on a card */
