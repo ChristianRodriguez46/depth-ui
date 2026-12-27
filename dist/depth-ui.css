@@ -4078,7 +4078,7 @@ dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: no
        the light colors. */
     --dp-depth-floor: color-mix(in oklab, var(--dp-ground), #000 4%);
     --dp-depth-peak: #fff;
-    --dp-depth-turn-default: #000;
+    --dp-depth-turn-default: var(--dp-ink);
     --dp-depth-lit: #fff;
     --dp-depth-shadow-default: color-mix(in srgb, var(--dp-deep) 28%, transparent);
 
@@ -4106,7 +4106,7 @@ dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: no
         & {
             --dp-depth-floor: light-dark(color-mix(in oklab, var(--dp-ground), #000 4%), color-mix(in oklab, var(--dp-ground), #000 35%));
             --dp-depth-peak: light-dark(#fff, color-mix(in oklab, var(--dp-ground), #fff 14%));
-            --dp-depth-turn-default: light-dark(#000, #fff);
+            --dp-depth-turn-default: light-dark(var(--dp-ink), #fff);
             --dp-depth-lit: light-dark(#fff, color-mix(in srgb, #fff 14%, transparent));
             --dp-depth-shadow-default: light-dark(color-mix(in srgb, var(--dp-deep) 28%, transparent), color-mix(in srgb, #000 70%, transparent));
         }
