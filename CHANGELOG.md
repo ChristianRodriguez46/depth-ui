@@ -26,7 +26,7 @@ In Rendered, the sidebar is glass like the navigation bar. It was the same as in
 
 A dropdown menu's button says `aria-expanded="false"` from `dp.start()` on, and `dp.refresh()` does the same for menus added later. It said nothing until the menu first opened.
 
-An icon in a button or a `dp-link` keeps its size when the words wrap: a sized svg could be squeezed to a few pixels. An svg with only a `viewBox` was invisible on one line; it is now as tall as the text, at its own shape. A busy button hides its icon under the ring.
+An icon in a button or a `dp-link` keeps its size when the words wrap: a sized svg could be squeezed to a few pixels. An svg with only a `viewBox` was invisible on one line; it is now as tall as the text, at its own shape. If your CSS sets only the width of such an icon, through the button around it, set its height too. A busy button hides its icon under the ring.
 
 ## 0.5.0 (2026-12-24)
 

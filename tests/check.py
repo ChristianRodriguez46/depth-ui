@@ -3760,7 +3760,7 @@ def tiles(browser):
             }).length;
             const spills = [...document.querySelectorAll("#box > :not(#prices) .dp-card")].filter((e) => e.scrollWidth > e.clientWidth + 1).length;
             // A word, a number or a price that sits on two lines was split inside itself
-            const split = [...document.querySelectorAll("#prices :is(th, td)")].flatMap((cell) => [...cell.textContent.matchAll(/\S+/g)].filter((word) => {
+            const split = [...document.querySelectorAll("#prices :is(th, td)")].flatMap((cell) => [...cell.textContent.matchAll(/\\S+/g)].filter((word) => {
                 const range = document.createRange();
                 range.setStart(cell.firstChild, word.index);
                 range.setEnd(cell.firstChild, word.index + word[0].length);
