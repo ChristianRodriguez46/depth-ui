@@ -2,7 +2,6 @@
 
     python tools/build.py            needs Python 3.9 or later, nothing else
     python tools/build.py --zip      also makes release/depth-ui-<version>.zip
-    python tools/build.py --unmentioned   also lists the names no docs page mentions
 
 Joins the style files into two and copies the scripts and fonts as they are.
 It writes the editor help files from src/editor-help.json. The type files

@@ -17,7 +17,6 @@ PREFIX = re.compile(r"^(?:data-dp-|--dp-|dp-|dp:)")
 SHARED_PAGE = "themes.html"
 
 
-
 def part_of(name):
     """The first word of a name: tile for dp-tile--wide."""
     return PREFIX.sub("", name).split("-")[0]
