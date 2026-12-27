@@ -1936,8 +1936,9 @@
 
 .dp-field {
     display: grid;
-    /* never wider than the field, though a date or file input would like to be */
-    grid-template-columns: minmax(0, 1fr);
+    /* Never wider than the field, though a date or file input would like to be.
+       Auto columns, so a field that is also a dp-form-row keeps its columns. */
+    grid-auto-columns: minmax(0, 1fr);
     gap: var(--dp-space-2);
     align-content: start;
     min-inline-size: 0;
@@ -1983,24 +1984,36 @@
     color: var(--dp-ink);
 
     &::placeholder { color: var(--dp-muted); opacity: 1; }
+
+    /* Read only has a double edge and disabled a dashed one, both in a well.
+       Their edge keeps the theme's line color, whatever --dp-field-line is. */
+    &[readonly] {
+        --dp-field-paint: var(--dp-sunken);
+        border-color: var(--dp-line);
+        border-style: double;
+        border-width: 3px;
+    }
+
     &:disabled {
         --dp-field-paint: var(--dp-sunken);
+        border-color: var(--dp-line);
         border-style: dashed;
         cursor: not-allowed;
     }
 }
 
-/* Read only has a double edge and disabled a dashed one, both in a well */
-.dp-input[readonly],
+/* The same two states for an input group. Each :has() has a rule of its own, so
+   a browser without it drops only that rule. */
 .dp-input-group:has(> .dp-input[readonly]) {
     --dp-field-paint: var(--dp-sunken);
+    border-color: var(--dp-line);
     border-style: double;
     border-width: 3px;
 }
 
-/* On its own, so a browser without :has() keeps the plain input's look above */
 .dp-input-group:has(> .dp-input:disabled) {
     --dp-field-paint: var(--dp-sunken);
+    border-color: var(--dp-line);
     border-style: dashed;
 }
 
@@ -2125,16 +2138,25 @@ textarea.dp-input {
     }
 }
 
-/* A wrong answer looks the same on every kind of box */
+/* A wrong answer looks the same on every kind of box. Forced colors leave out
+   the shadow and the red, so there a thicker edge says wrong. */
 .dp-input[aria-invalid="true"],
-.dp-input-group:has(> .dp-input[aria-invalid="true"]),
 .dp-choice input[aria-invalid="true"] + span {
     border-color: var(--dp-field-wrong-edge, var(--dp-danger));
     box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
 
-    /* Forced colors leave out the shadow and the red, so a thicker edge says wrong */
     @media (forced-colors: active) { border-width: 3px; }
 }
+
+/* Written twice on purpose: in one list, a browser without :has() would drop both */
+/* jscpd:ignore-start */
+.dp-input-group:has(> .dp-input[aria-invalid="true"]) {
+    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
+    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
+
+    @media (forced-colors: active) { border-width: 3px; }
+}
+/* jscpd:ignore-end */
 
 /* A switch has no edge of its own, so it gets a ring. The focus ring wins. */
 .dp-switch input[aria-invalid="true"]:not(:focus-visible) {
@@ -3401,7 +3423,10 @@ textarea.dp-input {
         --dp-code-edge: 3px;
     }
 
-    &:has(> :disabled) { --dp-code-fill: var(--dp-sunken); }
+    &:has(> :disabled) {
+        --dp-code-fill: var(--dp-sunken);
+        --dp-code-line: var(--dp-line);
+    }
 }
 
 /* Each digit is 1ch wide and followed by the same space, so a box every

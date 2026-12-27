@@ -7,12 +7,11 @@
    same checks. <form data-dp-form> gets that from start() and refresh()
    without any script of yours. Own wording: data-dp-missing and data-dp-wrong
    on a control. */
-import { describeField, findControls, findField, findOwn, setDescribed } from './field.js';
+import { describeField, findControls, findField, findOwn, giveId, setDescribed } from './field-parts.js';
 import { announce } from './status.js';
 
 /** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} Control */
 
-let ids = 0;
 /** @type {WeakMap<HTMLFormElement, FormOptions>} */
 const forms = new WeakMap(); // form -> its newest options; the listeners go on once
 
@@ -37,7 +36,10 @@ function problem(control) {
 
 /** @param {Element | undefined | null} label @returns {string} Its words, without a mark such as (optional) in a hint. */
 function readName(label) {
-    const words = [...(label?.childNodes ?? [])].filter((node) => !(/** @type {Element} */ (node).matches?.('.dp-field-hint')));
+    // text and elements only, or a comment in the label would be read as words
+    const words = [...(label?.childNodes ?? [])].filter(
+        (node) => node.nodeType === 3 || (node.nodeType === 1 && !(/** @type {Element} */ (node).matches('.dp-field-hint')))
+    );
     return words
         .map((node) => node.textContent)
         .join('')
@@ -80,19 +82,23 @@ function findErrorLine(field) {
         line.className = 'dp-field-error';
         field.append(line);
     }
-    line.id ||= `dp-error-${(ids += 1)}`;
+    giveId(field, line, 'error');
     return line;
 }
 
 /**
- * Sets aria-invalid on the wrong controls. A missing choice is the whole group's problem, so it marks every choice.
- * @param {Control[]} controls - The controls of one field.
+ * Sets aria-invalid on the wrong controls. A missing choice is its group's
+ * problem: it marks the other choices of a fieldset, or those sharing its name.
+ * @param {HTMLElement} field
+ * @param {Control[]} controls - The controls of that field.
  * @returns {Control[]} The marked ones.
  */
-function markWrong(controls) {
-    const isGroupWrong = controls.some((one) => isChoice(one) && isWrong(one));
+function markWrong(field, controls) {
+    const isGroup = field.matches('fieldset');
+    const missing = controls.filter((one) => isChoice(one) && isWrong(one));
+    const isWithMissing = (one) => isChoice(one) && missing.some((other) => isGroup || (other.name && other.name === one.name));
     return controls.filter((one) => {
-        const isMarked = isWrong(one) || (isGroupWrong && isChoice(one));
+        const isMarked = isWrong(one) || isWithMissing(one);
         if (isMarked) {
             one.setAttribute('aria-invalid', 'true');
         } else {
@@ -115,13 +121,14 @@ function check(control) {
     const line = findErrorLine(field);
     const wrong = controls.find(isWrong);
     line.textContent = wrong ? problem(wrong) : '';
-    const marked = markWrong(controls);
+    const marked = markWrong(field, controls);
     // A group points to its message itself; otherwise each wrong control does
     if (field.matches('fieldset')) {
         setDescribed(field, line.id, Boolean(wrong));
     } else {
         controls.forEach((one) => setDescribed(one, line.id, marked.includes(one)));
     }
+    describeField(field);
     return message;
 }
 
@@ -171,6 +178,10 @@ export function enhanceForm(
         const field = findField(target);
         if (field && findOwn(field, '.dp-field-error')[0]?.textContent) {
             check(target);
+        }
+        // the page's own listeners have run by now, so what they showed gets tied
+        if (field) {
+            describeField(field);
         }
         if (element.dataset.dpState !== 'invalid') {
             return;
@@ -230,6 +241,7 @@ export function enhanceForm(
             element.dataset.dpState = 'error';
             status.textContent = failed;
         }
+        element.querySelectorAll('.dp-field').forEach(describeField); // send() may have shown an error of its own
         button.removeAttribute('data-dp-busy');
         button.removeAttribute('aria-disabled');
         announce(status.textContent);

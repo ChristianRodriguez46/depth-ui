@@ -6,7 +6,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### New
 
-Every kind of field has one structure: label, control, hint and count in any order, then the error line. `dp.start()` ties hints, units, counts and written errors to their controls, also where the page didn't. A `dp-field-hint` inside the label marks a question, such as "(optional)", and stays out of the form's summary. `--dp-field-fill`, `--dp-field-line` and `--dp-field-radius` change every field's box. Read only inputs have a double edge in a well.
+Every kind of field has one structure: label, control, hint and count in any order, then the error line. `dp.start()` ties shown hints, units, counts and written errors to their controls, also where the page didn't. A `dp-field-hint` inside the label marks a question, such as "(optional)", and stays out of the form's summary. `--dp-field-fill`, `--dp-field-line` and `--dp-field-radius` change inputs, textareas, lists and input groups, and the first two a one-time code's boxes; chips and switches keep their look. Read only inputs have a double edge in a well.
 
 Depth levels: `data-dp-depth="0"` to `"5"` on any surface sets how far it sits from the page, from sunken to topmost: the side of a slab a pixel thicker at each level, with tone and shadow, and one light from the upper left. It works with every card option, leaves color blocks their own color and never changes the stacking order. `--dp-depth-lift` sets how far the shadows reach and `--dp-depth-shade` their color.
 

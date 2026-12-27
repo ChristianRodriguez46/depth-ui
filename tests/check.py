@@ -362,6 +362,58 @@ FIELD_LOOK = """() => {
 }"""
 
 
+# A form as written for 0.5.0: everything it shows is tied by hand, and it has what a page may hold besides
+OLD_FORM = """<form class="dp-form" action="#">
+<div class="dp-field dp-form-row" id="old-row"><label class="dp-field-label" for="old-first">First <!--a comment--></label>
+  <input class="dp-input" id="old-first" required></div>
+<div class="dp-field"><label class="dp-field-label" for="old-mail">Email</label>
+  <input class="dp-input" id="old-mail" type="email" required aria-describedby="old-mail-hint">
+  <p class="dp-field-hint" id="old-mail-hint">Only for this order.</p>
+  <p class="dp-field-hint" style="display: none">Shown to members.</p>
+  <p class="dp-field-error" hidden>That address is taken.</p></div>
+<div class="dp-field"><label><input type="checkbox" name="terms" required> Terms</label>
+  <label><input type="checkbox" name="news" checked> News</label></div>
+<div class="dp-actions"><button class="dp-button" type="submit">Send</button></div>
+</form>"""
+
+# Every attribute of the form, and where its controls and words sit
+OLD_FORM_LOOK = """() => { const form = document.querySelector('[data-doc-preview] form');
+    return [...form.querySelectorAll('*')].map((e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect(), o = form.getBoundingClientRect();
+        return [e.localName, [...e.attributes].map((a) => `${a.name}=${a.value}`).sort().join(' '), Math.round(r.x - o.x), Math.round(r.y - o.y),
+                Math.round(r.width), s.borderTopStyle, s.borderTopWidth, s.borderTopColor, s.backgroundColor]; }); }"""
+
+# Both states at once, and a theme whose fields have no edge of their own
+STATE_EDGES = """() => { const at = document.querySelector('[data-doc-preview]');
+    at.innerHTML = `<div style="--dp-field-fill: #eee; --dp-field-line: transparent">
+      <input class="dp-input" id="e-open"><input class="dp-input" id="e-readonly" readonly><input class="dp-input" id="e-disabled" disabled>
+      <input class="dp-input" id="e-both" readonly disabled>
+      <div class="dp-input-group" id="e-group"><input class="dp-input" readonly disabled></div>
+      <div class="dp-one-time-code" id="e-code"><input class="dp-one-time-code-input" maxlength="4" disabled></div></div>`;
+    const style = (id) => getComputedStyle(document.getElementById(id));
+    return { edges: ['e-both', 'e-group'].map((id) => style(id).borderTopStyle),
+             colors: ['e-open', 'e-readonly', 'e-disabled', 'e-group'].map((id) => style(id).borderTopColor),
+             code: style('e-code').getPropertyValue('--dp-code-line') }; }"""
+
+
+def field_keeps_old_forms(browser):
+    """A form written for 0.5.0 stays as it was, and the two states keep their edges"""
+    page = open_page(browser, "docs/form.html", reduced_motion="reduce")
+    page.evaluate("(html) => { document.querySelector('[data-doc-preview]').innerHTML = html; }", OLD_FORM)
+    before = page.evaluate(OLD_FORM_LOOK)
+    page.evaluate("async () => (await import('../dist/js/depth-ui.js')).refresh(document.querySelector('[data-doc-preview]'))")
+    after = page.evaluate(OLD_FORM_LOOK)
+    changed = [pair for pair in zip(before, after) if pair[0] != pair[1]]
+    check("fields: an older form keeps its attributes and its look, with hidden words left untied", len(before) == len(after) and not changed, changed[:3])
+    columns = page.evaluate("getComputedStyle(document.getElementById('old-row')).gridTemplateColumns.split(' ').length")
+    check("fields: a field that is also a form row keeps its columns", columns > 1, columns)
+    found = page.evaluate(STATE_EDGES)
+    check("fields: read only and disabled at once looks disabled", found["edges"] == ["dashed", "dashed"], found["edges"])
+    open_edge, *state_edges = found["colors"]
+    check("fields: the states keep an edge when the field's own line is clear",
+          open_edge == "rgba(0, 0, 0, 0)" and "rgba(0, 0, 0, 0)" not in state_edges and "transparent" not in found["code"], found)
+    page.context.close()
+
+
 def field_structure(browser):
     """Every kind of field: what is tied to it, how each state shows and what the --dp-field- settings reach"""
     put = "([html, card]) => { const at = document.querySelector('[data-doc-preview]'); at.innerHTML = card ? `<div class=\"dp-card ${card}\">${html}</div>` : html; }"
@@ -473,6 +525,7 @@ def forms(browser):
     check("form: fields, choices and errors on deep and spark cards are readable", not fails, (len(fails), fails[:6]))
     page.context.close()
     field_structure(browser)
+    field_keeps_old_forms(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)

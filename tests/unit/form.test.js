@@ -147,3 +147,83 @@ test('a lone problem where focus already is gets spoken, and one focus moves to 
         assert.equal(page.document.getElementById('dp-status')?.textContent ?? '', spoken);
     }
 });
+
+test('a hidden hint or error is not tied, is tied once shown, and untied once hidden again', () => {
+    const page = formPage(field(['input', {}], ['p', { class: 'dp-field-error', hidden: '' }, 'That address is taken.']));
+    startFields(page.document);
+    const [input, line] = [page.find('input'), page.find('.dp-field-error')];
+    assert.deepEqual(described(input), []);
+    line.hidden = false;
+    startFields(page.document);
+    assert.deepEqual(described(input), [line.id]);
+    line.hidden = true;
+    startFields(page.document);
+    assert.deepEqual(described(input), []);
+});
+
+test('a comment in a label is not part of the name', () => {
+    const page = formPage(field(label('Name '), ['input', { 'data-wrong': '' }]), field(label('Phone'), ['input', { 'data-wrong': '' }]));
+    const comment = { nodeType: 8, textContent: 'v-if', remove() {} };
+    page.find('.dp-field-label').childNodes.push(comment);
+    enhanceForm(page.form);
+    page.submit();
+    assert.equal(page.find('.dp-form-status').textContent, '2 answers need a look: Name, Phone.');
+});
+
+test('one unticked required box in a plain field marks only its own group', () => {
+    const box = (attributes) => ['input', { type: 'checkbox', ...attributes }];
+    const page = formPage(field(box({ name: 'terms', 'data-wrong': '' }), box({ name: 'news' }), box({})));
+    enhanceForm(page.form);
+    page.submit();
+    assert.deepEqual(
+        page.findAll('input').map((one) => one.getAttribute('aria-invalid')),
+        ['true', null, null]
+    );
+});
+
+test('a required control in a popover inside a field still gets its message', () => {
+    const page = formPage(field(label('Size'), ['div', { popover: '' }, ['input', { 'data-wrong': '' }]]));
+    enhanceForm(page.form);
+    page.submit();
+    assert.equal(page.find('.dp-field-error').textContent, 'Please fill this in.');
+    assert.deepEqual(described(page.find('input')), [page.find('.dp-field-error').id]);
+});
+
+test('a copied row gets ids of its own and points at its own hint', () => {
+    const row = () => field(['input', {}], hint());
+    const page = formPage(row());
+    startFields(page.document);
+    const copy = build(page.document, row());
+    const [hintId] = described(page.find('input'));
+    copy.children[1].id = hintId;
+    copy.children[0].setAttribute('aria-describedby', hintId);
+    page.form.append(copy);
+    startFields(copy);
+    assert.notEqual(copy.children[1].id, hintId);
+    assert.deepEqual(described(copy.children[0]), [copy.children[1].id]);
+    assert.deepEqual(described(page.find('input')), [hintId]);
+});
+
+test('an id saved in the page is not made again', () => {
+    const saved = Array.from({ length: 40 }, (_, at) => ['p', { id: `dp-part-${at + 1}` }, 'Saved']);
+    const page = formPage(...saved, field(['input', {}], hint()));
+    startFields(page.document);
+    const [id] = described(page.find('input'));
+    assert.equal(page.findAll(`#${id}`).length, 1);
+});
+
+test('a written error of two controls goes to the wrong one, or to neither', () => {
+    const line = ['p', { class: 'dp-field-error' }, 'Check the dates.'];
+    const known = formPage(field(['input', { name: 'from' }], ['input', { name: 'to', 'aria-invalid': 'true' }], line));
+    startFields(known.document);
+    assert.deepEqual(
+        known.findAll('input').map((one) => described(one).length),
+        [0, 1]
+    );
+    const unknown = formPage(field(['input', { name: 'from' }], ['input', { name: 'to' }], line));
+    startFields(unknown.document);
+    assert.deepEqual(
+        unknown.findAll('input').map((one) => described(one).length),
+        [0, 0]
+    );
+});

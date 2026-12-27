@@ -76,7 +76,10 @@
         --dp-code-edge: 3px;
     }
 
-    &:has(> :disabled) { --dp-code-fill: var(--dp-sunken); }
+    &:has(> :disabled) {
+        --dp-code-fill: var(--dp-sunken);
+        --dp-code-line: var(--dp-line);
+    }
 }
 
 /* Each digit is 1ch wide and followed by the same space, so a box every
