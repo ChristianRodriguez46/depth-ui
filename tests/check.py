@@ -1799,7 +1799,9 @@ DRAWN_WIDTH = 2800  # seven columns, which keeps the page short enough for one s
 # The same words, with nothing to see of them; currentColor stays what it was
 DRAWN_UNSEEN = """*, *::before, *::after, ::placeholder { -webkit-text-fill-color: transparent !important; text-shadow: none !important;
     text-decoration-color: transparent !important; caret-color: transparent !important; }
-body { columns: 7; column-gap: 24px; padding: 24px; }
+/* A grid, not CSS columns: with glass on the page, WebKit on Linux leaves most of the later columns undrawn */
+body { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 24px; align-items: start; padding: 24px; }
+body > :last-child { grid-column-end: -1; align-self: end; }
 [data-bar] :is(.dp-nav, .dp-nav-menu, .dp-nav-actions) { display: grid; gap: 16px; }
 /* The sheet where it would lie in the page: opened for real, it would dim everything else */
 [data-sheet] .dp-nav-menu[popover] { position: static !important; }
@@ -1808,7 +1810,6 @@ body { columns: 7; column-gap: 24px; padding: 24px; }
 [data-hard] :is(.dp-nav, .dp-hero-note, .dp-panel-button)::before {
     background: linear-gradient(var(--dp-glass-shine, transparent), var(--dp-glass-shine, transparent)), var(--dp-glass) !important; }
 [data-surface], [data-surface] .dp-card { display: grid; gap: 16px; }
-[data-surface] { break-inside: avoid; margin-block-end: 24px; }
 [data-surface] .dp-actions { row-gap: 24px; }"""
 
 
