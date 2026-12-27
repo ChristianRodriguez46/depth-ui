@@ -1025,6 +1025,14 @@
         {
           "name": "dp-menu-key",
           "description": "A keyboard shortcut shown at the end of a menu item. Use a kbd."
+        },
+        {
+          "name": "dp-description-list",
+          "description": "A dl of terms and values: side by side with room, stacked when narrow."
+        },
+        {
+          "name": "dp-description-list-action",
+          "description": "A dd with a link or button for its row, at the end of it. Use inside dp-description-list."
         }
       ],
       "properties": [
@@ -1467,6 +1475,10 @@
         {
           "name": "--dp-menu-out",
           "description": "How long a dropdown menu takes to close."
+        },
+        {
+          "name": "--dp-description-list-term-width",
+          "description": "How wide the column of terms is beside the values. 12rem unless you change it."
         }
       ]
     }

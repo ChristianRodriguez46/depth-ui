@@ -440,6 +440,10 @@
     {
       "name": "--dp-menu-out",
       "description": "How long a dropdown menu takes to close."
+    },
+    {
+      "name": "--dp-description-list-term-width",
+      "description": "How wide the column of terms is beside the values. 12rem unless you change it."
     }
   ]
 }

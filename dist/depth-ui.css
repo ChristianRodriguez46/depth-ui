@@ -4145,6 +4145,85 @@ textarea.dp-input {
     .dp-menu-item:hover { outline: 2px solid CanvasText; outline-offset: -2px; }
     .dp-menu-item:is(:disabled, [aria-disabled="true"]) { color: GrayText; }
 }
+
+/* Description list. <dl class="dp-description-list"> with plain dt and dd, or
+   a div around each term and its values, which also draws a line under each.
+   Terms sit beside their values with room, and above them in a narrow box. */
+.dp-description-list {
+    container: dp-description-list / inline-size;
+    contain-intrinsic-inline-size: 30rem; /* or it would be nothing wide in a row that sizes to its content */
+    min-inline-size: 0;
+    margin-block: 0;
+    padding: 0;
+
+    /* One set of columns for plain pairs and for each group, so both line up */
+    &,
+    & > div {
+        display: grid;
+        grid-template-columns: minmax(0, var(--dp-description-list-term-width, 12rem)) minmax(0, 1fr) auto;
+        row-gap: var(--dp-space-2);
+        align-content: start;
+        align-items: baseline;
+    }
+
+    & > div {
+        grid-column: 1 / -1;
+        padding-block: var(--dp-space-3);
+        border-block-end: 1px solid var(--dp-hair);
+    }
+
+    & > div:first-child { border-block-start: 1px solid var(--dp-hair); }
+
+    & > dt,
+    & > div > dt {
+        grid-column: 1;
+        padding-inline-end: var(--dp-space-4);
+        font-weight: 600;
+        color: var(--dp-muted);
+        overflow-wrap: break-word;
+    }
+
+    & > dd,
+    & > div > dd {
+        grid-column: 2;
+        min-inline-size: 0;
+        margin: 0;
+        overflow-wrap: break-word;
+    }
+
+    /* A link or button for the row, at its end */
+    & > .dp-description-list-action,
+    & > div > .dp-description-list-action {
+        grid-column: 3;
+        justify-self: end;
+        padding-inline-start: var(--dp-space-4);
+    }
+
+    /* In a group it stays on the first line, however many values there are */
+    & > div > .dp-description-list-action { grid-row: 1; }
+}
+
+@container dp-description-list (max-width: 30rem) {
+    .dp-description-list,
+    .dp-description-list > div {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: var(--dp-space-1);
+    }
+
+    .dp-description-list > dt,
+    .dp-description-list > div > dt { padding-inline-end: 0; }
+
+    .dp-description-list > dd { grid-column: 1; }
+
+    /* A group's action sits beside its term, so its values have the whole width */
+    .dp-description-list > div > dd { grid-column: 1 / -1; }
+
+    .dp-description-list > .dp-description-list-action,
+    .dp-description-list > div > .dp-description-list-action { grid-column: 2; }
+
+    /* Plain pairs have no line between them, so a gap tells them apart */
+    .dp-description-list > dd + dt { margin-block-start: var(--dp-space-3); }
+}
 }
 
 @layer depth.utilities {

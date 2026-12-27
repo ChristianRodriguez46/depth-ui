@@ -280,7 +280,9 @@
         "dp-menu-item--danger": "A choice that removes or ends something. Use with dp-menu-item.",
         "dp-menu-label": "The name shown above a group of menu items.",
         "dp-menu-line": "A line between groups of menu items. Use an hr.",
-        "dp-menu-key": "A keyboard shortcut shown at the end of a menu item. Use a kbd."
+        "dp-menu-key": "A keyboard shortcut shown at the end of a menu item. Use a kbd.",
+        "dp-description-list": "A dl of terms and values: side by side with room, stacked when narrow.",
+        "dp-description-list-action": "A dd with a link or button for its row, at the end of it. Use inside dp-description-list."
     },
     "attributes": {
         "data-dp-depth": {
@@ -479,6 +481,7 @@
         "--dp-ease-out": "The curve parts use as they leave.",
         "--dp-sidebar-width": "How wide a sidebar is when expanded. 16rem unless you change it.",
         "--dp-menu-in": "How long a dropdown menu takes to open.",
-        "--dp-menu-out": "How long a dropdown menu takes to close."
+        "--dp-menu-out": "How long a dropdown menu takes to close.",
+        "--dp-description-list-term-width": "How wide the column of terms is beside the values. 12rem unless you change it."
     }
 }

@@ -78,6 +78,12 @@
                     "title": "Badge",
                     "also": ["components"],
                     "about": "A short status, count or tag, sized from the text around it."
+                },
+                {
+                    "file": "description-list.html",
+                    "title": "Description list",
+                    "also": ["components"],
+                    "about": "Terms and values, side by side with room and stacked when narrow."
                 }
             ]
         },

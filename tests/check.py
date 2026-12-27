@@ -1595,7 +1595,8 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
            for tone in ("", " dp-toast--ok", " dp-toast--danger"))}
   <div class="dp-state"><h3 class="dp-state-title">Nothing yet</h3><p class="dp-state-text">State words</p></div>
   <p class="dp-form-status">Status</p><div data-dp-state="error"><p class="dp-form-status">Not sent</p></div><div data-dp-state="sent"><p class="dp-form-status">Sent</p></div>
-  {DRAWN_FIELDS}"""
+  {DRAWN_FIELDS}
+  <dl class="dp-description-list"><div><dt>Term</dt><dd>Value with <a href="#a">a link</a></dd></div></dl>"""
 
 
 # What fills its own background with its card's color, and the badges on it
@@ -5789,7 +5790,65 @@ export const b = 1;
     check("search: a public name on no page stops the build and is named", "on no docs page" in said and "dp-card" in said, said[:200])
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference)
+def part_page(browser, body, width=1280, start=False, **context):
+    """The sample page with its body replaced, for a part on its own. start=True runs dp.start() on it."""
+    page = open_page(browser, "docs/sample.html", width, reduced_motion="reduce", **context)
+    page.evaluate("(html) => { document.body.innerHTML = html }", body)
+    if start:
+        page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.start({ panel: false }))")
+    page.wait_for_timeout(200)
+    return page
+
+
+def check_axe(page, name):
+    found = Axe().run(page).response["violations"]
+    wrong = [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found if v["id"] not in ("region", "page-has-heading-one")]
+    check(f"{name}: axe", not wrong, wrong)
+
+
+# Whether anything is wider than the window, or sticks out of the box with id "box"
+FITS = """() => document.documentElement.scrollWidth <= innerWidth &&
+    [...document.querySelectorAll('#box *')].every((el) => el.closest('.dp-hidden') || el.getBoundingClientRect().right <= document.getElementById('box').getBoundingClientRect().right + 0.5)"""
+
+
+DESCRIPTION_LIST = """<main id="box">
+  <dl class="dp-description-list" data-grouped><div><dt>Items</dt><dd>Sample bread</dd><dd>Sample roll</dd>
+    <dd class="dp-description-list-action"><a href="#a">Change</a></dd></div>
+    <div><dt>Reference</dt><dd>sample_reference_without_a_single_space_that_goes_on_and_on_and_on_and_on</dd></div></dl>
+  <dl class="dp-description-list" data-plain><dt>Size</dt><dd>Large</dd><dt>Milk</dt><dd>Oat</dd></dl>
+  <div style="display: flex"><dl class="dp-description-list" data-in-row><dt>Term</dt><dd>Value</dd></dl></div></main>"""
+
+
+def description_list(browser):
+    """Description lists: terms beside or above their values, the row's action, long words and right to left"""
+    boxes = """(list) => [...document.querySelectorAll(list + ' :is(dt, dd)')].map((el) => el.getBoundingClientRect().toJSON())"""
+    for width, direction in ((1280, "ltr"), (320, "ltr"), (1280, "rtl"), (320, "rtl")):
+        page = part_page(browser, DESCRIPTION_LIST, width)
+        page.evaluate("(d) => document.documentElement.dir = d", direction)
+        name = f"description list at {width} {direction}"
+        for list_name in ("[data-grouped] div:first-child", "[data-plain]"):
+            term, value = page.evaluate(boxes, list_name)[:2]
+            if width == 320:
+                placed = value["top"] >= term["bottom"] and abs(value["left" if direction == "ltr" else "right"] - term["left" if direction == "ltr" else "right"]) < 1
+            else:
+                placed = abs(value["top"] - term["top"]) < 2 and (value["left"] >= term["right"] if direction == "ltr" else value["right"] <= term["left"])
+            check(f"{name}: a value sits {'under' if width == 320 else 'beside'} its term: {list_name}", placed, (term, value))
+        term, first, second, action = page.evaluate(boxes, "[data-grouped] div:first-child")
+        check(f"{name}: several values stack in one column", second["top"] >= first["bottom"] and abs(second["left"] - first["left"]) < 1, (first, second))
+        line = term if width == 320 else first  # narrow, it sits beside the term, so the values get the whole width
+        at_end = action["left"] >= line["right"] - 0.5 if direction == "ltr" else action["right"] <= line["left"] + 0.5
+        check(f"{name}: the action is at the end of its row's first line", at_end and action["top"] < line["bottom"], (line, action))
+        if width == 320:
+            check(f"{name}: a group's values are as wide as the list", first["width"] >= 319, first["width"])
+        check(f"{name}: a long word breaks and nothing sticks out", page.evaluate(FITS))
+        in_row = page.evaluate("document.querySelector('[data-in-row]').getBoundingClientRect().width")
+        check(f"{name}: still has a width in a row that sizes to its content", in_row >= 200, in_row)
+        if direction == "ltr":
+            check_axe(page, name)
+        page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, description_list=description_list)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
