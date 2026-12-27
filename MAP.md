@@ -16,6 +16,7 @@ Where everything is.
 | Everything Rendered adds | `src/css/rendered.css`, `src/js/rendered.js`, `src/js/effects/` |
 | The names a page imports (`import * as dp`) | `src/js/depth-ui.js` |
 | Skeletons and loading states | `src/css/components/skeleton.css`, `src/js/loading.js`, `src/js/skeletons.js` |
+| Hiding with motion, and where focus goes after | `src/js/motion.js`, `src/js/hide-focus.js` |
 | Form checks and states | `src/js/form.js` |
 | What belongs to a field, and tying hints and errors to its controls | `src/js/field-parts.js` (`src/js/field.js` has show password and the character count) |
 | Keeping a control reached with Tab in view | `src/css/base.css` (scroll padding), `src/js/tab-focus.js` (for Firefox) |

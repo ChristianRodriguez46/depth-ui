@@ -1,4 +1,4 @@
-/* Depth UI 0.5.0, MIT license. Made by tools/build.py; edit src/ instead. */
+/* Depth UI 0.6.0, MIT license. Made by tools/build.py; edit src/ instead. */
 @layer depth.tokens, depth.base, depth.components, depth.rendered, depth.utilities;
 /* Fonts. All are under the SIL Open Font License (fonts/OFL.txt). A browser
    downloads only the ones a page really uses. */
@@ -570,8 +570,15 @@
 /* Working and marked disabled too, as a form is while it sends: the ring's
    color is made for the action fill, and this button has the quiet one. A toggle
    that is on keeps its own fill. The :where() lets a part that keeps its fill
-   on a disabled button name its own ring. */
-.dp-button:where(:is(:disabled, [aria-disabled="true"]):not([aria-pressed="true"], :has(> input:checked)))[data-dp-busy] {
+   on a disabled button name its own ring.
+   Matches a busy button that is disabled or aria-disabled, and not a toggle
+   that is on. */
+.dp-button:where(
+    :is(:disabled, [aria-disabled="true"]):not(
+        [aria-pressed="true"],
+        :has(> input:checked)
+    )
+)[data-dp-busy] {
     --dp-button-ring: var(--dp-ink);
 }
 
@@ -700,6 +707,7 @@
         /* A busy label is see-through, so its ring can't take currentColor */
         &[data-dp-busy]:focus-visible { outline-color: var(--dp-on-action); }
 
+        /* A busy, focused plain button, or an aria-pressed toggle that is off */
         &:where(.dp-button--plain, [aria-pressed="false"]):not(:where([aria-pressed="true"]))[data-dp-busy]:focus-visible {
             outline-color: var(--dp-ink);
         }
@@ -727,7 +735,12 @@
 /* Saving a toggle that is on: the label hides here too */
 .dp-button:is([aria-pressed], :has(> input))[data-dp-busy] { color: transparent; }
 
-.dp-button:is([aria-pressed], :has(> input)):is(:disabled, [aria-disabled="true"], :has(> input:disabled)):where(:not([data-dp-busy])) {
+/* A toggle that is disabled (itself or its input) and not busy */
+.dp-button:is([aria-pressed], :has(> input)):is(
+    :disabled,
+    [aria-disabled="true"],
+    :has(> input:disabled)
+):where(:not([data-dp-busy])) {
     color: var(--dp-muted);
     background: var(--dp-sunken);
     cursor: not-allowed;
@@ -1173,7 +1186,7 @@
 /* A tile stretches to its row's height unless the grid is --natural. One tall
    tile makes its whole grid natural, every row of it, since CSS can't pick out
    only the neighbors: then only tall tiles and --fill tiles stretch. */
-.dp-tiles:is(.dp-tiles--natural, :has(> :is(.dp-tile--tall, .dp-tile--taller))) { align-items: start; }
+.dp-tiles:is(.dp-tiles--natural, :has(> :is(.dp-tile--rows-2, .dp-tile--rows-3))) { align-items: start; }
 
 /* Fills gaps with later tiles, so what you see can leave the page's order */
 .dp-tiles--dense { grid-auto-flow: row dense; }
@@ -1182,9 +1195,9 @@
     .dp-tiles > * { grid-column: span 3; }
     .dp-tiles > .dp-tile--wide,
     .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
-    .dp-tiles > .dp-tile--tall { grid-row: span 2; }
-    .dp-tiles > .dp-tile--taller { grid-row: span 3; }
-    .dp-tiles > :is(.dp-tile--tall, .dp-tile--taller, .dp-tile--fill) { align-self: stretch; }
+    .dp-tiles > .dp-tile--rows-2 { grid-row: span 2; }
+    .dp-tiles > .dp-tile--rows-3 { grid-row: span 3; }
+    .dp-tiles > :is(.dp-tile--rows-2, .dp-tile--rows-3, .dp-tile--fill) { align-self: stretch; }
     .dp-tiles > .dp-tile--fit { align-self: start; } /* after the stretch, so --fit wins */
 }
 
@@ -4643,8 +4656,17 @@ dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: no
             0 0 0 1px var(--dp-depth-ring);
 
         /* A card with no level stands out of the tray it lies in. One on another
-           surface in the tray belongs to that. */
-        & .dp-card:where(:not([data-dp-depth], [data-dp-theme], .dp-card--deep, .dp-card--spark, [data-dp-depth="0"] :is(.dp-card, dialog, [popover], [data-dp-depth], [data-dp-theme]) *)) { background: var(--dp-depth-block, var(--dp-depth-peak)); }
+           surface in the tray belongs to that.
+           So this leaves out a card with a level, a theme or a color of its
+           own, and (the last line of the list) one inside another card, a
+           dialog, a popover, or a surface with a level or a theme. */
+        & .dp-card:where(:not(
+            [data-dp-depth],
+            [data-dp-theme],
+            .dp-card--deep,
+            .dp-card--spark,
+            [data-dp-depth="0"] :is(.dp-card, dialog, [popover], [data-dp-depth], [data-dp-theme]) *
+        )) { background: var(--dp-depth-block, var(--dp-depth-peak)); }
     }
 
     /* Flat: level with what it lies on, so that shows through, with a thin line

@@ -2,7 +2,19 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
-## Unreleased
+## 0.6.0 (2026-12-27)
+
+### What looks or works differently
+
+For pages that update from 0.5.0. The details are below.
+
+- Lines, and some danger and muted text, are slightly darker or lighter in all three themes.
+- A choice chip or a switch with a missing or wrong answer has a red edge, not only a message under it.
+- A switch that is off is an outline with a knob.
+- After `dp.hide()` in a list, a table, a grid or tiles, focus moves to the next item, not to a spot after the whole list.
+- In a flush card the foot stays at the bottom, a second action sits under the first, and a plain card inside a deep or spark one is readable.
+- In Rendered, the sidebar is glass.
+- With only a tab bar, a heading you jump to stops 32px below the top of the window instead of 16px.
 
 ### New
 
@@ -12,7 +24,7 @@ Every kind of field has one structure: label, control, hint and count in any ord
 
 Depth levels: `data-dp-depth="0"` to `"5"` on any surface sets how far it sits from the page, from sunken to topmost: the side of a slab a pixel thicker at each level, with tone and shadow, and one light from the upper left. It works with every card option, leaves color blocks their own color and never changes the stacking order. `--dp-depth-lift` sets how far the shadows reach and `--dp-depth-shade` their color.
 
-Tiles can be tall: `dp-tile--tall` and `dp-tile--taller` sit beside two or three short ones, which keep their own height; one tall tile stops every row of its grid stretching. `dp-tiles--natural` does that without a tall tile, `dp-tile--fill` stretches one tile, `dp-tiles--dense` packs gaps (and can leave the page's order), and `--dp-tiles-row-gap` and `--dp-tiles-column-gap` set the two spaces apart.
+Tiles can be tall: `dp-tile--rows-2` and `dp-tile--rows-3` sit beside two or three short ones, which keep their own height; one tall tile stops every row of its grid stretching. `dp-tiles--natural` does that without a tall tile, `dp-tile--fill` stretches one tile, `dp-tiles--dense` packs gaps (and can leave the page's order), and `--dp-tiles-row-gap` and `--dp-tiles-column-gap` set the two spaces apart.
 
 Cards can set a picture beside their words (`dp-card--side`), which moves above them when the card itself is narrow, or fill the card with it (`dp-card--cover`). `dp-card-body` keeps the words together, `dp-card--roomy` is a size above the normal one, and `--dp-card-side-width` and `--dp-card-cover-picture-size` set the picture's share.
 
