@@ -888,14 +888,15 @@ def columns(browser):
 # The sections of a part page, in the order they come in. A page may have others among them.
 PART_SECTIONS = ["Quick reference", "Examples", "Versions", "Sizes", "States", "Do and don't", "Keyboard and screen readers", "JavaScript", "Restyle it", "Basic and Rendered"]
 ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "JavaScript", "Restyle it"}
-PART_GROUPS = {"Layout", "Components", "Overlays", "Forms", "Effects"}
+# A part page is one the page list gives an "about" line. These have one and are no part.
+NOT_PART_PAGES = {"javascript.html"}
 # Part pages that don't have these sections yet. Delete this list once they do.
 PAGES_WITHOUT_SECTIONS_YET = {"card.html", "toast.html", "panel.html", "motion.html", "depth.html", "themes.html", "object.html"}
 
 
 def docs_sections(browser, groups):
     """Every part page has the same sections in the same order, heading ids are used once and links with a # land"""
-    parts = [entry["file"] for group in groups if group["name"] in PART_GROUPS for entry in group["pages"]]
+    parts = [entry["file"] for group in groups for entry in group["pages"] if "about" in entry and entry["file"] not in NOT_PART_PAGES]
     ids, links = {}, []
     for name in [entry["file"] for group in groups for entry in group["pages"]] + ["../index.html"]:
         path = name[3:] if name.startswith("../") else f"docs/{name}"
