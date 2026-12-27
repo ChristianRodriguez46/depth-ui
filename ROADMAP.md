@@ -114,8 +114,16 @@ Done.
 - **Feedback:** alert, banner, empty and error states, progress ring and meter
 - **Content:** chips, avatars and avatar stacks, list group, timeline, description list
 - **Forms:** search, slider, rating, date and time, file upload that shows the progress you give it, and more field looks (filled, underline, recessed, raised, pill)
+  - *Forms to copy:* payment, login, registration, contact, newsletter, booking and settings. The library gives the layout and the styling, and you decide what the form does. The payment form shows a note of its own: "This is an example layout, not connected to a payment provider."
+  - *A payment card number checker,* optional, for people who build their own form or a demo. A payment provider's own fields usually do this already. It runs only in the browser, in our own code, and is loaded on its own.
+    - It knows Visa, Mastercard, American Express and Discover by the first digits, from one small table that follows the official ranges, and names the type in plain text beside the field, read out once. No logos. A type it doesn't know shows nothing and stops nobody.
+    - It groups the digits while someone types or pastes, 4-6-5 for American Express, without moving the cursor. The form still gets plain digits.
+    - When someone leaves the field, it checks the length and the check digit, and says "Check the card number" in the usual field error. That's about typing: a number that passes may still not exist.
+    - The security code has four digits for American Express and three for the others.
+    - It never sends, saves or logs the number, and never puts it in an event: events say only the type, and whether the number is complete and passes. It is tested only with published test numbers, and gets a security read.
 - **Cards:** selectable, metric, product, profile, ticket, pricing
 - **Utilities:** an optional file with spacing, sizing, flex, grid, type, color and border classes. Pages that don't load it pay nothing.
+- **Tiles, an idea:** `dp-tiles--cols-2` for two columns, set once on the grid instead of `dp-tile--half` on every tile.
 
 ## 0.8.0: shape, light and motion
 
@@ -132,7 +140,7 @@ This is what should make a page recognizable as Depth UI.
 
 - **Themes from one color,** light and dark, that check their own contrast. More font pairs, each font credited to its source.
 - **Looks.** Presets that change type, shape, surface and motion, not only the color. Start with four that are far apart: Swiss, neo-brutalist, soft clay and hardware. Each loads separately, and nothing is forced on a page.
-- **Builder.** A docs page to mix colors, fonts, shape and depth on real parts and copy the code.
+- **Builder.** A docs page to mix colors, fonts, shape and depth on real parts, and to move, resize and swap the parts themselves, by mouse or keyboard. Then copy the code.
 - **Starter pages** made only from public parts: sign in, checkout, settings, dashboard, store, restaurant, event, local service, portfolio. Any part can be moved, swapped or taken out.
 - **Node projects.** A guide for React first, then Astro, Next.js and Svelte. Each is published only once the tests build it.
 - **Names.** Old names are removed. This is the last release that can break anything.
