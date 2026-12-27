@@ -1,0 +1,126 @@
+/* Pagination: the pages of a long list. A named <nav> holds a list of links,
+   and the page you are on is marked aria-current="page". Slots: -list, then
+   -previous and -next on the two step links, -gap where numbers are left out
+   and -status, a line such as "Page 3 of 12". In a narrow box the other
+   numbers make way for that line. */
+.dp-pagination {
+    /* As wide as the room, also in a flex row, so it can tell when room is short */
+    inline-size: -webkit-fill-available;
+    inline-size: -moz-available;
+    inline-size: stretch;
+    container: dp-pagination / inline-size;
+    font-size: var(--dp-step-s);
+    overflow-wrap: anywhere; /* a long translated word wraps instead of pushing the row wide */
+}
+
+.dp-pagination-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dp-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--dp-space-2);
+        min-inline-size: var(--dp-target);
+        min-block-size: var(--dp-target);
+        padding-inline: var(--dp-space-3);
+        font-variant-numeric: tabular-nums;
+        color: var(--dp-ink);
+        text-decoration: none;
+        border: 1px solid transparent;
+        border-radius: var(--dp-radius-button);
+
+        &:is(.dp-pagination-previous, .dp-pagination-next) { border-color: var(--dp-line); }
+
+        &:hover { background: var(--dp-tint); }
+
+        /* The ink and the surface change places, which reads on any card */
+        &[aria-current="page"] {
+            font-weight: 700;
+            color: var(--dp-card-tone, var(--dp-raised));
+            background: var(--dp-ink);
+        }
+
+        /* A step with nowhere to go, on the first or the last page */
+        &[aria-disabled="true"] {
+            color: var(--dp-muted);
+            background: none;
+        }
+    }
+}
+
+/* The arrows. Their alt text is empty, so they are not read out. Left to right
+   inside, so only the flip below mirrors them. */
+.dp-pagination-previous::before,
+.dp-pagination-next::after { direction: ltr; }
+
+.dp-pagination-previous::before {
+    content: "‹";
+
+    @supports (content: "‹" / "") {
+        content: "‹" / "";
+    }
+}
+
+.dp-pagination-next::after {
+    content: "›";
+
+    @supports (content: "›" / "") {
+        content: "›" / "";
+    }
+}
+
+.dp-pagination-previous:dir(rtl)::before,
+.dp-pagination-next:dir(rtl)::after { scale: -1 1; }
+
+/* The words for screen readers go inside, so the dots are only drawn */
+.dp-pagination-gap {
+    display: block;
+    min-inline-size: var(--dp-space-5);
+    text-align: center;
+    color: var(--dp-muted);
+
+    &::after {
+        content: "…";
+
+        @supports (content: "…" / "") {
+            content: "…" / "";
+        }
+    }
+}
+
+.dp-pagination-status { display: none; }
+
+@container dp-pagination (max-width: 30rem) {
+    /* Previous, this page and next stay */
+    .dp-pagination-list > li:not(:has(> :is(.dp-pagination-previous, .dp-pagination-next, [aria-current="page"])), .dp-pagination-status) {
+        display: none;
+    }
+
+    /* Room for both steps and this page on one line of a phone */
+    .dp-pagination-list a {
+        gap: var(--dp-space-1);
+        padding-inline: var(--dp-space-2);
+    }
+
+    .dp-pagination-list > .dp-pagination-status {
+        display: block;
+        flex-basis: 100%;
+        color: var(--dp-muted);
+    }
+}
+
+@media (forced-colors: active) {
+    .dp-pagination-list a[aria-current="page"] {
+        text-decoration: underline;
+        border: 3px solid CanvasText; /* not Highlight, too light on Canvas in Firefox's colors */
+    }
+
+    .dp-pagination-list a[aria-disabled="true"] { color: GrayText; }
+}

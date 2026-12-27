@@ -1578,6 +1578,9 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
   <details class="dp-fold" open><summary data-focus data-ring>Open question</summary><div class="dp-fold-body"><p>Answer</p></div></details>
   <nav class="dp-breadcrumb" aria-label="Path"><ol class="dp-breadcrumb-list"><li class="dp-breadcrumb-item"><a href="#a">Home</a></li>
     <li class="dp-breadcrumb-item"><a href="#a" data-hover>Hovered</a></li><li class="dp-breadcrumb-item"><a href="#a" aria-current="page">Here</a></li></ol></nav>
+  <nav class="dp-pagination" aria-label="Pages" style="container-type: normal"><ul class="dp-pagination-list"><li><a class="dp-pagination-previous" role="link" aria-disabled="true" data-edge>Previous</a></li>
+    <li><a href="#a" aria-current="page">1</a></li><li><a href="#a">2</a></li><li><a href="#a" data-hover>3</a></li><li><span class="dp-pagination-gap"></span></li>
+    <li><a href="#a" data-focus data-ring>9</a></li><li><a class="dp-pagination-next" href="#a" data-edge>Next</a></li></ul></nav>
   <div class="dp-menu" role="menu" style="position: static"><span class="dp-menu-label">Label</span><button class="dp-menu-item">Item <span class="dp-menu-key">Ctrl K</span></button>
     <button class="dp-menu-item" data-hover>Hovered <span class="dp-menu-key">Ctrl H</span></button><button class="dp-menu-item dp-menu-item--danger">Delete</button>
     <button class="dp-menu-item dp-menu-item--danger" data-hover>Delete hovered</button><button class="dp-menu-item" role="menuitemradio" aria-checked="true" data-focus data-ring>Chosen</button></div>
@@ -5789,7 +5792,101 @@ export const b = 1;
     check("search: a public name on no page stops the build and is named", "on no docs page" in said and "dp-card" in said, said[:200])
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference)
+def show_fixture(browser, path, fixture, window=1280, saved=None, rtl=False, **options):
+    """A docs page, for its stylesheets and scripts, with only the fixture in its body"""
+    page = open_page(browser, path, window, saved=saved, reduced_motion="reduce", **options)
+    page.wait_for_timeout(300)
+    page.evaluate("([html, rtl]) => { document.body.innerHTML = html; if (rtl) document.documentElement.dir = 'rtl'; }", [fixture, rtl])
+    return page
+
+
+def check_part_page(browser, part):
+    """A part page's playground controls all find their element, and axe passes in every version, theme and look"""
+    # jscpd:ignore-start  Breadcrumb's part has its own copy, with pictures, and stays as it was
+    page = open_page(browser, f"docs/{part}.html")
+    missing = page.evaluate("""() => [...document.querySelectorAll('script[data-doc-play]')].flatMap((block) => {
+        const preview = block.closest('[data-doc-example]').querySelector('[data-doc-preview]');
+        return JSON.parse(block.textContent).controls.map((control) => control.on).filter((on) => on && !preview.querySelector(on));
+    })""")
+    check(f"{part} docs: every playground control finds its element", not missing, missing)
+    page.context.close()
+    # jscpd:ignore-end
+    for version in ("basic", "rendered"):
+        for theme in ("fig", "orchard", "harbor"):
+            for look in ("light", "dark"):
+                page = open_page(browser, f"docs/{part}.html", 900, saved={"version": version, "theme": theme, "look": look}, reduced_motion="reduce")
+                page.wait_for_timeout(450)
+                found = Axe().run(page).response["violations"]
+                check(f"axe: {part} {version}-{theme}-{look}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+                page.context.close()
+
+
+def pagination(browser):
+    """Page links keep previous, this page, next and the status in a narrow box, and everything else in a wide one"""
+    path = "docs/pagination.html"
+    numbers = "".join(f'<li><a href="#p{n}"{" aria-current=page" if n == 3 else ""}><span class="dp-hidden">Page </span>{n}</a></li>' for n in (1, 2, 3, 4))
+    nav = f"""<nav class="dp-pagination" aria-label="Results pages"><ul class="dp-pagination-list">
+        <li><a class="dp-pagination-previous" href="#p2">Previous</a></li>{numbers}
+        <li><span class="dp-pagination-gap"><span class="dp-hidden">Pages 5 to 11</span></span></li><li><a href="#p12"><span class="dp-hidden">Page </span>12</a></li>
+        <li><a class="dp-pagination-next" href="#p4">Next</a></li><li class="dp-pagination-status">Page 3 of 12</li></ul></nav>"""
+    measure = """() => {
+        const box = document.querySelector('#box').getBoundingClientRect();
+        const shown = [...document.querySelectorAll('#box li')].filter((item) => item.getClientRects().length);
+        const links = [...document.querySelectorAll('#box a')].filter((link) => link.getClientRects().length);
+        return {
+            shown: shown.map((item) => item.textContent.replace('Page ', '').trim()),
+            small: links.filter((link) => Math.min(link.offsetWidth, link.offsetHeight) < 43.5).length,
+            out: shown.filter((item) => item.getBoundingClientRect().left < box.left - 1 || item.getBoundingClientRect().right > box.right + 1).length,
+            scroll: document.documentElement.scrollWidth - innerWidth,
+            lefts: links.slice(0, 2).map((link) => link.getBoundingClientRect().left),
+        };
+    }"""
+    narrow = ["Previous", "3", "Next", "3 of 12"]
+    for width, rtl in (("20rem", False), ("20rem", True), ("60rem", False), ("60rem", True)):
+        page = show_fixture(browser, path, f'<div id="box" style="inline-size: {width}">{nav}</div>', rtl=rtl)
+        name = f"pagination {width}{' rtl' if rtl else ''}"
+        found = page.evaluate(measure)
+        if width == "20rem":
+            check(f"{name}: only previous, this page, next and the status stay", found["shown"] == narrow, found["shown"])
+        else:
+            check(f"{name}: every number and the gap show, and not the status", len(found["shown"]) == 8 and "3 of 12" not in found["shown"], found["shown"])
+            check(f"{name}: order follows the reading direction", (found["lefts"][0] > found["lefts"][1]) == rtl, found["lefts"])
+        if width == "20rem":
+            tops = page.evaluate("new Set([...document.querySelectorAll('#box a')].filter((a) => a.getClientRects().length).map((a) => a.offsetTop)).size")
+            check(f"{name}: the steps and this page share one line", tops == 1, tops)
+        check(f"{name}: links are at least 44px and nothing leaves the box", found["small"] == 0 and found["out"] == 0 and found["scroll"] <= 0, found)
+        arrows = page.evaluate("['previous', 'next'].map((side) => getComputedStyle(document.querySelector(`#box .dp-pagination-${side}`), side === 'next' ? '::after' : '::before').scale)")
+        check(f"{name}: arrows {'mirror' if rtl else 'point the usual way'}", set(arrows) == {"-1 1" if rtl else "none"}, arrows)
+        page.context.close()
+
+    page = show_fixture(browser, path, f'<div id="box" style="inline-size: 60rem; display: flex"><div style="display: flex; flex: 1">{nav}</div></div>')
+    found = page.evaluate(measure)
+    check("pagination: in a flex row it takes the row and keeps its numbers", len(found["shown"]) == 8, found["shown"])
+    spoken = page.locator("#box nav").aria_snapshot()
+    check("pagination: a named landmark whose links say Page, with the gap in words and no arrows",
+          'navigation "Results pages"' in spoken and 'link "Page 2"' in spoken and "Pages 5 to 11" in spoken and not {"\u2039", "\u203a", "\u2026"} & set(spoken), spoken)
+    looks = page.evaluate("""() => [...document.querySelectorAll('#box a')].slice(2, 4).map((link) => {
+        const style = getComputedStyle(link);
+        return [style.fontWeight, style.backgroundColor];
+    })""")
+    check("pagination: this page differs by weight and fill", looks[0][0] != looks[1][0] and looks[0][1] != looks[1][1], looks)
+    page.context.close()
+
+    page = show_fixture(browser, path, f'<div id="box">{nav}</div>', forced_colors="active")
+    borders = page.evaluate("[...document.querySelectorAll('#box a')].slice(2, 4).map((a) => [getComputedStyle(a).borderTopWidth, getComputedStyle(a).textDecorationLine])")
+    check("pagination forced colors: this page keeps its own border and underline",
+          not page.evaluate("matchMedia('(forced-colors: active)').matches") or (borders[1] == ["3px", "underline"] and borders[0][1] == "none"), borders)
+    page.context.close()
+
+    for version in ("basic", "rendered"):
+        page = show_fixture(browser, path, f'<div id="box">{nav}</div>', 320, saved={"version": version, "text": "150"})
+        found = page.evaluate(measure)
+        check(f"pagination 320px at 150% text, {version}: narrow and never scrolls", found["shown"] == narrow and found["out"] == 0 and found["scroll"] <= 0, found)
+        page.context.close()
+    check_part_page(browser, "pagination")
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, pagination=pagination, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

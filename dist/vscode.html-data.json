@@ -522,6 +522,30 @@
           "description": "One place in a breadcrumb trail, holding its link. Give the last link aria-current page."
         },
         {
+          "name": "dp-pagination",
+          "description": "The pages of a long list. Use on a nav with a name, such as aria-label Results pages."
+        },
+        {
+          "name": "dp-pagination-list",
+          "description": "The list inside dp-pagination, holding one link for each page shown."
+        },
+        {
+          "name": "dp-pagination-previous",
+          "description": "The link to the page before this one."
+        },
+        {
+          "name": "dp-pagination-next",
+          "description": "The link to the page after this one."
+        },
+        {
+          "name": "dp-pagination-gap",
+          "description": "Stands where page numbers are left out. Put words for screen readers inside, in a dp-hidden span."
+        },
+        {
+          "name": "dp-pagination-status",
+          "description": "A list item such as Page 3 of 12. It shows in a narrow box, where the other numbers don't."
+        },
+        {
           "name": "dp-badge",
           "description": "A short status, count or tag, sized from the text around it. Solid and neutral unless you add a tone or a style."
         },
