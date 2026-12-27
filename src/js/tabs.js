@@ -50,6 +50,10 @@ function select(pairs, chosen) {
         const isChosen = tab === chosen.tab;
         tab.setAttribute('aria-selected', String(isChosen));
         tab.setAttribute('tabindex', isChosen ? '0' : '-1');
+        // A hidden panel can still be focused itself, so Tab has to pass it by
+        if (panel.hasAttribute('tabindex')) {
+            panel.setAttribute('tabindex', isChosen ? '0' : '-1');
+        }
         if (isChosen) {
             panel.removeAttribute('hidden');
         } else {

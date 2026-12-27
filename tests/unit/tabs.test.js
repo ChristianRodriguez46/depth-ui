@@ -72,6 +72,14 @@ test('the links and sections get the tab roles, one tab stop and one panel shown
     assert.deepEqual(shown(panels), ['hours']);
 });
 
+test('Tab reaches the panel that shows, and passes the hidden ones by', () => {
+    const { tabs, panels } = makeTabs();
+    const stops = () => panels.map((one) => one.getAttribute('tabindex'));
+    assert.deepEqual(stops(), ['0', '-1', '-1']);
+    send(tabs[2], 'click');
+    assert.deepEqual(stops(), ['-1', '-1', '0']);
+});
+
 test('arrows, Home and End move and go round, and replace the address', () => {
     const { tabs, panels } = makeTabs();
     const press = (key) => send(tabs[chosen(tabs)], 'keydown', { key });
