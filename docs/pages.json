@@ -189,6 +189,16 @@
             ]
         },
         {
+            "name": "JavaScript",
+            "pages": [
+                {
+                    "file": "javascript.html",
+                    "title": "JavaScript reference",
+                    "about": "Every function, value and event of the scripts, with arguments and examples."
+                }
+            ]
+        },
+        {
             "name": "Playground",
             "pages": []
         }

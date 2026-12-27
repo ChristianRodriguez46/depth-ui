@@ -168,3 +168,17 @@ for (const [what, css] of [
 ]) {
     test(`the gate check finds ${what}`, () => assert.equal(findUngated(declarations(css)).length, 1));
 }
+
+/* A browser without :has() drops the whole selector list, and with it the look
+   of the parts that needed no :has(). */
+test('in the field styles, :has() never shares a list with a selector that does without it', () => {
+    const wrong = sheets
+        .filter(({ name }) => /(form|field)\.css$/.test(name))
+        .flatMap(({ css }) => [...css.matchAll(/([^{};]+)\{/g)].map(([, prelude]) => prelude.trim()))
+        .filter((prelude) => {
+            const parts = prelude.split(/,(?![^(]*\))/);
+            const needing = parts.filter((part) => part.includes(':has(')).length;
+            return needing > 0 && needing < parts.length;
+        });
+    assert.deepEqual(wrong, []);
+});

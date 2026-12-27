@@ -4,7 +4,7 @@
    3. wires the Copy buttons;
    4. wires the switches for theme, version and light or dark, and puts the theme on the examples;
    5. marks the section you are reading in the On this page rail;
-   6. opens the search (Ctrl K, or Cmd K on a Mac) over every page and heading;
+   6. opens the search (Ctrl K, or Cmd K on a Mac) over every page, heading and public name;
    7. runs the demos on the loading page.
 
    The top bar, the On this page lists and the search index are written by tools/build.py.
@@ -35,7 +35,7 @@
    The preview and its code change together, so the code is always the HTML to copy.
    A mistake in the data shows in the console, which the browser checks catch. */
 import * as dp from '../dist/js/depth-ui.js';
-import searchIndex from './search-index.js';
+import searchIndex, { names } from './search-index.js';
 
 /* ---------- Code from markup ---------- */
 const EMPTY = /\s(required|hidden|disabled|checked|popover|novalidate|selected|open|autofocus|readonly|multiple|data-[a-z-]+)=""/g;
@@ -729,32 +729,74 @@ addEventListener('load', () => {
     }
 });
 
-/* ---------- Search every page and heading ---------- */
-const MOST_RESULTS = 30;
+/* ---------- Search every page, heading and public name ---------- */
+const MOST_OF_A_KIND = 30;
+/** A query written like a name asks for names first */
+const NAME_START = /^(dp-|dp\.|data-|--)/;
 
-/** Every page, then every heading, each with the words it can be found by. */
-const searchEntries = [
-    ...searchIndex.map((page) => ({ title: page.title, context: page.group, address: page.file, isPage: true })),
-    ...searchIndex.flatMap((page) =>
-        page.headings.map(([anchor, heading]) => ({ title: heading, context: page.title, address: `${page.file}#${anchor}`, isPage: false }))
-    )
-].map((entry) => ({ ...entry, words: `${entry.title} ${entry.context}`.toLowerCase() }));
+/** Text as the search compares it: one case, and spaces and hyphens alike, so 'card-side' is 'card side'. */
+const normalize = (text) =>
+    text
+        .toLowerCase()
+        .replace(/[\s-]+/g, ' ')
+        .trim();
 
-/** The entries that hold every word typed, best first. With nothing typed, the pages. @param {string} typed */
+/** An entry ready to compare. @param {string} found - The words it can be found by. */
+const makeEntry = (entry, found) => ({ ...entry, text: normalize(entry.title), words: normalize(found) });
+
+const pageEntries = searchIndex.map((page) => makeEntry({ title: page.title, context: page.group, address: page.file }, `${page.title} ${page.group}`));
+const headingEntries = searchIndex.flatMap((page) =>
+    page.headings.map(([anchor, heading]) => makeEntry({ title: heading, context: page.title, address: `${page.file}#${anchor}` }, `${heading} ${page.title}`))
+);
+const nameEntries = names.map(([name, description, address]) => {
+    const plain = normalize(name.replace(/^(data-dp-|--dp-|dp-)/, '')); // 'card side' for dp-card--side
+    // A name is found by itself, not by its description, which would match nearly anything
+    return makeEntry({ title: name, context: description, address, plain }, `${name} ${plain}`);
+});
+
+/** How well a page or heading answers, lower is better: its title starts with the query, holds it, or neither. */
+const rankTitle = (entry, query) => (entry.text.startsWith(query) ? 0 : entry.text.includes(query) ? 1 : 2);
+
+/** The same for a name. @param {string} typed - As typed, which tells --dp-bend from dp-bend. */
+function rankName(entry, typed, query) {
+    const title = entry.title.toLowerCase();
+    if (title === typed) return 0;
+    if (entry.text === query || entry.plain === query) return 1;
+    if (title.startsWith(typed)) return 2;
+    return entry.text.startsWith(query) || entry.plain.startsWith(query) ? 3 : 4;
+}
+
+/** Whether every term is a whole word of the entry: 'side' is not one of 'Sidebar'. */
+const saysEvery = (entry, terms) => {
+    const words = entry.words.split(/[^a-z0-9]+/);
+    return terms.every((term) => words.includes(term));
+};
+
+/**
+ * The entries that hold every word typed, pages, headings and names each with
+ * their own limit, so one kind never pushes another out. With nothing typed, the pages.
+ * @param {string} typed
+ */
 function findEntries(typed) {
-    const query = typed.trim().toLowerCase();
+    const raw = typed.trim().toLowerCase();
+    const query = normalize(typed);
     if (!query) {
-        return searchEntries.filter((entry) => entry.isPage);
+        return pageEntries;
     }
-    const terms = query.split(/\s+/);
-    const rank = (entry) => {
-        const title = entry.title.toLowerCase();
-        return (title.startsWith(query) ? 0 : title.includes(query) ? 2 : 4) + (entry.isPage ? 0 : 1);
-    };
-    return searchEntries
-        .filter((entry) => terms.every((term) => entry.words.includes(term)))
-        .sort((a, b) => rank(a) - rank(b))
-        .slice(0, MOST_RESULTS);
+    const terms = query.split(' ');
+    const findBest = (entries, rank) =>
+        entries
+            .filter((entry) => terms.every((term) => entry.words.includes(term)))
+            .sort((a, b) => rank(a) - rank(b))
+            .slice(0, MOST_OF_A_KIND);
+    const places = [pageEntries, headingEntries].flatMap((entries) => findBest(entries, (entry) => rankTitle(entry, query)));
+    const found = findBest(nameEntries, (entry) => rankName(entry, raw, query));
+    if (NAME_START.test(raw)) {
+        return [...found, ...places];
+    }
+    // 'card side' means the class, unless a page or heading really says both words
+    const meant = places.some((entry) => saysEvery(entry, terms)) ? [] : found.filter((entry) => entry.plain === query);
+    return [...meant, ...places, ...found.filter((entry) => !meant.includes(entry))];
 }
 
 /** Goes to a result. On this page it also moves focus to the heading, so the next Tab starts there. */
@@ -780,7 +822,7 @@ function makeSearch() {
     dialog.innerHTML = `<div class="doc-search-box">
         <div class="doc-search-head">
             <input type="text" inputmode="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false"
-                role="combobox" aria-label="Search pages and headings" aria-expanded="true" aria-controls="doc-search-results" aria-autocomplete="list" placeholder="Search the docs">
+                role="combobox" aria-label="Search pages, headings and names" aria-expanded="true" aria-controls="doc-search-results" aria-autocomplete="list" placeholder="Search the docs">
             <button type="button" class="dp-button dp-button--plain dp-button--small">Close</button>
         </div>
         <p class="doc-search-count" role="status"></p>
@@ -810,7 +852,12 @@ function makeSearch() {
                 const option = document.createElement('li');
                 option.id = `doc-search-result-${i}`;
                 option.setAttribute('role', 'option');
-                const title = document.createElement('span');
+                const isName = entry.plain !== undefined;
+                option.className = isName ? 'doc-search-name' : '';
+                const title = document.createElement(isName ? 'code' : 'span');
+                if (isName) {
+                    title.dir = 'ltr';
+                }
                 title.textContent = entry.title;
                 const context = document.createElement('small');
                 context.textContent = entry.context;

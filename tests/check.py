@@ -337,12 +337,177 @@ def pictures(browser):
     page.context.close()
 
 
+# One of each state, in a themed preview: on the page's own surface, a deep card and a spark card
+FIELD_STATES = """<div class="dp-form">
+<div class="dp-field"><label class="dp-field-label" for="t-bare">Bare <span class="dp-field-hint">(optional)</span></label>
+  <input class="dp-input" id="t-bare" value="a"><p class="dp-field-hint">Untied hint</p></div>
+<div class="dp-field"><input class="dp-input" id="t-readonly" aria-label="a" value="a" readonly></div>
+<div class="dp-field"><input class="dp-input" id="t-disabled" aria-label="a" value="a" disabled></div>
+<div class="dp-field"><div class="dp-input-group" id="t-group-off"><input class="dp-input" aria-label="a" value="a" disabled><span class="dp-input-group-text">kg</span></div></div>
+<div class="dp-field"><input class="dp-input" id="t-wrong" aria-label="a" aria-invalid="true"></div>
+<div class="dp-field"><textarea class="dp-input" id="t-area" aria-label="a"></textarea></div>
+<div class="dp-field"><select class="dp-input" id="t-list" aria-label="a"><option>a</option></select></div>
+<div class="dp-field"><div class="dp-input-group" id="t-group"><input class="dp-input" aria-label="a"><button type="button" class="dp-button dp-button--small">Go</button></div></div>
+<div class="dp-field"><div class="dp-one-time-code" id="t-code"><input class="dp-one-time-code-input" aria-label="a" maxlength="4"></div></div>
+<div class="dp-field"><div class="dp-choices"><label class="dp-choice"><input type="checkbox"><span id="t-chip">a</span></label>
+  <label class="dp-choice"><input type="checkbox" aria-invalid="true"><span id="t-chip-wrong">a</span></label></div></div>
+<div class="dp-field"><label class="dp-switch">a<input type="checkbox" role="switch" id="t-switch" aria-invalid="true"></label></div>
+</div>"""
+
+FIELD_LOOK = """() => {
+    const look = (id) => { const s = getComputedStyle(document.getElementById(id));
+        return { edge: s.borderTopStyle, width: s.borderTopWidth, color: s.borderTopColor, fill: s.backgroundColor, radius: s.borderTopLeftRadius,
+                 ring: s.outlineStyle, shadow: s.boxShadow, code: [s.getPropertyValue('--dp-code-line'), s.getPropertyValue('--dp-code-fill')].join('|') }; };
+    return Object.fromEntries([...document.querySelectorAll('[id^=t-]')].map((element) => [element.id, look(element.id)]));
+}"""
+
+
+# A form as written for 0.5.0: everything it shows is tied by hand, and it has what a page may hold besides
+OLD_FORM = """<form class="dp-form" action="#">
+<div class="dp-field dp-form-row" id="old-row"><label class="dp-field-label" for="old-first">First <!--a comment--></label>
+  <input class="dp-input" id="old-first" required></div>
+<div class="dp-field"><label class="dp-field-label" for="old-mail">Email</label>
+  <input class="dp-input" id="old-mail" type="email" required aria-describedby="old-mail-hint">
+  <p class="dp-field-hint" id="old-mail-hint">Only for this order.</p>
+  <p class="dp-field-hint" style="display: none">Shown to members.</p>
+  <p class="dp-field-error" hidden>That address is taken.</p></div>
+<div class="dp-field"><label><input type="checkbox" name="terms" required> Terms</label>
+  <label><input type="checkbox" name="news" checked> News</label></div>
+<div class="dp-actions"><button class="dp-button" type="submit">Send</button></div>
+</form>"""
+
+# Every attribute of the form, and where its controls and words sit
+OLD_FORM_LOOK = """() => { const form = document.querySelector('[data-doc-preview] form');
+    return [...form.querySelectorAll('*')].map((e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect(), o = form.getBoundingClientRect();
+        const place = e.getClientRects().length ? [r.x - o.x, r.y - o.y, r.width].map(Math.round).join() : 'no box'; // a hidden one has no place to compare
+        return [e.localName, [...e.attributes].map((a) => `${a.name}=${a.value}`).sort().join(' '), place, s.display, s.borderTopStyle, s.borderTopWidth, s.borderTopColor, s.backgroundColor]; }); }"""
+
+# Both states at once, and a theme whose fields have no edge of their own
+STATE_EDGES = """() => { const at = document.querySelector('[data-doc-preview]');
+    at.innerHTML = `<div style="--dp-field-fill: #eee; --dp-field-line: transparent">
+      <input class="dp-input" id="e-open"><input class="dp-input" id="e-readonly" readonly><input class="dp-input" id="e-disabled" disabled>
+      <input class="dp-input" id="e-both" readonly disabled>
+      <div class="dp-input-group" id="e-group"><input class="dp-input" readonly disabled></div>
+      <div class="dp-input-group" id="e-group-disabled"><input class="dp-input" disabled></div>
+      <div class="dp-one-time-code" id="e-code"><input class="dp-one-time-code-input" maxlength="4" disabled></div></div>`;
+    const style = (id) => getComputedStyle(document.getElementById(id));
+    return { edges: ['e-both', 'e-disabled', 'e-group', 'e-group-disabled'].map((id) => `${style(id).borderTopStyle} ${style(id).borderTopWidth}`),
+             colors: ['e-open', 'e-readonly', 'e-disabled', 'e-group'].map((id) => style(id).borderTopColor),
+             code: style('e-code').getPropertyValue('--dp-code-line') }; }"""
+
+
+def field_keeps_old_forms(browser):
+    """A form written for 0.5.0 stays as it was, and the two states keep their edges"""
+    page = open_page(browser, "docs/form.html", reduced_motion="reduce")
+    page.evaluate("(html) => { document.querySelector('[data-doc-preview]').innerHTML = html; }", OLD_FORM)
+    before = page.evaluate(OLD_FORM_LOOK)
+    page.evaluate("async () => (await import('../dist/js/depth-ui.js')).refresh(document.querySelector('[data-doc-preview]'))")
+    after = page.evaluate(OLD_FORM_LOOK)
+    changed = [pair for pair in zip(before, after) if pair[0] != pair[1]]
+    check("fields: an older form keeps its attributes and its look, with hidden words left untied", len(before) == len(after) and not changed, changed[:3])
+    columns = page.evaluate("getComputedStyle(document.getElementById('old-row')).gridTemplateColumns.split(' ').length")
+    check("fields: a field that is also a form row keeps its columns", columns > 1, columns)
+    found = page.evaluate(STATE_EDGES)
+    check("fields: read only and disabled at once looks disabled", found["edges"][0] == found["edges"][1] and found["edges"][2] == found["edges"][3] and "dashed" in found["edges"][0], found["edges"])
+    open_edge, *state_edges = found["colors"]
+    check("fields: the states keep an edge when the field's own line is clear",
+          open_edge == "rgba(0, 0, 0, 0)" and "rgba(0, 0, 0, 0)" not in state_edges and "transparent" not in found["code"], found)
+    page.context.close()
+
+
+def field_ties_what_shows(browser):
+    """Only words a visitor can see are tied, as soon as they show, and a field in a popover keeps one error line"""
+    page = open_page(browser, "docs/form.html", reduced_motion="reduce")
+    page.evaluate("""async () => {
+        document.querySelector('[data-doc-preview]').innerHTML = `
+            <div class="dp-field"><label for="s-taken">Email</label><input class="dp-input" id="s-taken">
+              <p class="dp-field-error" style="visibility: hidden">That address is taken</p></div>
+            <div class="dp-field"><label for="s-late">Name</label><input class="dp-input" id="s-late"><p class="dp-field-hint" id="s-hint" hidden>As on your card</p></div>
+            <form data-dp-form><div class="dp-field" popover id="s-field"><label for="s-empty">City</label><input class="dp-input" id="s-empty" required></div><button>Send</button></form>`;
+        document.getElementById('s-late').addEventListener('input', (event) => { document.getElementById('s-hint').hidden = !event.target.value; });
+        (await import('../dist/js/depth-ui.js')).refresh(document.querySelector('[data-doc-preview]'));
+    }""")
+    described = "(id) => document.getElementById(id).getAttribute('aria-describedby')"
+    check("fields: an error that can't be seen isn't read out", page.evaluate(described, "s-taken") is None, page.evaluate(described, "s-taken"))
+    page.fill("#s-late", "A")
+    shown = page.evaluate(described, "s-late")
+    page.fill("#s-late", "")
+    check("fields: a hint the page shows while typing is tied at once, and let go once it hides", shown == "s-hint" and page.evaluate(described, "s-late") is None, shown)
+    page.evaluate("""() => { document.getElementById('s-field').showPopover(); const form = document.querySelector('[data-doc-preview] form'); for (let n = 0; n < 3; n += 1) form.requestSubmit(); }""")
+    lines = page.locator("#s-field .dp-field-error").count()
+    check("fields: a field that is a popover gets one error line, however often it is sent", lines == 1, lines)
+    page.context.close()
+
+
+def field_structure(browser):
+    """Every kind of field: what is tied to it, how each state shows and what the --dp-field- settings reach"""
+    put = "([html, card]) => { const at = document.querySelector('[data-doc-preview]'); at.innerHTML = card ? `<div class=\"dp-card ${card}\">${html}</div>` : html; }"
+    for card in ("", "dp-card--deep", "dp-card--spark"):
+        name = card or "the page"
+        page = open_page(browser, "docs/form.html", reduced_motion="reduce")
+        page.evaluate(put, [FIELD_STATES, card])
+        page.evaluate("async () => { const dp = await import('../dist/js/depth-ui.js'); dp.refresh(document.querySelector('[data-doc-preview]')); }")
+        tied = page.evaluate("""() => (document.getElementById('t-bare').getAttribute('aria-describedby') || '').split(' ')
+            .filter(Boolean).map((id) => document.getElementById(id).textContent)""")
+        check(f"fields: a hint nobody tied is tied, the label's own mark isn't, on {name}", tied == ["Untied hint"], tied)
+        found = page.evaluate(FIELD_LOOK)
+        edges = [found[one]["edge"] for one in ("t-bare", "t-readonly", "t-disabled", "t-group-off")]
+        check(f"fields: editable, read only and disabled have their own edge, on {name}", edges == ["solid", "double", "dashed", "dashed"], edges)
+        check(f"fields: a wrong chip differs from a right one, on {name}", found["t-chip-wrong"]["shadow"] != found["t-chip"]["shadow"], found["t-chip-wrong"])
+        check(f"fields: a wrong switch gets a ring, on {name}", found["t-switch"]["ring"] == "solid", found["t-switch"])
+        if card:
+            fill = found["t-group-off"]["fill"]
+            check(f"fields: a disabled group keeps the card's color, on {name}", fill == "rgba(0, 0, 0, 0)", fill)
+        page.context.close()
+
+    for version in VERSIONS:
+        page = open_page(browser, "docs/form.html", saved={"version": version}, reduced_motion="reduce")
+        page.evaluate(put, [FIELD_STATES, ""])
+        before = page.evaluate(FIELD_LOOK)
+        page.evaluate("document.documentElement.setAttribute('style', '--dp-field-fill: rgb(1, 2, 3); --dp-field-line: rgb(4, 5, 6); --dp-field-radius: 7px')")
+        page.wait_for_timeout(300)
+        after = page.evaluate(FIELD_LOOK)
+        boxes = {one: (after[one]["fill"], after[one]["color"], after[one]["radius"]) for one in ("t-bare", "t-area", "t-list", "t-group")}
+        check(f"fields: the settings reach every box, {version}", all(box == ("rgb(1, 2, 3)", "rgb(4, 5, 6)", "7px") for box in boxes.values()), boxes)
+        check(f"fields: the settings reach the code boxes, {version}", after["t-code"]["code"] == "rgb(4, 5, 6)|rgb(1, 2, 3)", after["t-code"]["code"])
+        check(f"fields: the settings leave states and chips alone, {version}",
+              after["t-disabled"]["fill"] == before["t-disabled"]["fill"] and after["t-chip"] == before["t-chip"], (after["t-disabled"], after["t-chip"]))
+        page.context.close()
+
+    if ENGINE == "chrome":  # WebKit has no forced colors
+        page = open_page(browser, "docs/form.html", forced_colors="active", reduced_motion="reduce")
+        page.evaluate(put, [FIELD_STATES, ""])
+        found = page.evaluate(FIELD_LOOK)
+        widths = [found[one]["width"] for one in ("t-wrong", "t-chip-wrong")]
+        check("fields: in forced colors a wrong box has a thicker edge", widths == ["3px", "3px"] and found["t-bare"]["width"] != "3px", (widths, found["t-bare"]["width"]))
+        page.context.close()
+
+    for name, width, direction in (("320px", 320, "ltr"), ("right to left", 375, "rtl"), ("wide", 1280, "ltr")):
+        page = open_page(browser, "docs/form.html", width, saved={"text": "150"} if width == 320 else None, reduced_motion="reduce")
+        page.evaluate(f"document.documentElement.dir = '{direction}'")
+        # Every example with its errors showing
+        for button in page.locator(".doc-preview [type=submit]").all()[:2]:
+            button.click()
+        out = page.evaluate("""[...document.querySelectorAll('.doc-preview .dp-field > *')].filter((part) => { if (!part.getClientRects().length) return false;
+            const outer = part.parentElement.getBoundingClientRect(), box = part.getBoundingClientRect();
+            return box.left < outer.left - 1 || box.right > outer.right + 1; }).map((part) => part.outerHTML.slice(0, 80))""")
+        check(f"fields: every part stays in its field, {name}", not out, out[:3])
+        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        check(f"fields: no sideways scroll with every kind, {name}", over <= 0, over)
+        last = page.evaluate("[...document.querySelectorAll('.doc-preview .dp-field:has(> .dp-field-error:not(:empty))')].map((f) => f.lastElementChild.className)")
+        check(f"fields: the error is last in its field, {name}", len(last) >= 3 and set(last) == {"dp-field-error"}, last)
+        found = Axe().run(page).response["violations"]
+        check(f"axe: every kind of field, with problems, {name}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+        page.context.close()
+
+
 def forms(browser):
     # Fields, choices and errors on a deep or spark card take the card's colors and stay readable
     page = open_page(browser, SHOP, reduced_motion="reduce")
     fails = page.evaluate("() => {" + COLOR_MATH + """
         const controls = '<input class="dp-input" value="a" placeholder="b"><textarea class="dp-input">a</textarea><select class="dp-input"><option>a</option></select>'
             + '<input class="dp-input" value="a" disabled><input class="dp-input" value="a" aria-invalid="true">'
+            + '<input class="dp-input" value="a" readonly>'
             + ['', 'checked', 'disabled', 'checked disabled'].map((state) => `<label class="dp-choice"><input type="checkbox" ${state}><span>a</span></label>`).join('')
             + '<p class="dp-field-error">a</p>';
         const holder = document.createElement('div');
@@ -384,6 +549,9 @@ def forms(browser):
     }""")
     check("form: fields, choices and errors on deep and spark cards are readable", not fails, (len(fails), fails[:6]))
     page.context.close()
+    field_structure(browser)
+    field_keeps_old_forms(browser)
+    field_ties_what_shows(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)
@@ -2531,9 +2699,128 @@ BUSY_LOOK = """(button) => {
 }"""
 
 
+def button_fixture():
+    """Icons sized each way, and icon-only buttons in several layouts"""
+    drawn = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>'
+    sized = drawn.replace("<svg ", '<svg width="20" height="20" ')
+    mark = drawn.replace("0 0 24 24", "0 0 128 32")
+    # What each icon is given, and the width and height it should be drawn at (None: the text's height, 1.25em)
+    sizes = [(drawn, None, None), (mark, "wordmark", None), (mark.replace("<svg ", '<svg class="tall" '), 128, 32),
+             (drawn.replace("<svg ", '<svg style="inline-size:40px" '), 40, 40),
+             (drawn.replace("<svg ", '<svg class="chevron" '), 12, 12), (sized, 20, 20)]
+    icons = "".join(f'<button class="dp-button sizes" data-width="{w or ""}" data-height="{h or ""}">{svg} Save</button>' for svg, w, h in sizes)
+    icon = '<button class="dp-button dp-button--icon {size}" aria-label="Search">' + drawn + "</button>"
+    pair = icon.format(size="") + icon.format(size="dp-button--small")
+    squares = "".join(f'<div class="{name}">{pair}</div>' for name in ("", "dp-stack", "dp-card", "dp-grid", "dp-cluster"))
+    groups = "".join(f'<div class="dp-buttons {kind}" role="group" aria-label="Group"><button class="dp-button">A longer label</button>{icon.format(size="")}</div>'
+                     for kind in ("dp-buttons--vertical", ""))
+    return f"""<style>.tall {{ height: 32px; }} .chevron {{ width: 12px; height: 12px; }}</style>
+        {icons}<div class="squares">{squares}</div>{groups}
+        <div data-dp-state="loading">{icon.format(size="")}</div>
+        <div style="width:14rem"><button class="dp-button icons">{sized} Order a sample box of coffee and have it sent</button>
+        <button class="dp-button icons">Order a sample box of coffee and have it sent {sized}</button></div>
+        <button class="dp-button icons">{drawn} Save</button><a class="dp-link icons" href="#a">{drawn} Read</a>
+        <button class="dp-button mirrored">{sized} Save</button><button class="dp-button" data-dp-busy>{sized} Saving</button>"""
+
+
+ICON_FACTS = """() => {
+    const box = (node) => node.getBoundingClientRect();
+    const words = (element) => { const range = document.createRange();
+        range.selectNodeContents([...element.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim())); return box(range); };
+    const icon = (element) => box(element.querySelector('svg'));
+    return {
+        sizes: [...document.querySelectorAll('.sizes')].map((b) => {
+            const text = 1.25 * parseFloat(getComputedStyle(b).fontSize), { width, height } = icon(b), asked = b.dataset;
+            const tall = Number(asked.height) || text;
+            const wide = asked.width === 'wordmark' ? 4 * tall : Number(asked.width) || tall;
+            return [width, height, wide, tall]; }),
+        icons: [...document.querySelectorAll('.icons')].map((b) => [icon(b).width, icon(b).height,
+            Math.abs((icon(b).top + icon(b).bottom) - (words(b).top + words(b).bottom)) / 2]),
+        squares: [...document.querySelectorAll('.squares .dp-button--icon, [data-dp-state] .dp-button--icon')].map((b) => [box(b).width, box(b).height]),
+        groups: [...document.querySelectorAll('.dp-buttons')].map((g) => [...g.children].map((b) => [box(b).width, box(b).height])),
+        busy: getComputedStyle(document.querySelector('[data-dp-busy] svg')).visibility,
+    };
+}"""
+
+# Buttons with ordinary words, each in a part a neighbour squeezes: a table cell and a row that doesn't wrap
+WORD_FIXTURE = "".join(f"""<table style="width:14rem"><tr><td>{"sample text " * 20}</td><td><div class="{part}"><button class="dp-button">Subscribe</button></div></td></tr></table>
+    <div style="display:flex;width:20rem"><div class="{part}"><button class="dp-button">Subscribe</button></div><p>{"sample text " * 40}</p></div>
+    <div class="{part}" style="width:9rem"><button class="dp-button">Subscribe</button></div>""" for part in ("dp-stack", "dp-card", "dp-actions"))
+
+# The buttons with a word drawn on more than one line
+SPLIT_WORDS = r"""() => [...document.querySelectorAll('.dp-button')].filter((button) => {
+    const text = button.firstChild, range = document.createRange();
+    return [...text.textContent.matchAll(/\S+/g)].some((word) => {
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
+        return range.getClientRects().length > 1; });
+}).map((button) => button.parentElement.className)"""
+
+
+def button_layout(browser):
+    """Widths and icons: the layout classes' widths, whole words, icon size and place, and the square icon-only button"""
+    page = open_page(browser, "docs/button.html", saved={"version": "basic"}, reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    widths = page.evaluate("""() => [...document.querySelectorAll('[data-doc-example="width"] [data-doc-preview] .dp-button')].map((b) => {
+        const card = b.closest('.dp-card'), style = getComputedStyle(card);
+        return b.getBoundingClientRect().width / (card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)); })""")
+    check("button: a card's own button fills it, one in a cluster is as wide as its words",
+          len(widths) == 2 and widths[0] > 0.99 and widths[1] < 0.9, widths)
+    pair = """() => [...document.querySelectorAll('[data-doc-example="same-width"] [data-doc-preview] .dp-button')]
+        .map((b) => { const box = b.getBoundingClientRect(); return [Math.round(box.width), Math.round(box.top)]; })"""
+    wide = page.evaluate(pair)
+    check("button: two in the grid are the same width, side by side", len(wide) == 2 and wide[0] == wide[1], wide)
+    page.evaluate("""document.querySelector('[data-doc-example="same-width"] [data-doc-preview]').style.width = '15rem'""")
+    narrow = page.evaluate(pair)
+    check("button: in a narrow box the two stack, still the same width",
+          len(narrow) == 2 and narrow[0][0] == narrow[1][0] and narrow[0][1] < narrow[1][1], narrow)
+
+    page.evaluate("(html) => { document.body.innerHTML = html; }", button_fixture())
+    found = page.evaluate(ICON_FACTS)
+    check("button: an svg with no size is as tall as the text at its own shape, and a size you set wins",
+          len(found["sizes"]) == 6 and all(abs(w - wide) < 0.5 and abs(h - tall) < 0.5 for w, h, wide, tall in found["sizes"]), found["sizes"])
+    check("button: icons keep their size beside wrapped words",
+          len(found["icons"]) == 4 and all(abs(w - h) < 0.5 and w >= 16 for w, h, _ in found["icons"]), found["icons"])
+    check("button: icons are level with the middle of the words", all(off <= 1.5 for *_, off in found["icons"]), found["icons"])
+    check("button: an icon-only button is a square of 48px, or 44px when small, in any layout and while loading",
+          len(found["squares"]) == 11 and all(abs(w - h) < 0.5 and abs(h - (48, 44)[i % 2]) < 0.5 for i, (w, h) in enumerate(found["squares"])),
+          found["squares"])
+    stacked, row = found["groups"]
+    check("button: in a group the icon-only one is as tall as the rest, and as wide when stacked",
+          stacked[0][0] == stacked[1][0] and row[0][1] == row[1][1] and row[1][0] >= 48, found["groups"])
+    check("button: a busy button hides its icon", found["busy"] == "hidden", found["busy"])
+    start = "(b) => b.querySelector('svg').getBoundingClientRect().left - b.getBoundingClientRect().left < b.clientWidth / 2"
+    sides = []
+    for direction in ("ltr", "rtl"):
+        page.evaluate("(dir) => { document.documentElement.dir = dir; }", direction)
+        sides.append(page.locator(".mirrored").evaluate(start))
+    check("button: an icon changes sides right to left", sides == [True, False], sides)
+    page.context.close()
+
+    page = open_page(browser, "docs/button.html", 320, saved={"text": "150"}, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    check("button: no sideways scroll at 320px and 150% text", over <= 0, f"{over}px")
+    check("button: the icon-only example has a name", page.locator("[data-doc-preview] .dp-button--icon").get_attribute("aria-label") == "Search")
+    page.context.close()
+
+
+def button_words(browser):
+    """An ordinary word stays on one line, however tight the room"""
+    for width, root in ((1280, "100%"), (320, "200%")):
+        page = open_page(browser, "docs/button.html", width, reduced_motion="reduce")
+        page.wait_for_timeout(300)
+        page.evaluate("([html, size]) => { document.body.innerHTML = html; document.documentElement.style.fontSize = size; }", [WORD_FIXTURE, root])
+        split = page.evaluate(SPLIT_WORDS)
+        check(f"button: a tight table or row keeps an ordinary word whole at {width}px and {root} text", not split, split)
+        page.context.close()
+
+
 def button(browser):
     """A busy button hides its label under a ring with a visible gap, in forced colors too"""
     button_on_cards(browser)
+    button_layout(browser)
+    button_words(browser)
     markup = """<button class="dp-button">Solid</button><button class="dp-button dp-button--plain">Plain</button>
         <button class="dp-button" aria-pressed="true">On</button><button class="dp-button" aria-pressed="false">Off</button>
         <button class="dp-button" aria-pressed="false" disabled>Unavailable</button>
@@ -4457,7 +4744,131 @@ def tab_bar_clear(browser, html):
         page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus)
+def search_reference(browser):
+    """The search finds public names, and the JavaScript reference never turns source text into markup"""
+    page = open_page(browser, "docs/card.html")
+    page.wait_for_timeout(300)
+    page.keyboard.press("Control+k")
+    box = page.locator("dialog.doc-search input")
+    first = page.locator('dialog.doc-search [role="option"]').first
+    for typed, expected in (("dp-card--side", "dp-card--side"), ("card side", "dp-card--side"), ("--dp-gap", "--dp-gap"),
+                            ("data-dp-depth", "data-dp-depth"), ("DP-CARD--SIDE", "dp-card--side"), ("button", "Button"),
+                            ("card-side", "dp-card--side"), ("  card   side ", "dp-card--side"), ("--dp-bend", "--dp-bend"),
+                            ("card", "Card"), ("table", "Table"), ("menu", "Dropdown menu"), ("toast", "Toast"), ("grid", "Stack, cluster, split, grid")):
+        box.fill(typed)
+        title = first.locator("span, code").first.inner_text() if first.count() else ""
+        check(f"search: '{typed}' finds {expected} first", title == expected, title)
+    # Names never push a page or heading out: every heading that holds the word is listed
+    for word in ("table", "card"):
+        box.fill(word)
+        listed = page.locator("dialog.doc-search li:not(.doc-search-name)").count()
+        expected = page.evaluate("""async (word) => {
+            const { default: pages } = await import('./search-index.js');
+            const holds = (text) => text.toLowerCase().replace(/[\\s-]+/g, ' ').includes(word);
+            const headings = pages.flatMap((p) => p.headings.filter(([, h]) => holds(`${h} ${p.title}`)));
+            return pages.filter((p) => holds(`${p.title} ${p.group}`)).length + Math.min(headings.length, 30);
+        }""", word)
+        check(f"search: names push no page or heading out of '{word}'", listed == expected, (listed, expected))
+    box.fill("dp-card--side")
+    shown = first.evaluate("(o) => [o.querySelector('code')?.textContent, o.querySelector('small')?.textContent]")
+    check("search: a name reads as code and carries its description", shown[0] == "dp-card--side" and (shown[1] or "").startswith("The picture beside"), shown)
+    found = Axe().run(page).response["violations"]
+    check("search: axe finds nothing among name results", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(600)
+    at = page.evaluate("location.pathname.split('/').pop() + location.hash")
+    check("search: a name leads to the section that documents it", at == "card.html#slots", at)
+    page.context.close()
+
+    # A name or a description with markup in it shows as text
+    hostile = "<img src=x onerror=alert(1)>"
+    body = f"export default [];\nexport const names = {json.dumps([['dp-' + hostile, hostile, 'card.html']])};\n"
+    page = open_page(browser, "docs/card.html", before=lambda p: p.route("**/search-index.js", lambda r: r.fulfill(body=body, content_type="text/javascript")))
+    page.wait_for_timeout(300)
+    page.keyboard.press("Control+k")
+    page.keyboard.type("img")
+    shown = page.locator("dialog.doc-search [role=option]")
+    check("search: a name and description are never markup",
+          shown.count() == 1 and hostile in shown.inner_text() and page.locator("dialog.doc-search img").count() == 0, shown.count())
+    page.context.close()
+
+    for width, text in ((320, ""), (320, "150"), (1280, "")):
+        page = open_page(browser, "docs/javascript.html", width, 700, saved={"text": text})
+        page.wait_for_timeout(300)
+        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        check(f"reference: no sideways scroll or errors at {width}px {text}", over <= 0 and not page.problems, [over, page.problems[:2]])
+        page.context.close()
+
+
+def make_sample_reference(files, mention="<main><p>dp:x</p></main>"):
+    """The reference made from small sources, or the message that stops it"""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import jsdoc
+    import page_reader
+    import reference as generator
+    sources = {"events.d.ts": "interface DocumentEventMap {\n        /** Sent <b>now</b>. */\n        'dp:x': CustomEvent<null>;\n    }", **files}
+    try:
+        return generator.make_reference(sources.get, "<!-- reference -->", {"a.html": "A<i>"}, {"a.html": page_reader.PageReader(mention)})
+    except jsdoc.ReferenceSourceError as error:
+        return f"stopped: {error}"
+
+
+def reference(browser):
+    """What the JavaScript reference says, from small sources, and each thing that stops the build. No browser needed."""
+    made = make_sample_reference({
+        "depth-ui.js": "export {\n    a,\n    b as c\n} from './x.js';\n",
+        "x.js": """/** @typedef {object} Options
+ * @property {number} [size] - How big.
+ */
+/** @typedef {'on' | 'off'} Power */
+/**
+ * `dp-x` does it.
+ * @param {string[]} [list=[]] - What to take.
+ * @param {Options} [options]
+ * @param {Power} $power - The state.
+ * @returns {number} How many.
+ * @throws {TypeError} When it is wrong.
+ * @example a()
+ * @example a([], { size: 2 })
+ */
+export function a(list, options, $power) {}
+/** A number.
+ * @type {number} */
+export const b = 1;
+""",
+    })
+    text = re.sub(r"<[^>]+>", " ", made)
+    text = " ".join(text.split())
+    for what, said in (("an argument with a default", "list string[] , optional What to take."), ("an option", "options. size number , optional How big."),
+                       ("a name with $", "$power Power The state."), ("what it returns", "Returns: number How many."),
+                       ("what it throws", "Throws: TypeError When it is wrong."), ("each example", "a() a([], { size: 2 })"),
+                       ("a renamed export", "dp.c A number. Value: number"), ("a named type", "Power Holds: &#x27;on&#x27; | &#x27;off&#x27;"),
+                       ("the signature", "dp.a([list], [options], $power)")):
+        check(f"reference: it says {what}", said in text, text[:600])
+    hostile = make_sample_reference({"depth-ui.js": "/** Says <img src=x> & more.\n * @param {Array<b>} [list] - A <script>.\n * @returns {void}\n"
+                                                    " * @example a('</code>')\n */\nexport function a(list) {}\n"})
+    check("reference: strings from the source are never markup",
+          not re.search(r"<(img|script|b|i)\b", hostile) and "&lt;img" in hostile and "&lt;/code&gt;" in hostile, hostile)
+    documented = "/** Does it.\n * %s\n */\nexport function a() {}\n"
+    stops = (
+        ("an export with no description", "export function bare() {}\n", "bare", "no description"),
+        ("an unknown tag", documented % "@return {number} One.", "depth-ui.js", "@return."),
+        ("a function with no @returns", documented % "@example a()", "a has no @returns", "@returns {void}"),
+        ("an arrow with no @returns", "/** Does it. */\nexport const a = () => 1;\n", "a has no @returns", "@returns {void}"),
+        ("a value with no @type", "/** One. */\nexport const a = 1;\n", "a has no @type", "@type {type}"),
+        ("a @param with no name", documented % "@param {string} The words.", "depth-ui.js", "name - what it is"),
+        ("a @typedef with no name", documented % "@returns {void}" + "/** @typedef {string} */\n", "depth-ui.js", "@typedef {type} Name"),
+        ("an export it can't read", "export default 1;\n", "depth-ui.js", "export function"),
+        ("a list part it can't read", "export { a b } from './x.js';\n", "depth-ui.js", "name as other"),
+    )
+    for what, source, names, advice in stops:
+        said = make_sample_reference({"depth-ui.js": source})
+        check(f"reference: {what} stops the build and says what to write", said.startswith("stopped") and names in said and advice in said, said)
+    said = make_sample_reference({"depth-ui.js": documented % "@returns {void}"}, mention="<main></main>")
+    check("reference: an event on no page and in no group stops the build", said.startswith("stopped") and "dp:x" in said, said)
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, search_reference=search_reference, reference=reference)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

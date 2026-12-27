@@ -7,15 +7,13 @@
    same checks. <form data-dp-form> gets that from start() and refresh()
    without any script of yours. Own wording: data-dp-missing and data-dp-wrong
    on a control. */
+import { describeField, findControls, findField, findOwn, giveId, setDescribed } from './field-parts.js';
 import { announce } from './status.js';
 
 /** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} Control */
 
-let ids = 0;
 /** @type {WeakMap<HTMLFormElement, FormOptions>} */
 const forms = new WeakMap(); // form -> its newest options; the listeners go on once
-/** @param {Control} control @returns {HTMLElement | null} */
-const fieldOf = (control) => control.closest('.dp-field');
 
 /**
  * The controls of a form that the browser checks, without its submit button.
@@ -31,18 +29,29 @@ function problem(control) {
         return '';
     }
     // In a group of choices any of them may carry the wording
-    const wording =
-        control.dataset.dpMissing ||
-        /** @type {HTMLElement | null | undefined} */ (control.closest('fieldset.dp-field')?.querySelector('[data-dp-missing]'))?.dataset.dpMissing;
+    const field = findField(control);
+    const wording = control.dataset.dpMissing || (field?.matches('fieldset') ? findOwn(field, '[data-dp-missing]')[0]?.dataset.dpMissing : '');
     return control.validity.valueMissing ? wording || 'Please fill this in.' : control.dataset.dpWrong || control.validationMessage;
+}
+
+/** @param {Element | undefined | null} label @returns {string} Its words, without a mark such as (optional) in a hint. */
+function readName(label) {
+    // text and elements only, or a comment in the label would be read as words
+    const words = [...(label?.childNodes ?? [])].filter(
+        (node) => node.nodeType === 3 || (node.nodeType === 1 && !(/** @type {Element} */ (node).matches('.dp-field-hint')))
+    );
+    return words
+        .map((node) => node.textContent)
+        .join('')
+        .trim();
 }
 
 /** The question a control belongs to, in the words the visitor sees: the label, or the legend of a group.
     @param {Control} control @returns {string} */
 function questionName(control) {
-    const field = fieldOf(control);
-    const text = field?.matches('fieldset') ? field.querySelector('legend') : field?.querySelector('.dp-field-label');
-    return (text?.textContent || control.labels?.[0]?.textContent || control.name || 'a question')
+    const field = findField(control);
+    const label = field && findOwn(field, field.matches('fieldset') ? 'legend' : '.dp-field-label')[0];
+    return (readName(label) || control.labels?.[0]?.textContent || control.name || 'a question')
         .replace(/\s+/g, ' ')
         .trim()
         .replace(/[.:?!]+$/, ''); // it goes in a list that ends with its own full stop
@@ -55,46 +64,71 @@ function questionName(control) {
  * @returns {{ count: number, text: string }}
  */
 function summary(wrong) {
-    const names = [...new Map(wrong.map((control) => [fieldOf(control) ?? control, questionName(control)])).values()];
+    const names = [...new Map(wrong.map((control) => [findField(control) ?? control, questionName(control)])).values()];
     const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ');
     return { count: names.length, text: `${names.length} ${names.length === 1 ? 'answer needs' : 'answers need'} a look: ${shown}.` };
 }
 
-/* Writes or clears the message for one control, and links the two together */
-/** @param {Control} control @returns {string} */
-function check(control) {
-    const message = problem(control);
-    const field = fieldOf(control);
-    if (!field) {
-        return message;
-    }
-    let line = field.querySelector('.dp-field-error');
+/** @param {Control} control @returns {boolean} */
+const isWrong = (control) => control.willValidate && !control.validity.valid;
+/** @param {Control} control @returns {boolean} A radio button or checkbox. */
+const isChoice = (control) => control.type === 'radio' || control.type === 'checkbox';
+
+/** @param {HTMLElement} field @returns {HTMLElement} The field's one message line, made as its last part if it has none. */
+function findErrorLine(field) {
+    let line = findOwn(field, '.dp-field-error')[0];
     if (!line) {
         line = document.createElement('p');
         line.className = 'dp-field-error';
         field.append(line);
     }
-    line.id ||= `dp-error-${(ids += 1)}`;
-    line.textContent = message;
+    giveId(field, line, 'error');
+    return line;
+}
 
-    // A group of choices has one message, and the group points to it
-    const owner = field.matches('fieldset') ? field : control;
-    for (const one of owner === control ? [control] : field.querySelectorAll('input')) {
-        if (message) {
+/**
+ * Sets aria-invalid on the wrong controls. A missing choice is its group's
+ * problem: it marks the other choices of a fieldset, or those sharing its name.
+ * @param {HTMLElement} field
+ * @param {Control[]} controls - The controls of that field.
+ * @returns {Control[]} The marked ones.
+ */
+function markWrong(field, controls) {
+    const isGroup = field.matches('fieldset');
+    const missing = controls.filter((one) => isChoice(one) && isWrong(one));
+    const isWithMissing = (one) => isChoice(one) && missing.some((other) => isGroup || (other.name && other.name === one.name));
+    return controls.filter((one) => {
+        const isMarked = isWrong(one) || isWithMissing(one);
+        if (isMarked) {
             one.setAttribute('aria-invalid', 'true');
         } else {
             one.removeAttribute('aria-invalid');
         }
+        return isMarked;
+    });
+}
+
+/* Writes or clears the message of a control's field and ties it to what is
+   wrong. Returns this control's own problem. */
+/** @param {Control} control @returns {string} */
+function check(control) {
+    const message = problem(control);
+    const field = findField(control);
+    if (!field) {
+        return message;
     }
-    const described = (owner.getAttribute('aria-describedby') || '').split(' ').filter((id) => id && id !== line.id);
-    if (message) {
-        described.push(line.id);
-    }
-    if (described.length) {
-        owner.setAttribute('aria-describedby', described.join(' '));
+    const controls = /** @type {Control[]} */ (findControls(field));
+    const line = findErrorLine(field);
+    const wrong = controls.find(isWrong);
+    line.textContent = wrong ? problem(wrong) : '';
+    const marked = markWrong(field, controls);
+    // A group points to its message itself; otherwise each wrong control does
+    if (field.matches('fieldset')) {
+        setDescribed(field, line.id, Boolean(wrong));
     } else {
-        owner.removeAttribute('aria-describedby');
+        controls.forEach((one) => setDescribed(one, line.id, marked.includes(one)));
     }
+    describeField(field);
     return message;
 }
 
@@ -136,11 +170,13 @@ export function enhanceForm(
         element.append(status);
     }
     element.noValidate = true; // the messages here replace the browser's bubbles
+    element.querySelectorAll('.dp-field').forEach(describeField);
 
     // After the first try, a message goes as soon as its answer is right
     element.addEventListener('input', (event) => {
         const target = /** @type {Control} */ (event.target);
-        if (fieldOf(target)?.querySelector('.dp-field-error')?.textContent) {
+        const field = findField(target);
+        if (field && findOwn(field, '.dp-field-error')[0]?.textContent) {
             check(target);
         }
         if (element.dataset.dpState !== 'invalid') {
@@ -174,7 +210,12 @@ export function enhanceForm(
                 announce(status.textContent);
             }
             // A field in a closed fold or a hidden panel can't take focus: go to the first one that can
-            (wrong.find((control) => control.checkVisibility?.() ?? true) ?? wrong[0]).focus();
+            const first = wrong.find((control) => control.checkVisibility?.() ?? true) ?? wrong[0];
+            // Focus that doesn't move is not read again, so a lone problem is spoken here
+            if (asked.count === 1 && document.activeElement === first) {
+                announce(problem(first));
+            }
+            first.focus();
             return;
         }
         const { send, sent, failed } = forms.get(element);
@@ -196,6 +237,7 @@ export function enhanceForm(
             element.dataset.dpState = 'error';
             status.textContent = failed;
         }
+        element.querySelectorAll('.dp-field').forEach(describeField); // send() may have shown an error of its own
         button.removeAttribute('data-dp-busy');
         button.removeAttribute('aria-disabled');
         announce(status.textContent);

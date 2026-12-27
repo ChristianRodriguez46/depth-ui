@@ -514,7 +514,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--dp-space-2);
-    min-block-size: 3rem;
+    --dp-button-size: 3rem; /* its height, and the width of an icon-only one */
+    min-block-size: var(--dp-button-size);
     max-inline-size: 100%;
     padding: 0.5rem 1.35rem;
     font: 600 var(--dp-step-0) / 1.2 var(--dp-font-text);
@@ -539,6 +540,9 @@
     &[data-dp-busy] {
         color: transparent;
         cursor: progress;
+
+        /* A picture or a colored icon ignores the see-through text color */
+        & > :where(svg, img) { visibility: hidden; }
 
         &::before {
             content: "";
@@ -574,9 +578,32 @@
 }
 
 .dp-button--small {
-    min-block-size: var(--dp-target);
+    --dp-button-size: var(--dp-target);
     padding-inline: 1rem;
     font-size: var(--dp-step-s);
+}
+
+/* Icon only: a square. Its name goes in aria-label or in a dp-hidden span. */
+.dp-button--icon {
+    min-inline-size: var(--dp-button-size);
+    padding: 0;
+}
+
+/* A group sizes its buttons together, so only one on its own has a fixed size */
+.dp-button--icon:where(:not(.dp-buttons > *)) {
+    flex: none;
+    inline-size: var(--dp-button-size);
+    block-size: var(--dp-button-size);
+}
+
+/* An icon keeps its size when the words beside it wrap. An svg with only a
+   viewBox has no size of its own, so it is as tall as the text, at its own
+   shape. One with a class or a style is yours to size. */
+:where(.dp-button, .dp-link) > :where(svg, img) { flex: none; }
+
+:where(.dp-button, .dp-link) > :where(svg[viewBox]:not([width], [height], [class], [style])) {
+    inline-size: auto;
+    block-size: 1.25em;
 }
 
 /* A deep or spark card can be the action color itself, so a filled button or
@@ -646,13 +673,13 @@
 
     & > .dp-button {
         flex: 1 1 auto;
-        min-inline-size: 0;
         overflow-wrap: anywhere;
         border: 0;
         border-radius: 0;
         box-shadow: 0 0 0 1px var(--dp-line);
 
         &:active { translate: none; }
+        &:where(:not(.dp-button--icon)) { min-inline-size: 0; }
 
         /* The frame clips anything outside it, so the ring sits inside */
         &:is(:focus-visible, :has(:focus-visible)) {
@@ -1904,8 +1931,10 @@
    Keep headings and text outside it or on cards, never on the picture. */
 .dp-backdrop { display: none; }
 
-/* Form. Each .dp-field holds a label, a control, an optional hint and the
-   error line. form.js checks the answers and sets the states:
+/* Form. Every question is one .dp-field: its label, then the control, then
+   any hint and count, then the error line. A control is an input, textarea or
+   select, an input group or a one-time code (field.css), choices or a switch.
+   form.js checks the answers and sets the states:
    data-dp-state="sending", "error" or "sent" on the form. */
 .dp-form {
     display: grid;
@@ -1920,6 +1949,9 @@
 
 .dp-field {
     display: grid;
+    /* Never wider than the field, though a date or file input would like to be.
+       Auto columns, so a field that is also a dp-form-row keeps its columns. */
+    grid-auto-columns: minmax(0, 1fr);
     gap: var(--dp-space-2);
     align-content: start;
     min-inline-size: 0;
@@ -1935,26 +1967,67 @@
 
 .dp-field-hint { font-size: max(1rem, var(--dp-step-s)); color: var(--dp-muted); }
 
+/* A hint inside the label, such as (optional), is part of the question's name */
+.dp-field-label .dp-field-hint { font-weight: 400; }
+
+/* What a field's look is made of, for every kind of box. The settings are read
+   here only, and the states below change what was read. */
+.dp-input,
+.dp-input-group,
+.dp-one-time-code {
+    --dp-field-paint: var(--dp-field-fill, var(--dp-raised));
+    --dp-field-stroke: var(--dp-field-line, var(--dp-line));
+    --dp-field-corner: var(--dp-field-radius, var(--dp-radius-button));
+}
+
+.dp-input,
+.dp-input-group {
+    background: var(--dp-field-paint);
+    border: 1.5px solid var(--dp-field-stroke);
+    border-radius: var(--dp-field-corner);
+
+    &:hover { border-color: var(--dp-ink); }
+}
+
 .dp-input {
     inline-size: 100%;
     min-block-size: 3rem;
     padding: 0.6rem 0.9rem;
     font: 400 max(1rem, var(--dp-step-0)) / 1.4 var(--dp-font-text);
     color: var(--dp-ink);
-    background: var(--dp-raised);
-    border: 1.5px solid var(--dp-line);
-    border-radius: var(--dp-radius-button);
 
     &::placeholder { color: var(--dp-muted); opacity: 1; }
-    &:hover { border-color: var(--dp-ink); }
-    &:disabled { background: var(--dp-sunken); cursor: not-allowed; }
+
+    /* Read only has a double edge and disabled a dashed one, both in a well.
+       Their edge keeps the theme's line color, whatever --dp-field-line is. */
+    &[readonly]:where(:not(:disabled)) {
+        --dp-field-paint: var(--dp-sunken);
+        border-color: var(--dp-line);
+        border-style: double;
+        border-width: 3px;
+    }
+
+    &:disabled {
+        --dp-field-paint: var(--dp-sunken);
+        border-color: var(--dp-line);
+        border-style: dashed;
+        cursor: not-allowed;
+    }
 }
 
-/* A wrong answer, in a plain input or in the box of an input group (field.css) */
-.dp-input[aria-invalid="true"],
-.dp-input-group:has(> .dp-input[aria-invalid="true"]) {
-    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
-    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
+/* The same two states for an input group. Each :has() has a rule of its own, so
+   a browser without it drops only that rule. */
+.dp-input-group:has(> .dp-input[readonly]:where(:not(:disabled))) {
+    --dp-field-paint: var(--dp-sunken);
+    border-color: var(--dp-line);
+    border-style: double;
+    border-width: 3px;
+}
+
+.dp-input-group:has(> .dp-input:disabled) {
+    --dp-field-paint: var(--dp-sunken);
+    border-color: var(--dp-line);
+    border-style: dashed;
 }
 
 /* A deep or spark card sets its own text and line colors, so an input there
@@ -1968,8 +2041,6 @@
     --dp-field-wrong-edge: var(--dp-ink);
     --dp-field-wrong-width: 2px;
 }
-
-:where(.dp-card--deep, .dp-card--spark) .dp-input:disabled { border-style: dashed; }
 
 /* Errors and choices there follow the card too. A checked chip turns the
    card's colors round, because the action color can be the card's own. */
@@ -2078,6 +2149,32 @@ textarea.dp-input {
         background: var(--dp-sunken);
         border-style: dashed;
     }
+}
+
+/* A wrong answer looks the same on every kind of box. Forced colors leave out
+   the shadow and the red, so there a thicker edge says wrong. */
+.dp-input[aria-invalid="true"],
+.dp-choice input[aria-invalid="true"] + span {
+    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
+    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
+
+    @media (forced-colors: active) { border-width: 3px; }
+}
+
+/* Written twice on purpose: in one list, a browser without :has() would drop both */
+/* jscpd:ignore-start */
+.dp-input-group:has(> .dp-input[aria-invalid="true"]) {
+    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
+    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
+
+    @media (forced-colors: active) { border-width: 3px; }
+}
+/* jscpd:ignore-end */
+
+/* A switch has no edge of its own, so it gets a ring. The focus ring wins. */
+.dp-switch input[aria-invalid="true"]:not(:focus-visible) {
+    outline: 2px solid var(--dp-field-wrong-edge, var(--dp-danger));
+    outline-offset: 2px;
 }
 
 /* What happened after sending */
@@ -2434,7 +2531,7 @@ textarea.dp-input {
         & .dp-link { --dp-last-line: 100%; inline-size: 7rem; min-block-size: var(--dp-target); }
         & .dp-link::after { inset: calc(50% - 0.5lh) auto auto 0; }
         & .dp-field-label { inline-size: 8rem; }
-        & .dp-button { min-inline-size: 8.5rem; background: none; border-color: transparent; }
+        & .dp-button { background: none; border-color: transparent; &:where(:not(.dp-button--icon)) { min-inline-size: 8.5rem; } }
         & .dp-nav-links a { min-inline-size: 5.5rem; margin-inline: var(--dp-space-1); }
         & .dp-choice { min-inline-size: 6rem; min-block-size: var(--dp-target); border-radius: var(--dp-radius-button); }
         & .dp-card-media { background: none; }
@@ -3283,7 +3380,6 @@ textarea.dp-input {
    - .dp-one-time-code: one real input drawn as a box for each digit;
    - the show password button and .dp-field-count (field.js). */
 .dp-input-group {
-    --dp-input-group-fill: var(--dp-raised);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -3291,11 +3387,6 @@ textarea.dp-input {
     min-inline-size: 0;
     min-block-size: 3rem;
     padding-inline: 0.9rem;
-    background: var(--dp-input-group-fill);
-    border: 1.5px solid var(--dp-line);
-    border-radius: var(--dp-radius-button);
-
-    &:hover { border-color: var(--dp-ink); }
 
     /* The box is the field, so the input inside has none of its own. A narrow
        box puts a button on a second line before the input gets too small. */
@@ -3322,16 +3413,11 @@ textarea.dp-input {
         outline-offset: 3px;
     }
 
-    &:has(> .dp-input:disabled) {
-        background: var(--dp-sunken);
-        border-style: dashed;
-    }
-
     & > .dp-button {
         flex: none;
         margin-block: var(--dp-space-1);
         margin-inline: auto -0.5rem; /* at the end also when it takes a second line */
-        border-radius: calc(var(--dp-radius-button) - 0.2rem);
+        border-radius: calc(var(--dp-field-corner) - 0.2rem);
     }
 }
 
@@ -3348,8 +3434,8 @@ textarea.dp-input {
 /* ---------- One-time code ---------- */
 .dp-one-time-code {
     --dp-code-length: 6;
-    --dp-code-line: var(--dp-line);
-    --dp-code-fill: var(--dp-raised);
+    --dp-code-line: var(--dp-field-stroke);
+    --dp-code-fill: var(--dp-field-paint);
     --dp-code-edge: 1.5px;
     container-type: inline-size;
     inline-size: 100%;
@@ -3367,7 +3453,10 @@ textarea.dp-input {
         --dp-code-edge: 3px;
     }
 
-    &:has(> :disabled) { --dp-code-fill: var(--dp-sunken); }
+    &:has(> :disabled) {
+        --dp-code-fill: var(--dp-sunken);
+        --dp-code-line: var(--dp-line);
+    }
 }
 
 /* Each digit is 1ch wide and followed by the same space, so a box every
@@ -3437,12 +3526,10 @@ textarea.dp-input {
 }
 
 /* A deep or spark card sets its own text color, so the boxes there are clear */
-:where(.dp-card--deep, .dp-card--spark) .dp-input-group { --dp-input-group-fill: transparent; }
+:where(.dp-card--deep, .dp-card--spark) .dp-input-group { background: transparent; }
 :where(.dp-card--deep, .dp-card--spark) .dp-one-time-code { --dp-code-fill: transparent; }
 
 @media (forced-colors: active) {
-    .dp-input-group:has(> .dp-input[aria-invalid="true"]) { border-width: 3px; }
-
     /* Forced colors leave out background pictures on a field, and the boxes
        are one. So the field keeps its own, drawn in the system colors. */
     .dp-one-time-code-input {
