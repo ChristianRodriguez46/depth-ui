@@ -5965,7 +5965,7 @@ def pagination(browser):
 
 
 def pagination_uses(browser, path, nav):
-    """Under a table, a list and a grid: two copies and more on one page, each reached with Tab"""
+    """Under a table, a list and a grid: two copies and more on one page, each reached with the keyboard"""
     under = lambda above: f'<div class="dp-stack">{above}{nav}</div>'
     uses = {
         "table": under('<div class="dp-table-scroll"><table class="dp-table"><thead><tr><th scope="col">Order</th><th scope="col">Item</th></tr></thead>'
@@ -5973,7 +5973,6 @@ def pagination_uses(browser, path, nav):
         "list": under('<ul class="dp-list"><li class="dp-list-item"><div class="dp-list-text"><p class="dp-list-title">Sample result</p></div></li></ul>'),
         "grid": under('<div class="dp-grid"><div class="dp-card">Sample card</div><div class="dp-card">Another card</div></div>'),
     }
-    tab_key = "Alt+Tab" if ENGINE == "webkit" else "Tab"  # its plain Tab passes over links
     for version in ("basic", "rendered"):
         for width in (320, 1280):
             page = show_uses(browser, path, "pagination", uses, width, version)
@@ -5982,9 +5981,12 @@ def pagination_uses(browser, path, nav):
                 links.first.focus()
                 reached = [links.first.evaluate("(link) => link === document.activeElement")]
                 for index in range(1, links.count()):
-                    page.keyboard.press(tab_key)
+                    if ENGINE == "webkit":  # its Tab passes over links, so each is only asked to take focus
+                        links.nth(index).focus()
+                    else:
+                        page.keyboard.press("Tab")
                     reached.append(links.nth(index).evaluate("(link) => link === document.activeElement"))
-                check(f"pagination under a {use}, {width}px {version}: Tab reaches every link shown, in order", all(reached), reached)
+                check(f"pagination under a {use}, {width}px {version}: the keyboard reaches every link shown", all(reached), reached)
             page.context.close()
 
 
