@@ -5349,6 +5349,15 @@ export const b = 1;
     said = make_sample_reference({"depth-ui.js": documented % "@returns {void}"}, mention="<main></main>")
     check("reference: an event on no page and in no group stops the build", said.startswith("stopped") and "dp:x" in said, said)
 
+    # make_sample_reference has put tools/ on the path
+    import build
+    try:
+        build.find_names({})
+        said = ""
+    except SystemExit as stopped:
+        said = str(stopped)
+    check("search: a public name on no page stops the build and is named", "on no docs page" in said and "dp-card" in said, said[:200])
+
 
 PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, search_reference=search_reference, reference=reference)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]

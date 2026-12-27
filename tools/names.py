@@ -15,21 +15,7 @@ import re
 
 PREFIX = re.compile(r"^(?:data-dp-|--dp-|dp-|dp:)")
 SHARED_PAGE = "themes.html"
-# A name no page mentions yet, and with no page of its own, opens the page of its topic: the first word of the name
-TOPIC_PAGES = {
-    "bend": "themes.html",
-    "contrast": "panel.html",
-    "glass": "themes.html",
-    "links": "panel.html",
-    "reset": "form.html",
-    "section": "layout.html",
-    "shadow": "themes.html",
-    "shape": "loading.html",
-    "spacing": "panel.html",
-    "step": "themes.html",
-    "text": "panel.html",
-    "tilt": "card.html",
-}
+
 
 
 def part_of(name):
@@ -42,16 +28,6 @@ def is_own_page(name, file):
     part = part_of(name)
     stem = file.removesuffix(".html")
     return stem in (part, f"{part}s") or part == f"{stem}s" or (part == "nav" and stem == "navigation")
-
-
-def find_fallback_page(name, files):
-    """Where a name no page mentions leads: the page of its part or topic, or else the overview."""
-    if own := next((file for file in files if is_own_page(name, file)), None):
-        return own
-    page = TOPIC_PAGES.get(part_of(name), "index.html")
-    if page not in files:
-        raise ValueError(f"tools/names.py sends {name} to {page}, which docs/pages.json doesn't list")
-    return page
 
 
 def place_names(names, pages):

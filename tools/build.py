@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 from jsdoc import ReferenceSourceError
-from names import find_fallback_page, place_names
+from names import place_names
 from page_reader import PageReader
 from reference import make_reference
 
@@ -293,22 +293,16 @@ def make_reference_page(titles, pages):
 def find_names(pages):
     """Every public name of editor-help.json as [name, description, address], for the search.
 
-    A name no page mentions is counted in a warning, and leads to the page of its part or topic.
+    A name that is on no page stops the build.
     """
     help_ = json.loads((SRC / "editor-help.json").read_text(encoding="utf-8"))
     described = {**help_["classes"], **{name: entry["description"] for name, entry in help_["attributes"].items()}, **help_["tokens"]}
     internal = {name for names in help_["internal"].values() for name in names}
     public = {name: text for name, text in described.items() if name not in internal}
     places = place_names(public, pages)
-    unplaced = [name for name in public if name not in places]
-    if "--unmentioned" in sys.argv:
-        print("\n".join(unplaced))
-    elif unplaced:
-        print(f"warning: {len(unplaced)} names are on no docs page; python tools/build.py --unmentioned lists them")
-    try:
-        return [[name, text, places.get(name) or find_fallback_page(name, pages)] for name, text in public.items()]
-    except ValueError as error:
-        sys.exit(str(error))
+    if unplaced := [name for name in public if name not in places]:
+        sys.exit(f"these names are on no docs page: {', '.join(unplaced)}")
+    return [[name, text, places[name]] for name, text in public.items()]
 
 
 def write_search_index(docs, pages, names):
