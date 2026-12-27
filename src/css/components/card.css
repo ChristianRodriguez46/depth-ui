@@ -249,6 +249,11 @@
     &:not(:popover-open) { display: none; }
 }
 
+/* A box with a theme of its own in a color block: its controls take the box's
+   surface, not the block's. The blocks come after it, so one in such a box, or
+   with a theme itself, still sets its own. */
+:where(.dp-card--deep, .dp-card--spark) [data-dp-theme] { --dp-card-tone: var(--dp-raised); }
+
 /* Flat color blocks */
 .dp-card--deep {
     --dp-ink: var(--dp-on-deep);
@@ -256,8 +261,8 @@
     --dp-link: var(--dp-on-deep);
     --dp-line: var(--dp-on-deep-muted);
     --dp-card-well: color-mix(in srgb, var(--dp-ink) 8%, var(--dp-deep));
-    /* For data-dp-depth: the color it steps from and the lightest step */
     --dp-card-tone: var(--dp-deep); /* what its controls sit on, also inside a bar */
+    /* For data-dp-depth: the color it steps from and the lightest step */
     --dp-depth-block: var(--dp-deep);
     --dp-depth-block-peak: color-mix(in oklab, var(--dp-deep), #fff 12%);
     --dp-depth-block-sink: initial; /* a spark card around it sets its own */

@@ -24,7 +24,8 @@
                 --dp-glass: color-mix(in srgb, var(--dp-raised) 87%, transparent);
                 --dp-glass-rim: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.3));
                 --dp-glass-edge: color-mix(in srgb, var(--dp-ink) 10%, transparent);
-                --dp-glass-shine: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.09));
+                --dp-glass-shine-page: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.09));
+                --dp-glass-shine: var(--dp-glass-shine-page);
                 /* The panel button's border, which only a color block draws */
                 --dp-glass-border: transparent;
                 /* The current page's pill in the bar */
@@ -73,6 +74,7 @@
             /* A spark pill vanishes on spark toned glass, so there it is ink */
             & .dp-card.dp-card--spark {
                 --dp-glass: var(--dp-glass-spark);
+                --dp-glass-shine: var(--dp-glass-shine-page); /* a deep card around it dims its own */
                 --dp-glass-edge: var(--dp-glass-edge-spark);
                 --dp-glass-border: var(--dp-line);
                 --dp-glass-pill: color-mix(in srgb, light-dark(var(--dp-spark), var(--dp-on-spark)), var(--dp-on-spark) var(--dp-glass-solid, 0%));

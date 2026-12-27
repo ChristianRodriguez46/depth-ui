@@ -1552,12 +1552,16 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
   {DRAWN_FIELDS}"""
 
 
-# Parts that paint a fill of their own, in a themed box inside a color block,
-# which must keep the theme's fill
-DRAWN_THEMED = """<div data-dp-theme="harbor"><div class="dp-state"><p class="dp-state-text">State words</p></div>
+# A themed box in a color block, with the theme's own words and ground: every part must
+# take the box's colors, and a color block in it its own
+DRAWN_THEMED = """<div data-dp-theme="harbor" style="color: var(--dp-ink); background: var(--dp-ground); padding: 1rem"><div class="dp-state"><p class="dp-state-text">State words</p></div>
   <p class="dp-form-status">Status</p><div class="dp-hero-note"><p class="dp-hero-note-text">Note words</p></div>
   <button class="dp-panel-button" style="position: relative; inset: auto" aria-label="Accessibility"></button>
-  <div class="dp-card"><p class="dp-card-text">Card words</p></div></div>"""
+  <div class="dp-card"><p class="dp-card-text">Card words</p></div>
+  <p class="dp-actions"><button class="dp-button">Filled</button><button class="dp-button dp-button--plain" data-edge>Plain</button></p>
+  <input class="dp-input" placeholder="Field words" data-edge><label class="dp-choice"><input type="checkbox" checked><span data-edge>Chosen</span></label>
+  <label class="dp-switch">Switch on<input type="checkbox" role="switch" checked data-edge data-knob></label>
+  <div class="dp-card dp-card--deep"><button class="dp-button">Filled in deep</button><input class="dp-input" placeholder="Field in deep" data-edge></div></div>"""
 
 
 def drawn_glass(tone, behind):
@@ -1747,21 +1751,20 @@ body { columns: 7; column-gap: 24px; padding: 24px; }
 
 
 def steady_screenshot(page, tries=5):
-    """A screenshot, as base64, that two takes in a row agree on: Chrome now and
-    then hands back a very tall one with parts not yet painted"""
+    """A screenshot, as base64. Chrome now and then hands back a very tall one with
+    parts not yet painted, so there two takes in a row have to agree."""
     if ENGINE != "chrome":
-        def take():
-            return base64.b64encode(page.screenshot()).decode()
-    else:
-        session = page.context.new_cdp_session(page)
+        return base64.b64encode(page.screenshot()).decode()
+    session = page.context.new_cdp_session(page)
 
-        def take():  # the same pixels as page.screenshot(), far sooner
-            return session.send("Page.captureScreenshot", {"format": "png", "optimizeForSpeed": True})["data"]
+    def take():  # the same pixels as page.screenshot(), far sooner
+        return session.send("Page.captureScreenshot", {"format": "png", "optimizeForSpeed": True})["data"]
     last = take()
     for _ in range(tries):
         last, before = take(), last
         if last == before:
             break
+    session.detach()
     return last
 
 

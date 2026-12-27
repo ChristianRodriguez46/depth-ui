@@ -20,7 +20,7 @@ Cards can set a picture beside their words (`dp-card--side`), which moves above 
 
 ### Fixes
 
-Inside a deep or spark card, a hero note, a form status, a state box, the accessibility button, a switch that is on and a one-time code took the card's own color, so their words and edges, and the code's boxes, could not be seen. Errors and sent messages there use the text color. In Rendered, the glass of the bar, the hero note and the accessibility button takes the card's tone where the page's glass could not carry the card's words, and turns solid in that tone with stronger contrast or reduced transparency. A themed box inside such a card keeps its theme's fills, and a deep card inside a spark card, or a spark card inside a deep one, has controls in its own colors.
+Inside a deep or spark card, a hero note, a form status, a state box, the accessibility button, a switch that is on and a one-time code took the card's own color, so their words and edges, and the code's boxes, could not be seen. Errors and sent messages there use the text color. Buttons, switches, fields and choices in a `data-dp-theme` box inside such a card take the box's colors, and the phone menu of a bar there takes the card's. In Rendered, the glass of the bar, the hero note and the accessibility button takes the card's tone where the page's glass could not carry the card's words, and turns solid in that tone with stronger contrast or reduced transparency. A themed box inside such a card keeps its theme's fills, and a deep card inside a spark card, or a spark card inside a deep one, has controls in its own colors.
 
 A switch that is off is an outline with a knob, so the knob shows on every surface. It could not be seen on a spark card.
 
