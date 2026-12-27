@@ -4286,7 +4286,136 @@ def depth(browser):
         page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth)
+# The fixed and sticky things on the page, found once for each walk
+FIND_STUCK = """() => { window.__stuck = [...document.querySelectorAll('body *')].filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position)) }"""
+# What lies over the focused element: null when nothing does. A block taller than
+# the room between the bars can never be wholly clear, so it is left out.
+FOCUS_COVERED = """async () => {
+    // WebKit scrolls to the focused element a frame later
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const at = document.activeElement;
+    // a choice hides its input, and its label is what the visitor sees
+    const seen = (at.getBoundingClientRect().width < 4 && at.closest('label')) || at;
+    const box = seen.getBoundingClientRect();
+    if (box.height > innerHeight - 160) return null;
+    const name = (e) => e.localName + [...e.classList].map((c) => '.' + c).join('');
+    const by = window.__stuck.filter((over) => {
+        if (over.contains(seen) || seen.contains(over)) return false;
+        const o = over.getBoundingClientRect();
+        const left = Math.max(box.left, o.left), right = Math.min(box.right, o.right);
+        const top = Math.max(box.top, o.top), bottom = Math.min(box.bottom, o.bottom);
+        if (right - left < 1 || bottom - top < 1) return false;
+        // outside a rounded corner the page behind shows, and that covers nothing
+        const radius = Math.min(parseFloat(getComputedStyle(seen).borderTopLeftRadius) || 0, box.width / 2, box.height / 2);
+        const inside = (x, y) => Math.max(box.left + radius - x, x - box.right + radius, 0) ** 2
+            + Math.max(box.top + radius - y, y - box.bottom + radius, 0) ** 2 <= radius ** 2;
+        return [0.2, 0.5, 0.8].some((x) => [0.2, 0.5, 0.8].some((y) => {
+            const at = [left + (right - left) * x, top + (bottom - top) * y];
+            const hit = inside(...at) && document.elementFromPoint(...at);
+            return hit && over.contains(hit) && !seen.contains(hit);
+        }));
+    });
+    return by.length ? [name(seen), (seen.textContent || seen.ariaLabel || '').trim().slice(0, 30), by.map(name).join(' '), Math.round(box.top)] : null;
+}"""
+
+
+def walk_focus(page, key):
+    """Presses Tab or Shift+Tab to the end of the page: the stops, and those that are covered"""
+    page.evaluate(FIND_STUCK)
+    stops, covered = 0, []
+    for _ in range(900):
+        page.keyboard.press(key)
+        state = page.evaluate("""(key) => { const e = document.activeElement;
+            if (!e || e === document.body) return 'body';
+            if (e.dataset.walked === key) return 'seen';
+            e.dataset.walked = key; return 'new'; }""", key)
+        if state == "seen" or (state == "body" and stops):
+            break
+        if state == "new":
+            stops += 1
+            found = page.evaluate(FOCUS_COVERED)
+            if found:
+                covered.append(found)
+    return stops, covered
+
+
+def focus_fixture(bar, sidebar):
+    """A page with everything that stays put: the panel button, a bar at the top or a tab bar, a sticky sidebar and table head"""
+    links = "".join(f'<li><a class="dp-sidebar-link" href="#main"><span class="dp-sidebar-label">Section {n}</span></a></li>' for n in range(1, 21))
+    rows = "".join(f'<tr><th scope="row">Item {n}</th><td><button type="button">Edit {n}</button></td></tr>' for n in range(1, 30))
+    fields = "".join(f'<p><label class="dp-field">Field {n}<input class="dp-input"></label></p>'
+                     f'<p><button type="button" class="dp-button" style="inline-size: 100%">Wide {n}</button></p>'
+                     f'<p style="text-align: end"><a href="#main">At the end {n}</a></p>' for n in range(1, 9))
+    top = """<header class="dp-nav"><a class="dp-nav-brand" href="#main">Sample</a>
+        <button type="button" class="dp-nav-toggle" popovertarget="menu">Menu</button>
+        <nav class="dp-nav-menu" id="menu" popover aria-label="Main"><ul class="dp-nav-links"><li><a href="#main">Home</a></li></ul></nav></header>"""
+    tabs = '<nav class="dp-nav dp-nav--bottom" aria-label="Tabs"><ul class="dp-nav-links">' + "".join(
+        f'<li><a href="#main">{name}</a></li>' for name in ("Home", "Search", "Orders", "Account")) + "</ul></nav>"
+    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+    <title>Focus</title><script src="dist/js/head.js"></script><link rel="stylesheet" href="dist/depth-ui.css">
+    <link rel="stylesheet" href="dist/depth-ui-rendered.css"></head><body><a class="dp-skip" href="#main">Skip</a>{top if 'top' in bar else ''}
+    <div class="dp-wrap dp-sidebar-layout"><aside class="dp-sidebar dp-sidebar--sticky {sidebar}" aria-label="Sections">
+    <nav class="dp-sidebar-nav" aria-label="Sections"><ul class="dp-sidebar-list">{links}</ul></nav></aside>
+    <main id="main"><h1>Sample</h1>{fields}<div class="dp-table-scroll"><table class="dp-table dp-table--sticky"><thead><tr><th scope="col">Name</th>
+    <th scope="col">Action</th></tr></thead><tbody>{rows}</tbody></table></div>{fields}</main></div>{tabs if 'tabs' in bar else ''}
+    <script type="module">import * as dp from './dist/js/depth-ui.js'; dp.start();</script></body></html>"""
+
+
+FOCUS_WINDOWS = ((320, 640), (768, 800), (1280, 720))
+FOCUS_PAGES = [SHOP, "docs/toast.html", "docs/table.html", "docs/sidebar.html"]
+
+
+def focus(browser):
+    """No focused control is covered by the panel button, a bar, a sticky sidebar or a sticky table head.
+    --whole-walk walks every docs page too."""
+    fixtures = {f"focus fixture: {bar} {side or 'start'}": focus_fixture(bar, side)
+                for bar, side in (("top", ""), ("top", "dp-sidebar--end"), ("tabs", ""), ("top tabs", "dp-sidebar--end"))}
+    whole = "--whole-walk" in sys.argv
+    pages = [*fixtures, *(["index.html", "examples/coffee-shop/about.html", "examples/coffee-shop/menu.html", SHOP, *DOCS] if whole else FOCUS_PAGES)]
+    # 200% is the browser's own text size, which only Chrome can be told here
+    texts = ("", "150", "200") if ENGINE == "chrome" else ("", "150")
+    for path in pages:
+        for version in VERSIONS:
+            for width, height in FOCUS_WINDOWS:
+                for text in texts:
+                    if not whole and path not in fixtures and (text == "150" or version == "rendered"):
+                        continue
+                    html = fixtures.get(path)
+                    page = open_page(browser, "focus-fixture.html" if html else path, width, height, saved={"version": version, "text": "" if text == "200" else text},
+                                     reduced_motion="reduce", before=html and (lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html"))))
+                    if text == "200":
+                        page.context.new_cdp_session(page).send("Page.setFontSizes", {"fontSizes": {"standard": 32}})
+                    page.wait_for_timeout(400)
+                    for key in ("Tab", "Shift+Tab"):
+                        stops, covered = walk_focus(page, key)
+                        check(f"focus: {path} {version} {width}px {text or '100'}% {key}: nothing covered", stops and not covered,
+                              f"{len(covered)} of {stops}: {covered[:4]}")
+                    page.context.close()
+    tab_bar_clear(browser, focus_fixture("tabs", ""))
+
+
+def tab_bar_clear(browser, html):
+    """Halfway down a page with a tab bar, neither the panel button nor a toast lies over a tab"""
+    for width, height in FOCUS_WINDOWS:
+        page = open_page(browser, "focus-fixture.html", width, height, reduced_motion="reduce",
+                         before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+        page.wait_for_timeout(400)
+        under = page.evaluate("""async () => {
+            const dp = await import('/dist/js/depth-ui.js');
+            dp.toast('Sample message');
+            scrollTo({ top: document.body.scrollHeight / 2, behavior: 'instant' });
+            await new Promise((done) => setTimeout(done, 300));
+            return [...document.querySelectorAll('.dp-nav--bottom a')].flatMap((tab) => {
+                const r = tab.getBoundingClientRect();
+                return [0.1, 0.5, 0.9].map((x) => document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2))
+                    .filter((hit) => !tab.contains(hit)).map((hit) => `${tab.textContent} under ${hit.className}`);
+            });
+        }""")
+        check(f"focus: {width}px: nothing floats over the tab bar", not under, under[:4])
+        page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

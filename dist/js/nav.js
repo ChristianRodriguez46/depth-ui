@@ -13,6 +13,15 @@ const IN_CONTENT = 'main, article, aside, dialog, .dp-card, .dp-hero'; // nav.cs
 export const pageBar = () =>
     /** @type {HTMLElement | null} */ ([...document.querySelectorAll('.dp-nav')].find((nav) => !nav.parentElement?.closest(IN_CONTENT)) ?? null);
 
+/* What the page's tab bar takes from the end of the window. Its tabs wrap into
+   rows with large text, so nav.css's guess is only for pages without script. The
+   1rem is the gap kept above it. */
+function keepTabBarSpace(nav, style) {
+    const end = (parseFloat(style.bottom) || 0) + nav.offsetHeight;
+    const space = style.position === 'sticky' && nav.offsetHeight ? `calc(${end}px + 1rem)` : '0px';
+    document.documentElement.style.setProperty('--dp-nav-tabs-space', space);
+}
+
 /**
  * Starts the navigation bar: closes the phone menu after a choice and marks the
  * link of the section in view. Runs once for each bar.
@@ -38,13 +47,16 @@ export function startNav(nav = pageBar() ?? document.querySelector('.dp-nav')) {
     // How much of the window the bar covers, so nothing you jump to hides under it.
     // Only the page's own bar counts, as a bar inside the content doesn't cover anything.
     new ResizeObserver(() => {
+        const style = getComputedStyle(nav);
+        if (nav.classList.contains('dp-nav--bottom') && !nav.parentElement?.closest(IN_CONTENT)) {
+            keepTabBarSpace(nav, style);
+        }
         if (nav !== pageBar()) {
             return;
         }
         // Where the stuck bar ends (the gap above it plus its height), and room under
         // it that grows with the text. Safari lines up a focused field by its text,
         // not its edge, so the field's own padding has to fit in that room too.
-        const style = getComputedStyle(nav);
         const end = (parseFloat(style.top) || 0) + nav.offsetHeight;
         // A tab bar sits at the bottom, so it takes nothing from the top (nav.css makes its room)
         const coversTop = style.position === 'sticky' && !nav.classList.contains('dp-nav--bottom');

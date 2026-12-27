@@ -340,11 +340,22 @@
     margin: 0;
 }
 
-/* Room at the end of the page, so a focused field never hides under the
-   page's own tab bar. CSS can't name a selector once, so this repeats the
-   list above: change both together. */
-:root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
-    scroll-padding-bottom: 7rem;
+/* Room at the end of the window, so nothing you focus hides under the page's
+   own tab bar. The panel button, toasts and a sticky sidebar keep it too. On a
+   short screen the bar isn't stuck, so there is nothing to clear. CSS can't name
+   a selector once, so this repeats the list above: change both together. */
+@media not (max-height: 32rem) {
+    :root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
+        --dp-nav-tabs-space: 7rem;
+        /* and 1em more: Safari lines up a field by its text, not its edge */
+        scroll-padding-bottom: calc(var(--dp-nav-tabs-space) + 1em);
+    }
+}
+
+/* On a narrow screen the panel button floats above the tab bar, so the page
+   ends with room for it there (panel.css) */
+@media (max-width: 47.99rem) {
+    .dp-nav--bottom { margin-block-start: max(var(--dp-space-3), var(--dp-panel-space, 0px)); }
 }
 
 /* ---------- High contrast ---------- */

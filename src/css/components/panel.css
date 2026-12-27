@@ -29,14 +29,30 @@
    On a phone-sized screen it is only a line in the menu, so the room is kept
    only when there is no menu. */
 :root:has(.dp-panel-button) {
-    scroll-padding-block-end: 6rem;
+    /* What the button takes from the end of the window, for parts that stay there */
+    --dp-panel-space: calc(3.25rem + var(--dp-space-4) + var(--dp-space-2));
+    /* em, which on the root is its own text size: WebKit reads rem there as 16px */
+    scroll-padding-block-end: max(6em, var(--dp-nav-tabs-space, 0px) + 1em);
 
     & body { padding-block-end: calc(5.5rem + env(safe-area-inset-bottom)); }
 }
 
+/* A tab bar reaches the corner on a narrow screen, so the button goes above it.
+   The room under the page is then above the bar instead (nav.css). */
+@media (max-width: 47.99rem) {
+    .dp-panel-button { inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom), var(--dp-nav-tabs-space, 0px)); }
+
+    :root:has(.dp-panel-button) {
+        scroll-padding-block-end: calc(6em + var(--dp-nav-tabs-space, 0px));
+
+        & body { padding-block-end: max(0px, calc(5.5rem + env(safe-area-inset-bottom) - var(--dp-nav-tabs-space, 0px))); }
+    }
+}
+
 @media (max-width: 47.99rem) {
     :root:has(.dp-panel-button[data-dp-in-menu]) {
-        scroll-padding-block-end: 0;
+        --dp-panel-space: 0px;
+        scroll-padding-block-end: calc(var(--dp-nav-tabs-space, -1em) + 1em); /* none with no tab bar */
 
         & body { padding-block-end: 0; }
     }

@@ -1309,7 +1309,9 @@
 .dp-table-scroll:has(> .dp-table--sticky) {
     max-block-size: var(--dp-table-height, 24rem);
     overflow: auto;
+    /* Room for a header of one or two lines; browsers without lh keep the first */
     scroll-padding-block-start: 3rem;
+    scroll-padding-block-start: calc(2lh + 2 * var(--dp-table-row-space, var(--dp-space-3)));
 }
 
 .dp-table--sticky thead th {
@@ -1771,11 +1773,22 @@
     margin: 0;
 }
 
-/* Room at the end of the page, so a focused field never hides under the
-   page's own tab bar. CSS can't name a selector once, so this repeats the
-   list above: change both together. */
-:root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
-    scroll-padding-bottom: 7rem;
+/* Room at the end of the window, so nothing you focus hides under the page's
+   own tab bar. The panel button, toasts and a sticky sidebar keep it too. On a
+   short screen the bar isn't stuck, so there is nothing to clear. CSS can't name
+   a selector once, so this repeats the list above: change both together. */
+@media not (max-height: 32rem) {
+    :root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
+        --dp-nav-tabs-space: 7rem;
+        /* and 1em more: Safari lines up a field by its text, not its edge */
+        scroll-padding-bottom: calc(var(--dp-nav-tabs-space) + 1em);
+    }
+}
+
+/* On a narrow screen the panel button floats above the tab bar, so the page
+   ends with room for it there (panel.css) */
+@media (max-width: 47.99rem) {
+    .dp-nav--bottom { margin-block-start: max(var(--dp-space-3), var(--dp-panel-space, 0px)); }
 }
 
 /* ---------- High contrast ---------- */
@@ -2125,14 +2138,30 @@ textarea.dp-input {
    On a phone-sized screen it is only a line in the menu, so the room is kept
    only when there is no menu. */
 :root:has(.dp-panel-button) {
-    scroll-padding-block-end: 6rem;
+    /* What the button takes from the end of the window, for parts that stay there */
+    --dp-panel-space: calc(3.25rem + var(--dp-space-4) + var(--dp-space-2));
+    /* em, which on the root is its own text size: WebKit reads rem there as 16px */
+    scroll-padding-block-end: max(6em, var(--dp-nav-tabs-space, 0px) + 1em);
 
     & body { padding-block-end: calc(5.5rem + env(safe-area-inset-bottom)); }
 }
 
+/* A tab bar reaches the corner on a narrow screen, so the button goes above it.
+   The room under the page is then above the bar instead (nav.css). */
+@media (max-width: 47.99rem) {
+    .dp-panel-button { inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom), var(--dp-nav-tabs-space, 0px)); }
+
+    :root:has(.dp-panel-button) {
+        scroll-padding-block-end: calc(6em + var(--dp-nav-tabs-space, 0px));
+
+        & body { padding-block-end: max(0px, calc(5.5rem + env(safe-area-inset-bottom) - var(--dp-nav-tabs-space, 0px))); }
+    }
+}
+
 @media (max-width: 47.99rem) {
     :root:has(.dp-panel-button[data-dp-in-menu]) {
-        scroll-padding-block-end: 0;
+        --dp-panel-space: 0px;
+        scroll-padding-block-end: calc(var(--dp-nav-tabs-space, -1em) + 1em); /* none with no tab bar */
 
         & body { padding-block-end: 0; }
     }
@@ -2925,17 +2954,18 @@ textarea.dp-input {
 /* Toast: a short message in a corner. toast.js makes the region, and each
    <div class="dp-toast"> in it holds an icon, the text, at most one action and
    a dp-close. The region is a popover, so it sits above the page; it starts at
-   the bottom start corner, clear of the panel button at the end. */
+   the bottom start corner, clear of the panel button at the end and above the
+   page's tab bar, which nav.css measures. */
 .dp-toasts {
     position: fixed;
     inset: auto;
     inset-inline-start: max(var(--dp-space-4), env(safe-area-inset-left));
-    inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom));
+    inset-block-end: calc(max(var(--dp-space-4), env(safe-area-inset-bottom)) + var(--dp-nav-tabs-space, 0px));
     z-index: var(--dp-layer-panel);
     flex-direction: column;
     gap: var(--dp-space-3);
     inline-size: min(var(--dp-toast-width, 24rem), 100% - 2 * var(--dp-space-4));
-    max-block-size: calc(100% - 2 * var(--dp-space-4));
+    max-block-size: calc(100% - 2 * var(--dp-space-4) - var(--dp-nav-tabs-space, 0px));
     margin: 0;
     padding: 0;
     overflow: hidden auto;
@@ -2950,8 +2980,8 @@ textarea.dp-input {
 
 /* A narrow screen: the message goes above the panel button, not over it */
 :root:has(.dp-panel-button:not([data-dp-in-menu])) .dp-toasts {
-    inset-block-end: calc(4.5rem + env(safe-area-inset-bottom));
-    max-block-size: calc(100% - 6rem);
+    inset-block-end: calc(4.5rem + env(safe-area-inset-bottom) + var(--dp-nav-tabs-space, 0px));
+    max-block-size: calc(100% - 6rem - var(--dp-nav-tabs-space, 0px));
 }
 
 .dp-toast {
@@ -3601,9 +3631,14 @@ textarea.dp-input {
     position: sticky;
     inset-block-start: var(--dp-nav-space, var(--dp-space-3));
     align-self: start;
-    max-block-size: calc(100dvh - var(--dp-nav-space, var(--dp-space-3)) - var(--dp-space-3));
+    /* What it leaves free at the end of the window, above any tab bar */
+    --dp-sidebar-room: var(--dp-space-3);
+    max-block-size: calc(100dvh - var(--dp-nav-space, var(--dp-space-3)) - var(--dp-nav-tabs-space, 0px) - var(--dp-sidebar-room));
     overscroll-behavior: contain;
 }
+
+/* At the end side it stops above the panel button, so no link sits under it */
+.dp-sidebar--sticky.dp-sidebar--end { --dp-sidebar-room: var(--dp-panel-space, var(--dp-space-3)); }
 
 /* ---------- Compact: the rail, and a collapsed sidebar ---------- */
 .dp-sidebar:is(.dp-sidebar--rail, [data-dp-collapsed]) {
