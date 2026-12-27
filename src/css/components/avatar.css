@@ -15,7 +15,6 @@
     /* 2.5 of this is the size, so initials and icons grow with it */
     font: 600 calc(var(--dp-avatar-size, 2.5em) * 0.4) / 1 var(--dp-font-text);
     letter-spacing: 0;
-    unicode-bidi: plaintext; /* or "+3" reads "3+" on a right to left page */
     white-space: nowrap;
     vertical-align: middle;
     color: var(--dp-ink);
@@ -23,6 +22,11 @@
     background: color-mix(in srgb, var(--dp-ink) 14%, var(--dp-card-tone, var(--dp-raised)));
     border: 1px solid transparent; /* high contrast mode draws it */
     border-radius: 50%;
+
+    /* Or "+3" reads "3+" on a right to left page. Not inherited, so the span
+       with the initials needs it too */
+    &,
+    & > span { unicode-bidi: plaintext; }
 
     /* Over the initials. Sized by limits, not by width and height: given those,
        the browser draws its missing-picture icon on a broken one */

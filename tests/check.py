@@ -6038,6 +6038,10 @@ def avatar(browser):
         step = boxes[1]["left"] - boxes[0]["left"]
         check(f"{name}: each laps over the one before, on the reading side", abs(step - (1 if direction == "ltr" else -1) * boxes[0]["width"] * 0.8) < 1, step)
         check(f"{name}: nothing sticks out", page.evaluate(FITS))
+        plus_first = page.evaluate("""(() => { const text = document.querySelector('[data-more] span').firstChild, range = document.createRange();
+            const left = (at) => { range.setStart(text, at); range.setEnd(text, at + 1); return range.getBoundingClientRect().left; };
+            return left(0) < left(1); })()""")
+        check(f"{name}: the count reads +3, not 3+", plus_first)
         check(f"{name}: a stack is read as names", page.get_by_role("link", name="Sample 4", exact=True).count() == 1)
         page.locator(".dp-avatars a").nth(1).focus()
         check(f"{name}: the focused one comes to the front", page.evaluate("""(() => { const a = document.activeElement, box = a.getBoundingClientRect();
