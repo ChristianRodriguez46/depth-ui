@@ -97,6 +97,52 @@ notice.querySelector('button').addEventListener('click', () =&gt; dp.hide(notice
 
 // later, to show it again
 notice.hidden = false;</code></pre></div>
+</section><section class="doc-example" data-doc-example="hide-list" aria-labelledby="hide-list-title">
+    <h3 id="hide-list-title">Remove from a list</h3>
+    <p class="doc-prose">Press Remove with the keyboard. Focus goes to the next Remove button, or to the previous one, and after the last to the heading.</p>
+    <p><button type="button" class="dp-button dp-button--plain dp-button--small" data-show-items>Show the items again</button></p>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-card">
+            <h4 class="dp-card-title">Your sample order</h4>
+            <ul class="dp-list">
+                <li class="dp-list-item">
+                    <span class="dp-list-title">Sample flat white</span>
+                    <span class="dp-list-action"><button type="button" class="dp-close dp-close--small" aria-label="Remove sample flat white"></button></span>
+                </li>
+                <li class="dp-list-item">
+                    <span class="dp-list-title">Sample cheese toast</span>
+                    <span class="dp-list-action"><button type="button" class="dp-close dp-close--small" aria-label="Remove sample cheese toast"></button></span>
+                </li>
+                <li class="dp-list-item">
+                    <span class="dp-list-title">Sample oat cookie</span>
+                    <span class="dp-list-action"><button type="button" class="dp-close dp-close--small" aria-label="Remove sample oat cookie"></button></span>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Remove from a list" data-doc-code><code>&lt;div class="dp-card"&gt;
+    &lt;h4 class="dp-card-title"&gt;Your sample order&lt;/h4&gt;
+    &lt;ul class="dp-list"&gt;
+        &lt;li class="dp-list-item"&gt;
+            &lt;span class="dp-list-title"&gt;Sample flat white&lt;/span&gt;
+            &lt;span class="dp-list-action"&gt;&lt;button type="button" class="dp-close dp-close--small" aria-label="Remove sample flat white"&gt;&lt;/button&gt;&lt;/span&gt;
+        &lt;/li&gt;
+        &lt;li class="dp-list-item"&gt;
+            &lt;span class="dp-list-title"&gt;Sample cheese toast&lt;/span&gt;
+            &lt;span class="dp-list-action"&gt;&lt;button type="button" class="dp-close dp-close--small" aria-label="Remove sample cheese toast"&gt;&lt;/button&gt;&lt;/span&gt;
+        &lt;/li&gt;
+        &lt;li class="dp-list-item"&gt;
+            &lt;span class="dp-list-title"&gt;Sample oat cookie&lt;/span&gt;
+            &lt;span class="dp-list-action"&gt;&lt;button type="button" class="dp-close dp-close--small" aria-label="Remove sample oat cookie"&gt;&lt;/button&gt;&lt;/span&gt;
+        &lt;/li&gt;
+    &lt;/ul&gt;
+&lt;/div&gt;</code></pre></div>
+    <div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript code for Remove from a list"><code>import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.5/dist/js/depth-ui.js';
+
+document.querySelector('.dp-list').addEventListener('click', ({ target }) =&gt; {
+    const close = target.closest('.dp-close');
+    if (close) dp.hide(close.closest('li'), { said: 'Item removed' });
+});</code></pre></div>
 </section><h2 id="leaving">Give a part its own leaving motion</h2><p class="doc-prose"><code>dp.hide()</code> sets <code>data-dp-leaving</code> on the part and waits for whatever that starts, on the part or inside it. Write the end of the motion on that attribute. Put the <code>transition</code> inside both motion gates, and move only <code>opacity</code>, <code>translate</code>, <code>scale</code> and <code>rotate</code>. This is the CSS of the notice above.</p><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS code for a leaving motion"><code>@media (prefers-reduced-motion: no-preference) {
     :root:not([data-dp-motion="off"]) .notice {
         transition: opacity var(--dp-slow) var(--dp-ease), translate var(--dp-slow) var(--dp-ease), scale var(--dp-slow) var(--dp-ease);
@@ -105,7 +151,7 @@ notice.hidden = false;</code></pre></div>
 
 .notice[data-dp-leaving] { opacity: 0; }
 .notice--slide[data-dp-leaving] { translate: 3rem 0; }
-.notice--shrink[data-dp-leaving] { scale: 0.85; }</code></pre></div><p class="doc-prose">Animations work too: give the part an <code>animation</code> on <code>[data-dp-leaving]</code>, inside the same two gates. Motion that was already running, such as a countdown, is not waited for.</p><h2 id="gates">The two motion gates</h2><ul class="doc-prose"><li><strong>The device.</strong> <code>@media (prefers-reduced-motion: no-preference)</code> keeps motion away from visitors who asked their device for less of it.</li><li><strong>The page.</strong> <code>:root:not([data-dp-motion="off"])</code> follows Stop motion in the accessibility panel, or <code>dp.settings.set({ motion: 'off' })</code>.</li></ul><p class="doc-prose">A motion written outside either gate still runs for people who turned motion off. The end state, such as <code>opacity: 0</code>, can sit outside: with no transition it happens at once.</p><h2 id="hide">What hide() does</h2><ul class="doc-prose"><li><strong>While it leaves,</strong> the part is inert, so nothing in it can be clicked or focused.</li><li><strong>Focus.</strong> If it was inside, it moves to a hidden spot right after the part, so the next Tab goes on from there. For a list item or table row, the spot is after the whole list or table. To keep the visitor in the list, focus the next item yourself after <code>await</code>.</li><li><strong><code>said</code></strong> is what a screen reader reads at that spot, such as "Notice dismissed". It is always text, never HTML. Without it nothing is read.</li><li><strong>Dialogs and popovers</strong> are closed with <code>close()</code> or <code>hidePopover()</code>, never given <code>hidden</code>, so you can open them again. A modal dialog inside the part is closed too.</li><li><strong>Calling it off.</strong> Remove <code>data-dp-leaving</code> while the part leaves, and it stays.</li></ul><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript code to call hiding off"><code>const gone = dp.hide(notice);
+.notice--shrink[data-dp-leaving] { scale: 0.85; }</code></pre></div><p class="doc-prose">Animations work too: give the part an <code>animation</code> on <code>[data-dp-leaving]</code>, inside the same two gates. Motion that was already running, such as a countdown, is not waited for.</p><h2 id="gates">The two motion gates</h2><ul class="doc-prose"><li><strong>The device.</strong> <code>@media (prefers-reduced-motion: no-preference)</code> keeps motion away from visitors who asked their device for less of it.</li><li><strong>The page.</strong> <code>:root:not([data-dp-motion="off"])</code> follows Stop motion in the accessibility panel, or <code>dp.settings.set({ motion: 'off' })</code>.</li></ul><p class="doc-prose">A motion written outside either gate still runs for people who turned motion off. The end state, such as <code>opacity: 0</code>, can sit outside: with no transition it happens at once.</p><h2 id="hide">What hide() does</h2><ul class="doc-prose"><li><strong>While it leaves,</strong> the part is inert, so nothing in it can be clicked or focused.</li><li><strong>Focus in a list, table or grid.</strong> If focus was inside a list item, a table row or anything in a <code>dp-grid</code> or <code>dp-tiles</code>, it moves to the same control in the next one, such as its Remove button, else in the previous one. After the last one it moves to the heading above, else to the list, table or grid itself.</li><li><strong>Focus anywhere else.</strong> It moves to a hidden spot right after the part, so the next Tab goes on from there. Focus that was outside the part stays where it is.</li><li><strong><code>said</code></strong> is what a screen reader hears when focus moves, such as "Notice dismissed". It is always text, never HTML. Without it nothing is read.</li><li><strong>Dialogs and popovers</strong> are closed with <code>close()</code> or <code>hidePopover()</code>, never given <code>hidden</code>, so you can open them again. A modal dialog inside the part is closed too.</li><li><strong>Calling it off.</strong> Remove <code>data-dp-leaving</code> while the part leaves, and it stays.</li></ul><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript code to call hiding off"><code>const gone = dp.hide(notice);
 // the visitor changed their mind while it was leaving
 notice.removeAttribute('data-dp-leaving');
 await gone; // the notice is still shown</code></pre></div><h2 id="settled">Wait with settled()</h2><p class="doc-prose"><code>await dp.settled(element)</code> ends when the element's transitions and animations end, and at once when there are none: motion is off, the tab is hidden, or nothing changed. Paused motion, loops such as a spinner, and scroll-driven animations are not waited for.</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript code for settled()"><code>sheet.classList.remove('sheet--open');   // your CSS starts a transition
@@ -137,6 +183,10 @@ await dp.settled(card, { subtree: true }); // the parts inside and ::before too<
             const notice = example?.querySelector('[data-doc-preview] .notice');
             if (target.closest('[data-doc-dismiss]')) {
                 dp.hide(notice, { said: 'Notice dismissed' });
+            } else if (target.closest('[data-doc-example="hide-list"] .dp-close')) {
+                dp.hide(target.closest('li'), { said: 'Item removed' });
+            } else if (target.closest('[data-show-items]')) {
+                document.querySelectorAll('[data-doc-example="hide-list"] li').forEach((item) => (item.hidden = false));
             } else if (target.closest('[data-show-again]')) {
                 notice.removeAttribute('data-dp-leaving');
                 notice.hidden = false;

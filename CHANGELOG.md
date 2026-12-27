@@ -22,6 +22,8 @@ In forced colors, pressed toggles, the password button, the chosen choice, the c
 
 In Rendered, the sidebar is glass like the navigation bar. It was the same as in Basic.
 
+`dp.hide()` on a list item, a table row or anything in a `dp-grid` or `dp-tiles` keeps focus there: the same control in the next one, else the previous one, else the heading above or the list itself. It sent focus to a spot after the whole list or table. Its `said` text is now read through the status line in these cases.
+
 A dropdown menu's button says `aria-expanded="false"` from `dp.start()` on, and `dp.refresh()` does the same for menus added later. It said nothing until the menu first opened.
 
 ## 0.5.0 (2026-12-24)

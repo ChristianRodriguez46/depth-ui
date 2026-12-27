@@ -1741,6 +1741,7 @@ def motion(browser):
     page.keyboard.press("Tab")
     check("motion: the focus spot goes once focus moves on", page.evaluate("!document.querySelector('.doc-main > span.dp-hidden[tabindex]')"))
     page.context.close()
+    hidden_focus(browser)
 
     page = open_page(browser, "docs/button.html", reduced_motion="no-preference")
     page.wait_for_timeout(300)
@@ -1789,12 +1790,6 @@ def motion(browser):
             part.remove();
         }
 
-        const list = make('ul', {});
-        list.innerHTML = '<li><button type="button">Remove</button></li>';
-        list.querySelector('button').focus();
-        await dp.hide(list.firstElementChild);
-        found.row = list.nextElementSibling === document.activeElement;
-
         const section = make('div', {});
         const inner = document.createElement('dialog');
         inner.innerHTML = '<button type="button">Close</button>';
@@ -1810,9 +1805,65 @@ def motion(browser):
     for name, focus in (("dialog", "opener"), ("popover", "opener"), ("manual popover", "spot")):
         expected = {"moving": 1, "open": False, "hidden": False, "focus": focus}
         check(f"motion: hide() closes a {name} after its motion and keeps focus", found[name] == expected, found[name])
-    check("motion: the focus spot for a list item goes after the list", found["row"], found)
     check("motion: hide() closes a modal inside the part and keeps focus", found["inside"] == {"open": False, "hidden": True, "modal": False, "focused": True}, found["inside"])
     check("motion: no errors from hide()", not page.problems, page.problems[:2])
+    page.context.close()
+
+
+# One list, table or grid at a time; the button named "go" holds focus, and [data-x] is hidden
+HIDE_ITEMS = [
+    ("the next item's same button", '<ul><li><button>a</button></li><li data-x><button>b</button><button id="go">b2</button></li><li><button>c</button><button>c2</button></li></ul>', "c2"),
+    ("the previous item after the last", '<ul><li><button>a</button></li><li data-x><button id="go">b</button></li></ul>', "a"),
+    ("past an item hidden by CSS", '<ul><li data-x><button id="go">a</button></li><li style="display: none"><button>b</button></li><li><button>c</button></li></ul>', "c"),
+    ("past a disabled button", '<ul><li data-x><button id="go">a</button></li><li><button disabled>b</button><button>b2</button></li></ul>', "b2"),
+    ("the next table row", '<table><thead><tr><th>Name</th></tr></thead><tbody><tr data-x><td><button id="go">a</button></td></tr><tr><td><button>b</button></td></tr></tbody></table>', "b"),
+    ("the next card in a grid", '<div class="dp-grid"><div class="dp-card" data-x><button id="go">a</button></div><div class="dp-card"><button>b</button></div></div>', "b"),
+    ("the next tile", '<div class="dp-tiles"><div data-x><button id="go">a</button></div><div><a href="#main">b</a></div></div>', "b"),
+    ("the heading after the last item", '<section><h3>Order</h3><ul><li data-x><button id="go">a</button></li></ul></section>', "Order"),
+    ("the heading after the last row", '<section><h3>Visits</h3><div class="dp-table-scroll"><table><tbody><tr data-x><td><button id="go">a</button></td></tr></tbody></table></div></section>', "Visits"),
+    ("the list itself with no heading", '<section><ul aria-label="Empty now"><li data-x><button id="go">a</button></li></ul></section>', "Empty now"),
+    ("the next item past a dialog it holds", '<ul><li data-x><button id="go">a</button><dialog open><button>in</button></dialog></li><li><button>b</button></li></ul>', "b"),
+    ("the next item after a modal it holds closes", '<ul><li data-x><dialog data-modal><button id="go">in</button></dialog></li><li><button>b</button></li></ul>', "b"),
+]
+
+
+def hidden_focus(browser):
+    """Where focus goes when dp.hide() takes away one of a list, table or grid"""
+    for name, html, wanted in HIDE_ITEMS:
+        page = open_page(browser, "docs/motion.html", reduced_motion="reduce")
+        page.wait_for_timeout(200)
+        found = page.evaluate("""async (html) => {
+            const dp = await import('/dist/js/depth-ui.js');
+            const box = document.createElement('div');
+            box.innerHTML = html;
+            document.querySelector('.doc-main').append(box);
+            box.querySelector('[data-modal]')?.showModal();
+            box.querySelector('#go').focus();
+            await dp.hide(box.querySelector('[data-x]'), { said: 'Removed' });
+            const now = document.activeElement;
+            return { now: now.getAttribute('aria-label') || now.textContent.trim(), body: now === document.body,
+                     lent: now.matches('h3, ul') ? now.getAttribute('tabindex') : '-1' };
+        }""", html)
+        check(f"hide: focus goes to {name}", found == {"now": wanted, "body": False, "lent": "-1"}, found)
+        page.wait_for_timeout(200)
+        said = page.evaluate("[...document.querySelectorAll('[role=status]')].map((e) => e.textContent).join()")
+        check(f"hide: {name} is said aloud", "Removed" in said, said)
+        if wanted in ("Order", "Visits", "Empty now"):
+            page.keyboard.press("Tab")
+            left = page.evaluate("document.querySelectorAll('.doc-main :is(h3, ul)[tabindex]').length")
+            check(f"hide: {name} gives the tab stop back", left == 0, left)
+        check(f"hide: {name} has no errors", not page.problems, page.problems[:2])
+        page.context.close()
+
+    page = open_page(browser, "docs/motion.html", reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    heard = []
+    for name in ("flat white", "oat cookie", "cheese toast"):
+        page.get_by_role("button", name=f"Remove sample {name}").focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(100)
+        heard.append(page.evaluate("document.activeElement.getAttribute('aria-label') || document.activeElement.textContent"))
+    check("hide: the docs list moves on, back, then to its heading", heard == ["Remove sample cheese toast", "Remove sample cheese toast", "Your sample order"], heard)
     page.context.close()
 
 

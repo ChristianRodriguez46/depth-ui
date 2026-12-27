@@ -2,6 +2,7 @@
    transitions sit inside both motion gates (the device's reduced-motion
    setting and the panel's Stop motion), so with motion off nothing runs and
    these settle at once. The script only waits for the motion to end. */
+import { announce } from './status.js';
 
 /* The hide() under way on each element, with the inert it had before */
 const leaving = new WeakMap();
@@ -92,6 +93,100 @@ function holdFocusAfter(element, said) {
     stand.focus();
 }
 
+/* One of a set, so another of the set can take over its focus: a list item, a
+   table row, or anything placed in one of the grids */
+const isOneOfSet = (element) =>
+    ['li', 'tr'].includes(element.localName) ||
+    element.classList.contains('dp-list-item') ||
+    ['dp-tiles', 'dp-grid'].some((grid) => element.parentNode?.classList?.contains(grid));
+
+const TAB_STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]';
+const HEADINGS = 'h1, h2, h3, h4, h5, h6';
+/* Where the search for a list's heading ends: a heading further out names something else */
+const SCOPES = 'body, main, section, article, aside, nav, dialog, .dp-card';
+
+/* Whether node took focus: a hidden, disabled or inert one does not */
+function takeFocus(node) {
+    node.focus();
+    return node.ownerDocument.activeElement === node;
+}
+
+/* For a heading or a box, which takes focus only while it holds it */
+function lendFocus(node) {
+    if (node.hasAttribute('tabindex')) {
+        return takeFocus(node);
+    }
+    const page = node.ownerDocument;
+    const done = new AbortController();
+    const giveBack = () => {
+        // switching window or tab also blurs, and focus is still here on return
+        if (page.activeElement !== node) {
+            node.removeAttribute('tabindex');
+            done.abort();
+        }
+    };
+    node.setAttribute('tabindex', '-1');
+    node.addEventListener('blur', giveBack, { signal: done.signal });
+    const taken = takeFocus(node);
+    giveBack();
+    return taken;
+}
+
+/* The others of the set, the nearest first: those after, then those before.
+   A table's rows carry on into its next body. */
+function findNeighbors(item) {
+    const table = item.localName === 'tr' && item.closest('tbody') && item.closest('table');
+    const all = table ? [...table.querySelectorAll('tbody tr')].filter((row) => row.closest('table') === table) : [...item.parentNode.children];
+    const at = all.indexOf(item);
+    return [...all.slice(at + 1), ...all.slice(0, at).reverse()].filter(
+        (other) => isOneOfSet(other) && !other.hidden && !other.hasAttribute('data-dp-leaving')
+    );
+}
+
+/* The same control in the neighbor, such as its Remove button, else its first
+   one, else the neighbor itself */
+function focusNeighbor(item, held) {
+    const place = [...item.querySelectorAll(TAB_STOPS)].indexOf(held);
+    return findNeighbors(item).some((near) => {
+        const stops = [...near.querySelectorAll(TAB_STOPS)].filter((stop) => stop.getAttribute('tabindex') !== '-1');
+        const wanted = held === item ? [] : [stops[place], ...stops];
+        return wanted.some((stop) => stop && takeFocus(stop)) || lendFocus(near);
+    });
+}
+
+/* The nearest heading above box, within the section or card it is in */
+function findHeading(box) {
+    for (let node = box; node.parentNode && !node.matches(SCOPES); node = node.parentNode) {
+        const siblings = [...node.parentNode.children];
+        for (const before of siblings.slice(0, siblings.indexOf(node)).reverse()) {
+            const heading = before.matches(HEADINGS) ? before : before.matches('header, .dp-card-head') && before.querySelector(HEADINGS);
+            if (heading) {
+                return heading;
+            }
+        }
+    }
+    return null;
+}
+
+/* After the last of a set: the heading over the list, table or grid, else the box itself */
+function focusBox(item) {
+    const box = item.localName === 'tr' ? item.closest('table') : item.parentNode;
+    const heading = findHeading(box);
+    return (heading && lendFocus(heading)) || lendFocus(box);
+}
+
+/* Focus is about to go away with the element. It goes to a neighbor in the
+   set, else to what holds the set, else to a spot where the element was. */
+function moveFocusOn(element, held, said) {
+    if (isOneOfSet(element) && (focusNeighbor(element, held) || focusBox(element))) {
+        if (said) {
+            announce(String(said));
+        }
+    } else {
+        holdFocusAfter(element, said);
+    }
+}
+
 /* A dialog or popover is closed, not hidden: a hidden modal would leave the
    whole page unusable. The browser gives focus back where it can. */
 function closeOverlay(element, held, said) {
@@ -117,7 +212,7 @@ async function leave(element, said, entry) {
     // an open modal inside would stay modal under hidden, with nothing on screen to close
     const modals = isOverlay ? [] : [...element.querySelectorAll('dialog:modal')];
     if (held && !isOverlay && !modals.length) {
-        holdFocusAfter(element, said);
+        moveFocusOn(element, held, said);
     }
     element.inert = true;
     // only what data-dp-leaving starts is leaving motion; a countdown already running is not
@@ -141,10 +236,10 @@ async function leave(element, said, entry) {
     } else {
         modals.forEach((dialog) => dialog.close());
         element.hidden = true;
-        // with a modal open the spot outside it could not take focus, so it comes now
+        // with a modal open nothing outside it could take focus, so it moves now
         const { activeElement, body } = page;
         if (held && modals.length && (!activeElement || activeElement === body || element.contains(activeElement))) {
-            holdFocusAfter(element, said);
+            moveFocusOn(element, held, said);
         }
     }
     element.removeAttribute('data-dp-leaving');
@@ -156,15 +251,17 @@ async function leave(element, said, entry) {
  * opened again; a modal dialog inside the element is closed too. While it
  * leaves it carries data-dp-leaving, for your CSS to move it out, and it is
  * inert, so nothing in it can be clicked or focused. Remove data-dp-leaving to
- * call it off. If focus was inside it, focus moves to a spot where the element
- * was, so the next Tab goes on from there. For an item or a row the spot is
- * after the list or table: to stay inside, focus the next item after await.
+ * call it off. If focus was inside it, focus moves on. From a list item, a
+ * table row or anything in a dp-tiles or dp-grid it goes to the same control in
+ * the next one, else the previous one, else to the heading over the list, else
+ * to the list itself. From anything else it goes to a spot where the element
+ * was, so the next Tab goes on from there. Focus elsewhere is left alone.
  * The element stays in the page: remove hidden to show it again.
  * @example await dp.hide(notice);
  * @example await dp.hide(notice, { said: 'Message dismissed' });
  * @param {HTMLElement} element - What to hide.
  * @param {object} [options] - All optional.
- * @param {string} [options.said] - What a screen reader says when focus lands on that spot. Nothing if left out. Always used as text, never as HTML.
+ * @param {string} [options.said] - What a screen reader hears when focus moves on. Nothing if left out. Always used as text, never as HTML.
  * @returns {Promise<void>} Settles once the element is hidden or closed, or the hiding is called off.
  * @throws {TypeError} When element is not an element.
  */
