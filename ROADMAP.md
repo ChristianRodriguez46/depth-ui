@@ -91,7 +91,7 @@ These come before any new part. They were split from the everyday parts, which a
 - **Buttons (done).** As wide as the text or as wide as the space, and icons that line up.
 - **Fields (done).** One structure for the label, input, hint and error, so every later field look works with every field.
 - **Contrast (done).** Text and numbers stay readable on every surface: raised, sunken, deep, spark and glass, light and dark, measured on what the browser really draws.
-- **Focus (done).** A focused control never sits under the panel button or the nav. `dp.hide()` puts focus in the right place for list items and table rows.
+- **Focus (done).** The page scrolls a focused control out from under the panel button and the nav, wherever there is room left to scroll. `dp.hide()` puts focus in the right place for list items and table rows.
 - **Toasts (done).** A choice in the panel for messages that close by themselves.
 
 ### Depth levels
@@ -102,7 +102,7 @@ Done. One scale for how far a surface sits from the page: sunken, flat, raised, 
 
 Done.
 
-- Every part page has the same sections: quick reference, examples, versions, sizes, states, keyboard, JavaScript, restyling.
+- Every part page has the same sections in the same order: quick reference, examples, keyboard, JavaScript and restyling, with versions, sizes and states where a part has them.
 - A preview you can resize with the mouse or the keyboard, showing its real size.
 - Pages grouped by what you want to do, and one JavaScript reference.
 - Search that also finds classes, attributes and `--dp-*` names.
