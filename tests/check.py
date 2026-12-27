@@ -1601,7 +1601,11 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
     <li class="dp-timeline-item dp-timeline-item--ok"><span class="dp-timeline-mark" data-edge>2</span></li><li class="dp-timeline-item dp-timeline-item--danger"><span class="dp-timeline-mark" data-edge>3</span></li>
     <li class="dp-timeline-item dp-timeline-item--spark"><span class="dp-timeline-mark" data-edge>4</span></li><li class="dp-timeline-item dp-timeline-item--deep"><span class="dp-timeline-mark" data-edge>5</span></li>
     <li class="dp-timeline-item" aria-current="step"><span class="dp-timeline-mark">6</span><p class="dp-timeline-title">Now</p></li>
-    <li class="dp-timeline-item" data-dp-coming><span class="dp-timeline-mark" data-edge>7</span><time datetime="2030-01-02">Jan 2</time></li></ol>"""
+    <li class="dp-timeline-item" data-dp-coming><span class="dp-timeline-mark" data-edge>7</span><time datetime="2030-01-02">Jan 2</time></li></ol>
+  <ul class="dp-avatars"><li><a class="dp-avatar" href="#a">SP</a></li><li><span class="dp-avatar">+3</span></li></ul>
+  <!-- the hovered and the focused one alone: the fixture holds both states at once, and a ring lies over a neighbor -->
+  <ul class="dp-avatars"><li><a class="dp-avatar" href="#a" data-hover>HO</a></li></ul><ul class="dp-avatars"><li><a class="dp-avatar" href="#a" data-focus data-ring>FO</a></li></ul>
+  <p><span class="dp-avatar dp-avatar--square">SQ</span></p>"""
 
 
 # What fills its own background with its card's color, and the badges on it
@@ -5896,7 +5900,56 @@ def timeline(browser):
         page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, description_list=description_list, timeline=timeline)
+def avatar_fixture():
+    wide = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='40'%3E%3Crect width='100%25' height='100%25' fill='teal'/%3E%3C/svg%3E"
+    tall = wide.replace("width='90' height='40'", "width='40' height='90'")
+    square = wide.replace("width='90'", "width='40'")
+    stacked = "".join(f'<li><a class="dp-avatar" href="#a"><span aria-hidden="true">S{n}</span><span class="dp-hidden">Sample {n}</span></a></li>' for n in range(9))
+    return f"""<main id="box" style="inline-size: 12rem">
+      <p><span class="dp-avatar" data-plain aria-hidden="true">SP</span> <span class="dp-avatar" data-set style="--dp-avatar-size: 5rem" aria-hidden="true">SP</span>
+        <span style="font-size: 2rem"><span class="dp-avatar" data-big-text aria-hidden="true">SP</span></span></p>
+      <p><span class="dp-avatar" data-picture><img src="{square}" alt="">SQ</span> <span class="dp-avatar" data-picture><img src="{tall}" alt="">TA</span>
+        <span class="dp-avatar" data-broken><img src="data:image/png;base64,AAAA" alt="">BR</span></p>
+      <ul class="dp-avatars" aria-label="Sample team">{stacked}<li><span class="dp-avatar" data-more><span aria-hidden="true">+3</span><span class="dp-hidden">and 3 more</span></span></li></ul></main>"""
+
+
+def avatar(browser):
+    """Avatars: size from text or setting, pictures over initials, the stack's wrapping, names and right to left"""
+    # width, height and initials, each as a multiple of the text size around the avatar
+    size = """(s) => { const a = document.querySelector(s), text = parseFloat(getComputedStyle(a.parentElement).fontSize);
+        return [a.offsetWidth, a.offsetHeight, parseFloat(getComputedStyle(a).fontSize)].map((px) => Math.round(px / text * 10) / 10); }"""
+    for direction in ("ltr", "rtl"):
+        page = part_page(browser, avatar_fixture(), 800)
+        page.evaluate("(d) => document.documentElement.dir = d", direction)
+        name = f"avatar {direction}"
+        plain, big = page.evaluate(size, "[data-plain]"), page.evaluate(size, "[data-big-text]")
+        check(f"{name}: 2.5 times the text, initials the text's size", plain == [2.5, 2.5, 1], plain)
+        check(f"{name}: bigger text around it, bigger avatar", big == [2.5, 2.5, 1], big)
+        chosen = page.evaluate("""(() => { const a = document.querySelector('[data-set]'), root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            return [a.offsetWidth / root, parseFloat(getComputedStyle(a).fontSize) / root]; })()""")
+        check(f"{name}: --dp-avatar-size sets it, and the initials grow", [round(x, 1) for x in chosen] == [5, 2], chosen)
+        filled = page.evaluate("[...document.querySelectorAll('[data-picture] img')].map((i) => [i.offsetWidth, i.offsetHeight, i.naturalWidth])")
+        check(f"{name}: a square and a tall picture fill the avatar", all(abs(f[0] - f[1]) <= 1 and f[0] >= 38 for f in filled) and all(f[2] for f in filled), filled)
+        broken = page.locator("[data-broken]").screenshot()
+        page.evaluate("document.querySelector('[data-broken] img').remove()")
+        check(f"{name}: a broken picture draws nothing over the initials", page.locator("[data-broken]").screenshot() == broken)
+        boxes = page.evaluate("[...document.querySelectorAll('.dp-avatars .dp-avatar')].map((a) => a.getBoundingClientRect().toJSON())")
+        lines = sorted({round(box["top"]) for box in boxes})
+        side = "left" if direction == "ltr" else "right"
+        starts = [next(box[side] for box in boxes if round(box["top"]) == line) for line in lines]
+        check(f"{name}: a long stack wraps, and every line starts at the same place", len(lines) > 1 and max(starts) - min(starts) < 1, (lines, starts))
+        step = boxes[1]["left"] - boxes[0]["left"]
+        check(f"{name}: each laps over the one before, on the reading side", abs(step - (1 if direction == "ltr" else -1) * boxes[0]["width"] * 0.8) < 1, step)
+        check(f"{name}: nothing sticks out", page.evaluate(FITS))
+        check(f"{name}: a stack is read as names", page.get_by_role("link", name="Sample 4", exact=True).count() == 1)
+        page.locator(".dp-avatars a").nth(1).focus()
+        check(f"{name}: the focused one comes to the front", page.evaluate("""(() => { const a = document.activeElement, box = a.getBoundingClientRect();
+            return document.elementFromPoint(box.right - 3, box.top + box.height / 2) === a || a.contains(document.elementFromPoint(box.right - 3, box.top + box.height / 2)); })()"""))
+        check_axe(page, name)
+        page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, description_list=description_list, timeline=timeline, avatar=avatar)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

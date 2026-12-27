@@ -90,6 +90,12 @@
                     "title": "Timeline",
                     "also": ["components"],
                     "about": "Events in order, each with a mark and a line to the next."
+                },
+                {
+                    "file": "avatar.html",
+                    "title": "Avatar",
+                    "also": ["components"],
+                    "about": "A picture, initials or an icon for a person, alone or in a stack."
                 }
             ]
         },

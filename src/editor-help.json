@@ -97,7 +97,8 @@
             "--dp-timeline-fill",
             "--dp-timeline-on",
             "--dp-timeline-rim",
-            "--dp-timeline-line"
+            "--dp-timeline-line",
+            "--dp-avatar-overlap"
         ]
     },
     "classes": {
@@ -294,7 +295,10 @@
         "dp-timeline-item--spark": "A timeline item in the bright accent color of the theme. Use with dp-timeline-item.",
         "dp-timeline-item--deep": "A timeline item in the dark, deep color of the theme. Use with dp-timeline-item.",
         "dp-timeline-title": "A short heading for a timeline item.",
-        "dp-timeline-mark": "An icon or a character in place of a timeline item's dot."
+        "dp-timeline-mark": "An icon or a character in place of a timeline item's dot.",
+        "dp-avatar": "A picture, initials or an icon for a person, sized from the text around it.",
+        "dp-avatar--square": "An avatar with the theme's corners instead of a circle. Use with dp-avatar.",
+        "dp-avatars": "A stack of avatars, on a list: each laps over the one before."
     },
     "attributes": {
         "data-dp-depth": {
@@ -496,6 +500,7 @@
         "--dp-menu-in": "How long a dropdown menu takes to open.",
         "--dp-menu-out": "How long a dropdown menu takes to close.",
         "--dp-description-list-term-width": "How wide the column of terms is beside the values. 12rem unless you change it.",
-        "--dp-timeline-mark-size": "The width and height of a timeline's marks. 1.5rem unless you change it."
+        "--dp-timeline-mark-size": "The width and height of a timeline's marks. 1.5rem unless you change it.",
+        "--dp-avatar-size": "The width and height of an avatar. 2.5 times the text around it unless you set it."
     }
 }

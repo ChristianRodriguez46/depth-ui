@@ -1,0 +1,84 @@
+/* Avatar. <span class="dp-avatar"> holds initials, an icon or a picture over
+   them, so a picture that is missing or broken leaves the initials. It is
+   sized from the text around it, or by --dp-avatar-size. .dp-avatars stacks
+   several. */
+.dp-avatar {
+    position: relative; /* holds the picture and the dp-hidden name */
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 2.5em;
+    block-size: 2.5em;
+    overflow: hidden;
+    overflow: clip;
+    /* 2.5 of this is the size, so initials and icons grow with it */
+    font: 600 calc(var(--dp-avatar-size, 2.5em) * 0.4) / 1 var(--dp-font-text);
+    letter-spacing: 0;
+    unicode-bidi: plaintext; /* or "+3" reads "3+" on a right to left page */
+    white-space: nowrap;
+    vertical-align: middle;
+    color: var(--dp-ink);
+    /* Opaque, so one in a stack covers the one under it */
+    background: color-mix(in srgb, var(--dp-ink) 14%, var(--dp-card-tone, var(--dp-raised)));
+    border: 1px solid transparent; /* high contrast mode draws it */
+    border-radius: 50%;
+
+    /* Over the initials. Sized by limits, not by width and height: given those,
+       the browser draws its missing-picture icon on a broken one */
+    & > img {
+        position: absolute;
+        inset: 0;
+        min-inline-size: 100%;
+        max-inline-size: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+    }
+
+    & > svg {
+        inline-size: 60%;
+        block-size: 60%;
+    }
+}
+
+/* WebKit draws that icon on any box with a set height, so there the height
+   follows the picture's own shape, up to the avatar's */
+@supports (-webkit-hyphens: none) {
+    .dp-avatar > img {
+        max-block-size: 100%;
+        aspect-ratio: auto;
+    }
+}
+
+/* Follows the theme's corners instead of being round */
+.dp-avatar--square { border-radius: var(--dp-radius-s); }
+
+a.dp-avatar {
+    min-inline-size: 1.5rem; /* 24px, the smallest target */
+    min-block-size: 1.5rem;
+    text-decoration: none;
+
+    &:hover { border-color: var(--dp-ink); }
+}
+
+/* A stack. Each one laps over the one before; the padding gives back what the
+   first of every line reaches, so wrapped lines start where the first does. */
+.dp-avatars {
+    --dp-avatar-overlap: calc(var(--dp-avatar-size, 2.5em) * 0.2);
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: var(--dp-space-1);
+    margin-block: 0;
+    padding: 0;
+    padding-inline-start: var(--dp-avatar-overlap);
+    list-style: none;
+
+    & > * { margin-inline-start: calc(-1 * var(--dp-avatar-overlap)); }
+    & > li { display: flex; }
+
+    /* A gap of the card's color between one and the next */
+    & .dp-avatar { box-shadow: 0 0 0 2px var(--dp-card-tone, var(--dp-raised)); }
+
+    /* The one pointed at or focused comes to the front, whole */
+    & .dp-avatar:is(:hover, :focus-visible) { z-index: var(--dp-layer-lift); }
+}
