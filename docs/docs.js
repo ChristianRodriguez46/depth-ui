@@ -833,6 +833,8 @@ addEventListener('load', () => {
 const MOST_OF_A_KIND = 30;
 /** A query written like a name asks for names first */
 const NAME_START = /^(dp-|dp\.|data-|--)/;
+/** Only the start that names share asks for the list of the names that begin so */
+const BARE_START = /^(--(dp-)?|data-(dp-)?|dp-)$/;
 
 /** Text as the search compares it: one case, and spaces and hyphens alike, so 'card-side' is 'card side'. */
 const normalize = (text) =>
@@ -844,7 +846,9 @@ const normalize = (text) =>
 /** An entry ready to compare. @param {string} found - The words it can be found by. */
 const makeEntry = (entry, found) => ({ ...entry, text: normalize(entry.title), words: normalize(found) });
 
-const pageEntries = searchIndex.map((page) => makeEntry({ title: page.title, context: page.group, address: page.file }, `${page.title} ${page.group}`));
+const pageEntries = searchIndex.map((page) =>
+    makeEntry({ title: page.title, context: page.group, address: page.file, headings: page.headings }, `${page.title} ${page.group}`)
+);
 const headingEntries = searchIndex.flatMap((page) =>
     page.headings.map(([anchor, heading]) => makeEntry({ title: heading, context: page.title, address: `${page.file}#${anchor}` }, `${heading} ${page.title}`))
 );
@@ -872,6 +876,13 @@ const saysEvery = (entry, terms) => {
     return terms.every((term) => words.includes(term));
 };
 
+/** A page found by one word of its title opens at the heading about that word, and says so:
+    'gallery' opens the Gallery heading of 'List, table, gallery'. */
+function openAtHeading(page, query) {
+    const [anchor, heading] = page.headings.find(([, text]) => normalize(text) === query) ?? [];
+    return anchor && page.text !== query ? { ...page, context: `${page.context}: ${heading}`, address: `${page.address}#${anchor}` } : page;
+}
+
 /**
  * The entries that hold every word typed, pages, headings and names each with
  * their own limit, so one kind never pushes another out. With nothing typed, the pages.
@@ -880,6 +891,10 @@ const saysEvery = (entry, terms) => {
 function findEntries(typed) {
     const raw = typed.trim().toLowerCase();
     const query = normalize(typed);
+    // All of them: with one kind in the list, there is nothing for a limit to keep in view
+    if (BARE_START.test(raw)) {
+        return nameEntries.filter((entry) => entry.title.startsWith(raw));
+    }
     if (!query) {
         return pageEntries;
     }
@@ -889,14 +904,20 @@ function findEntries(typed) {
             .filter((entry) => terms.every((term) => entry.words.includes(term)))
             .sort((a, b) => rank(a) - rank(b))
             .slice(0, MOST_OF_A_KIND);
-    const places = [pageEntries, headingEntries].flatMap((entries) => findBest(entries, (entry) => rankTitle(entry, query)));
+    const [pages, headings] = [pageEntries, headingEntries].map((entries) => findBest(entries, (entry) => rankTitle(entry, query)));
+    const places = [...pages.map((page) => openAtHeading(page, query)), ...headings];
     const found = findBest(nameEntries, (entry) => rankName(entry, raw, query));
     if (NAME_START.test(raw)) {
         return [...found, ...places];
     }
-    // 'card side' means the class, unless a page or heading really says both words
-    const meant = places.some((entry) => saysEvery(entry, terms)) ? [] : found.filter((entry) => entry.plain === query);
-    return [...meant, ...places, ...found.filter((entry) => !meant.includes(entry))];
+    const exact = found.filter((entry) => entry.plain === query);
+    const others = found.filter((entry) => entry.plain !== query);
+    // 'card side' means the class, unless a page or heading really says both words:
+    // then the class comes after the matching pages, before their headings
+    if (!places.some((entry) => saysEvery(entry, terms))) {
+        return [...exact, ...places, ...others];
+    }
+    return [...places.slice(0, pages.length), ...exact, ...places.slice(pages.length), ...others];
 }
 
 /** Goes to a result. On this page it also moves focus to the heading, so the next Tab starts there. */

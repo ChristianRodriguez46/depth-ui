@@ -4565,6 +4565,29 @@ def search_reference(browser):
             return pages.filter((p) => holds(`${p.title} ${p.group}`)).length + Math.min(headings.length, 30);
         }""", word)
         check(f"search: names push no page or heading out of '{word}'", listed == expected, (listed, expected))
+    listed = lambda typed: (box.fill(typed), page.evaluate("""[...document.querySelectorAll('dialog.doc-search li')].map((o) => ({
+        title: o.firstElementChild.textContent, context: o.querySelector('small').textContent, name: o.classList.contains('doc-search-name') }))"""))[1]
+    found = listed("button")
+    pages = next((i for i, entry in enumerate(found) if entry["name"]), 0)
+    check("search: the exact class comes right after the matching pages",
+          [entry["title"] for entry in found[:pages + 1]] == ["Button", "Button group", "Close button", "dp-button"], [e["title"] for e in found[:6]])
+    every = page.evaluate("async () => (await import('./search-index.js')).names.map(([name]) => name)")
+    for start in ("--", "data-", "dp-"):
+        found = [entry["title"] for entry in listed(start)]
+        check(f"search: '{start}' lists every name that starts so, and nothing else", found == [name for name in every if name.startswith(start)] and found, found[:5])
+    for typed, title in (("grid", "Stack, cluster, split, grid"), ("gallery", "List, table, gallery")):
+        found = listed(typed)
+        box.press("Enter")
+        page.wait_for_timeout(600)
+        at = page.evaluate("location.pathname.split('/').pop() + location.hash")
+        expected = {"grid": "layout.html#grid-title", "gallery": "list.html#gallery-title"}[typed]
+        check(f"search: '{typed}' opens the heading about it", at == expected and found[0]["title"] == title and typed in found[0]["context"].lower(), [at, found[:1]])
+        page.goto(BASE + "docs/card.html")
+        page.wait_for_timeout(300)
+        page.keyboard.press("Control+k")
+    found = listed("say what's happening")
+    check("search: a group's name finds its pages and shows it", [e["title"] for e in found[:4]] == ["Toast", "Progress", "Spinner", "Loading"]
+          and all(e["context"] == "Say what's happening" for e in found[:4]), found[:4])
     box.fill("dp-card--side")
     shown = first.evaluate("(o) => [o.querySelector('code')?.textContent, o.querySelector('small')?.textContent]")
     check("search: a name reads as code and carries its description", shown[0] == "dp-card--side" and (shown[1] or "").startswith("The picture beside"), shown)
