@@ -34,8 +34,7 @@
 }
 
 /* In a deep or spark card the dialog has that card's text colors, so it takes its background too */
-:where(.dp-card--deep) .dp-dialog { background: var(--dp-deep); }
-:where(.dp-card--spark) .dp-dialog { background: var(--dp-spark); }
+:where(.dp-card--deep, .dp-card--spark) .dp-dialog { background: var(--dp-card-tone); }
 
 @supports (color: light-dark(#fff, #000)) {
     .dp-dialog::backdrop { background: light-dark(color-mix(in srgb, var(--dp-deep) 55%, transparent), rgb(0 0 0 / 0.65)); }

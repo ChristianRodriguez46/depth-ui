@@ -1374,8 +1374,7 @@
 /* The header covers the rows under it, so it takes the color of the card it is on */
 .dp-card .dp-table--sticky { --dp-table-head-fill: var(--dp-raised); }
 :where(.dp-card) .dp-card .dp-table--sticky { --dp-table-head-fill: var(--dp-sunken); }
-.dp-card--deep .dp-table--sticky { --dp-table-head-fill: var(--dp-deep); }
-.dp-card--spark .dp-table--sticky { --dp-table-head-fill: var(--dp-spark); }
+:is(.dp-card--deep, .dp-card--spark) .dp-table--sticky { --dp-table-head-fill: var(--dp-card-tone); }
 
 /* In a narrow box each row reads as a small record: its heading, then each
    value under its data-label. The sort buttons stay, in a row of their own. */
@@ -2721,15 +2720,12 @@ textarea.dp-input {
     text-overflow: ellipsis;
     white-space: nowrap;
     vertical-align: middle;
-    color: var(--dp-badge-on, var(--dp-badge-under, var(--dp-raised)));
+    /* On a deep or spark card a neutral badge's text takes the card's own color */
+    color: var(--dp-badge-on, var(--dp-badge-under, var(--dp-card-tone, var(--dp-raised))));
     background: var(--dp-badge-color, var(--dp-muted));
     border: 1px solid transparent; /* high contrast mode draws it */
     border-radius: min(var(--dp-radius-s), 0.35em);
 }
-
-/* On a deep or spark card the neutral badge's text takes the card's own color */
-:where(.dp-card--deep) .dp-badge { --dp-badge-under: var(--dp-deep); }
-:where(.dp-card--spark) .dp-badge { --dp-badge-under: var(--dp-spark); }
 
 /* A filled button can be close to the neutral color, so the pill takes the
    button's own pair the other way round. A tone still wins over this. */
@@ -3312,8 +3308,7 @@ textarea.dp-input {
 }
 
 /* In a deep or spark card the dialog has that card's text colors, so it takes its background too */
-:where(.dp-card--deep) .dp-dialog { background: var(--dp-deep); }
-:where(.dp-card--spark) .dp-dialog { background: var(--dp-spark); }
+:where(.dp-card--deep, .dp-card--spark) .dp-dialog { background: var(--dp-card-tone); }
 
 @supports (color: light-dark(#fff, #000)) {
     .dp-dialog::backdrop { background: light-dark(color-mix(in srgb, var(--dp-deep) 55%, transparent), rgb(0 0 0 / 0.65)); }
@@ -3948,7 +3943,7 @@ textarea.dp-input {
    -key. It opens beside its button where the browser can place it there, and
    as a sheet at the bottom of the screen everywhere else. */
 .dp-menu {
-    --dp-menu-surface: var(--dp-raised);
+    --dp-menu-surface: var(--dp-card-tone, var(--dp-raised)); /* in a deep or spark card, its color */
     --dp-menu-danger: var(--dp-danger);
     /* Measured by the screen, not the strip beside the button: a menu that is too
        wide for that strip has to overflow it, or it never flips to the other side */
@@ -4113,9 +4108,7 @@ textarea.dp-input {
     unicode-bidi: isolate;
 }
 
-/* The menu takes its card's colors, since its words already do */
-.dp-card--deep .dp-menu { --dp-menu-surface: var(--dp-deep); }
-.dp-card--spark .dp-menu { --dp-menu-surface: var(--dp-spark); }
+/* The danger color is too close to a deep or spark card's own */
 :is(.dp-card--deep, .dp-card--spark) .dp-menu { --dp-menu-danger: var(--dp-ink); }
 
 /* Grows out of its button, and shrinks back a little faster */
