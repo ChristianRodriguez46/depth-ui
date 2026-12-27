@@ -4715,7 +4715,10 @@ FOCUS_COVERED = """async () => {
         room = Math.min(room, o.height); width = Math.min(width, o.width);
     }
     const isTall = box.height > room, isTextArea = seen.localName === 'textarea';
-    if (shown.right - shown.left < Math.min(box.width, width) - 1) return found('an edge at its side');
+    if (shown.right - shown.left < Math.min(box.width, width) - 1) {
+        const table = seen.closest('.dp-table-scroll');
+        return found(table && table.scrollWidth > table.clientWidth ? 'the side of its table' : 'an edge at its side');
+    }
     if (shown.bottom - shown.top < (isTall || isTextArea ? 1 : box.height - 1)) return found('an edge');
     const others = window.__stuck.filter((over) => !over.contains(seen) && !seen.contains(over));
     if (isTall || isTextArea) {
@@ -4798,12 +4801,19 @@ FOCUS_WINDOWS = ((320, 640), (768, 800), (1280, 720))
 FOCUS_PAGES = [SHOP, "docs/toast.html", "docs/table.html", "docs/sidebar.html"]
 
 
-def is_known_cut(stop, width, text):
-    """Whether a stop is cut off at its side for a reason we know, both as old as 0.5.0. Chrome doesn't scroll
-    a sort button in while a part of it shows in its table. At 320px with 200% text, the docs' Copy button,
-    a toast's buttons and the links of an icon sidebar are wider than their box."""
-    name, _, by, _ = stop
-    return by == "an edge at its side" and (".dp-table-sort" in name or (width == 320 and text == "200"))
+# At 320px with 200% text these are wider than the box around them. So is the Copy button of every docs page.
+WIDER_THAN_THEIR_BOX = {"docs/toast.html": (".dp-toast-action", ".dp-close"), "docs/sidebar.html": (".dp-sidebar-link",)}
+
+
+def is_known_cut(stop, path, width, text):
+    """Whether a stop is cut off at its side the way it was in 0.5.0: a sort button in a table that scrolls sideways,
+    which Chrome leaves where it is while a part shows, or one of the controls that are wider than their box"""
+    name, words, by, _ = stop
+    if by == "the side of its table":
+        return ".dp-table-sort" in name
+    is_copy = path.startswith("docs/") and words == "Copy"
+    is_wider = is_copy or any(part in name for part in WIDER_THAN_THEIR_BOX.get(path, ()))
+    return by == "an edge at its side" and width == 320 and text == "200" and is_wider
 
 
 def focus(browser):
@@ -4829,7 +4839,7 @@ def focus(browser):
                     page.wait_for_timeout(400)
                     for key in ("Tab", "Shift+Tab"):
                         stops, covered = walk_focus(page, key)
-                        known = [stop for stop in covered if is_known_cut(stop, width, text)]
+                        known = [stop for stop in covered if is_known_cut(stop, path, width, text)]
                         covered = [stop for stop in covered if stop not in known]
                         setting = f"focus: {path} {version} {width}px {text or '100'}% {key}"
                         if known:
