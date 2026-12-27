@@ -96,6 +96,12 @@
                     "title": "Avatar",
                     "also": ["components"],
                     "about": "A picture, initials or an icon for a person, alone or in a stack."
+                },
+                {
+                    "file": "chip.html",
+                    "title": "Chip",
+                    "also": ["components"],
+                    "about": "A tag, a link or a removable item, in a row that wraps."
                 }
             ]
         },

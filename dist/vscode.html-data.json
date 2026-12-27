@@ -792,6 +792,14 @@
         {
           "name": "dp-avatars",
           "description": "A stack of avatars, on a list: each laps over the one before."
+        },
+        {
+          "name": "dp-chip",
+          "description": "One of a set, such as a tag or a filter in use: plain, a link, or with a dp-close that removes it."
+        },
+        {
+          "name": "dp-chips",
+          "description": "A row of chips that wraps."
         }
       ]
     },
@@ -1077,7 +1085,7 @@
     },
     {
       "name": "data-dp-dismiss",
-      "description": "On a button, the id of the element to hide, or empty for the alert around it. Ship the button with hidden."
+      "description": "On a button, the id of the element to hide, or empty for the alert or chip around it. Ship the button with hidden."
     },
     {
       "name": "data-dp-password-toggle",

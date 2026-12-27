@@ -310,6 +310,7 @@ for (const [what, tree, wanted] of [
         'n'
     ],
     ['the next card of a grid', ['div', { class: 'dp-grid' }, ['div', { id: 'x' }, ['button']], ['div', {}, ['a', { id: 'n', href: '#' }]]], 'n'],
+    ['the next chip of a row', ['div', { class: 'dp-chips' }, ['span', { id: 'x' }, ['button']], ['span', {}, ['button', { id: 'n' }]]], 'n'],
     ['a neighbor with nothing to press', ['ul', {}, ['li', { id: 'x' }, ['button']], ['li', { id: 'n' }]], 'n'],
     ['the heading above the list after the last one', ['section', {}, ['h2', { id: 'n' }], ['ul', {}, row('x')]], 'n'],
     ['the list itself with no heading', ['section', {}, ['ul', { id: 'n' }, row('x')]], 'n'],

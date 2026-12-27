@@ -1605,7 +1605,9 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
   <ul class="dp-avatars"><li><a class="dp-avatar" href="#a">SP</a></li><li><span class="dp-avatar">+3</span></li></ul>
   <!-- the hovered and the focused one alone: the fixture holds both states at once, and a ring lies over a neighbor -->
   <ul class="dp-avatars"><li><a class="dp-avatar" href="#a" data-hover>HO</a></li></ul><ul class="dp-avatars"><li><a class="dp-avatar" href="#a" data-focus data-ring>FO</a></li></ul>
-  <p><span class="dp-avatar dp-avatar--square">SQ</span></p>"""
+  <p><span class="dp-avatar dp-avatar--square">SQ</span></p>
+  <p class="dp-actions"><span class="dp-chip" data-edge>Tag</span><a class="dp-chip" href="#a" data-edge>Link</a><a class="dp-chip" href="#a" data-hover data-edge>Hovered</a>
+    <a class="dp-chip" href="#a" data-focus data-ring>Focused</a><span class="dp-chip" data-edge><a href="#a">Named</a><button class="dp-close dp-close--small" aria-label="Remove"></button></span></p>"""
 
 
 # What fills its own background with its card's color, and the badges on it
@@ -5949,7 +5951,55 @@ def avatar(browser):
         page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, description_list=description_list, timeline=timeline, avatar=avatar)
+def chip_fixture():
+    def removable(tag, word):
+        return (f'<{tag} class="dp-chip" data-word="{word}">{word} <button type="button" class="dp-close dp-close--small" '
+                f'data-dp-dismiss="" aria-label="Remove {word}" hidden></button></{tag}>')
+    return f"""<main id="box">
+      <h2>Filters</h2><ul class="dp-chips" data-list>{"".join(removable("li", word) for word in ("Apple", "Bread", "Cake"))}</ul>
+      <h2>Recipients</h2><div class="dp-chips" data-spans>{"".join(removable("span", word) for word in ("Dill", "Egg"))}</div>
+      <p><a class="dp-chip" href="#a">Go</a> <span class="dp-chip" data-long>a_very_long_tag_without_any_space_in_it_that_has_to_break_somewhere_in_a_narrow_box_or_stick_out</span></p></main>"""
+
+
+def chip(browser):
+    """Chips: wrapping, targets, removing one with the focus moving on, right to left and what a script-less page shows"""
+    focused = "document.activeElement.getAttribute('aria-label') || document.activeElement.textContent.trim()"
+    page = part_page(browser, chip_fixture(), 320)
+    check("chip: without the script no remove button shows", page.locator(".dp-close:visible").count() == 0)
+    page.context.close()
+    for direction in ("ltr", "rtl"):
+        page = part_page(browser, chip_fixture(), 320, start=True)
+        page.evaluate("(d) => document.documentElement.dir = d", direction)
+        name = f"chip {direction}"
+        check(f"{name}: a long one wraps and nothing sticks out", page.evaluate(FITS)
+              and page.locator("[data-long]").bounding_box()["height"] > 40)
+        small = page.evaluate("[...document.querySelectorAll('#box :is(a, button)')].map((c) => [c.offsetWidth, c.offsetHeight]).filter(([w, h]) => w < 24 || h < 24)")
+        check(f"{name}: links and remove buttons are at least 24px", not small, small)
+        words, button = page.locator('[data-word="Apple"]').bounding_box(), page.get_by_role("button", name="Remove Apple").bounding_box()
+        check(f"{name}: the remove button is at the end of its chip",
+              (button["x"] > words["x"] + words["width"] / 2) == (direction == "ltr"), (words, button))
+        check_axe(page, name)
+        page.get_by_role("button", name="Remove Apple").focus()
+        page.keyboard.press("Enter")
+        page.locator('[data-word="Apple"]').wait_for(state="hidden")
+        check(f"{name}: focus goes to the next chip's button", page.evaluate(focused) == "Remove Bread", page.evaluate(focused))
+        page.wait_for_function("document.getElementById('dp-status')?.textContent === 'Apple removed'")
+        check(f"{name}: and the removal is announced", True)
+        page.get_by_role("button", name="Remove Dill").focus()
+        page.keyboard.press("Enter")
+        page.locator('[data-word="Dill"]').wait_for(state="hidden")
+        check(f"{name}: a row of spans does the same", page.evaluate(focused) == "Remove Egg", page.evaluate(focused))
+        page.keyboard.press("Enter")
+        page.locator('[data-word="Egg"]').wait_for(state="hidden")
+        check(f"{name}: after the last one focus goes to the heading", page.evaluate(focused) == "Recipients", page.evaluate(focused))
+        page.evaluate("document.addEventListener('dp:dismiss', (event) => event.preventDefault())")
+        page.get_by_role("button", name="Remove Cake").click()
+        check(f"{name}: preventDefault on dp:dismiss keeps a chip", page.locator('[data-word="Cake"]').is_visible())
+        check(f"{name}: no errors", not page.problems, page.problems[:2])
+        page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

@@ -94,11 +94,11 @@ function holdFocusAfter(element, said, how) {
 }
 
 /* One of a set, so another of the set can take over its focus: a list item, a
-   table row, or anything placed in one of the grids */
+   table row, or anything placed in one of the grids or a row of chips */
 const isOneOfSet = (element) =>
     ['li', 'tr'].includes(element.localName) ||
     element.classList.contains('dp-list-item') ||
-    ['dp-tiles', 'dp-grid'].some((grid) => element.parentNode?.classList?.contains(grid));
+    ['dp-tiles', 'dp-grid', 'dp-chips'].some((grid) => element.parentNode?.classList?.contains(grid));
 
 const TAB_STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]';
 const findTabStops = (box) => [...box.querySelectorAll(TAB_STOPS)].filter((stop) => stop.getAttribute('tabindex') !== '-1');
@@ -266,7 +266,7 @@ async function leave(element, said, entry) {
  * leaves it carries data-dp-leaving, for your CSS to move it out, and it is
  * inert, so nothing in it can be clicked or focused. Remove data-dp-leaving to
  * call it off. If focus was inside it, focus moves on. From a list item, a
- * table row or anything in a dp-tiles or dp-grid it goes to the same control in
+ * table row or anything in a dp-tiles, dp-grid or dp-chips it goes to the same control in
  * the next one, else the previous one, else to the heading over the list, else
  * to the list itself. From anything else it goes to a spot where the element
  * was, so the next Tab goes on from there. Focus elsewhere is left alone.

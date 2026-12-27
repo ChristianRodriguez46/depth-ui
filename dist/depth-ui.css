@@ -4446,6 +4446,77 @@ a.dp-avatar {
     /* The one pointed at or focused comes to the front, whole */
     & .dp-avatar:is(:hover, :focus-visible) { z-index: var(--dp-layer-lift); }
 }
+
+/* Chip. <span class="dp-chip"> or <a class="dp-chip">: one of a set, such as a
+   tag, a filter in use or a recipient, which can be a link or have a
+   dp-close that removes it. .dp-chips is a row of them. For a status use
+   dp-badge, and for something to pick dp-choice. */
+.dp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dp-space-2);
+    margin-block: 0;
+    padding: 0;
+    list-style: none;
+
+    & > li { min-inline-size: 0; }
+}
+
+.dp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dp-space-2);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 2rem;
+    padding: 0.125rem 0.75rem;
+    font: 500 var(--dp-step-s) / 1.4 var(--dp-font-text);
+    letter-spacing: 0;
+    overflow-wrap: anywhere; /* a long one wraps: unlike a badge, all of it is read */
+    vertical-align: middle;
+    color: var(--dp-ink);
+    background: var(--dp-card-tone, var(--dp-raised));
+    border: 1px solid var(--dp-line);
+    border-radius: 1rem; /* half the height of one line, so it stays tidy on two */
+
+    /* A link inside a chip that also has a remove button */
+    & > a {
+        min-block-size: 1.5rem; /* 24px, the smallest target */
+        min-inline-size: 1.5rem;
+        align-content: center;
+        color: inherit;
+    }
+
+    /* The button reaches into the padding, to sit close to the end. Its x is
+       drawn from its text size, smaller here to match the chip's words */
+    & > .dp-close {
+        margin-inline-end: -0.5rem;
+        font-size: 0.75rem;
+    }
+}
+
+/* A chip that is a link: underlined, so it doesn't look like a plain one */
+a.dp-chip {
+    color: inherit;
+
+    &:hover {
+        background: color-mix(in srgb, var(--dp-ink) 8%, var(--dp-card-tone, var(--dp-raised)));
+        border-color: var(--dp-ink);
+    }
+}
+
+/* A removed chip fades as it leaves */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-chip {
+        transition: opacity 0.15s var(--dp-ease-out), scale 0.15s var(--dp-ease-out);
+
+        &[data-dp-leaving] {
+            opacity: 0;
+            scale: 0.9;
+        }
+    }
+}
 }
 
 @layer depth.utilities {
