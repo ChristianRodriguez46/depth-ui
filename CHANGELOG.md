@@ -2,6 +2,15 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+- New in 0.7.0: description lists (`dp-description-list`), terms beside their values, stacked when narrow, with a row action.
+- New in 0.7.0: a timeline (`dp-timeline`) with dots or icon marks, tones, the current item and ones still to come.
+- New in 0.7.0: avatars and stacks (`dp-avatar`, `dp-avatars`) with a picture, initials or an icon. A broken picture leaves the initials.
+- New in 0.7.0: chips (`dp-chip`, `dp-chips`) for tags, links and removable items. `data-dp-dismiss` with no value now also removes the chip around the button, and `dp.hide()` moves focus to the next chip.
+
 ## 0.6.0 (2026-12-27)
 
 ### What looks or works differently

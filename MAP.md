@@ -11,6 +11,7 @@ Where everything is.
 | Text, links, page layout | `src/css/base.css` |
 | A component's styles | `src/css/components/<name>.css` |
 | Tiles of different sizes | `src/css/components/tiles.css`, `docs/tiles.html` |
+| Chips, avatars, timeline, description list | `src/css/components/` (`chip.css`, `avatar.css`, `timeline.css`, `description-list.css`), and a page each in `docs/` (the sample avatar picture is `docs/img/sample-avatar.svg`, our own drawing) |
 | Layout classes, such as `dp-stack` and `dp-grid` | `src/css/utilities/layout.css` |
 | Depth levels, `data-dp-depth` | `src/css/utilities/depth.css`, `docs/depth.html` |
 | Everything Rendered adds | `src/css/rendered.css`, `src/js/rendered.js`, `src/js/effects/` |
