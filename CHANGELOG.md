@@ -4,6 +4,18 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ## Unreleased
 
+### What looks or works differently
+
+For pages that update from 0.5.0. The details are below.
+
+- Lines, and some danger and muted text, are slightly darker or lighter in all three themes.
+- A choice chip or a switch with a missing or wrong answer has a red edge, not only a message under it.
+- A switch that is off is an outline with a knob.
+- After `dp.hide()` in a list, a table, a grid or tiles, focus moves to the next item, not to a spot after the whole list.
+- In a flush card the foot stays at the bottom, a second action sits under the first, and a plain card inside a deep or spark one is readable.
+- In Rendered, the sidebar is glass.
+- With only a tab bar, a heading you jump to stops 32px below the top of the window instead of 16px.
+
 ### New
 
 The settings panel has a Messages choice: toasts stay until closed, or close by themselves. It is saved, and `dp.settings` takes `toasts: 'stay'` or `'timed'`. `data-dp-toasts="stay"` also keeps a toast that asks for time with `timed: true`. Errors and toasts with a button always stay.

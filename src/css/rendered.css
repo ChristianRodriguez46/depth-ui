@@ -30,10 +30,16 @@
                 --dp-glass-pill-ink: var(--dp-on-spark);
                 /* The glass of a deep or spark card. In one look the page's glass
                    carries the block's words. In the other it takes the card's
-                   tone, and --dp-glass-solid at 100% makes either a solid panel
-                   of the card's color. */
-                --dp-glass-deep: color-mix(in srgb, light-dark(color-mix(in srgb, color-mix(in srgb, var(--dp-deep), #000 25%) 88%, transparent), var(--dp-glass)), var(--dp-deep) var(--dp-glass-solid, 0%));
-                --dp-glass-spark: color-mix(in srgb, light-dark(var(--dp-glass), color-mix(in srgb, color-mix(in srgb, var(--dp-spark), #fff 25%) 80%, transparent)), var(--dp-spark) var(--dp-glass-solid, 0%));
+                   tone: a shade of its color, seen through a little. At 100%,
+                   --dp-glass-solid makes either a solid panel of that color. */
+                --dp-glass-deep-tone: color-mix(in srgb, var(--dp-deep), #000 25%);
+                --dp-glass-deep-tint: color-mix(in srgb, var(--dp-glass-deep-tone) 88%, transparent);
+                --dp-glass-deep-clear: light-dark(var(--dp-glass-deep-tint), var(--dp-glass));
+                --dp-glass-deep: color-mix(in srgb, var(--dp-glass-deep-clear), var(--dp-deep) var(--dp-glass-solid, 0%));
+                --dp-glass-spark-tone: color-mix(in srgb, var(--dp-spark), #fff 25%);
+                --dp-glass-spark-tint: color-mix(in srgb, var(--dp-glass-spark-tone) 80%, transparent);
+                --dp-glass-spark-clear: light-dark(var(--dp-glass), var(--dp-glass-spark-tint));
+                --dp-glass-spark: color-mix(in srgb, var(--dp-glass-spark-clear), var(--dp-spark) var(--dp-glass-solid, 0%));
                 --dp-glass-edge-deep: light-dark(color-mix(in srgb, var(--dp-on-deep) 60%, transparent), var(--dp-glass-edge));
                 --dp-glass-edge-spark: light-dark(var(--dp-glass-edge), color-mix(in srgb, var(--dp-on-spark) 60%, transparent));
                 --dp-shadow: 0 1.5rem 3rem -1.75rem light-dark(rgb(0 0 0 / 0.4), rgb(0 0 0 / 0.85));
