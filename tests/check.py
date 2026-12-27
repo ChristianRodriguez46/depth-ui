@@ -4474,16 +4474,16 @@ def tiles_fixture(width, direction):
         cells = "".join(f'<div class="dp-card {kinds}"><p style="block-size:{height}px;margin:0">{i + 1}</p></div>' for i, (kinds, height) in enumerate(tiles))
         return f'<div id="{name}" class="dp-tiles {classes}" style="{style}">{cells}</div>'
 
-    half, tall = "dp-tile--half", "dp-tile--half dp-tile--tall"
-    taller = "dp-tile--half dp-tile--taller"
+    half = "dp-tile--half"
+    two_rows, three_rows = f"{half} dp-tile--rows-2", f"{half} dp-tile--rows-3"
     words = "".join(f'<div class="dp-card {kinds}"><h3 class="dp-card-title">{long_word}</h3><p class="dp-card-text">{"many sample words " * 12}</p></div>'
-                    for kinds in ("", "dp-tile--tall", "dp-tile--wide", "", "dp-tile--taller", "dp-tile--fit", "dp-tile--fill"))
+                    for kinds in ("", "dp-tile--rows-2", "dp-tile--wide", "", "dp-tile--rows-3", "dp-tile--fit", "dp-tile--fill"))
     many = "".join(grid(f"n{count}", "dp-tiles--dense", [("", 20)] * count) for count in (1, 2, 5, 13))
     return f'<div id="box" dir="{direction}" style="inline-size:{width};margin:0 auto">' + "".join([
-        grid("tall", "", [(tall, 20), (half, 120), (half, 30)]),
-        grid("long", "", [(tall, 500), (half, 40), (half, 40)]),
-        grid("taller", "", [(taller, 20), (half, 60), (half, 60), (half, 60)]),
-        grid("second", "", [(half, 40), (tall, 20), (half, 40), (half, 40)]),
+        grid("tall", "", [(two_rows, 20), (half, 120), (half, 30)]),
+        grid("long", "", [(two_rows, 500), (half, 40), (half, 40)]),
+        grid("taller", "", [(three_rows, 20), (half, 60), (half, 60), (half, 60)]),
+        grid("second", "", [(half, 40), (two_rows, 20), (half, 40), (half, 40)]),
         grid("plain", "", [("", 20), ("", 200), ("dp-tile--fit", 20)]),
         grid("natural", "dp-tiles--natural", [("", 20), ("", 200), ("dp-tile--fill", 20)]),
         grid("sparse", "", [("dp-tile--wide", 20), ("dp-tile--wide", 20), ("", 20)]),
@@ -4565,6 +4565,30 @@ def tiles(browser):
         check(f"{name}: no errors", not page.problems, page.problems[:2])
         page.context.close()
     check_controls(browser, "tiles", "docs/tiles.html", 7)
+    tiles_page(browser)
+
+
+def tiles_page(browser):
+    """The size examples on the tiles page: the code in the file is the preview's, and each grid has the columns its text promises"""
+    for width, half, thirds in ((380, 1, 1), (820, 2, 2), (1440, 2, 3)):
+        page = open_page(browser, "docs/tiles.html", width)
+        page.wait_for_timeout(300)
+        found = page.evaluate("""async () => {
+            // docs.js writes the code from the preview, so the file's own copy is read: it shows where no script runs
+            const file = new DOMParser().parseFromString(await (await fetch(location.pathname)).text(), 'text/html');
+            const examples = (root) => [...root.querySelectorAll('[data-doc-example]')];
+            const code = (example) => example.querySelector('[data-doc-code]').textContent.trim();
+            const shown = new Map(examples(document).map((example) => [example.dataset.docExample, code(example)]));
+            return {
+                differ: examples(file).filter((example) => shown.get(example.dataset.docExample) !== code(example)).map((example) => example.dataset.docExample),
+                columns: Object.fromEntries(examples(document).filter((example) => example.dataset.docExample.startsWith('rows-'))
+                    .map((example) => [example.dataset.docExample, new Set([...example.querySelectorAll('.dp-tiles > *')].map((tile) => Math.round(tile.getBoundingClientRect().left))).size])),
+            };
+        }""")
+        page.context.close()
+        check(f"tiles page: the code in the file is the preview's, {width}px", not found["differ"], found["differ"])
+        expected = {name: thirds if name == "rows-thirds" else half for name in found["columns"]}
+        check(f"tiles page: each size example has its columns, {width}px", len(expected) == 6 and found["columns"] == expected, found["columns"])
 
 
 CARD_PICTURE = '<div class="dp-card-media"><img src="docs/img/sample-1.svg" width="640" height="480" alt=""></div>'
