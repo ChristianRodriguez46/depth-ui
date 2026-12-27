@@ -6,9 +6,9 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### New
 
-New in 0.6.0: the settings panel has a Messages choice: toasts stay until closed, or close by themselves. It is saved, and `dp.settings` takes `toasts: 'stay'` or `'timed'`. `data-dp-toasts="stay"` also keeps a toast that asks for time with `timed: true`. Errors and toasts with a button always stay.
+The settings panel has a Messages choice: toasts stay until closed, or close by themselves. It is saved, and `dp.settings` takes `toasts: 'stay'` or `'timed'`. `data-dp-toasts="stay"` also keeps a toast that asks for time with `timed: true`. Errors and toasts with a button always stay.
 
-Every kind of field has one structure: label, control, hint and count in any order, then the error line. `dp.start()` ties shown hints, units, counts and written errors to their controls, also where the page didn't. A `dp-field-hint` inside the label marks a question, such as "(optional)", and stays out of the form's summary. `--dp-field-fill`, `--dp-field-line` and `--dp-field-radius` change inputs, textareas, lists and input groups, and the first two a one-time code's boxes; chips and switches keep their look. Read only inputs have a double edge in a well.
+Every kind of field has one structure: label, control, hint and count in any order, then the error line. `dp.start()` ties shown hints, units, counts and written errors to their controls, also where the page didn't. A `dp-field-hint` inside the label marks a question, such as "(optional)", and stays out of the form's summary. `--dp-field-fill`, `--dp-field-line` and `--dp-field-radius` change inputs, textareas, selects and input groups, and the first two a one-time code's boxes; chips and switches keep their look. Read only inputs have a double edge in a well.
 
 Depth levels: `data-dp-depth="0"` to `"5"` on any surface sets how far it sits from the page, from sunken to topmost: the side of a slab a pixel thicker at each level, with tone and shadow, and one light from the upper left. It works with every card option, leaves color blocks their own color and never changes the stacking order. `--dp-depth-lift` sets how far the shadows reach and `--dp-depth-shade` their color.
 
@@ -16,7 +16,7 @@ Tiles can be tall: `dp-tile--tall` and `dp-tile--taller` sit beside two or three
 
 Cards can set a picture beside their words (`dp-card--side`), which moves above them when the card itself is narrow, or fill the card with it (`dp-card--cover`). `dp-card-body` keeps the words together, `dp-card--roomy` is a size above the normal one, and `--dp-card-side-width` and `--dp-card-cover-picture-size` set the picture's share.
 
-`dp-button--icon` makes an icon-only button a square. The docs show how the layout classes set a button's width: as wide as its words, as wide as its space, or two the same width.
+`dp-button--icon` makes an icon-only button a square.
 
 ### Fixes
 
@@ -42,7 +42,11 @@ In forced colors, pressed toggles, the password button, the chosen choice, the c
 
 In Rendered, the sidebar is glass like the navigation bar. It was the same as in Basic.
 
-Moving by keyboard, the page now scrolls a focused control out from under what stays put: a sticky table header of up to two lines, a tab bar, the panel button and open toasts. On a narrow screen the button and toasts go above a tab bar, and a sticky sidebar ends above both. A toast or the button can still cover a control at the end of a page, where nothing is left to scroll, in a dialog or a box that scrolls by itself, or when toasts take more than half the window. The page and a dialog's body always keep 2em free at both ends, because Safari cut the edge and focus ring off a text field reached with Tab. In the sidebar's narrow row, Chrome could leave most of a link reached with Tab outside; short links now scroll in whole. In Chrome a long one there, or a sort button in a table that scrolls sideways, can still show only in part, as in 0.5.0: 15 of the 65px of one in the docs. With only a tab bar, or with `--dp-nav-space: 0`, a heading you jump to stops 32px below the window's top; it was 16px, or 0. Firefox leaves a control where it is while a line of it shows, so there `dp.start()` does this after the Tab key. A mouse click never scrolls the page to the spot focus moves to.
+Moving by keyboard, the page now scrolls a focused control out from under what stays put: a sticky table header of up to two lines, a tab bar, the panel button and open toasts. On a narrow screen the button and toasts go above a tab bar, and a sticky sidebar ends above both. Firefox leaves a control where it is while a line of it shows, so there `dp.start()` does this after the Tab key. A mouse click never scrolls the page to the spot focus moves to.
+
+A toast or the panel button can still cover a control at the end of a page, where nothing is left to scroll, in a dialog or a box that scrolls by itself, or when toasts take more than half the window. In Chrome, a sort button in a table that scrolls sideways, or a long name in the sidebar's narrow row, can show only in part, as before; short names there now scroll in whole.
+
+The page and a dialog's body always keep 2em free at both ends, because Safari cut the edge and focus ring off a text field reached with Tab. So with only a tab bar, or with `--dp-nav-space: 0`, a heading you jump to stops 32px below the window's top instead of 16px or 0.
 
 `dp.hide()` on a list item, a table row or anything in a `dp-grid` or `dp-tiles` keeps focus there: the same control in the next one, else the previous one, else the heading above or the list itself. It sent focus to a spot after the whole list or table. Its `said` text is now read through the status line in these cases.
 
