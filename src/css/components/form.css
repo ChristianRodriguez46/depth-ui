@@ -16,6 +16,8 @@
 
 .dp-field {
     display: grid;
+    /* never wider than the field, though a date or file input would like to be */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--dp-space-2);
     align-content: start;
     min-inline-size: 0;
@@ -61,7 +63,11 @@
     color: var(--dp-ink);
 
     &::placeholder { color: var(--dp-muted); opacity: 1; }
-    &:disabled { cursor: not-allowed; }
+    &:disabled {
+        --dp-field-paint: var(--dp-sunken);
+        border-style: dashed;
+        cursor: not-allowed;
+    }
 }
 
 /* Read only: a double edge. Disabled: a dashed one. Both sit in a well. */
@@ -72,7 +78,7 @@
     border-width: 3px;
 }
 
-.dp-input:disabled,
+/* On its own, so a browser without :has() keeps the plain input's look above */
 .dp-input-group:has(> .dp-input:disabled) {
     --dp-field-paint: var(--dp-sunken);
     border-style: dashed;
