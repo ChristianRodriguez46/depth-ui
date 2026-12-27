@@ -5596,7 +5596,7 @@ def resize_handle(browser):
         page.mouse.move(at["x"] + at["width"] / 2, y)
         page.mouse.down()
         # Past the edge but inside the window: Playwright's Firefox loses the mouse outside it
-        page.mouse.move(1270 if sign > 0 else 10, y, steps=5)
+        page.mouse.move(page.viewport_size["width"] - 10 if sign > 0 else 10, y, steps=5)
         page.mouse.up()
         now = found()
         check(f"resize {direction}: a drag past the edge stops at Full", agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], now)
