@@ -907,6 +907,7 @@ def docs_sections(browser, groups):
             const all = [...document.querySelectorAll('[id]')].map((e) => e.id);
             return { ids: all, twice: headings.map((h) => h.id).filter((id) => id && all.filter((one) => one === id).length > 1),
                      titles: headings.filter((h) => h.localName === 'h2').map((h) => h.textContent.trim().replace('\u2019', "'")),
+                     empty: headings.filter((h) => h.localName === 'h2' && (!h.nextElementSibling || h.nextElementSibling.matches('h2, .doc-pager'))).map((h) => h.textContent),
                      links: [...document.querySelectorAll('a[href*="#"]')].filter(outside)
                          .map((a) => new URL(a.getAttribute('href'), location.href))
                          .filter((url) => url.origin === location.origin && url.hash.length > 1)
@@ -916,6 +917,7 @@ def docs_sections(browser, groups):
         ids[path] = set(found["ids"])
         links += [(path, target, anchor) for target, anchor in found["links"]]
         check(f"docs sections: no heading id is used twice: {name}", not found["twice"], found["twice"])
+        check(f"docs sections: no section is empty: {name}", not found["empty"], found["empty"])
         if name in parts and name not in PAGES_WITHOUT_SECTIONS_YET:
             listed = [title for title in found["titles"] if title in PART_SECTIONS]
             ordered = sorted(set(listed), key=PART_SECTIONS.index)

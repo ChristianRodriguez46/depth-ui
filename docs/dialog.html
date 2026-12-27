@@ -345,7 +345,10 @@
 <h2 id="javascript">JavaScript</h2><p class="doc-prose"><a href="javascript.html#start"><code>dp.start()</code></a> sets up the <code>data-dp-dialog</code> and <code>data-dp-dismiss</code> buttons. From your own code, <a href="javascript.html#hide"><code>dp.hide()</code></a> closes a dialog with its motion. <a href="javascript.html#event-dp-dismiss"><code>dp:dismiss</code></a> is sent before a message is dismissed.</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript to close a dialog" data-doc-code><code>import * as dp from &#x27;depth-ui&#x27;;
 
 dp.start();
-dp.hide(document.querySelector(&#x27;dialog[open]&#x27;));</code></pre></div>
+const open = document.querySelector(&#x27;dialog[open]&#x27;);
+if (open) {
+    dp.hide(open);
+}</code></pre></div>
 <h3 id="frameworks">With a framework</h3><p class="doc-prose">The attributes keep working on elements added later, because one listener serves the page. If your framework holds the state, call the element's own <code>showModal()</code> and listen for its <code>close</code> event, which fires however it was closed. <code>dp.hide()</code> closes it with the closing motion.</p><div class="doc-code"><div class="doc-code-bar"><span>JSX</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript for a framework component" data-doc-code><code>import { useRef } from 'react';
 import * as dp from 'depth-ui';
 
