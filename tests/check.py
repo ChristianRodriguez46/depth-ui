@@ -22,6 +22,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 SHOP = "examples/coffee-shop/index.html"
 DOCS = [f"docs/{p.name}" for p in sorted((ROOT / "docs").glob("*.html"))]
+checked = []   # the name of every check that ran
 failures = []
 
 
@@ -73,6 +74,7 @@ def note(name, detail=""):
 
 
 def check(name, passed, detail=""):
+    checked.append(name)
     if not passed:
         failures.append(name)
     if not passed or "-v" in sys.argv:
@@ -5113,7 +5115,7 @@ FIND_STUCK = """() => { window.__stuck = [...document.querySelectorAll('body *')
 # What hides the focused element: null when nothing does. The page's scroll
 # padding leaves room between the bars. An element taller than that has to show
 # one end with its focus ring, or fill the room, as WebKit centers a tall one.
-# So does a text area: Chrome and WebKit bring only the line you type on into view.
+# A text area has to show its start: Chrome and WebKit only bring the line you type on into view.
 FOCUS_COVERED = """async () => {
     // WebKit scrolls to the focused element a frame later
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -5124,23 +5126,26 @@ FOCUS_COVERED = """async () => {
     const name = (e) => e.localName + [...e.classList].map((c) => '.' + c).join('');
     const found = (by) => [name(seen), (seen.textContent || seen.ariaLabel || '').trim().slice(0, 30), by, Math.round(box.top)];
     // the part the window and its own scroll boxes show: what they cut off, nothing covers
-    const shown = { left: box.left, right: box.right, top: Math.max(box.top, 0), bottom: Math.min(box.bottom, innerHeight) };
+    const shown = { left: Math.max(box.left, 0), right: Math.min(box.right, innerWidth), top: Math.max(box.top, 0), bottom: Math.min(box.bottom, innerHeight) };
     const padding = getComputedStyle(document.documentElement);
     const start = parseFloat(padding.scrollPaddingTop) || 0, end = innerHeight - (parseFloat(padding.scrollPaddingBottom) || 0);
-    let room = end - start;
+    let room = end - start, width = innerWidth;
     for (let e = seen.parentElement; e !== document.body; e = e.parentElement) {
         if (getComputedStyle(e).overflowY === 'visible') continue;
         const o = e.getBoundingClientRect();
         shown.left = Math.max(shown.left, o.left); shown.right = Math.min(shown.right, o.right);
         shown.top = Math.max(shown.top, o.top); shown.bottom = Math.min(shown.bottom, o.bottom);
-        room = Math.min(room, o.height);
+        room = Math.min(room, o.height); width = Math.min(width, o.width);
     }
-    const isPartly = box.height > room || seen.localName === 'textarea';
-    if (shown.right - shown.left < 1 || shown.bottom - shown.top < (isPartly ? 1 : box.height - 1)) return found('an edge');
+    const isTall = box.height > room, isTextArea = seen.localName === 'textarea';
+    if (shown.right - shown.left < Math.min(box.width, width) - 1) {
+        const table = seen.closest('.dp-table-scroll');
+        return found(table && table.scrollWidth > table.clientWidth ? 'the side of its table' : 'an edge at its side');
+    }
+    if (shown.bottom - shown.top < (isTall || isTextArea ? 1 : box.height - 1)) return found('an edge');
     const others = window.__stuck.filter((over) => !over.contains(seen) && !seen.contains(over));
-    if (isPartly) {
-        if (box.top <= start + 1 && box.bottom >= end - 1) return null;
-        const middle = (Math.max(shown.left, 0) + Math.min(shown.right, innerWidth)) / 2;
+    if (isTall || isTextArea) {
+        const middle = (shown.left + shown.right) / 2;
         const clear = (from, to) => {
             for (let y = from; y < to; y++) {
                 const hit = document.elementFromPoint(middle, y);
@@ -5148,8 +5153,11 @@ FOCUS_COVERED = """async () => {
             }
             return true;
         };
+        if (isTall && box.top <= start + 1 && box.bottom >= end - 1) return clear(start + 1, start + 22) ? null : found('all over');
         // a line of it, and 5px for the ring outside
-        return clear(box.top - 5, box.top + 16) || clear(box.bottom - 16, box.bottom + 5) ? null : found('at both ends');
+        const startShows = box.top > shown.top - 1 && clear(box.top - 5, box.top + 16);
+        const endShows = !isTextArea && box.bottom < shown.bottom + 1 && clear(box.bottom - 16, box.bottom + 5);
+        return startShows || endShows ? null : found('at both ends');
     }
     const by = others.filter((over) => {
         const o = over.getBoundingClientRect();
@@ -5216,9 +5224,24 @@ FOCUS_WINDOWS = ((320, 640), (768, 800), (1280, 720))
 FOCUS_PAGES = [SHOP, "docs/toast.html", "docs/table.html", "docs/sidebar.html"]
 
 
+# At 320px with 200% text these are wider than the box around them. So is the Copy button of every docs page.
+WIDER_THAN_THEIR_BOX = {"docs/toast.html": (".dp-toast-action", ".dp-close"), "docs/sidebar.html": (".dp-sidebar-link",)}
+
+
+def is_known_cut(stop, path, width, text):
+    """Whether a stop is cut off at its side the way it was in 0.5.0: a sort button in a table that scrolls sideways,
+    which Chrome leaves where it is while a part shows, or one of the controls that are wider than their box"""
+    name, words, by, _ = stop
+    if by == "the side of its table":
+        return ".dp-table-sort" in name
+    is_copy = path.startswith("docs/") and words == "Copy"
+    is_wider = is_copy or any(part in name for part in WIDER_THAN_THEIR_BOX.get(path, ()))
+    return by == "an edge at its side" and width == 320 and text == "200" and is_wider
+
+
 def focus(browser):
     """No focused control is covered by the panel button, a bar, a sticky sidebar or a sticky table head.
-    --whole-walk walks every docs page too."""
+    --window walks at some of the widths only, and --whole-walk walks every docs page too."""
     fixtures = {f"focus fixture: {bar} {side or 'start'}": focus_fixture(bar, side)
                 for bar, side in (("top", ""), ("top", "dp-sidebar--end"), ("tabs", ""), ("top tabs", "dp-sidebar--end"))}
     whole = "--whole-walk" in sys.argv
@@ -5227,7 +5250,7 @@ def focus(browser):
     texts = ("", "150", "200") if ENGINE == "chrome" else ("", "150")
     for path in pages:
         for version in VERSIONS:
-            for width, height in FOCUS_WINDOWS:
+            for width, height in (window for window in FOCUS_WINDOWS if window[0] in WIDTHS):
                 for text in texts:
                     if not whole and path not in fixtures and (text == "150" or version == "rendered"):
                         continue
@@ -5239,12 +5262,36 @@ def focus(browser):
                     page.wait_for_timeout(400)
                     for key in ("Tab", "Shift+Tab"):
                         stops, covered = walk_focus(page, key)
-                        check(f"focus: {path} {version} {width}px {text or '100'}% {key}: nothing covered", stops and not covered,
-                              f"{len(covered)} of {stops}: {covered[:4]}")
+                        known = [stop for stop in covered if is_known_cut(stop, path, width, text)]
+                        covered = [stop for stop in covered if stop not in known]
+                        setting = f"focus: {path} {version} {width}px {text or '100'}% {key}"
+                        if known:
+                            note(f"{setting}: {len(known)} of {stops} cut off at a side, for a reason we know")
+                        check(f"{setting}: nothing covered", stops and not covered, f"{len(covered)} of {stops}: {covered[:4]}")
                     page.context.close()
+
+
+def focus_moves(browser):
+    """The same in a long dialog, beside a tab bar and with an open toast, and Tab brings what is half hidden into view"""
+    dialog_fields(browser, focus_fixture("top", ""))
     tab_reveals(browser, focus_fixture("top", ""))
     tab_bar_clear(browser, focus_fixture("tabs", ""))
     toast_clear(browser, focus_fixture("tabs", ""))
+
+
+def dialog_fields(browser, html):
+    """In a dialog with a form longer than the window, every field you Tab to shows whole"""
+    page = open_page(browser, "focus-fixture.html", 320, 640, reduced_motion="reduce",
+                     before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+    page.evaluate("""() => {
+        const fields = Array.from({ length: 12 }, (_, n) => `<label class="dp-field">Field ${n + 1}<input class="dp-input"></label>`).join('');
+        document.body.insertAdjacentHTML('beforeend', `<dialog class="dp-dialog" aria-label="Sample"><div class="dp-dialog-body">${fields}</div></dialog>`);
+        document.querySelector('.dp-dialog').showModal();
+    }""")
+    for key in ("Tab", "Shift+Tab"):
+        stops, covered = walk_focus(page, key)
+        check(f"focus: {key} in a long dialog shows every field whole", stops >= 11 and not covered, f"{len(covered)} of {stops}: {covered[:4]}")
+    page.context.close()
 
 
 def tab_reveals(browser, html):
@@ -5727,32 +5774,36 @@ export const b = 1;
     check("reference: an event on no page and in no group stops the build", said.startswith("stopped") and "dp:x" in said, said)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, search_reference=search_reference, reference=reference)
-# python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference)
+# python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
-# part to one version, and --skip runs every part but those named: CI uses
-# both to run the parts side by side.
+# part to one version, --window the focus part to one width, and --skip runs
+# every part but those named: CI uses them to run the parts side by side.
 def option(name, default):
     return next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{name}=")), default)
 
 
 ENGINE = option("browser", "chrome")
 VERSIONS = option("version", "basic,rendered").split(",")
+KNOWN_WIDTHS = [str(width) for width, _ in FOCUS_WINDOWS]
+asked_widths = option("window", ",".join(KNOWN_WIDTHS)).split(",")
 asked = [a for a in sys.argv[1:] if not a.startswith("-")]
 skipped = [name for name in option("skip", "").split(",") if name]
 # A typo must not quietly skip a part
 wrong = [name for name in asked + skipped if name not in PARTS] + [v for v in VERSIONS if v not in ("basic", "rendered")]
+wrong += [width for width in asked_widths if width not in KNOWN_WIDTHS]
 wrong += [] if ENGINE in ("chrome", "firefox", "webkit") else [ENGINE]
 if wrong:
-    sys.exit(f"Unknown part, version or browser: {', '.join(wrong)}")
+    sys.exit(f"Unknown part, version, window or browser: {', '.join(wrong)}")
+WIDTHS = [int(width) for width in asked_widths]
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome") if ENGINE == "chrome" else getattr(p, ENGINE).launch()
     for part_name, part in PARTS.items():
         if (not asked or part_name in asked) and part_name not in skipped:
-            print(f"-- {part_name} ({ENGINE})")
+            print(f"-- {part_name} ({ENGINE})", flush=True)  # so a log shows how long each part takes
             part(browser)
     browser.close()
 
-print(f"\n{len(failures)} failed" if failures else "\nAll checks passed")
+print(f"\n{len(failures)} of {len(checked)} checks failed" if failures else f"\nAll {len(checked)} checks passed")
 sys.exit(bool(failures))

@@ -4,12 +4,13 @@
 }
 
 :where(html) {
-    scroll-padding-top: var(--dp-nav-space, 6rem);   /* nav.js measures the bar */
-    /* The larger of what stays at the window's end (nav.css, panel.css) and
-       what open toasts cover (toast.js), which counts for half the window at
-       most. Never under 1.5em: Safari lines up a focused field by its text, so
-       with no room its lower edge and focus ring are outside the window. */
-    scroll-padding-block-end: max(1.5em, var(--dp-end-stuck, 0px), min(var(--dp-toast-reach, 0px), 50vh));
+    /* Never under 2em at either end: Safari lines up a focused field by its
+       text, so with less room its edge and focus ring are outside the window.
+       At the top, nav.js measures the bar. At the end it's the larger of what
+       stays there (nav.css, panel.css) and what open toasts cover (toast.js),
+       which counts for half the window at most. */
+    scroll-padding-top: max(2em, var(--dp-nav-space, 6rem));
+    scroll-padding-block-end: max(2em, var(--dp-end-stuck, 0px), min(var(--dp-toast-reach, 0px), 50vh));
     -webkit-text-size-adjust: 100%;
 }
 
