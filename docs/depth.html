@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Depth levels, Depth UI</title>
+    <meta name="description" content="Six depth levels for any surface in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.5.0</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Get started</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Lay out a page</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="tiles.html">Tiles</a></li><li><a href="hero.html">Hero</a></li></ul><p class="doc-side-group">Show content</p><ul class="doc-pages"><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="table.html">Table</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="badge.html">Badge</a></li></ul><p class="doc-side-group">Let people act</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="button-group.html">Button group</a></li><li><a href="close.html">Close button</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Fill in a form</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Move around the site</p><ul class="doc-pages"><li><a href="navigation.html">Navigation</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li></ul><p class="doc-side-group">Say what&#x27;s happening</p><ul class="doc-pages"><li><a href="toast.html">Toast</a></li><li><a href="progress.html">Progress</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="loading.html">Loading</a></li></ul><p class="doc-side-group">Show something on top</p><ul class="doc-pages"><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Change the look</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li><li><a href="depth.html" aria-current="page">Depth levels</a></li><li><a href="motion.html">Motion</a></li><li><a href="object.html">3D object</a></li><li><a href="panel.html">Accessibility panel</a></li></ul><p class="doc-side-group">Look something up</p><ul class="doc-pages"><li><a href="javascript.html">JavaScript reference</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Get started</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Lay out a page</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="tiles.html">Tiles</a></li><li><a href="hero.html">Hero</a></li></ul><p class="doc-side-group">Show content</p><ul class="doc-pages"><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="table.html">Table</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="badge.html">Badge</a></li></ul><p class="doc-side-group">Let people act</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="button-group.html">Button group</a></li><li><a href="close.html">Close button</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Fill in a form</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Move around the site</p><ul class="doc-pages"><li><a href="navigation.html">Navigation</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li></ul><p class="doc-side-group">Say what&#x27;s happening</p><ul class="doc-pages"><li><a href="toast.html">Toast</a></li><li><a href="progress.html">Progress</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="loading.html">Loading</a></li></ul><p class="doc-side-group">Show something on top</p><ul class="doc-pages"><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Change the look</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li><li><a href="depth.html" aria-current="page">Depth levels</a></li><li><a href="motion.html">Motion</a></li><li><a href="object.html">3D object</a></li><li><a href="panel.html">Accessibility panel</a></li></ul><p class="doc-side-group">Look something up</p><ul class="doc-pages"><li><a href="javascript.html">JavaScript reference</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#slots">Quick reference</a></li><li><a href="#examples">Examples</a></li><li><a href="#levels-list">The six levels</a></li><li><a href="#when">Do and don&#x27;t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#looks">Basic and Rendered</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Change the look</p>
+                <h1>Depth levels</h1>
+                <p class="doc-head-intro">How far a surface sits from the page, from sunken to topmost. One attribute on a card, a menu, a dialog or a box of your own. Also called elevation.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#slots">Quick reference</a></li><li><a href="#examples">Examples</a></li><li><a href="#levels-list">The six levels</a></li><li><a href="#when">Do and don&#x27;t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#looks">Basic and Rendered</a></li></ul></nav>
+            <div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div>
+            <h2 id="slots">Quick reference</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Depth attribute and settings</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What it does</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>data-dp-depth="0"</code> to <code>"5"</code></th><td data-label="What it does">On any surface: how far it sits from the page. <a href="#levels-list">The six levels</a>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>--dp-depth-lift</code>, <code>--dp-depth-shade</code></th><td data-label="What it does">How far the shadows reach, and their color. <a href="#restyle">Restyle it</a>.</td><td data-label="Needed">Optional</td></tr></tbody></table></div>
+<h2 id="examples">Examples</h2><p class="doc-prose">Add <code>data-dp-depth</code>, from 0 to 5, to any surface. Height shows as a slab, with one light from the upper left: a flat surface has no side, and each level above it has one a pixel thicker, a longer shadow and the same tone or a lighter one. In the light look the shaded side says most, in the dark look the tone does. A sunken surface is the reverse. Rendered adds a glass rim and deeper shadows. It never changes what covers what: that is stacking order, which depth leaves alone.</p><section class="doc-example" data-doc-example="levels" aria-labelledby="levels-title">
+    <h3 id="levels-title">All six levels</h3>
+    <p class="doc-prose">Read them in order. With Shadow reach at None the side and the tone still tell the height.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    {"controls": [{"label": "Surface", "on": ".dp-card", "set": "class", "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]]}, {"label": "Shadow reach", "on": ".dp-card", "set": "--dp-depth-lift", "options": [["Usual", ""], ["None", "0"], ["Long", "2"]]}]}
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <ul class="dp-cards">
+            <li>
+                <article class="dp-card" data-dp-depth="0">
+                    <h3 class="dp-card-title">0 Sunken</h3>
+                    <p class="dp-card-text">Sample text on a level 0 card.</p>
+                </article>
+            </li>
+            <li>
+                <article class="dp-card" data-dp-depth="1">
+                    <h3 class="dp-card-title">1 Flat</h3>
+                    <p class="dp-card-text">Sample text on a level 1 card.</p>
+                </article>
+            </li>
+            <li>
+                <article class="dp-card" data-dp-depth="2">
+                    <h3 class="dp-card-title">2 Raised</h3>
+                    <p class="dp-card-text">Sample text on a level 2 card.</p>
+                </article>
+            </li>
+            <li>
+                <article class="dp-card" data-dp-depth="3">
+                    <h3 class="dp-card-title">3 Lifted</h3>
+                    <p class="dp-card-text">Sample text on a level 3 card.</p>
+                </article>
+            </li>
+            <li>
+                <article class="dp-card" data-dp-depth="4">
+                    <h3 class="dp-card-title">4 Floating</h3>
+                    <p class="dp-card-text">Sample text on a level 4 card.</p>
+                </article>
+            </li>
+            <li>
+                <article class="dp-card" data-dp-depth="5">
+                    <h3 class="dp-card-title">5 Topmost</h3>
+                    <p class="dp-card-text">Sample text on a level 5 card.</p>
+                </article>
+            </li>
+        </ul>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for All six levels" data-doc-code><code>&lt;ul class="dp-cards"&gt;
+    &lt;li&gt;
+        &lt;article class="dp-card" data-dp-depth="0"&gt;
+            &lt;h3 class="dp-card-title"&gt;0 Sunken&lt;/h3&gt;
+            &lt;p class="dp-card-text"&gt;Sample text on a level 0 card.&lt;/p&gt;
+        &lt;/article&gt;
+    &lt;/li&gt;
+    &lt;li&gt;
+        &lt;article class="dp-card" data-dp-depth="1"&gt;
+            &lt;h3 class="dp-card-title"&gt;1 Flat&lt;/h3&gt;
+            &lt;p class="dp-card-text"&gt;Sample text on a level 1 card.&lt;/p&gt;
+        &lt;/article&gt;
+    &lt;/li&gt;
+    &lt;li&gt;
+        &lt;article class="dp-card" data-dp-depth="2"&gt;
+            &lt;h3 class="dp-card-title"&gt;2 Raised&lt;/h3&gt;
+            &lt;p class="dp-card-text"&gt;Sample text on a level 2 card.&lt;/p&gt;
+        &lt;/article&gt;
+    &lt;/li&gt;
+    &lt;li&gt;
+        &lt;article class="dp-card" data-dp-depth="3"&gt;
+            &lt;h3 class="dp-card-title"&gt;3 Lifted&lt;/h3&gt;
+            &lt;p class="dp-card-text"&gt;Sample text on a level 3 card.&lt;/p&gt;
+        &lt;/article&gt;
+    &lt;/li&gt;
+    &lt;li&gt;
+        &lt;article class="dp-card" data-dp-depth="4"&gt;
+            &lt;h3 class="dp-card-title"&gt;4 Floating&lt;/h3&gt;
+            &lt;p class="dp-card-text"&gt;Sample text on a level 4 card.&lt;/p&gt;
+        &lt;/article&gt;
+    &lt;/li&gt;
+    &lt;li&gt;
+        &lt;article class="dp-card" data-dp-depth="5"&gt;
+            &lt;h3 class="dp-card-title"&gt;5 Topmost&lt;/h3&gt;
+            &lt;p class="dp-card-text"&gt;Sample text on a level 5 card.&lt;/p&gt;
+        &lt;/article&gt;
+    &lt;/li&gt;
+&lt;/ul&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="one" data-doc-states="long short" aria-labelledby="one-title">
+    <h3 id="one-title">Try one surface</h3>
+    <p class="doc-prose">Change the level of a single card, with any card option beside it. Not set is the card as it is without the attribute.</p>
+    <div class="doc-states" hidden></div>
+    <script type="application/json" data-doc-play>
+    {"controls": [{"label": "Level", "on": ".dp-card", "set": "data-dp-depth", "options": [["3 Lifted", "3"], ["Not set", ""], ["0 Sunken", "0"], ["1 Flat", "1"], ["2 Raised", "2"], ["4 Floating", "4"], ["5 Topmost", "5"]]}, {"label": "Surface", "on": ".dp-card", "set": "class", "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]]}, {"label": "Layout", "on": ".dp-card", "set": "class", "options": [["Stacked", ""], ["Beside", "dp-card--side"], ["Behind", "dp-card--cover"], ["Flush", "dp-card--flush"]]}, {"label": "Size", "on": ".dp-card", "set": "class", "options": [["Normal", ""], ["Compact", "dp-card--compact"], ["Roomy", "dp-card--roomy"]], "more": true}]}
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <article class="dp-card" data-dp-depth="3">
+            <div class="dp-card-media">
+                <img src="img/sample-2.svg" width="640" height="480" alt="Sample picture of hills">
+            </div>
+            <h3 class="dp-card-title">Sample walk</h3>
+            <p class="dp-card-text">Sample text about a walk.</p>
+            <p class="dp-card-action"><a class="dp-link" href="#walk">See the route</a></p>
+        </article>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Try one surface" data-doc-code><code>&lt;article class="dp-card" data-dp-depth="3"&gt;
+    &lt;div class="dp-card-media"&gt;
+        &lt;img src="img/sample-2.svg" width="640" height="480" alt="Sample picture of hills"&gt;
+    &lt;/div&gt;
+    &lt;h3 class="dp-card-title"&gt;Sample walk&lt;/h3&gt;
+    &lt;p class="dp-card-text"&gt;Sample text about a walk.&lt;/p&gt;
+    &lt;p class="dp-card-action"&gt;&lt;a class="dp-link" href="#walk"&gt;See the route&lt;/a&gt;&lt;/p&gt;
+&lt;/article&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="nested" aria-labelledby="nested-title">
+    <h3 id="nested-title">Levels inside levels</h3>
+    <p class="doc-prose">Every surface keeps its own level, whatever it sits in. A card without the attribute stays as it is, except in a sunken surface: there it takes the lightest tone, or a color block's own color, so it stands out.</p>
+
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-card" data-dp-depth="0">
+            <h3 class="dp-card-title">Sample tray, sunken</h3>
+            <div class="dp-card" data-dp-depth="2">
+                <p class="dp-card-text">A raised card in the tray.</p>
+            </div>
+            <div class="dp-card" data-dp-depth="4">
+                <p class="dp-card-text">A floating card in the same tray.</p>
+            </div>
+            <div class="dp-card">
+                <p class="dp-card-text">A nested card with no level.</p>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Levels inside levels" data-doc-code><code>&lt;div class="dp-card" data-dp-depth="0"&gt;
+    &lt;h3 class="dp-card-title"&gt;Sample tray, sunken&lt;/h3&gt;
+    &lt;div class="dp-card" data-dp-depth="2"&gt;
+        &lt;p class="dp-card-text"&gt;A raised card in the tray.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card" data-dp-depth="4"&gt;
+        &lt;p class="dp-card-text"&gt;A floating card in the same tray.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card"&gt;
+        &lt;p class="dp-card-text"&gt;A nested card with no level.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="blocks" aria-labelledby="blocks-title">
+    <h3 id="blocks-title">On a color block</h3>
+    <p class="doc-prose">A deep or spark card keeps its color: the level makes it a darker or lighter shade of it. So do surfaces inside one.</p>
+
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-tiles">
+            <div class="dp-card dp-card--deep" data-dp-depth="3">
+                <h3 class="dp-card-title">Sample deep card, lifted</h3>
+                <div class="dp-card" data-dp-depth="0">
+                    <p class="dp-card-text">A sunken well inside it.</p>
+                </div>
+            </div>
+            <div class="dp-card dp-card--spark" data-dp-depth="1">
+                <h3 class="dp-card-title">Sample spark card, flat</h3>
+                <div class="dp-card" data-dp-depth="4">
+                    <p class="dp-card-text">A floating card inside it.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On a color block" data-doc-code><code>&lt;div class="dp-tiles"&gt;
+    &lt;div class="dp-card dp-card--deep" data-dp-depth="3"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample deep card, lifted&lt;/h3&gt;
+        &lt;div class="dp-card" data-dp-depth="0"&gt;
+            &lt;p class="dp-card-text"&gt;A sunken well inside it.&lt;/p&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-card dp-card--spark" data-dp-depth="1"&gt;
+        &lt;h3 class="dp-card-title"&gt;Sample spark card, flat&lt;/h3&gt;
+        &lt;div class="dp-card" data-dp-depth="4"&gt;
+            &lt;p class="dp-card-text"&gt;A floating card inside it.&lt;/p&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="parts" aria-labelledby="parts-title">
+    <h3 id="parts-title">Other parts</h3>
+    <p class="doc-prose">The attribute goes on the part that has the surface: the sidebar, the menu, the dialog, or a box of your own. A box of your own brings its own padding and corners.</p>
+
+    <div class="doc-preview" data-dp-content data-doc-preview>
+        <div class="dp-stack">
+            <div class="dp-card" data-dp-depth="0">
+                <p class="dp-card-text">A plain sunken card as a tray for the buttons.</p>
+                <div class="dp-actions">
+                    <button type="button" class="dp-button dp-button--plain" popovertarget="depth-menu" aria-haspopup="menu">Actions</button>
+                    <button type="button" class="dp-button" data-dp-dialog="depth-dialog" commandfor="depth-dialog" command="show-modal">Open dialog</button>
+                </div>
+            </div>
+            <div class="dp-menu" id="depth-menu" popover role="menu" aria-label="Sample actions" data-dp-depth="4">
+                <button type="button" class="dp-menu-item" role="menuitem">Rename</button>
+                <button type="button" class="dp-menu-item" role="menuitem">Duplicate</button>
+            </div>
+            <dialog class="dp-dialog" id="depth-dialog" aria-labelledby="depth-dialog-title" data-dp-depth="5">
+                <div class="dp-dialog-head">
+                    <h3 class="dp-dialog-title" id="depth-dialog-title">Sample dialog</h3>
+                    <form method="dialog">
+                        <button type="submit" class="dp-close" data-dp-dialog="depth-dialog" aria-label="Close"></button>
+                    </form>
+                </div>
+                <div class="dp-dialog-body">
+                    <p>A topmost surface.</p>
+                </div>
+            </dialog>
+            <aside class="dp-sidebar" aria-label="Sample sidebar" data-dp-depth="1">
+                <nav class="dp-sidebar-nav" aria-label="Sample sections">
+                    <ul class="dp-sidebar-list">
+                        <li><a class="dp-sidebar-link" href="#sample-home" aria-current="page"><span class="dp-sidebar-label">Home</span></a></li>
+                        <li><a class="dp-sidebar-link" href="#sample-orders"><span class="dp-sidebar-label">Orders</span></a></li>
+                    </ul>
+                </nav>
+            </aside>
+        </div>
+    </div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Other parts" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    &lt;div class="dp-card" data-dp-depth="0"&gt;
+        &lt;p class="dp-card-text"&gt;A plain sunken card as a tray for the buttons.&lt;/p&gt;
+        &lt;div class="dp-actions"&gt;
+            &lt;button type="button" class="dp-button dp-button--plain" popovertarget="depth-menu" aria-haspopup="menu"&gt;Actions&lt;/button&gt;
+            &lt;button type="button" class="dp-button" data-dp-dialog="depth-dialog" commandfor="depth-dialog" command="show-modal"&gt;Open dialog&lt;/button&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-menu" id="depth-menu" popover role="menu" aria-label="Sample actions" data-dp-depth="4"&gt;
+        &lt;button type="button" class="dp-menu-item" role="menuitem"&gt;Rename&lt;/button&gt;
+        &lt;button type="button" class="dp-menu-item" role="menuitem"&gt;Duplicate&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;dialog class="dp-dialog" id="depth-dialog" aria-labelledby="depth-dialog-title" data-dp-depth="5"&gt;
+        &lt;div class="dp-dialog-head"&gt;
+            &lt;h3 class="dp-dialog-title" id="depth-dialog-title"&gt;Sample dialog&lt;/h3&gt;
+            &lt;form method="dialog"&gt;
+                &lt;button type="submit" class="dp-close" data-dp-dialog="depth-dialog" aria-label="Close"&gt;&lt;/button&gt;
+            &lt;/form&gt;
+        &lt;/div&gt;
+        &lt;div class="dp-dialog-body"&gt;
+            &lt;p&gt;A topmost surface.&lt;/p&gt;
+        &lt;/div&gt;
+    &lt;/dialog&gt;
+    &lt;aside class="dp-sidebar" aria-label="Sample sidebar" data-dp-depth="1"&gt;
+        &lt;nav class="dp-sidebar-nav" aria-label="Sample sections"&gt;
+            &lt;ul class="dp-sidebar-list"&gt;
+                &lt;li&gt;&lt;a class="dp-sidebar-link" href="#sample-home" aria-current="page"&gt;&lt;span class="dp-sidebar-label"&gt;Home&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;a class="dp-sidebar-link" href="#sample-orders"&gt;&lt;span class="dp-sidebar-label"&gt;Orders&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;
+            &lt;/ul&gt;
+        &lt;/nav&gt;
+    &lt;/aside&gt;
+&lt;/div&gt;</code></pre></div>
+</section>
+<h2 id="levels-list">The six levels</h2><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Depth levels</caption><thead><tr><th scope="col">Value</th><th scope="col">Name</th><th scope="col">What it looks like</th></tr></thead><tbody><tr><th scope="row"><code>data-dp-depth="0"</code></th><td data-label="Name">Sunken</td><td data-label="What it looks like">Below the page, like a tray or a well: a darker tone, with the shade inside its upper left.</td></tr><tr><th scope="row"><code>data-dp-depth="1"</code></th><td data-label="Name">Flat</td><td data-label="What it looks like">Level with the page: a thin line all round, no side and nothing cast.</td></tr><tr><th scope="row"><code>data-dp-depth="2"</code></th><td data-label="Name">Raised</td><td data-label="What it looks like">Just off the page: a side of 1px.</td></tr><tr><th scope="row"><code>data-dp-depth="3"</code></th><td data-label="Name">Lifted</td><td data-label="What it looks like">Picked up, to matter more than what is beside it: a side of 2px.</td></tr><tr><th scope="row"><code>data-dp-depth="4"</code></th><td data-label="Name">Floating</td><td data-label="What it looks like">Well above the page, such as a menu: a side of 3px.</td></tr><tr><th scope="row"><code>data-dp-depth="5"</code></th><td data-label="Name">Topmost</td><td data-label="What it looks like">The furthest up, such as a dialog: a side of 4px.</td></tr></tbody></table></div><p class="doc-prose">Only 0 to 5 do anything. A card without the attribute isn't on the scale: it has the theme's raised color, no line and no side, and in Rendered its own glass rim and shadow.</p><p class="doc-prose">With more contrast, chosen in the panel or on the device, the tones come close together or are one, so the surface gets a full line inside its edge and a side that stands out, and the thickness still tells the height. In forced colors a border takes over from the shadows: dashed when sunken, and from raised upwards thicker on the right and below, a pixel at each level.</p><p class="doc-prose">On the navigation bar in Basic, the bar keeps its color and the level changes its side and shadow, a shade darker when sunken. In Rendered the bar and the hero note are glass, and a level puts its own surface in the glass's place. Flat lets what is behind it show through, except on parts that float over other content, such as a menu, a dialog, a toast or the bar. A sticky or fixed box of your own needs a higher level, or a background. The side is drawn outside the box, up to 5px, so leave that much room: a parent that clips, or a grid without a gap, hides it.</p><p class="doc-prose">A sticky table takes the surface's tone when its scroll box sits straight in the surface, or in the body of its card or dialog. Deeper inside, its head keeps the usual color, which <code>--dp-table-head-fill</code> changes.</p>
+<h2 id="when">Do and don't</h2><div class="doc-notes"><div><h3>Do</h3><ul><li>Use two or three levels on a page. Neighbors differ by a pixel of side, which reads when they are near each other; levels two apart, such as 1, 3 and 5, are easy to tell apart.</li><li>Keep the level for what is on top, such as a menu or a dialog, higher than what it covers.</li></ul></div><div><h3>Don't</h3><ul><li>Don't put it on a button or a field. It is for surfaces, and would replace the color that says what the control is.</li><li>Don't let a level carry meaning on its own. See below.</li></ul></div></div>
+<h2 id="access">Keyboard and screen readers</h2><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>Depth adds nothing to focus or keys. A part behaves as it did.</li></ul></div><div><h3>Screen readers</h3><ul><li>Depth is only visual and is never read out. Whatever a level tells a sighted visitor has to be in words too: "Chosen", "New" or a heading.</li><li>A raised or sunken look does not make something a dialog, a group or a button. Use the element or role that does.</li></ul></div></div>
+<h2 id="javascript">JavaScript</h2><p class="doc-prose">The attribute needs no script. To change a level from your own code, set the attribute.</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript to change a level" data-doc-code><code>const card = document.querySelector(&#x27;.dp-card&#x27;);
+card.setAttribute(&#x27;data-dp-depth&#x27;, &#x27;4&#x27;);</code></pre></div>
+<h2 id="restyle">Restyle it</h2><p class="doc-prose">Set these on one surface, a section or <code>:root</code>: what is inside inherits them. The tones step up from the theme's <code>--dp-ground</code>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Depth settings</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-depth-lift</code></th><td data-label="Changes">How far the shadows reach, as a number. Default 1, and 0 takes them away. Tone and side stay.</td></tr><tr><th scope="row"><code>--dp-depth-shade</code></th><td data-label="Changes">The color of the shadows, see-through as a rule, such as <code>rgb(0 0 0 / 0.3)</code></td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle depth" data-doc-code><code>:root {
+    --dp-depth-lift: 0.5;
+    --dp-depth-shade: rgb(20 40 80 / 0.35);
+}</code></pre></div>
+<h2 id="looks">Basic and Rendered</h2><p class="doc-prose">Both show the six levels. Rendered adds a glass rim and deeper shadows. It also has two effects that a script adds. You don't write their names yourself: <a href="javascript.html#start"><code>dp.start()</code></a> adds them while the page is in Rendered and takes them off in Basic.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Names the Rendered effects add</caption><thead><tr><th scope="col">Name</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>dp-tilt</code></th><td data-label="What it does">Added to each card in a <code>dp-cards</code> list, on a device with a mouse or trackpad. The card leans toward the pointer, and its title, text and foot rise. With motion off it stays flat.</td></tr><tr><th scope="row"><code>dp-bend</code></th><td data-label="What it does">Added to the navigation bar, the hero note and the panel's round button in Chrome, Edge and Opera, with a mouse or trackpad, unless the device asks for less transparency. The glass then bends what is behind it near the rim.</td></tr><tr><th scope="row"><code>--dp-bend</code></th><td data-label="What it does">The filter that <code>dp-bend</code> uses. The script sets it on each of those parts, sized to the part.</td></tr></tbody></table></div>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="themes.html"><span>Previous</span> Themes</a><a class="doc-pager-next" href="motion.html"><span>Next</span> Motion</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.5.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/depth.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>

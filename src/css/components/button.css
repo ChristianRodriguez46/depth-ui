@@ -5,7 +5,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--dp-space-2);
-    min-block-size: 3rem;
+    --dp-button-size: 3rem; /* its height, and the width of an icon-only one */
+    min-block-size: var(--dp-button-size);
     max-inline-size: 100%;
     padding: 0.5rem 1.35rem;
     font: 600 var(--dp-step-0) / 1.2 var(--dp-font-text);
@@ -29,7 +30,12 @@
     /* Working: keeps its size, shows a turning ring. Set by form.js. */
     &[data-dp-busy] {
         color: transparent;
+        /* Also where a part that colors its own buttons wins over the line above */
+        -webkit-text-fill-color: transparent;
         cursor: progress;
+
+        /* A picture or a colored icon ignores the see-through text color */
+        & > :where(svg, img) { visibility: hidden; }
 
         &::before {
             content: "";
@@ -38,11 +44,20 @@
             inline-size: 1.25em;
             block-size: 1.25em;
             margin: auto;
-            border: 2.5px solid var(--dp-on-action);
-            border-inline-end-color: color-mix(in srgb, var(--dp-on-action) 35%, transparent);
+            /* --dp-button-ring is for a part that fills the button with another color */
+            border: 2.5px solid var(--dp-button-ring, var(--dp-on-action));
+            border-inline-end-color: color-mix(in srgb, var(--dp-button-ring, var(--dp-on-action)) 35%, transparent);
             border-radius: 50%;
         }
     }
+}
+
+/* Working and marked disabled too, as a form is while it sends: the ring's
+   color is made for the action fill, and this button has the quiet one. A toggle
+   that is on keeps its own fill. The :where() lets a part that keeps its fill
+   on a disabled button name its own ring. */
+.dp-button:where(:is(:disabled, [aria-disabled="true"]):not([aria-pressed="true"], :has(> input:checked)))[data-dp-busy] {
+    --dp-button-ring: var(--dp-ink);
 }
 
 /* Second choice next to a solid button, and a toggle that is off. The :where()
@@ -59,32 +74,48 @@
 
     /* A plain toggle that is on keeps the ring of its filled look */
     &:not(:where([aria-pressed="true"], :has(> input:checked)))[data-dp-busy]::before {
-        border-color: var(--dp-ink);
-        border-inline-end-color: color-mix(in srgb, var(--dp-ink) 35%, transparent);
+        border-color: var(--dp-button-ring, var(--dp-ink));
+        border-inline-end-color: color-mix(in srgb, var(--dp-button-ring, var(--dp-ink)) 35%, transparent);
     }
 }
 
 .dp-button--small {
-    min-block-size: var(--dp-target);
+    --dp-button-size: var(--dp-target);
     padding-inline: 1rem;
     font-size: var(--dp-step-s);
+}
+
+/* Icon only: a square. Its name goes in aria-label or in a dp-hidden span. */
+.dp-button--icon {
+    min-inline-size: var(--dp-button-size);
+    padding: 0;
+}
+
+/* A group sizes its buttons together, so only one on its own has a fixed size */
+.dp-button--icon:where(:not(.dp-buttons > *)) {
+    flex: none;
+    inline-size: var(--dp-button-size);
+    block-size: var(--dp-button-size);
+}
+
+/* An icon keeps its size when the words beside it wrap. An svg with only a
+   viewBox has no size of its own, so it is as tall as the text, at its own
+   shape. One with a class or a style is yours to size. */
+:where(.dp-button, .dp-link) > :where(svg, img) { flex: none; }
+
+:where(.dp-button, .dp-link) > :where(svg[viewBox]:not([width], [height], [class], [style])) {
+    inline-size: auto;
+    block-size: 1.25em;
 }
 
 /* A deep or spark card can be the action color itself, so a filled button or
    toggle there fills with the card's text color and writes in the card's color.
    A disabled one gets a faint fill of the card, so its label stays readable. */
-.dp-card--deep .dp-button {
-    --dp-action: var(--dp-on-deep);
-    --dp-action-hover: color-mix(in srgb, var(--dp-on-deep) 85%, var(--dp-deep));
-    --dp-on-action: var(--dp-deep);
-    --dp-sunken: color-mix(in srgb, var(--dp-on-deep) 12%, var(--dp-deep));
-}
-
-.dp-card--spark .dp-button {
-    --dp-action: var(--dp-on-spark);
-    --dp-action-hover: color-mix(in srgb, var(--dp-on-spark) 85%, var(--dp-spark));
-    --dp-on-action: var(--dp-spark);
-    --dp-sunken: color-mix(in srgb, var(--dp-on-spark) 12%, var(--dp-spark));
+:is(.dp-card--deep, .dp-card--spark) .dp-button {
+    --dp-action: var(--dp-ink);
+    --dp-action-hover: color-mix(in srgb, var(--dp-ink) 85%, var(--dp-card-tone));
+    --dp-on-action: var(--dp-card-tone);
+    --dp-sunken: color-mix(in srgb, var(--dp-ink) 12%, var(--dp-card-tone));
 }
 
 /* A text link with an arrow, for the action on a card */
@@ -137,13 +168,13 @@
 
     & > .dp-button {
         flex: 1 1 auto;
-        min-inline-size: 0;
         overflow-wrap: anywhere;
         border: 0;
         border-radius: 0;
         box-shadow: 0 0 0 1px var(--dp-line);
 
         &:active { translate: none; }
+        &:where(:not(.dp-button--icon)) { min-inline-size: 0; }
 
         /* The frame clips anything outside it, so the ring sits inside */
         &:is(:focus-visible, :has(:focus-visible)) {
@@ -217,6 +248,8 @@
     }
 }
 
+/* Marks use CanvasText and Canvas, not Highlight, which can be under 3:1 on
+   the page, as in Firefox's own colors */
 @media (forced-colors: active) {
     .dp-button { border-color: ButtonText; }
 
@@ -233,7 +266,7 @@
             border-inline-end-color: transparent;
         }
 
-        &:focus-visible { outline-color: Highlight; }
+        &:focus-visible { outline-color: CanvasText; }
     }
 
     .dp-buttons {
@@ -248,19 +281,20 @@
     .dp-button:is([aria-pressed="true"], :has(> input:checked)),
     .dp-button:is([aria-pressed="true"], :has(> input:checked)):hover {
         forced-color-adjust: none;
-        color: HighlightText;
-        background: Highlight;
+        color: Canvas;
+        background: CanvasText;
+        outline-color: CanvasText; /* the focus ring isn't forced once the button isn't */
     }
 
     .dp-button[aria-pressed="true"][data-dp-busy] {
         color: transparent;
 
         &::before {
-            border-color: HighlightText;
+            border-color: Canvas;
             border-inline-end-color: transparent;
         }
     }
 
     .dp-buttons > .dp-button[data-dp-busy]:focus-visible { outline-color: ButtonText; }
-    .dp-buttons > .dp-button[aria-pressed="true"][data-dp-busy]:focus-visible { outline-color: HighlightText; }
+    .dp-buttons > .dp-button[aria-pressed="true"][data-dp-busy]:focus-visible { outline-color: Canvas; }
 }

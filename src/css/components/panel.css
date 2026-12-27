@@ -9,12 +9,16 @@
     inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom));
 }
 
+:where(:root) {
+    --dp-panel-button-size: 3.25rem;
+}
+
 .dp-panel-button {
     z-index: var(--dp-layer-panel);
     display: grid;
     place-items: center;
-    inline-size: 3.25rem;
-    block-size: 3.25rem;
+    inline-size: var(--dp-panel-button-size);
+    block-size: var(--dp-panel-button-size);
     padding: 0;
     color: var(--dp-ink);
     background: var(--dp-raised);
@@ -29,14 +33,28 @@
    On a phone-sized screen it is only a line in the menu, so the room is kept
    only when there is no menu. */
 :root:has(.dp-panel-button) {
-    scroll-padding-block-end: 6rem;
+    /* What the button takes from the end of the window, for parts that stay there */
+    --dp-panel-space: calc(var(--dp-panel-button-size) + var(--dp-space-4) + var(--dp-space-2));
+    /* em, which on the root is its own text size: WebKit reads rem there as 16px */
+    --dp-end-stuck: max(6em, var(--dp-nav-tabs-space, 0px) + 1em);
 
     & body { padding-block-end: calc(5.5rem + env(safe-area-inset-bottom)); }
 }
 
+/* A tab bar reaches the corner on a narrow screen, so the button goes above it.
+   The room under the page is then above the bar instead (nav.css). */
 @media (max-width: 47.99rem) {
+    .dp-panel-button { inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom), var(--dp-nav-tabs-space, 0px)); }
+
+    :root:has(.dp-panel-button) {
+        --dp-end-stuck: calc(6em + var(--dp-nav-tabs-space, 0px));
+
+        & body { padding-block-end: max(0px, calc(5.5rem + env(safe-area-inset-bottom) - var(--dp-nav-tabs-space, 0px))); }
+    }
+
     :root:has(.dp-panel-button[data-dp-in-menu]) {
-        scroll-padding-block-end: 0;
+        --dp-panel-space: 0px;
+        --dp-end-stuck: calc(var(--dp-nav-tabs-space, -1em) + 1em); /* none with no tab bar */
 
         & body { padding-block-end: 0; }
     }
@@ -151,12 +169,17 @@
         block-size: 1.75rem;
         margin: 0;
         appearance: none;
-        /* Off is a pale track with a dark knob, so it looks different from On in every look */
-        background: radial-gradient(circle at 0.875rem 50%, var(--dp-ink) 0.56rem, transparent 0.6rem), var(--dp-line);
+        /* Off is an outline with a knob, On is filled. Both are the text color on
+           what is behind, so the knob shows on any surface. */
+        background: radial-gradient(circle at 0.875rem 50%, var(--dp-ink) 0.56rem, transparent 0.6rem);
+        box-shadow: inset 0 0 0 2px var(--dp-ink);
         border-radius: 1rem;
         cursor: pointer;
 
-        &:checked { background: radial-gradient(circle at 2.125rem 50%, var(--dp-on-action) 0.56rem, transparent 0.6rem), var(--dp-action); }
+        &:checked {
+            background: radial-gradient(circle at 2.125rem 50%, var(--dp-on-action) 0.56rem, transparent 0.6rem), var(--dp-action);
+            box-shadow: none;
+        }
     }
 
     /* The state in words, so it does not rest on position or color alone */

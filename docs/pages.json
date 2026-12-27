@@ -1,8 +1,8 @@
 {
-    "//": "The docs pages by kind, in nav order. tools/build.py writes every page's sidebar, kicker (its group's name, or its own \"kicker\") and Previous/Next links, and the overview list on index.html, from this file; a page in docs/ that is missing here stops the build. A group with no pages yet is left out of the nav.",
+    "//": "The docs pages by kind, in nav order. tools/build.py writes every page's sidebar, kicker (its group's name, or its own \"kicker\") and Previous/Next links, and the overview list on index.html, from this file; a page in docs/ that is missing here stops the build. A group with no pages yet is left out of the nav. A page's \"also\" is a few other words people type for it: the search finds the page by them and never shows them.",
     "groups": [
         {
-            "name": "Start",
+            "name": "Get started",
             "pages": [
                 {
                     "file": "index.html",
@@ -24,157 +24,214 @@
             ]
         },
         {
-            "name": "Layout",
+            "name": "Lay out a page",
             "pages": [
                 {
                     "file": "layout.html",
                     "title": "Stack, cluster, split, grid",
+                    "also": ["layout"],
                     "about": "Four classes that lay out a page by the room they have."
+                },
+                {
+                    "file": "tiles.html",
+                    "title": "Tiles",
+                    "also": ["layout"],
+                    "about": "A grid of different sizes, with tall tiles, that keeps the order of the page."
                 },
                 {
                     "file": "hero.html",
                     "title": "Hero",
+                    "also": ["layout"],
                     "about": "The opening part of a page, with an optional picture or 3D object."
+                }
+            ]
+        },
+        {
+            "name": "Show content",
+            "pages": [
+                {
+                    "file": "card.html",
+                    "title": "Card",
+                    "also": ["components"],
+                    "about": "A picture, a title, some text and a link. Cards sit in a grid or in tiles."
                 },
                 {
                     "file": "list.html",
                     "title": "List, table, gallery",
+                    "also": ["layout", "price"],
                     "about": "Rows for menus and prices, plain tables and grids of pictures."
-                },
-                {
-                    "file": "sidebar.html",
-                    "title": "Sidebar",
-                    "about": "Grouped links beside the content, with rail and collapsed versions."
                 },
                 {
                     "file": "table.html",
                     "title": "Table",
+                    "also": ["layout"],
                     "about": "Data tables with aligned numbers, sorting, a sticky header and a phone layout."
-                }
-            ]
-        },
-        {
-            "name": "Components",
-            "pages": [
-                {
-                    "file": "button.html",
-                    "title": "Button",
-                    "about": "Buttons and arrow links, in two sizes, with a working state."
-                },
-                {
-                    "file": "badge.html",
-                    "title": "Badge",
-                    "about": "A short status, count or tag, sized from the text around it."
-                },
-                {
-                    "file": "button-group.html",
-                    "title": "Button group",
-                    "about": "Joined buttons, and buttons that stay on."
-                },
-                {
-                    "file": "card.html",
-                    "title": "Card",
-                    "about": "A picture, a title, some text and a link. Cards sit in a grid or in tiles."
-                },
-                {
-                    "file": "close.html",
-                    "title": "Close button",
-                    "about": "A button that draws its own x, for closing a card, a message or a panel."
-                },
-                {
-                    "file": "navigation.html",
-                    "title": "Navigation",
-                    "about": "A top bar that turns into a sheet on phones, and a bottom tab bar."
-                },
-                {
-                    "file": "breadcrumb.html",
-                    "title": "Breadcrumb",
-                    "about": "A trail back up the site that wraps on a phone and mirrors right to left."
-                },
-                {
-                    "file": "loading.html",
-                    "title": "Loading",
-                    "about": "Shapes that hold the place of content, plus empty and error messages."
                 },
                 {
                     "file": "accordion.html",
                     "title": "Accordion",
+                    "also": ["components"],
                     "about": "Folds that open one at a time, built on the browser's own details element."
                 },
                 {
-                    "file": "spinner.html",
-                    "title": "Spinner",
-                    "about": "A small turning ring that says something is on its way."
-                },
-                {
-                    "file": "progress.html",
-                    "title": "Progress",
-                    "about": "The browser's own progress bar with a label, in tones, striped, thin or busy."
+                    "file": "badge.html",
+                    "title": "Badge",
+                    "also": ["components"],
+                    "about": "A short status, count or tag, sized from the text around it."
                 }
             ]
         },
         {
-            "name": "Overlays",
+            "name": "Let people act",
             "pages": [
                 {
-                    "file": "panel.html",
-                    "title": "Accessibility panel",
-                    "about": "A panel where visitors choose colors, text size and motion."
+                    "file": "button.html",
+                    "title": "Button",
+                    "also": ["components", "btn"],
+                    "about": "Buttons and arrow links, in two sizes, with a working state."
                 },
                 {
-                    "file": "toast.html",
-                    "title": "Toast",
-                    "about": "Short messages in a corner of the screen that stay until you close them."
+                    "file": "button-group.html",
+                    "title": "Button group",
+                    "also": ["components", "btn"],
+                    "about": "Joined buttons, and buttons that stay on."
                 },
                 {
-                    "file": "dialog.html",
-                    "title": "Dialog",
-                    "about": "A box over the page for one task: a question, a form or a side panel."
+                    "file": "close.html",
+                    "title": "Close button",
+                    "also": ["components"],
+                    "about": "A button that draws its own x, for closing a card, a message or a panel."
                 },
                 {
                     "file": "menu.html",
                     "title": "Dropdown menu",
+                    "also": ["overlays", "popup"],
                     "about": "A button that opens a short list of actions or choices."
                 }
             ]
         },
         {
-            "name": "Forms",
+            "name": "Fill in a form",
             "pages": [
                 {
                     "file": "form.html",
                     "title": "Form",
+                    "also": ["forms"],
                     "about": "Fields, choices, checks and a message for each step of sending."
                 },
                 {
                     "file": "fields.html",
                     "title": "Field extras",
+                    "also": ["forms"],
                     "about": "Input groups, a one-time code field, a password button and a character count."
                 }
             ]
         },
         {
-            "name": "Effects",
+            "name": "Move around the site",
             "pages": [
                 {
-                    "file": "object.html",
-                    "title": "3D object",
-                    "about": "A picture that is a shape first, then a still, then moves."
+                    "file": "navigation.html",
+                    "title": "Navigation",
+                    "also": ["components", "navbar"],
+                    "about": "A top bar that turns into a sheet on phones, and a bottom tab bar."
                 },
                 {
-                    "file": "motion.html",
-                    "title": "Motion",
-                    "about": "Parts that leave with their own motion, and keep the keyboard in place."
+                    "file": "sidebar.html",
+                    "title": "Sidebar",
+                    "also": ["layout"],
+                    "about": "Grouped links beside the content, with rail and collapsed versions."
+                },
+                {
+                    "file": "breadcrumb.html",
+                    "title": "Breadcrumb",
+                    "also": ["components"],
+                    "about": "A trail back up the site that wraps on a phone and mirrors right to left."
                 }
             ]
         },
         {
-            "name": "Themes",
+            "name": "Say what's happening",
+            "pages": [
+                {
+                    "file": "toast.html",
+                    "title": "Toast",
+                    "also": ["overlays"],
+                    "about": "Short messages in a corner of the screen that stay until you close them."
+                },
+                {
+                    "file": "progress.html",
+                    "title": "Progress",
+                    "also": ["components"],
+                    "about": "The browser's own progress bar with a label, in tones, striped, thin or busy."
+                },
+                {
+                    "file": "spinner.html",
+                    "title": "Spinner",
+                    "also": ["components"],
+                    "about": "A small turning ring that says something is on its way."
+                },
+                {
+                    "file": "loading.html",
+                    "title": "Loading",
+                    "also": ["components"],
+                    "about": "Shapes that hold the place of content, plus empty and error messages."
+                }
+            ]
+        },
+        {
+            "name": "Show something on top",
+            "pages": [
+                {
+                    "file": "dialog.html",
+                    "title": "Dialog",
+                    "also": ["overlays", "modal", "popup"],
+                    "about": "A box over the page for one task: a question, a form or a side panel."
+                }
+            ]
+        },
+        {
+            "name": "Change the look",
             "pages": [
                 {
                     "file": "themes.html",
                     "title": "Themes",
+                    "also": ["dark mode"],
                     "about": "Colors, font pairs, your own theme and how to override tokens."
+                },
+                {
+                    "file": "depth.html",
+                    "title": "Depth levels",
+                    "also": ["effects"],
+                    "about": "Six levels, sunken to topmost, for any surface."
+                },
+                {
+                    "file": "motion.html",
+                    "title": "Motion",
+                    "also": ["effects", "focus"],
+                    "about": "Parts that leave with their own motion, and keep the keyboard in place."
+                },
+                {
+                    "file": "object.html",
+                    "title": "3D object",
+                    "also": ["effects"],
+                    "about": "A picture that is a shape first, then a still, then moves."
+                },
+                {
+                    "file": "panel.html",
+                    "title": "Accessibility panel",
+                    "also": ["overlays"],
+                    "about": "A panel where visitors choose colors, text size and motion."
+                }
+            ]
+        },
+        {
+            "name": "Look something up",
+            "pages": [
+                {
+                    "file": "javascript.html",
+                    "title": "JavaScript reference",
+                    "about": "Every function, value and event of the scripts, with arguments and examples."
                 }
             ]
         },

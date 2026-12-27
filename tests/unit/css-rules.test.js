@@ -38,6 +38,16 @@ test('every --dp-layer token used is defined in tokens.css', () => {
     );
 });
 
+/* In Firefox's own high contrast colors Highlight is 2.94:1 on Canvas, under
+   the 3:1 a mark needs. CanvasText and Canvas read in every palette. A browser
+   test can't see this: Chrome's Highlight is darker. */
+test('nothing is marked with Highlight', () => {
+    assert.deepEqual(
+        sheets.filter(({ css }) => /\bHighlight\b/.test(css)).map(({ name }) => name),
+        []
+    );
+});
+
 /* The declarations of a stylesheet, each with the rules and at-rules around
    it. A "motion exception (property):" comment right before a declaration or a
    rule waives the list of properties that may move; "motion exception (gate):"
@@ -158,3 +168,17 @@ for (const [what, css] of [
 ]) {
     test(`the gate check finds ${what}`, () => assert.equal(findUngated(declarations(css)).length, 1));
 }
+
+/* A browser without :has() drops the whole selector list, and with it the look
+   of the parts that needed no :has(). */
+test('in the field styles, :has() never shares a list with a selector that does without it', () => {
+    const wrong = sheets
+        .filter(({ name }) => /(form|field)\.css$/.test(name))
+        .flatMap(({ css }) => [...css.matchAll(/([^{};]+)\{/g)].map(([, prelude]) => prelude.trim()))
+        .filter((prelude) => {
+            const parts = prelude.split(/,(?![^(]*\))/);
+            const needing = parts.filter((part) => part.includes(':has(')).length;
+            return needing > 0 && needing < parts.length;
+        });
+    assert.deepEqual(wrong, []);
+});

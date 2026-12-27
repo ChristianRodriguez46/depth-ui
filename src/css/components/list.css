@@ -162,7 +162,9 @@
 .dp-table-scroll:has(> .dp-table--sticky) {
     max-block-size: var(--dp-table-height, 24rem);
     overflow: auto;
+    /* Room for a header of one or two lines; browsers without lh keep the first */
     scroll-padding-block-start: 3rem;
+    scroll-padding-block-start: calc(2lh + 2 * var(--dp-table-row-space, var(--dp-space-3)) + 6px); /* 6px: the focus ring */
 }
 
 .dp-table--sticky thead th {
@@ -176,8 +178,12 @@
 /* The header covers the rows under it, so it takes the color of the card it is on */
 .dp-card .dp-table--sticky { --dp-table-head-fill: var(--dp-raised); }
 :where(.dp-card) .dp-card .dp-table--sticky { --dp-table-head-fill: var(--dp-sunken); }
-.dp-card--deep .dp-table--sticky { --dp-table-head-fill: var(--dp-deep); }
-.dp-card--spark .dp-table--sticky { --dp-table-head-fill: var(--dp-spark); }
+:is(.dp-card--deep, .dp-card--spark) .dp-table--sticky {
+    --dp-table-head-fill: var(--dp-card-tone);
+
+    /* The words that go with it: a themed box there can still have the card's */
+    & thead th { color: var(--dp-ink); }
+}
 
 /* In a narrow box each row reads as a small record: its heading, then each
    value under its data-label. The sort buttons stay, in a row of their own. */

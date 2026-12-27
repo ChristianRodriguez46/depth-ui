@@ -22,6 +22,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 SHOP = "examples/coffee-shop/index.html"
 DOCS = [f"docs/{p.name}" for p in sorted((ROOT / "docs").glob("*.html"))]
+checked = []   # the name of every check that ran
 failures = []
 
 
@@ -73,6 +74,7 @@ def note(name, detail=""):
 
 
 def check(name, passed, detail=""):
+    checked.append(name)
     if not passed:
         failures.append(name)
     if not passed or "-v" in sys.argv:
@@ -337,12 +339,177 @@ def pictures(browser):
     page.context.close()
 
 
+# One of each state, in a themed preview: on the page's own surface, a deep card and a spark card
+FIELD_STATES = """<div class="dp-form">
+<div class="dp-field"><label class="dp-field-label" for="t-bare">Bare <span class="dp-field-hint">(optional)</span></label>
+  <input class="dp-input" id="t-bare" value="a"><p class="dp-field-hint">Untied hint</p></div>
+<div class="dp-field"><input class="dp-input" id="t-readonly" aria-label="a" value="a" readonly></div>
+<div class="dp-field"><input class="dp-input" id="t-disabled" aria-label="a" value="a" disabled></div>
+<div class="dp-field"><div class="dp-input-group" id="t-group-off"><input class="dp-input" aria-label="a" value="a" disabled><span class="dp-input-group-text">kg</span></div></div>
+<div class="dp-field"><input class="dp-input" id="t-wrong" aria-label="a" aria-invalid="true"></div>
+<div class="dp-field"><textarea class="dp-input" id="t-area" aria-label="a"></textarea></div>
+<div class="dp-field"><select class="dp-input" id="t-list" aria-label="a"><option>a</option></select></div>
+<div class="dp-field"><div class="dp-input-group" id="t-group"><input class="dp-input" aria-label="a"><button type="button" class="dp-button dp-button--small">Go</button></div></div>
+<div class="dp-field"><div class="dp-one-time-code" id="t-code"><input class="dp-one-time-code-input" aria-label="a" maxlength="4"></div></div>
+<div class="dp-field"><div class="dp-choices"><label class="dp-choice"><input type="checkbox"><span id="t-chip">a</span></label>
+  <label class="dp-choice"><input type="checkbox" aria-invalid="true"><span id="t-chip-wrong">a</span></label></div></div>
+<div class="dp-field"><label class="dp-switch">a<input type="checkbox" role="switch" id="t-switch" aria-invalid="true"></label></div>
+</div>"""
+
+FIELD_LOOK = """() => {
+    const look = (id) => { const s = getComputedStyle(document.getElementById(id));
+        return { edge: s.borderTopStyle, width: s.borderTopWidth, color: s.borderTopColor, fill: s.backgroundColor, radius: s.borderTopLeftRadius,
+                 ring: s.outlineStyle, shadow: s.boxShadow, code: [s.getPropertyValue('--dp-code-line'), s.getPropertyValue('--dp-code-fill')].join('|') }; };
+    return Object.fromEntries([...document.querySelectorAll('[id^=t-]')].map((element) => [element.id, look(element.id)]));
+}"""
+
+
+# A form as written for 0.5.0: everything it shows is tied by hand, and it has what a page may hold besides
+OLD_FORM = """<form class="dp-form" action="#">
+<div class="dp-field dp-form-row" id="old-row"><label class="dp-field-label" for="old-first">First <!--a comment--></label>
+  <input class="dp-input" id="old-first" required></div>
+<div class="dp-field"><label class="dp-field-label" for="old-mail">Email</label>
+  <input class="dp-input" id="old-mail" type="email" required aria-describedby="old-mail-hint">
+  <p class="dp-field-hint" id="old-mail-hint">Only for this order.</p>
+  <p class="dp-field-hint" style="display: none">Shown to members.</p>
+  <p class="dp-field-error" hidden>That address is taken.</p></div>
+<div class="dp-field"><label><input type="checkbox" name="terms" required> Terms</label>
+  <label><input type="checkbox" name="news" checked> News</label></div>
+<div class="dp-actions"><button class="dp-button" type="submit">Send</button></div>
+</form>"""
+
+# Every attribute of the form, and where its controls and words sit
+OLD_FORM_LOOK = """() => { const form = document.querySelector('[data-doc-preview] form');
+    return [...form.querySelectorAll('*')].map((e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect(), o = form.getBoundingClientRect();
+        const place = e.getClientRects().length ? [r.x - o.x, r.y - o.y, r.width].map(Math.round).join() : 'no box'; // a hidden one has no place to compare
+        return [e.localName, [...e.attributes].map((a) => `${a.name}=${a.value}`).sort().join(' '), place, s.display, s.borderTopStyle, s.borderTopWidth, s.borderTopColor, s.backgroundColor]; }); }"""
+
+# Both states at once, and a theme whose fields have no edge of their own
+STATE_EDGES = """() => { const at = document.querySelector('[data-doc-preview]');
+    at.innerHTML = `<div style="--dp-field-fill: #eee; --dp-field-line: transparent">
+      <input class="dp-input" id="e-open"><input class="dp-input" id="e-readonly" readonly><input class="dp-input" id="e-disabled" disabled>
+      <input class="dp-input" id="e-both" readonly disabled>
+      <div class="dp-input-group" id="e-group"><input class="dp-input" readonly disabled></div>
+      <div class="dp-input-group" id="e-group-disabled"><input class="dp-input" disabled></div>
+      <div class="dp-one-time-code" id="e-code"><input class="dp-one-time-code-input" maxlength="4" disabled></div></div>`;
+    const style = (id) => getComputedStyle(document.getElementById(id));
+    return { edges: ['e-both', 'e-disabled', 'e-group', 'e-group-disabled'].map((id) => `${style(id).borderTopStyle} ${style(id).borderTopWidth}`),
+             colors: ['e-open', 'e-readonly', 'e-disabled', 'e-group'].map((id) => style(id).borderTopColor),
+             code: style('e-code').getPropertyValue('--dp-code-line') }; }"""
+
+
+def field_keeps_old_forms(browser):
+    """A form written for 0.5.0 stays as it was, and the two states keep their edges"""
+    page = open_page(browser, "docs/form.html", reduced_motion="reduce")
+    page.evaluate("(html) => { document.querySelector('[data-doc-preview]').innerHTML = html; }", OLD_FORM)
+    before = page.evaluate(OLD_FORM_LOOK)
+    page.evaluate("async () => (await import('../dist/js/depth-ui.js')).refresh(document.querySelector('[data-doc-preview]'))")
+    after = page.evaluate(OLD_FORM_LOOK)
+    changed = [pair for pair in zip(before, after) if pair[0] != pair[1]]
+    check("fields: an older form keeps its attributes and its look, with hidden words left untied", len(before) == len(after) and not changed, changed[:3])
+    columns = page.evaluate("getComputedStyle(document.getElementById('old-row')).gridTemplateColumns.split(' ').length")
+    check("fields: a field that is also a form row keeps its columns", columns > 1, columns)
+    found = page.evaluate(STATE_EDGES)
+    check("fields: read only and disabled at once looks disabled", found["edges"][0] == found["edges"][1] and found["edges"][2] == found["edges"][3] and "dashed" in found["edges"][0], found["edges"])
+    open_edge, *state_edges = found["colors"]
+    check("fields: the states keep an edge when the field's own line is clear",
+          open_edge == "rgba(0, 0, 0, 0)" and "rgba(0, 0, 0, 0)" not in state_edges and "transparent" not in found["code"], found)
+    page.context.close()
+
+
+def field_ties_what_shows(browser):
+    """Only words a visitor can see are tied, as soon as they show, and a field in a popover keeps one error line"""
+    page = open_page(browser, "docs/form.html", reduced_motion="reduce")
+    page.evaluate("""async () => {
+        document.querySelector('[data-doc-preview]').innerHTML = `
+            <div class="dp-field"><label for="s-taken">Email</label><input class="dp-input" id="s-taken">
+              <p class="dp-field-error" style="visibility: hidden">That address is taken</p></div>
+            <div class="dp-field"><label for="s-late">Name</label><input class="dp-input" id="s-late"><p class="dp-field-hint" id="s-hint" hidden>As on your card</p></div>
+            <form data-dp-form><div class="dp-field" popover id="s-field"><label for="s-empty">City</label><input class="dp-input" id="s-empty" required></div><button>Send</button></form>`;
+        document.getElementById('s-late').addEventListener('input', (event) => { document.getElementById('s-hint').hidden = !event.target.value; });
+        (await import('../dist/js/depth-ui.js')).refresh(document.querySelector('[data-doc-preview]'));
+    }""")
+    described = "(id) => document.getElementById(id).getAttribute('aria-describedby')"
+    check("fields: an error that can't be seen isn't read out", page.evaluate(described, "s-taken") is None, page.evaluate(described, "s-taken"))
+    page.fill("#s-late", "A")
+    shown = page.evaluate(described, "s-late")
+    page.fill("#s-late", "")
+    check("fields: a hint the page shows while typing is tied at once, and let go once it hides", shown == "s-hint" and page.evaluate(described, "s-late") is None, shown)
+    page.evaluate("""() => { document.getElementById('s-field').showPopover(); const form = document.querySelector('[data-doc-preview] form'); for (let n = 0; n < 3; n += 1) form.requestSubmit(); }""")
+    lines = page.locator("#s-field .dp-field-error").count()
+    check("fields: a field that is a popover gets one error line, however often it is sent", lines == 1, lines)
+    page.context.close()
+
+
+def field_structure(browser):
+    """Every kind of field: what is tied to it, how each state shows and what the --dp-field- settings reach"""
+    put = "([html, card]) => { const at = document.querySelector('[data-doc-preview]'); at.innerHTML = card ? `<div class=\"dp-card ${card}\">${html}</div>` : html; }"
+    for card in ("", "dp-card--deep", "dp-card--spark"):
+        name = card or "the page"
+        page = open_page(browser, "docs/form.html", reduced_motion="reduce")
+        page.evaluate(put, [FIELD_STATES, card])
+        page.evaluate("async () => { const dp = await import('../dist/js/depth-ui.js'); dp.refresh(document.querySelector('[data-doc-preview]')); }")
+        tied = page.evaluate("""() => (document.getElementById('t-bare').getAttribute('aria-describedby') || '').split(' ')
+            .filter(Boolean).map((id) => document.getElementById(id).textContent)""")
+        check(f"fields: a hint nobody tied is tied, the label's own mark isn't, on {name}", tied == ["Untied hint"], tied)
+        found = page.evaluate(FIELD_LOOK)
+        edges = [found[one]["edge"] for one in ("t-bare", "t-readonly", "t-disabled", "t-group-off")]
+        check(f"fields: editable, read only and disabled have their own edge, on {name}", edges == ["solid", "double", "dashed", "dashed"], edges)
+        check(f"fields: a wrong chip differs from a right one, on {name}", found["t-chip-wrong"]["shadow"] != found["t-chip"]["shadow"], found["t-chip-wrong"])
+        check(f"fields: a wrong switch gets a ring, on {name}", found["t-switch"]["ring"] == "solid", found["t-switch"])
+        if card:
+            fill = found["t-group-off"]["fill"]
+            check(f"fields: a disabled group keeps the card's color, on {name}", fill == "rgba(0, 0, 0, 0)", fill)
+        page.context.close()
+
+    for version in VERSIONS:
+        page = open_page(browser, "docs/form.html", saved={"version": version}, reduced_motion="reduce")
+        page.evaluate(put, [FIELD_STATES, ""])
+        before = page.evaluate(FIELD_LOOK)
+        page.evaluate("document.documentElement.setAttribute('style', '--dp-field-fill: rgb(1, 2, 3); --dp-field-line: rgb(4, 5, 6); --dp-field-radius: 7px')")
+        page.wait_for_timeout(300)
+        after = page.evaluate(FIELD_LOOK)
+        boxes = {one: (after[one]["fill"], after[one]["color"], after[one]["radius"]) for one in ("t-bare", "t-area", "t-list", "t-group")}
+        check(f"fields: the settings reach every box, {version}", all(box == ("rgb(1, 2, 3)", "rgb(4, 5, 6)", "7px") for box in boxes.values()), boxes)
+        check(f"fields: the settings reach the code boxes, {version}", after["t-code"]["code"] == "rgb(4, 5, 6)|rgb(1, 2, 3)", after["t-code"]["code"])
+        check(f"fields: the settings leave states and chips alone, {version}",
+              after["t-disabled"]["fill"] == before["t-disabled"]["fill"] and after["t-chip"] == before["t-chip"], (after["t-disabled"], after["t-chip"]))
+        page.context.close()
+
+    if ENGINE == "chrome":  # WebKit has no forced colors
+        page = open_page(browser, "docs/form.html", forced_colors="active", reduced_motion="reduce")
+        page.evaluate(put, [FIELD_STATES, ""])
+        found = page.evaluate(FIELD_LOOK)
+        widths = [found[one]["width"] for one in ("t-wrong", "t-chip-wrong")]
+        check("fields: in forced colors a wrong box has a thicker edge", widths == ["3px", "3px"] and found["t-bare"]["width"] != "3px", (widths, found["t-bare"]["width"]))
+        page.context.close()
+
+    for name, width, direction in (("320px", 320, "ltr"), ("right to left", 375, "rtl"), ("wide", 1280, "ltr")):
+        page = open_page(browser, "docs/form.html", width, saved={"text": "150"} if width == 320 else None, reduced_motion="reduce")
+        page.evaluate(f"document.documentElement.dir = '{direction}'")
+        # Every example with its errors showing
+        for button in page.locator(".doc-preview [type=submit]").all()[:2]:
+            button.click()
+        out = page.evaluate("""[...document.querySelectorAll('.doc-preview .dp-field > *')].filter((part) => { if (!part.getClientRects().length) return false;
+            const outer = part.parentElement.getBoundingClientRect(), box = part.getBoundingClientRect();
+            return box.left < outer.left - 1 || box.right > outer.right + 1; }).map((part) => part.outerHTML.slice(0, 80))""")
+        check(f"fields: every part stays in its field, {name}", not out, out[:3])
+        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        check(f"fields: no sideways scroll with every kind, {name}", over <= 0, over)
+        last = page.evaluate("[...document.querySelectorAll('.doc-preview .dp-field:has(> .dp-field-error:not(:empty))')].map((f) => f.lastElementChild.className)")
+        check(f"fields: the error is last in its field, {name}", len(last) >= 3 and set(last) == {"dp-field-error"}, last)
+        found = Axe().run(page).response["violations"]
+        check(f"axe: every kind of field, with problems, {name}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+        page.context.close()
+
+
 def forms(browser):
     # Fields, choices and errors on a deep or spark card take the card's colors and stay readable
     page = open_page(browser, SHOP, reduced_motion="reduce")
     fails = page.evaluate("() => {" + COLOR_MATH + """
         const controls = '<input class="dp-input" value="a" placeholder="b"><textarea class="dp-input">a</textarea><select class="dp-input"><option>a</option></select>'
             + '<input class="dp-input" value="a" disabled><input class="dp-input" value="a" aria-invalid="true">'
+            + '<input class="dp-input" value="a" readonly>'
             + ['', 'checked', 'disabled', 'checked disabled'].map((state) => `<label class="dp-choice"><input type="checkbox" ${state}><span>a</span></label>`).join('')
             + '<p class="dp-field-error">a</p>';
         const holder = document.createElement('div');
@@ -384,6 +551,9 @@ def forms(browser):
     }""")
     check("form: fields, choices and errors on deep and spark cards are readable", not fails, (len(fails), fails[:6]))
     page.context.close()
+    field_structure(browser)
+    field_keeps_old_forms(browser)
+    field_ties_what_shows(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)
@@ -653,7 +823,7 @@ def fallbacks(browser):
 
 def columns(browser):
     """Tiles, a hero, a list and a card with the picture last answer to their column, not the screen"""
-    # A hero with dp-wrap keeps the page's side margins (tiles share the rule, see card.css)
+    # A hero with dp-wrap keeps the page's side margins (tiles share the rule, see tiles.css)
     for width, text in ((320, ""), (375, ""), (375, "150"), (1280, "")):
         page = open_page(browser, "index.html", width, saved={"version": "basic", "text": text})
         page.wait_for_timeout(300)
@@ -715,6 +885,49 @@ def columns(browser):
         check(f"{name}: picture last reaches the card's bottom corners", found["mediaFlush"] and found["bottomRound"] and not found["topRound"], found)
         check(f"{name}: natural gallery keeps the picture's shape", abs(found["galleryWide"] / found["galleryTall"] - 4 / 3) < 0.05, found)
         page.context.close()
+
+
+# The sections of a part page, in the order they come in. A page may have others among them.
+PART_SECTIONS = ["Quick reference", "Examples", "Versions", "Sizes", "States", "Do and don't", "Keyboard and screen readers", "JavaScript", "Restyle it", "Basic and Rendered"]
+ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "JavaScript", "Restyle it"}
+# A part page is one the page list gives an "about" line. These have one and are no part.
+NOT_PART_PAGES = {"javascript.html"}
+
+
+def docs_sections(browser, groups):
+    """Every part page has the same sections in the same order, heading ids are used once and links with a # land"""
+    parts = [entry["file"] for group in groups for entry in group["pages"] if "about" in entry and entry["file"] not in NOT_PART_PAGES]
+    ids, links = {}, []
+    for name in [entry["file"] for group in groups for entry in group["pages"]] + ["../index.html"]:
+        path = name[3:] if name.startswith("../") else f"docs/{name}"
+        page = open_page(browser, path)
+        found = page.evaluate("""() => {
+            const outside = (e) => !e.closest('[data-doc-preview], [data-dp-region]');
+            const headings = [...document.querySelectorAll('.doc-main :is(h2, h3, h4)')].filter(outside);
+            const all = [...document.querySelectorAll('[id]')].map((e) => e.id);
+            return { ids: all, twice: headings.map((h) => h.id).filter((id) => id && all.filter((one) => one === id).length > 1),
+                     titles: headings.filter((h) => h.localName === 'h2').map((h) => h.textContent.trim().replace('\u2019', "'")),
+                     empty: headings.filter((h) => h.localName === 'h2' && (!h.nextElementSibling || h.nextElementSibling.matches('h2, .doc-pager'))).map((h) => h.textContent),
+                     links: [...document.querySelectorAll('a[href*="#"]')].filter(outside)
+                         .map((a) => new URL(a.getAttribute('href'), location.href))
+                         .filter((url) => url.origin === location.origin && url.hash.length > 1)
+                         .map((url) => [url.pathname, decodeURIComponent(url.hash.slice(1))]) };
+        }""")
+        page.context.close()
+        ids[path] = set(found["ids"])
+        links += [(path, target, anchor) for target, anchor in found["links"]]
+        check(f"docs sections: no heading id is used twice: {name}", not found["twice"], found["twice"])
+        check(f"docs sections: no section is empty: {name}", not found["empty"], found["empty"])
+        if name in parts:
+            listed = [title for title in found["titles"] if title in PART_SECTIONS]
+            ordered = sorted(set(listed), key=PART_SECTIONS.index)
+            check(f"docs sections: a part page has the listed sections once, in order: {name}", listed == ordered and ALWAYS_THERE <= set(listed), found["titles"])
+    lost = []
+    for source, target, anchor in links:
+        path = next((known for known in ids if target.endswith(f"/{known}")), None)
+        if path and anchor not in ids[path]:
+            lost.append(f"{source} -> {path}#{anchor}")
+    check("docs sections: every link with a # lands on the page it names", links and not lost, lost[:10])
 
 
 def docs_usability(browser):
@@ -837,6 +1050,18 @@ def docs_usability(browser):
         section = "Themes" if entry["file"] == "themes.html" else "Docs"
         check(f"docs: kicker, pager and top bar follow the page list: {entry['file']}", found == [entry["kicker"], links, [section]], found)
         page.context.close()
+    # Every page stands under one heading, in the sidebar, the phone sheet and on the overview
+    headings = ["Get started", "Lay out a page", "Show content", "Let people act", "Fill in a form", "Move around the site",
+                "Say what's happening", "Show something on top", "Change the look", "Look something up"]
+    listed = sorted(entry["file"] for entry in pages)
+    check("docs: every page is in exactly one group", listed == sorted(path.name for path in (ROOT / "docs").glob("*.html") if path.name not in nav["unlisted"]), listed)
+    for width, side in ((1280, ".doc-side"), (375, ".doc-menu-pages")):
+        page = open_page(browser, "docs/index.html", width)
+        shown = page.evaluate("(side) => [...document.querySelectorAll(`${side} .doc-side-group`)].map((name) => [name.textContent, [...name.nextElementSibling.querySelectorAll('a')].map((a) => a.getAttribute('href'))])", side)
+        check(f"docs: the page list at {width}px names the groups in order", [name for name, _ in shown] == headings and sorted(file for _, files in shown for file in files) == listed, shown)
+        overview = page.evaluate("[document.getElementById('components').textContent, [...document.querySelectorAll('.doc-group-title')].map((h) => h.textContent)]")
+        check(f"docs: the overview lists the same groups at {width}px", overview == ["Every page, by what you want to do", headings[1:]], overview)
+        page.context.close()
     # A bar inside the page keeps its glass in the bar; a static bar let it cover the first screen
     page = open_page(browser, "docs/navigation.html", 1600, saved={"version": "rendered"}, color_scheme="dark")
     page.wait_for_timeout(500)
@@ -876,8 +1101,14 @@ def docs_usability(browser):
     check("docs: the Sidebar width makes the preview 16rem", abs(found["width"] - 256) < 2, found)
     check("docs: the readout gives the box width", "256 px (16.0rem)" in found["readout"], found)
     check("docs: tiles in a sidebar-wide box stack", found["stacked"], found)
-    # A drag writes its own width (as the browser's resize handle does); a preset must replace it
-    page.evaluate("document.querySelector('[data-doc-example=\"tiles\"] [data-doc-preview]').style.width = '300px'")
+    # A drag gives the box a width of its own; a preset must replace it
+    grip = tiles.locator('[role="separator"]')
+    grip.scroll_into_view_if_needed()
+    at = grip.bounding_box()
+    page.mouse.move(at["x"] + at["width"] / 2, at["y"] + 8)
+    page.mouse.down()
+    page.mouse.move(at["x"] + at["width"] / 2 + 44, at["y"] + 8, steps=4)
+    page.mouse.up()
     page.wait_for_timeout(100)
     unpicked = page.evaluate("![...document.querySelectorAll('[name=\"doc-width-tiles\"]')].some((input) => input.checked)")
     check("docs: after a drag no width preset stays picked", unpicked)
@@ -927,7 +1158,7 @@ def docs_usability(browser):
     page.locator("body > .dp-nav .dp-nav-toggle").click()
     menu = page.locator("body > .dp-nav .dp-nav-menu")
     shown = [line.strip() for line in menu.inner_text().splitlines()]
-    check("docs: the phone menu names no page group twice and keeps Portfolio", shown[:4] == ["Close", "Docs", "Examples", "Portfolio"] and shown.count("Components") == 1, shown)
+    check("docs: the phone menu names no page group twice and keeps Portfolio", shown[:4] == ["Close", "Docs", "Examples", "Portfolio"] and shown.count("Themes") == 1 and shown.count("Show content") == 1, shown)
     page.context.close()
     page = open_page(browser, "docs/card.html")
     page.wait_for_timeout(500)
@@ -941,6 +1172,7 @@ def docs_usability(browser):
         check(f"docs: code block names are unique: {path}", len(labels) == len(set(labels)), labels)
         page.context.close()
     docs_shell(browser, [entry["file"] for entry in pages])
+    docs_sections(browser, nav["groups"])
 
 
 def docs_shell(browser, files):
@@ -1005,7 +1237,7 @@ def docs_shell(browser, files):
     page = open_page(browser, "docs/card.html", 1280, 700, reduced_motion="reduce")
     page.wait_for_timeout(400)
     marked = lambda: page.evaluate("[...document.querySelectorAll('.doc-rail a[aria-current=location]')].map((a) => a.getAttribute('href'))")
-    check("rail: the first section is marked at the top", marked() == ["#examples"], marked())
+    check("rail: the first section is marked at the top", marked() == ["#slots"], marked())
     for anchor in ("#any-column", "#access"):
         page.locator(f'.doc-rail a[href="{anchor}"]').focus()
         page.keyboard.press("Enter")
@@ -1160,6 +1392,14 @@ def usability_css(browser):
         page.context.close()
 
 
+READ_SCREENSHOT = """
+    // Decoded in full before it is drawn: a very tall <img> could be drawn blank in places
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, 0, 0);
+"""
+
 # For scripts that measure contrast in the page: rgba(), over(), lum() and ratio()
 COLOR_MATH = """
         const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -1185,6 +1425,480 @@ COLOR_MATH = """
 """
 
 
+def cards_in_color_blocks(browser):
+    """A plain card inside a deep or spark card reads in every theme, look and version, also a card deeper"""
+    words = """<h3 class="dp-card-title">Title</h3><p class="dp-card-text">Muted text</p><p class="dp-card-action"><a class="dp-link" href="#a">Link</a></p>"""
+    inner = f"""<div class="dp-card">{words}<div class="dp-card">{words}</div></div>"""
+    own = f"""<div class="dp-card" data-dp-theme="harbor">{words}</div><div data-dp-theme="orchard">{inner}</div>"""
+    cards = "".join(f'<div class="dp-card{block}">{inner}{own}</div>' for block in (" dp-card--deep", " dp-card--spark"))
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    found = page.evaluate("(html) => {" + COLOR_MATH + """
+        document.body.innerHTML = `${html}<div class="dp-card"><div class="dp-card" id="plain"></div></div>`;
+        const fails = new Set();
+        let measured = 0;
+        const within = (card, color) => { const probe = card.appendChild(document.createElement('i')); probe.style.color = color;
+            const found = rgba(getComputedStyle(probe).color); probe.remove(); return found; };
+        eachSetting((version, name) => {
+            for (const card of document.querySelectorAll('.dp-card .dp-card:not(#plain)')) {
+                const style = getComputedStyle(card);
+                const surface = rgba(style.backgroundColor);
+                // A dark well in a deep card and a light one in a spark card were readable: they stay
+                const block = card.parentElement.closest('.dp-card--deep, .dp-card--spark');
+                const kept = block.classList.contains('dp-card--deep') === (document.documentElement.dataset.dpLook === 'dark');
+                if (kept && !card.closest('[data-dp-theme]:not(html)') && surface + '' !== within(card, 'var(--dp-sunken)') + '') fails.add(`${name} in ${block.className}: a readable well changed`);
+                for (const text of card.querySelectorAll(':scope > :is(h3, p)')) {
+                    const link = text.querySelector('a') || text;
+                    const found = ratio(rgba(getComputedStyle(link).color), surface);
+                    measured += 1;
+                    if (surface[3] < 255 || found < 4.5) fails.add(`${name} in ${card.parentElement.closest('.dp-card').className}: ${text.className} ${found.toFixed(2)}`);
+                }
+            }
+            const plain = document.getElementById('plain');
+            if (rgba(getComputedStyle(plain).backgroundColor) + '' !== within(plain, 'var(--dp-sunken)') + '') fails.add(`${name}: a card in a plain card lost its well`);
+        });
+        return { measured, fails: [...fails] };
+    }""", cards)
+    check("contrast: a plain card inside a deep or spark card is readable", found["measured"] > 0 and not found["fails"], (found["measured"], found["fails"][:6]))
+    page.context.close()
+
+
+# What shows each state in forced colors: the part, and the colors that mark it
+FORCED_MARKS = """<button class="dp-button" aria-pressed="true" data-mark="pressed toggle" data-paints="fill">On</button>
+<button class="dp-button" data-dp-password-toggle aria-pressed="true" data-mark="password button" data-paints="fill">Show</button>
+<button class="dp-button" data-dp-busy data-mark="busy button's focus ring" data-paints="outline" data-focus>Saving</button>
+<button class="dp-button" aria-pressed="true" data-mark="pressed toggle's focus ring" data-paints="outline" data-focus>On</button>
+<fieldset class="dp-choices"><label class="dp-choice"><input type="radio" checked><span data-mark="chosen choice" data-paints="outline">Yes</span></label></fieldset>
+<div class="dp-menu" role="menu"><button type="button" class="dp-menu-item" data-mark="hovered menu item" data-paints="outline" data-hover>Rename</button></div>
+<header class="dp-nav"><ul class="dp-nav-links"><li><a href="#a" aria-current="page" data-mark="current nav link" data-paints="outline">Home</a></li></ul></header>
+<aside class="dp-sidebar"><a class="dp-sidebar-link" href="#a" aria-current="page" data-mark="current sidebar link" data-paints="outline bar">Home</a></aside>"""
+
+
+def forced_marks(browser):
+    """In forced colors the color that marks a state stands out from the page, and a filled part's words from its fill"""
+    for look in ("light", "dark"):
+        page = open_page(browser, SHOP, forced_colors="active", color_scheme=look, reduced_motion="reduce")
+        page.wait_for_timeout(300)
+        if not page.evaluate("matchMedia('(forced-colors: active)').matches"):
+            note(f"contrast: {ENGINE} has no forced colors, so the state marks are not measured")
+            page.context.close()
+            return
+        page.evaluate("(html) => { document.body.innerHTML = html; }", FORCED_MARKS)
+        marks = page.locator("[data-mark]")
+        found = []
+        for i in range(marks.count()):
+            mark = marks.nth(i)
+            if mark.get_attribute("data-hover") is not None:
+                mark.hover()
+            if mark.get_attribute("data-focus") is not None:
+                page.keyboard.press("Shift")  # so the focus that follows counts as the keyboard's
+                mark.focus()
+            found.append(mark.evaluate("(el) => {" + COLOR_MATH + """
+                const style = getComputedStyle(el);
+                const canvas = el.appendChild(document.createElement('i'));
+                canvas.style.forcedColorAdjust = 'none';
+                canvas.style.color = 'Canvas';
+                const page = rgba(getComputedStyle(canvas).color);
+                canvas.remove();
+                const against = (color) => Math.round(ratio(over(rgba(color), page), page) * 100) / 100;
+                const paints = {
+                    fill: () => [against(style.backgroundColor), Math.round(ratio(rgba(style.color), rgba(style.backgroundColor)) * 100) / 100],
+                    outline: () => [style.outlineStyle === 'none' ? 0 : against(style.outlineColor)],
+                    bar: () => [against(getComputedStyle(el, '::before').backgroundColor)]
+                };
+                return [el.dataset.mark, el.dataset.paints.split(' ').flatMap((paint) => paints[paint]())];
+            }"""))
+        low = [(name, ratios) for name, ratios in found if ratios[0] < 3 or min(ratios[1:], default=3) < 3]
+        check(f"contrast: forced colors, {look}: every state mark stands out from the page", len(found) == 8 and not low, low or found)
+        # A code keeps its own colors there, so it needs the system's ground, not the theme's color for the card
+        grounds = page.evaluate("""() => {
+            document.body.innerHTML = ['deep', 'spark'].map((tone) => `<div class="dp-card dp-card--${tone}">`
+                + '<div class="dp-one-time-code"><input class="dp-input dp-one-time-code-input"></div></div>').join('');
+            const system = document.body.appendChild(document.createElement('i'));
+            system.style.backgroundColor = 'Canvas';
+            return [system, ...document.querySelectorAll('.dp-one-time-code-input')].map((el) => getComputedStyle(el).backgroundColor);
+        }""")
+        check(f"contrast: forced colors, {look}: a one-time code in a color block lies on the system's color", len(set(grounds)) == 1, grounds)
+        page.context.close()
+
+
+# Every part that writes or has an edge, in each state that changes a color. Left
+# to other checks: forced colors (forced_marks), disabled controls, which WCAG
+# exempts (a working button's ring is read all the same, to say it is working), and words drawn by CSS, which
+# take the colors of real words measured here (a switch's On and Off) or are
+# decoration (the breadcrumb's mark). In
+# the fixture's copy of the CSS, [data-hover] and [data-focus] stand for :hover
+# and :focus-visible, so all states are drawn at once.
+DRAWN_BUTTONS = "".join(
+    f'<button class="dp-button{kind}" {state} data-hover>Hovered</button><button class="dp-button{kind}" {state}>Button</button>'
+    for kind, state in (("", ""), (" dp-button--plain", "data-edge"), (" dp-button--small", 'aria-pressed="false" data-edge'), ("", 'aria-pressed="true"')))
+# Working buttons, as they are and as form.js leaves them while a form sends
+DRAWN_BUSY = "".join(
+    f'<button class="dp-button{kind}" {state} data-dp-busy data-spin>Saving</button>'
+    for kind, state in (("", ""), (" dp-button--plain", ""), ("", 'aria-pressed="true"'), ("", 'aria-pressed="false"'))
+    for state in (state, f'{state} aria-disabled="true"', f"{state} disabled"))
+# The same in the bar, its wide menu and its sheet, where the bar picks the fill
+DRAWN_BAR_BUSY = "".join(f'<button class="dp-button{kind}" data-dp-busy data-spin {state}>Saving</button>'
+                         for kind in ("", " dp-button--plain") for state in ("", "disabled"))
+DRAWN_BADGES = "".join(f'<span class="dp-badge {tone} {style}">{(tone or "neutral")[-3:]} 12</span>'
+                       for tone in ("", "dp-badge--ok", "dp-badge--danger", "dp-badge--spark", "dp-badge--deep")
+                       for style in ("", "dp-badge--subtle", "dp-badge--outline"))
+DRAWN_FIELDS = """<div class="dp-field"><label class="dp-field-label">Label <span class="dp-field-hint">(optional)</span></label>
+    <input class="dp-input" placeholder="Placeholder" data-edge><input class="dp-input" value="Typed words" data-edge>
+    <p class="dp-field-hint">Hint</p><p class="dp-field-count">12 of 80</p><p class="dp-field-count" data-dp-over>90 of 80</p>
+    <p class="dp-field-error">Wrong answer</p></div>
+  <input class="dp-input" value="Read only" readonly data-edge><input class="dp-input" value="Wrong" aria-invalid="true" data-edge>
+  <input class="dp-input" value="Hovered" data-hover data-edge><input class="dp-input" value="Focused" data-focus data-ring>
+  <select class="dp-input" data-edge><option>Selected option</option></select>
+  <div class="dp-input-group" data-edge><span class="dp-input-group-text">$</span><input class="dp-input" value="42.00"></div>
+  <div class="dp-one-time-code"><input class="dp-input dp-one-time-code-input" value="123456" data-edge="top"></div>
+  <div class="dp-choices"><label class="dp-choice"><input type="checkbox"><span data-edge>Off</span></label>
+    <label class="dp-choice"><input type="checkbox" checked><span data-edge>Chosen</span></label>
+    <label class="dp-choice"><input type="radio" data-hover><span data-edge>Hovered</span></label>
+    <label class="dp-choice"><input type="radio" aria-invalid="true"><span data-edge>Wrong</span></label>
+    <label class="dp-choice"><input type="checkbox" data-focus><span data-ring>Focused</span></label></div>
+  <label class="dp-switch">Switch off<input type="checkbox" role="switch" data-edge data-knob></label>
+  <label class="dp-switch">Switch on<input type="checkbox" role="switch" checked data-edge data-knob></label>
+  <label class="dp-switch">Switch focused<input type="checkbox" role="switch" data-focus data-ring></label>"""
+DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text">Muted words with <a href="#a">a link</a> and <a href="#a" data-hover>a hovered one</a></p>
+  <p>Plain words <span class="dp-sample">Sample</span></p><p class="dp-card-meta">$12.50</p>
+  <p class="dp-actions"><a class="dp-link" href="#a">Card link</a><a class="dp-link" href="#a" data-focus data-ring>Focused link</a></p>
+  <p class="dp-actions">{DRAWN_BUTTONS}<button class="dp-button" data-focus data-ring>Focused</button>
+    <button class="dp-button dp-button--plain" data-focus data-ring>Focused plain</button></p>
+  <p class="dp-actions">{DRAWN_BUSY}</p>
+  <div class="dp-buttons" role="group" data-edge><button class="dp-button dp-button--plain">One</button><button class="dp-button dp-button--plain" data-focus data-ring>Ring</button>
+    <button class="dp-button" aria-pressed="true">Two</button></div>
+  <p class="dp-actions">{DRAWN_BADGES}</p>
+  <div class="dp-table-scroll"><table class="dp-table dp-table--stripes dp-table--hover"><caption>Caption</caption>
+    <thead><tr><th>Item</th><th class="dp-table-number" aria-sort="ascending"><button type="button" class="dp-table-sort">Price</button></th></tr></thead>
+    <tbody><tr><th scope="row">Loaf</th><td class="dp-table-number">4.50</td></tr><tr><th scope="row">Roll</th><td class="dp-table-number">1.25</td></tr>
+    <tr data-hover><th scope="row">Cake</th><td class="dp-table-number">9.00</td></tr></tbody></table></div>
+  <ul class="dp-list"><li class="dp-list-item"><h4 class="dp-list-title">Row title</h4><p class="dp-list-text">Row words</p><span class="dp-list-end">3.20</span></li></ul>
+  <details class="dp-fold"><summary>Closed question</summary></details><details class="dp-fold"><summary data-hover>Hovered question</summary></details>
+  <details class="dp-fold" open><summary data-focus data-ring>Open question</summary><div class="dp-fold-body"><p>Answer</p></div></details>
+  <nav class="dp-breadcrumb" aria-label="Path"><ol class="dp-breadcrumb-list"><li class="dp-breadcrumb-item"><a href="#a">Home</a></li>
+    <li class="dp-breadcrumb-item"><a href="#a" data-hover>Hovered</a></li><li class="dp-breadcrumb-item"><a href="#a" aria-current="page">Here</a></li></ol></nav>
+  <div class="dp-menu" role="menu" style="position: static"><span class="dp-menu-label">Label</span><button class="dp-menu-item">Item <span class="dp-menu-key">Ctrl K</span></button>
+    <button class="dp-menu-item" data-hover>Hovered <span class="dp-menu-key">Ctrl H</span></button><button class="dp-menu-item dp-menu-item--danger">Delete</button>
+    <button class="dp-menu-item dp-menu-item--danger" data-hover>Delete hovered</button><button class="dp-menu-item" role="menuitemradio" aria-checked="true" data-focus data-ring>Chosen</button></div>
+  <aside class="dp-sidebar"><p class="dp-sidebar-title">Group</p><a class="dp-sidebar-link" href="#a"><span class="dp-sidebar-label">Link</span><span class="dp-badge">4</span></a>
+    <a class="dp-sidebar-link" href="#a" data-hover><span class="dp-sidebar-label">Hovered</span></a><a class="dp-sidebar-link" href="#a" aria-current="page"><span class="dp-sidebar-label">Current</span></a>
+    <a class="dp-sidebar-link" href="#a" data-focus data-ring><span class="dp-sidebar-label">Focused</span></a></aside>
+  <header class="dp-nav"><a class="dp-nav-brand" href="#a">Brand</a><div class="dp-nav-menu"><ul class="dp-nav-links"><li><a href="#a">Link</a></li>
+    <li><a href="#a" data-hover>Hovered</a></li><li><a href="#a" aria-current="page">Current</a></li><li><a href="#a" data-focus data-ring>Ring</a></li></ul></div>
+    <div class="dp-nav-actions"><a class="dp-button" href="#a">Order</a><a class="dp-button" href="#a" data-hover>Hovered</a></div></header>
+  <div class="dp-hero-note"><p class="dp-hero-note-title">Note</p><p class="dp-hero-note-text">Note words with <a href="#a">a link</a></p></div>
+  <button class="dp-panel-button" style="position: relative; inset: auto" aria-label="Accessibility"></button>
+  <dialog class="dp-dialog" open style="position: static; margin: 0"><div class="dp-dialog-head"><h3 class="dp-dialog-title">Dialog</h3></div>
+    <div class="dp-dialog-body"><p>Dialog words</p></div></dialog>
+  {"".join(f'<div class="dp-toast{tone}"><span class="dp-toast-icon"></span><p class="dp-toast-text">Toast message</p><button class="dp-button dp-button--small dp-button--plain dp-toast-action" data-edge>Undo</button></div>'
+           for tone in ("", " dp-toast--ok", " dp-toast--danger"))}
+  <div class="dp-state"><h3 class="dp-state-title">Nothing yet</h3><p class="dp-state-text">State words</p></div>
+  <p class="dp-form-status">Status</p><div data-dp-state="error"><p class="dp-form-status">Not sent</p></div><div data-dp-state="sent"><p class="dp-form-status">Sent</p></div>
+  {DRAWN_FIELDS}"""
+
+
+# What fills its own background with its card's color, and the badges on it
+DRAWN_HEAD = '<table class="dp-table dp-table--sticky"><thead><tr><th>Sticky head</th></tr></thead></table>'
+DRAWN_MENU = """<div class="dp-menu" role="menu" style="position: static"><button class="dp-menu-item">Item</button><button class="dp-menu-item dp-menu-item--danger">Delete</button></div>
+  <dialog class="dp-dialog" open style="position: static; margin: 0"><div class="dp-dialog-body"><p>Dialog words</p></div></dialog>"""
+DRAWN_FILLED = f"""{DRAWN_MENU}{DRAWN_HEAD}
+  <p class="dp-actions"><span class="dp-badge">4</span><span class="dp-badge dp-badge--subtle">9</span></p>"""
+
+
+# A themed box in a color block, with the theme's own words and ground: every part must
+# take the box's colors, and a color block in it its own
+DRAWN_THEMED = f"""<div data-dp-theme="harbor" style="color: var(--dp-ink); background: var(--dp-ground); padding: 1rem"><div class="dp-state"><p class="dp-state-text">State words</p></div>
+  <p class="dp-form-status">Status</p><div class="dp-hero-note"><p class="dp-hero-note-text">Note words</p></div>
+  <button class="dp-panel-button" style="position: relative; inset: auto" aria-label="Accessibility"></button>
+  <div class="dp-card"><p class="dp-card-text">Card words</p></div>
+  <p class="dp-actions"><button class="dp-button">Filled</button><button class="dp-button dp-button--plain" data-edge>Plain</button></p>
+  <input class="dp-input" placeholder="Field words" data-edge><label class="dp-choice"><input type="checkbox" checked><span data-edge>Chosen</span></label>
+  <label class="dp-switch">Switch on<input type="checkbox" role="switch" checked data-edge data-knob></label>
+  <input class="dp-input" placeholder="Wrong words" aria-invalid="true" data-edge>{DRAWN_FILLED}
+  <div class="dp-card dp-card--deep"><button class="dp-button">Filled in deep</button><input class="dp-input" placeholder="Field in deep" data-edge></div></div>
+  <div data-dp-theme="harbor"><button class="dp-button">No ground</button><input class="dp-input" placeholder="No ground either">
+  <label class="dp-choice"><input type="checkbox"><span>Not chosen, no ground</span></label>{DRAWN_HEAD}{DRAWN_MENU}</div>"""
+
+
+def drawn_glass(tone, behind, theme=""):
+    """The glass parts of a color block, or of one with a theme of its own, over the hardest backdrop for its words"""
+    own = f' data-dp-theme="{theme}"' if theme else ""
+    return f"""<div data-surface="glass in {tone}{' with its own theme' if theme else ''}" class="dp-card dp-card--{tone}"{own}><div data-hard style="background: {behind}; padding: 1rem">
+      <header class="dp-nav"><a class="dp-nav-brand" href="#a">Brand</a><div class="dp-nav-menu"><ul class="dp-nav-links"><li><a href="#a">Link</a></li>
+        <li><a href="#a" aria-current="page" data-pill="{tone}">Current</a></li></ul></div></header>
+      <div class="dp-hero-note"><p class="dp-hero-note-title">Note</p><p class="dp-hero-note-text">Note words with <a href="#a">a link</a></p></div>
+      <button class="dp-panel-button" style="position: relative; inset: auto" aria-label="Accessibility" data-edge></button></div></div>"""
+
+
+DRAWN_GLASS = "".join(drawn_glass(tone, behind, theme) for theme in ("", "harbor") for tone, behind in (("deep", "#fff"), ("spark", "#000")))
+
+
+def drawn_fixtures():
+    """The kit on the page, on each surface and nested, then at each depth level:
+    two pages, because Chrome leaves parts of one very tall screenshot unpainted.
+    The page's own color comes first and last, where the color wash is at its ends."""
+    words = """<h3 class="dp-card-title">Nested</h3><p class="dp-card-text">Muted <a href="#a">link</a></p><p class="dp-field-error">Wrong</p>
+        <input class="dp-input" placeholder="Nested" data-edge><button class="dp-button dp-button--plain" data-edge>Plain</button><span class="dp-badge dp-badge--subtle">9</span>"""
+    def surface(name, attributes, inner=DRAWN_KIT):
+        return f'<div data-surface="{name}" {attributes}>{inner}</div>'
+    surfaces = [surface("page", ""), surface("card", 'class="dp-card"'),
+                surface("sunken", 'class="dp-card"', f'<div class="dp-card">{DRAWN_KIT}</div>')]
+    for tone in ("deep", "spark"):
+        surfaces.append(surface(tone, f'class="dp-card dp-card--{tone}"'))
+        surfaces.append(surface(f"card in {tone}", f'class="dp-card dp-card--{tone}"', f'<div class="dp-card">{DRAWN_KIT}</div>'))
+    nested = f'<p class="dp-card-text">Muted <a href="#a">link</a></p><p class="dp-actions">{DRAWN_BUTTONS}</p>{DRAWN_FILLED}{DRAWN_FIELDS}'
+    for tone, other in (("deep", "spark"), ("spark", "deep")):
+        surfaces.append(surface(f"themed box in {tone}", f'class="dp-card dp-card--{tone}"', DRAWN_THEMED))
+        surfaces.append(surface(f"{tone} in {other}", f'class="dp-card dp-card--{other}"',
+                                f'<div class="dp-card dp-card--{tone}" data-dp-depth="0">{nested}</div>'))
+    # The bar's working buttons in its wide menu and beside it, then in its sheet
+    bar = (f'<header class="dp-nav"><div class="dp-nav-menu">{DRAWN_BAR_BUSY}</div>'
+           f'<div class="dp-nav-actions">{DRAWN_BAR_BUSY}</div></header>')
+    for name, attributes in (("bar", ""), ("bar in deep", 'class="dp-card dp-card--deep"'), ("bar in spark", 'class="dp-card dp-card--spark"')):
+        surfaces.append(surface(name, f"data-bar {attributes}", bar))
+    def sheet(current):
+        return ('<header class="dp-nav"><div class="dp-nav-menu" popover data-open><ul class="dp-nav-links"><li><a href="#a">Link</a></li>'
+                f'<li><a href="#a" aria-current="page" {current}>Current</a></li></ul>{DRAWN_BAR_BUSY}<a class="dp-button" href="#a">Order</a></div></header>')
+    surfaces.append(surface("sheet", "data-sheet", sheet("")))
+    for tone in ("deep", "spark"):
+        surfaces.append(surface(f"sheet in {tone}", f'data-sheet class="dp-card dp-card--{tone}"', sheet("data-edge")))
+    surfaces.append(DRAWN_GLASS)
+    flat, surfaces = surfaces, []
+    for level in range(6):
+        for tone in ("", " dp-card--deep", " dp-card--spark"):
+            surfaces.append(surface(f"depth {level}{tone.replace(' dp-card--', ' ')}", f'class="dp-card{tone}" data-dp-depth="{level}"',
+                                    f'{DRAWN_KIT if level in (0, 5) else words}<div class="dp-card">{words}</div>'))
+    surfaces.append(surface("box at depth 0 in depth 5", 'data-dp-depth="5"', f'<div data-dp-depth="0" style="padding: 1rem">{words}</div>'))
+    end = surface("page", "", DRAWN_FIELDS + words)
+    return "".join(flat + [end]), "".join([surface("page", "")] + surfaces + [end])
+
+
+# Reads a screenshot taken with the words see-through: for each piece of text the
+# worst pixel behind it, for each edge and focus ring the pixels it touches.
+DRAWN_MEASURE = "async ([data, unread]) => {" + READ_SCREENSHOT + COLOR_MATH + """
+    const found = new Map(), counted = { text: 0, edge: 0, ring: 0, knob: 0 };
+    const pixel = (x, y) => [...context.getImageData(Math.round(x), Math.round(y), 1, 1).data.slice(0, 3)];
+    const record = (kind, el, value, need) => {
+        counted[kind] += 1;
+        if (value >= need) return;
+        const part = `${kind} ${el.tagName.toLowerCase()}${el.className ? '.' + String(el.className).trim().replaceAll(/ +/g, '.') : ''}`
+            + `${el.closest('[data-hover]') ? ' hovered' : ''} "${(el.textContent || el.value || '').trim().slice(0, 18)}"`;
+        const key = `${part} | ${el.closest('[data-surface]').dataset.surface}`;
+        if (!found.has(key) || value < found.get(key)[0]) found.set(key, [value, need]);
+    };
+    // Left out: disabled controls, which WCAG exempts, and what is only for screen readers or decoration
+    const exempt = (el) => el.closest(':disabled, [aria-disabled="true"], .dp-hidden, [aria-hidden="true"]') || el.matches('input:disabled + *');
+    const opacity = (el) => el ? Number(getComputedStyle(el).opacity) * opacity(el.parentElement) : 1;
+
+    const readText = (el, color, boxes) => {
+        const style = getComputedStyle(el);
+        const ink = rgba(color);
+        // A working button hides its own label; any other words with no color are a fault
+        if (exempt(el) || el.closest('[data-dp-busy]') || !el.checkVisibility({ visibilityProperty: true })) return;
+        ink[3] *= opacity(el);
+        const size = parseFloat(style.fontSize);
+        const need = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
+        let worst = 99;
+        for (const box of boxes) {
+            const x = Math.ceil(box.left) + 1, y = Math.ceil(box.top) + 1, width = Math.floor(box.right) - 1 - x, height = Math.floor(box.bottom) - 1 - y;
+            if (width < 1 || height < 1) continue;
+            const bytes = context.getImageData(x, y, width, height).data;
+            const colors = new Set();
+            for (let i = 0; i < bytes.length; i += 4) colors.add((bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2]);
+            for (const c of colors) {
+                const under = [c >> 16, (c >> 8) & 255, c & 255];
+                worst = Math.min(worst, ratio(over(ink, under), under));
+            }
+        }
+        if (worst < 99) record('text', el, worst, need);
+    };
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.data.trim() || node.parentElement.closest('option, style, script')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        readText(node.parentElement, getComputedStyle(node.parentElement).color, range.getClientRects());
+    }
+    // A control's value or placeholder is no text node: its content box is read instead
+    for (const el of document.querySelectorAll('input:not([type="checkbox"], [type="radio"]), select')) {
+        if (unread && el.matches(unread)) continue;
+        const style = getComputedStyle(el), box = el.getBoundingClientRect(), side = (name) => parseFloat(style[name]);
+        const left = box.left + side('borderLeftWidth') + side('paddingLeft');
+        let right = box.right - side('borderRightWidth') - side('paddingRight');
+        if (el.tagName === 'SELECT') right = left + (right - left) / 2; // short of the browser's arrow
+        if (el.matches('.dp-one-time-code-input')) right = left + side('fontSize') / 2; // inside the first digit's box
+        const middle = box.top + box.height / 2, half = side('fontSize') / 2;
+        readText(el, el.value ? style.color : getComputedStyle(el, '::placeholder').color, [{ left, right, top: middle - half, bottom: middle + half }]);
+    }
+
+    // Points on each side of a box, as [x, y, outward x, outward y], on its straight part where it has one
+    const sides = (el, which) => {
+        const box = el.getBoundingClientRect(), corner = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, box.width / 2, box.height / 2);
+        return [
+            ...[0.2, 0.5, 0.8].flatMap((at) => [['top', box.left + corner + (box.width - 2 * corner) * at, box.top, 0, -1],
+                ['bottom', box.left + corner + (box.width - 2 * corner) * at, box.bottom - 1, 0, 1]]),
+            // A pill's ends are all curve, where smoothing thins a line, so it is read above and below only
+            ...(2 * corner >= box.height ? [] : [['left', box.left, box.top + box.height / 2, -1, 0], ['right', box.right - 1, box.top + box.height / 2, 1, 0]])
+        ].filter(([side]) => !which || which === side).map(([, ...point]) => point);
+    };
+    // An edge: something drawn across a control's boundary stands out from what is just outside it.
+    // data-edge="top" reads one side only, for a one-time code, whose boxes have gaps down the others.
+    for (const el of document.querySelectorAll('[data-edge]')) {
+        if (exempt(el)) continue;
+        let worst = 99;
+        for (const [x, y, dx, dy] of sides(el, el.dataset.edge)) {
+            const outside = pixel(x + 3 * dx, y + 3 * dy);
+            let best = 1;
+            for (let step = 1; step >= -2; step -= 1) best = Math.max(best, ratio(pixel(x + step * dx, y + step * dy), outside));
+            worst = Math.min(worst, best);
+        }
+        record('edge', el, worst, 3);
+    }
+    // A switch's knob stands out from its track, read where the knob sits when turned the other way
+    for (const el of document.querySelectorAll('[data-knob]')) {
+        const box = el.getBoundingClientRect(), y = box.top + box.height / 2;
+        const [start, end] = [pixel(box.left + box.height / 2, y), pixel(box.right - box.height / 2, y)];
+        record('knob', el, ratio(start, end), 3);
+    }
+    // The current page's pill stands out from glass that is toned like its card
+    const toned = document.documentElement.dataset.dpLook === 'dark' || 'dpContrast' in document.documentElement.dataset;
+    for (const el of document.querySelectorAll('[data-pill="spark"]')) {
+        if (!toned || document.documentElement.dataset.dpVersion !== 'rendered') continue;
+        const box = el.getBoundingClientRect(), x = box.left + box.width / 2;
+        record('edge', el, ratio(pixel(x, box.top + 2), pixel(x, box.top - 3)), 3);
+    }
+    // A working button's ring stands out from the button: read at its top, against its middle
+    for (const el of document.querySelectorAll('[data-spin]')) {
+        const box = el.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+        const spinner = getComputedStyle(el, '::before');
+        const top = y - parseFloat(spinner.height) / 2 - parseFloat(spinner.borderTopWidth);
+        record('ring', el, Math.max(...[0, 1, 2].map((step) => ratio(pixel(x, top + step), pixel(x, y)))), 3);
+    }
+    // A focus ring: it stands out from what it touches, on both sides
+    for (const el of document.querySelectorAll('[data-ring]')) {
+        const style = getComputedStyle(el), width = parseFloat(style.outlineWidth), offset = parseFloat(style.outlineOffset);
+        if (style.outlineStyle === 'none' || !width) { record('ring', el, 0, 3); continue; }
+        let worst = 99;
+        // Above and below: in a row of links the ring lies over its neighbors at the sides
+        for (const [x, y, dx, dy] of sides(el).filter(([, , , up]) => up)) {
+            const at = (step) => pixel(x + step * dx, y + step * dy);
+            const start = offset + 1; // the first pixel of the ring, counted outward from the box's last one
+            const ring = at(start + Math.floor(width / 2));
+            worst = Math.min(worst, ratio(ring, at(start + width + 1)), ratio(ring, at(start - 2)));
+        }
+        record('ring', el, worst, 3);
+    }
+    return { fails: [...found].map(([key, [value, need]]) => [key, value, need]), counted };
+}"""
+
+DRAWN_WIDTH = 2800  # seven columns, which keeps the page short enough for one screenshot
+
+# The same words, with nothing to see of them; currentColor stays what it was
+DRAWN_UNSEEN = """*, *::before, *::after, ::placeholder { -webkit-text-fill-color: transparent !important; text-shadow: none !important;
+    text-decoration-color: transparent !important; caret-color: transparent !important; }
+/* A grid, not CSS columns: with glass on the page, WebKit on Linux leaves most of the later columns undrawn */
+body { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 24px; align-items: start; padding: 24px; }
+body > :last-child { grid-column-end: -1; align-self: end; }
+[data-bar] :is(.dp-nav, .dp-nav-menu, .dp-nav-actions) { display: grid; gap: 16px; }
+/* The sheet where it would lie in the page: opened for real, it would dim everything else */
+[data-sheet] .dp-nav-menu[popover] { position: static !important; }
+[data-hard] { display: grid; gap: 16px; }
+/* The shine at its strongest over all of the glass */
+[data-hard] :is(.dp-nav, .dp-hero-note, .dp-panel-button)::before {
+    background: linear-gradient(var(--dp-glass-shine, transparent), var(--dp-glass-shine, transparent)), var(--dp-glass) !important; }
+[data-surface], [data-surface] .dp-card { display: grid; gap: 16px; }
+[data-surface] .dp-actions { row-gap: 24px; }"""
+
+
+def steady_screenshot(page, tries=5):
+    """A screenshot, as base64. Chrome now and then hands back a very tall one with
+    parts not yet painted, so there two takes in a row have to agree."""
+    if ENGINE != "chrome":
+        return base64.b64encode(page.screenshot()).decode()
+    session = page.context.new_cdp_session(page)
+
+    def take():  # the same pixels as page.screenshot(), far sooner
+        return session.send("Page.captureScreenshot", {"format": "png", "optimizeForSpeed": True})["data"]
+    last = take()
+    for _ in range(tries):
+        last, before = take(), last
+        if last == before:
+            break
+    session.detach()
+    return last
+
+
+def drawn_page(browser, body, reduced_transparency=False):
+    """The drawn fixture with :hover, :focus-visible and :popover-open turned into attributes"""
+    def fixture(page):
+        def with_states(route):
+            css = (ROOT / "dist" / route.request.url.rsplit("/", 1)[1]).read_text(encoding="utf-8")
+            css = css.replace(":hover", "[data-hover]").replace(":focus-visible", "[data-focus]").replace(":popover-open", "[data-open]")
+            if reduced_transparency:  # Playwright cannot ask for it, so the rules are made to apply
+                css = css.replace("(prefers-reduced-transparency: reduce)", "all")
+            route.fulfill(content_type="text/css", body=css)
+        page.route("**/dist/depth-ui*.css", with_states)
+        page.route("**/drawn-fixture.html", lambda route: route.fulfill(content_type="text/html", body=
+            '<!DOCTYPE html><html lang="en" data-dp-theme="fig"><link rel="stylesheet" href="dist/depth-ui.css">'
+            f'<link rel="stylesheet" href="dist/depth-ui-rendered.css"><style>{DRAWN_UNSEEN}</style><body>{body}'))
+    return open_page(browser, "drawn-fixture.html", DRAWN_WIDTH, 1000, before=fixture, reduced_motion="reduce")
+
+
+def measure_drawn(page, theme, look, version, more):
+    """One setting: what fell short, how many of each kind were read, and two of the colors on screen"""
+    palette, height = page.evaluate("""async ([theme, look, version, more]) => {
+        const root = document.documentElement;
+        Object.assign(root.dataset, { dpTheme: theme, dpLook: look, dpVersion: version });
+        if (more) root.dataset.dpContrast = 'more'; else delete root.dataset.dpContrast;
+        const card = document.querySelector('.dp-card--deep');
+        root.scrollHeight;              // lays the page out, which asks for the theme's fonts
+        await document.fonts.ready;     // so nothing moves between the picture and the measuring
+        return [`${getComputedStyle(document.body).backgroundColor} ${getComputedStyle(card).backgroundColor}`, root.scrollHeight];
+    }""", [theme, look, version, more])
+    assert height <= 16384, f"the drawn fixture is {height}px tall, past what one screenshot can hold"
+    page.set_viewport_size({"width": DRAWN_WIDTH, "height": height})
+    page.evaluate("new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(() => document.fonts.ready.then(drawn))))")
+    # WebKit's box for a select is its own light gray whatever the page asks, and
+    # it draws the words there itself, so they cannot be made see-through
+    unread = "select" if ENGINE == "webkit" else ""
+    found = page.evaluate(DRAWN_MEASURE, [steady_screenshot(page), unread])
+    return found["fails"], found["counted"], palette
+
+
+def drawn_contrast(browser):
+    """Text, edges and focus rings as the browser draws them: every part on every surface, in every theme and look"""
+    if ENGINE == "webkit":
+        note("contrast: webkit draws a select's box and words itself, so its words are not measured")
+    settings = [(theme, look, version, more) for theme in ("fig", "orchard", "harbor") for look in ("light", "dark")
+                for version in ("basic", "rendered") for more in (False, True)]
+    # The fewest of each kind a setting has to read for its result to mean anything
+    flat, depths = drawn_fixtures()
+    for name, body, chosen, least, solid in (
+            ("flat and nested surfaces", flat, settings, {"text": 500, "edge": 150, "ring": 150, "knob": 20}, False),
+            ("depth levels", depths, settings, {"text": 500, "edge": 150, "ring": 100, "knob": 10}, False),
+            ("glass with reduced transparency", DRAWN_GLASS, [s for s in settings if s[2] == "rendered" and not s[3]],
+             {"text": 8, "edge": 2}, True)):
+        page = drawn_page(browser, body, reduced_transparency=solid)
+        fails, palettes, thin = [], {}, {}
+        for theme, look, version, more in chosen:
+            setting = f"{theme} {look} {version}{' more contrast' if more else ''}"
+            short, counted, palette = measure_drawn(page, theme, look, version, more)
+            if not more:  # the device's own black and white are the same in every theme
+                palettes[theme, look] = palette
+            if any(counted[kind] < count for kind, count in least.items()):
+                thin[setting] = counted
+            fails += [(f"{setting}: {what}", value, need) for what, value, need in short]
+        check(f"contrast: {name}: the drawn fixture really changes with theme and look",
+              len(set(palettes.values())) == len(palettes), palettes)
+        fails.sort(key=lambda fail: fail[1] / fail[2])
+        check(f"contrast: {name}: drawn text, edges and focus rings pass, in {len(chosen)} settings",
+              not thin and not fails,
+              (len(fails), thin, [f"{what} {value:.2f} < {need}" for what, value, need in fails[:12]]))
+        page.context.close()
+
+
 def contrast(browser):
     """Every text and surface pair, computed by the browser itself (light-dark, color-mix and all)"""
     page = open_page(browser, SHOP, reduced_motion="reduce")
@@ -1200,9 +1914,12 @@ def contrast(browser):
                 pairs.push([token(ink), token(surface), 4.5, `${ink} on ${surface}`]);
             }
             if (version === 'rendered') {
-                // The glass on the bar, the hero note and the panel button, over either end of the color wash
+                // The glass on the bar, the sidebar, the hero note and the panel button, over either end of the
+                // color wash, plain and under the brightest point of its shine
+                const shine = document.documentElement.dataset.dpLook === 'dark' ? [255, 255, 255, 23] : [255, 255, 255, 128];
                 for (const wash of ['--dp-wash-from', '--dp-wash-to']) for (const t of ['--dp-ink', '--dp-muted', '--dp-link']) {
-                    pairs.push([token(t), over(token('--dp-glass'), token(wash)), 4.5, `${t} on glass over ${wash}`]);
+                    const glass = over(token('--dp-glass'), token(wash));
+                    pairs.push([token(t), glass, 4.5, `${t} on glass over ${wash}`], [token(t), over(shine, glass), 4.5, `${t} on the shine of glass over ${wash}`]);
                 }
             }
             for (const [a, b, need, what] of pairs) {
@@ -1214,6 +1931,9 @@ def contrast(browser):
     }""")
     check("contrast: every text and surface pair passes (3 themes x 2 looks x 2 versions x 2 contrast settings)", not fails, fails)
     page.context.close()
+    cards_in_color_blocks(browser)
+    forced_marks(browser)
+    drawn_contrast(browser)
 
 
 SHOTS = ROOT / "tests" / "shots"
@@ -1555,7 +2275,7 @@ def spinner(browser):
         const result = {
             inButtons: inButtons.every((s) => inside(s, s.parentElement)),
             likeBusy: [own.width, own.borderTopWidth] + '' === [other.width, other.borderTopWidth] + '',
-            followsText: width('h4 .dp-spinner') !== width('p .dp-spinner'),
+            followsText: width('h3 .dp-spinner') !== width('p .dp-spinner'),
             small: width('.dp-spinner--small') < width('.dp-spinner')
         };
         busy.remove();
@@ -1648,6 +2368,8 @@ def motion(browser):
     page.keyboard.press("Tab")
     check("motion: the focus spot goes once focus moves on", page.evaluate("!document.querySelector('.doc-main > span.dp-hidden[tabindex]')"))
     page.context.close()
+    hidden_focus(browser)
+    hide_click_stays(browser)
 
     page = open_page(browser, "docs/button.html", reduced_motion="no-preference")
     page.wait_for_timeout(300)
@@ -1696,12 +2418,6 @@ def motion(browser):
             part.remove();
         }
 
-        const list = make('ul', {});
-        list.innerHTML = '<li><button type="button">Remove</button></li>';
-        list.querySelector('button').focus();
-        await dp.hide(list.firstElementChild);
-        found.row = list.nextElementSibling === document.activeElement;
-
         const section = make('div', {});
         const inner = document.createElement('dialog');
         inner.innerHTML = '<button type="button">Close</button>';
@@ -1717,10 +2433,102 @@ def motion(browser):
     for name, focus in (("dialog", "opener"), ("popover", "opener"), ("manual popover", "spot")):
         expected = {"moving": 1, "open": False, "hidden": False, "focus": focus}
         check(f"motion: hide() closes a {name} after its motion and keeps focus", found[name] == expected, found[name])
-    check("motion: the focus spot for a list item goes after the list", found["row"], found)
     check("motion: hide() closes a modal inside the part and keeps focus", found["inside"] == {"open": False, "hidden": True, "modal": False, "focused": True}, found["inside"])
     check("motion: no errors from hide()", not page.problems, page.problems[:2])
     page.context.close()
+
+
+# One list, table or grid at a time; the button named "go" holds focus, and [data-x] is hidden
+HIDE_ITEMS = [
+    ("the next item's same button", '<ul><li><button>a</button></li><li data-x><button>b</button><button id="go">b2</button></li><li><button>c</button><button>c2</button></li></ul>', "c2"),
+    ("the previous item after the last", '<ul><li><button>a</button></li><li data-x><button id="go">b</button></li></ul>', "a"),
+    ("past an item hidden by CSS", '<ul><li data-x><button id="go">a</button></li><li style="display: none"><button>b</button></li><li><button>c</button></li></ul>', "c"),
+    ("past a disabled button", '<ul><li data-x><button id="go">a</button></li><li><button disabled>b</button><button>b2</button></li></ul>', "b2"),
+    ("the next table row", '<table><thead><tr><th>Name</th></tr></thead><tbody><tr data-x><td><button id="go">a</button></td></tr><tr><td><button>b</button></td></tr></tbody></table>', "b"),
+    ("the next card in a grid", '<div class="dp-grid"><div class="dp-card" data-x><button id="go">a</button></div><div class="dp-card"><button>b</button></div></div>', "b"),
+    ("the next tile", '<div class="dp-tiles"><div data-x><button id="go">a</button></div><div><a href="#main">b</a></div></div>', "b"),
+    ("the heading after the last item", '<section><h3>Order</h3><ul><li data-x><button id="go">a</button></li></ul></section>', "Order"),
+    ("the heading after the last row", '<section><h3>Visits</h3><div class="dp-table-scroll"><table><tbody><tr data-x><td><button id="go">a</button></td></tr></tbody></table></div></section>', "Visits"),
+    ("the list itself with no heading", '<section><ul aria-label="Empty now"><li data-x><button id="go">a</button></li></ul></section>', "Empty now"),
+    ("the next item past a dialog it holds", '<ul><li data-x><button id="go">a</button><dialog open><button>in</button></dialog></li><li><button>b</button></li></ul>', "b"),
+    ("the same button, not counting tabindex -1", '<ul><li data-x><span tabindex="-1">s</span><button id="go">a</button><button>a2</button></li><li><button>b</button><button>b2</button></li></ul>', "b"),
+    ("the heading over a section that is the grid", '<section><h3>Cards</h3><section class="dp-grid" aria-label="Grid"><div data-x><button id="go">a</button></div></section></section>', "Cards"),
+    ("the next item after a modal it holds closes", '<ul><li data-x><dialog data-modal><button id="go">in</button></dialog></li><li><button>b</button></li></ul>', "b"),
+]
+
+
+def hidden_focus(browser):
+    """Where focus goes when dp.hide() takes away one of a list, table or grid"""
+    for name, html, wanted in HIDE_ITEMS:
+        page = open_page(browser, "docs/motion.html", reduced_motion="reduce")
+        page.wait_for_timeout(200)
+        found = page.evaluate("""async (html) => {
+            const dp = await import('/dist/js/depth-ui.js');
+            const box = document.createElement('div');
+            box.innerHTML = html;
+            document.querySelector('.doc-main').append(box);
+            box.querySelector('[data-modal]')?.showModal();
+            box.querySelector('#go').focus();
+            await dp.hide(box.querySelector('[data-x]'), { said: 'Removed' });
+            const now = document.activeElement;
+            return { now: now.getAttribute('aria-label') || now.textContent.trim(), body: now === document.body,
+                     lent: now.matches('h3, ul') ? now.getAttribute('tabindex') : '-1' };
+        }""", html)
+        check(f"hide: focus goes to {name}", found == {"now": wanted, "body": False, "lent": "-1"}, found)
+        page.wait_for_timeout(200)
+        said = page.evaluate("[...document.querySelectorAll('[role=status]')].map((e) => e.textContent).join()")
+        check(f"hide: {name} is said aloud", "Removed" in said, said)
+        if wanted in ("Order", "Visits", "Empty now", "Cards"):
+            page.keyboard.press("Tab")
+            left = page.evaluate("document.querySelectorAll('.doc-main :is(h3, ul)[tabindex]').length")
+            check(f"hide: {name} gives the tab stop back", left == 0, left)
+        check(f"hide: {name} has no errors", not page.problems, page.problems[:2])
+        page.context.close()
+
+    page = open_page(browser, "docs/motion.html", reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    heard = []
+    for name in ("flat white", "oat cookie", "cheese toast"):
+        page.get_by_role("button", name=f"Remove sample {name}").focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(100)
+        heard.append(page.evaluate("document.activeElement.getAttribute('aria-label') || document.activeElement.textContent"))
+    check("hide: the docs list moves on, back, then to its heading", heard == ["Remove sample cheese toast", "Remove sample cheese toast", "Your sample order"], heard)
+    page.context.close()
+
+
+def hide_click_stays(browser):
+    """A mouse click that hides an item moves focus on without scrolling; the keyboard still brings the new spot into view"""
+    items = "".join(f'<li><button type="button" id="b{n}">Remove {n}</button></li>' for n in range(1, 31))
+    html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Remove</title><link rel="stylesheet" href="dist/depth-ui.css"><style>body {{ overflow-anchor: none; }}</style></head>
+    <body><main><div style="block-size: 100vh"></div><h2>List</h2><ul>{items}</ul><div style="block-size: 200vh"></div></main>
+    <script type="module">import * as dp from './dist/js/depth-ui.js';
+    addEventListener('click', (e) => e.target.matches('li button') && dp.hide(e.target.closest('li'))); window.ready = true;</script></body></html>"""
+    place = """([id, where]) => { const box = document.getElementById(id).getBoundingClientRect();
+        const top = { top: 2, middle: (innerHeight - box.height) / 2, bottom: innerHeight - box.height - 2 }[where];
+        scrollBy({ top: box.top - top, behavior: 'instant' }) }"""
+    for button, where, how in (("b30", "top", "click"), ("b15", "middle", "click"), ("b15", "bottom", "click"), ("b15", "bottom", "Enter")):
+        page = open_page(browser, "hide-click.html", 800, 600, reduced_motion="reduce",
+                         before=lambda p: p.route("**/hide-click.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+        page.wait_for_function("window.ready")
+        page.evaluate(place, [button, where])
+        before = page.evaluate("scrollY")
+        if how == "click":
+            box = page.locator(f"#{button}").bounding_box()
+            page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        else:
+            page.locator(f"#{button}").evaluate("(b) => b.focus({ preventScroll: true })")
+            page.keyboard.press(how)
+        page.wait_for_timeout(300)
+        found = page.evaluate("""() => { const at = document.activeElement.getBoundingClientRect();
+            return { scrollY, id: document.activeElement.id, inView: at.top >= 0 && at.bottom <= innerHeight } }""")
+        moved = found["id"] in ("b16", "b29")
+        # WebKit doesn't focus a clicked button, so there a click has no focus to move on
+        if how == "click":
+            check(f"hide: a click near the {where} does not scroll", (moved or ENGINE == "webkit") and found["scrollY"] == before, (before, found))
+        else:
+            check("hide: from the keyboard the new spot scrolls into view", moved and found["inView"], (before, found))
+        page.context.close()
 
 
 def accordion(browser):
@@ -1873,7 +2681,7 @@ def navbar(browser):
         return { bar: q('.dp-nav'), brand: q('.dp-nav-brand'), menu: q('.dp-nav-menu'), actions: q('.dp-nav-actions'), box: q('[data-doc-preview]') }; }"""
     wide = page.evaluate(boxes, "nav-center")
     middle = lambda r: r["x"] + r["width"] / 2
-    check("navbar: center has the name in the middle, menu before it, actions after", abs(middle(wide["brand"]) - middle(wide["bar"])) < 2 and wide["menu"]["right"] <= wide["brand"]["left"] < wide["actions"]["left"], wide)
+    check("navbar: center has the name in the middle, menu before it, actions after", abs(middle(wide["brand"]) - middle(wide["bar"])) < 2 and 0 < wide["menu"]["right"] <= wide["brand"]["left"] < wide["actions"]["left"], wide)
     page.evaluate("document.querySelector('[data-doc-example=nav-center] [data-doc-preview]').dir = 'rtl'")
     found = page.evaluate(boxes, "nav-center")
     check("navbar: center mirrors right to left", found["actions"]["right"] <= found["brand"]["left"] < found["menu"]["left"], found)
@@ -1962,6 +2770,22 @@ LAYOUT_FIXTURE = """
 </div>"""
 
 
+def check_controls(browser, name, path, count):
+    """Every playground control on a docs page changes the code beside it, with no errors"""
+    page = open_page(browser, path, saved={"version": "basic"})
+    page.evaluate("""() => document.querySelectorAll("details.doc-more").forEach((d) => (d.open = true))""")
+    groups = page.evaluate("""() => [...new Set([...document.querySelectorAll('input[name^="doc-play-"]')].map((i) => i.name))]""")
+    check(f"{name} docs: the examples have their controls", len(groups) == count, groups)
+    for group in groups:
+        example = group.removeprefix("doc-play-").rsplit("-", 1)[0]
+        code = page.locator(f'[data-doc-example="{example}"] [data-doc-code]')
+        before = code.inner_text()
+        page.locator(f'input[name="{group}"]').nth(1).check(force=True)
+        check(f"{name} docs: {group} changes the code", code.inner_text() != before)
+    check(f"{name} docs: no errors from the controls", not page.problems, page.problems[:2])
+    page.context.close()
+
+
 def layouts(browser):
     """Stack, cluster, split and grid in narrow and wide boxes, both directions, and on the docs page"""
     for width, wide in (("20rem", False), ("60rem", True)):
@@ -2019,18 +2843,7 @@ def layouts(browser):
         page.context.close()
 
     # Each control changes its layout and the code to copy
-    page = open_page(browser, "docs/layout.html", saved={"version": "basic"})
-    page.evaluate("""() => document.querySelectorAll("details.doc-more").forEach((d) => (d.open = true))""")
-    groups = page.evaluate("""() => [...new Set([...document.querySelectorAll('input[name^="doc-play-"]')].map((i) => i.name))]""")
-    check("layouts docs: the examples have their controls", len(groups) == 12, groups)
-    for group in groups:
-        example = group.removeprefix("doc-play-").rsplit("-", 1)[0]
-        code = page.locator(f'[data-doc-example="{example}"] [data-doc-code]')
-        before = code.inner_text()
-        page.locator(f'input[name="{group}"]').nth(1).check(force=True)
-        check(f"layouts docs: {group} changes the code", code.inner_text() != before)
-    check("layouts docs: no errors from the controls", not page.problems, page.problems[:2])
-    page.context.close()
+    check_controls(browser, "layouts", "docs/layout.html", 12)
 
     if ENGINE != "chrome":
         return  # one engine for the pictures
@@ -2046,13 +2859,7 @@ def layouts(browser):
 
 
 # The colors along the middle of a screenshot: at these fractions of the bar's width
-SAMPLE = """async ([data, at]) => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${data}`;
-    await image.decode();
-    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    context.drawImage(image, 0, 0);
+SAMPLE = "async ([data, at]) => {" + READ_SCREENSHOT + """
     return at.map((x) => [...context.getImageData(Math.floor(x * (image.width - 1)), Math.floor(image.height / 2), 1, 1).data].slice(0, 3));
 }"""
 
@@ -2378,9 +3185,128 @@ BUSY_LOOK = """(button) => {
 }"""
 
 
+def button_fixture():
+    """Icons sized each way, and icon-only buttons in several layouts"""
+    drawn = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>'
+    sized = drawn.replace("<svg ", '<svg width="20" height="20" ')
+    mark = drawn.replace("0 0 24 24", "0 0 128 32")
+    # What each icon is given, and the width and height it should be drawn at (None: the text's height, 1.25em)
+    sizes = [(drawn, None, None), (mark, "wordmark", None), (mark.replace("<svg ", '<svg class="tall" '), 128, 32),
+             (drawn.replace("<svg ", '<svg style="inline-size:40px" '), 40, 40),
+             (drawn.replace("<svg ", '<svg class="chevron" '), 12, 12), (sized, 20, 20)]
+    icons = "".join(f'<button class="dp-button sizes" data-width="{w or ""}" data-height="{h or ""}">{svg} Save</button>' for svg, w, h in sizes)
+    icon = '<button class="dp-button dp-button--icon {size}" aria-label="Search">' + drawn + "</button>"
+    pair = icon.format(size="") + icon.format(size="dp-button--small")
+    squares = "".join(f'<div class="{name}">{pair}</div>' for name in ("", "dp-stack", "dp-card", "dp-grid", "dp-cluster"))
+    groups = "".join(f'<div class="dp-buttons {kind}" role="group" aria-label="Group"><button class="dp-button">A longer label</button>{icon.format(size="")}</div>'
+                     for kind in ("dp-buttons--vertical", ""))
+    return f"""<style>.tall {{ height: 32px; }} .chevron {{ width: 12px; height: 12px; }}</style>
+        {icons}<div class="squares">{squares}</div>{groups}
+        <div data-dp-state="loading">{icon.format(size="")}</div>
+        <div style="width:14rem"><button class="dp-button icons">{sized} Order a sample box of coffee and have it sent</button>
+        <button class="dp-button icons">Order a sample box of coffee and have it sent {sized}</button></div>
+        <button class="dp-button icons">{drawn} Save</button><a class="dp-link icons" href="#a">{drawn} Read</a>
+        <button class="dp-button mirrored">{sized} Save</button><button class="dp-button" data-dp-busy>{sized} Saving</button>"""
+
+
+ICON_FACTS = """() => {
+    const box = (node) => node.getBoundingClientRect();
+    const words = (element) => { const range = document.createRange();
+        range.selectNodeContents([...element.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim())); return box(range); };
+    const icon = (element) => box(element.querySelector('svg'));
+    return {
+        sizes: [...document.querySelectorAll('.sizes')].map((b) => {
+            const text = 1.25 * parseFloat(getComputedStyle(b).fontSize), { width, height } = icon(b), asked = b.dataset;
+            const tall = Number(asked.height) || text;
+            const wide = asked.width === 'wordmark' ? 4 * tall : Number(asked.width) || tall;
+            return [width, height, wide, tall]; }),
+        icons: [...document.querySelectorAll('.icons')].map((b) => [icon(b).width, icon(b).height,
+            Math.abs((icon(b).top + icon(b).bottom) - (words(b).top + words(b).bottom)) / 2]),
+        squares: [...document.querySelectorAll('.squares .dp-button--icon, [data-dp-state] .dp-button--icon')].map((b) => [box(b).width, box(b).height]),
+        groups: [...document.querySelectorAll('.dp-buttons')].map((g) => [...g.children].map((b) => [box(b).width, box(b).height])),
+        busy: getComputedStyle(document.querySelector('[data-dp-busy] svg')).visibility,
+    };
+}"""
+
+# Buttons with ordinary words, each in a part a neighbour squeezes: a table cell and a row that doesn't wrap
+WORD_FIXTURE = "".join(f"""<table style="width:14rem"><tr><td>{"sample text " * 20}</td><td><div class="{part}"><button class="dp-button">Subscribe</button></div></td></tr></table>
+    <div style="display:flex;width:20rem"><div class="{part}"><button class="dp-button">Subscribe</button></div><p>{"sample text " * 40}</p></div>
+    <div class="{part}" style="width:9rem"><button class="dp-button">Subscribe</button></div>""" for part in ("dp-stack", "dp-card", "dp-actions"))
+
+# The buttons with a word drawn on more than one line
+SPLIT_WORDS = r"""() => [...document.querySelectorAll('.dp-button')].filter((button) => {
+    const text = button.firstChild, range = document.createRange();
+    return [...text.textContent.matchAll(/\S+/g)].some((word) => {
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
+        return range.getClientRects().length > 1; });
+}).map((button) => button.parentElement.className)"""
+
+
+def button_layout(browser):
+    """Widths and icons: the layout classes' widths, whole words, icon size and place, and the square icon-only button"""
+    page = open_page(browser, "docs/button.html", saved={"version": "basic"}, reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    widths = page.evaluate("""() => [...document.querySelectorAll('[data-doc-example="width"] [data-doc-preview] .dp-button')].map((b) => {
+        const card = b.closest('.dp-card'), style = getComputedStyle(card);
+        return b.getBoundingClientRect().width / (card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)); })""")
+    check("button: a card's own button fills it, one in a cluster is as wide as its words",
+          len(widths) == 2 and widths[0] > 0.99 and widths[1] < 0.9, widths)
+    pair = """() => [...document.querySelectorAll('[data-doc-example="same-width"] [data-doc-preview] .dp-button')]
+        .map((b) => { const box = b.getBoundingClientRect(); return [Math.round(box.width), Math.round(box.top)]; })"""
+    wide = page.evaluate(pair)
+    check("button: two in the grid are the same width, side by side", len(wide) == 2 and wide[0] == wide[1], wide)
+    page.evaluate("""document.querySelector('[data-doc-example="same-width"] [data-doc-preview]').style.width = '15rem'""")
+    narrow = page.evaluate(pair)
+    check("button: in a narrow box the two stack, still the same width",
+          len(narrow) == 2 and narrow[0][0] == narrow[1][0] and narrow[0][1] < narrow[1][1], narrow)
+
+    page.evaluate("(html) => { document.body.innerHTML = html; }", button_fixture())
+    found = page.evaluate(ICON_FACTS)
+    check("button: an svg with no size is as tall as the text at its own shape, and a size you set wins",
+          len(found["sizes"]) == 6 and all(abs(w - wide) < 0.5 and abs(h - tall) < 0.5 for w, h, wide, tall in found["sizes"]), found["sizes"])
+    check("button: icons keep their size beside wrapped words",
+          len(found["icons"]) == 4 and all(abs(w - h) < 0.5 and w >= 16 for w, h, _ in found["icons"]), found["icons"])
+    check("button: icons are level with the middle of the words", all(off <= 1.5 for *_, off in found["icons"]), found["icons"])
+    check("button: an icon-only button is a square of 48px, or 44px when small, in any layout and while loading",
+          len(found["squares"]) == 11 and all(abs(w - h) < 0.5 and abs(h - (48, 44)[i % 2]) < 0.5 for i, (w, h) in enumerate(found["squares"])),
+          found["squares"])
+    stacked, row = found["groups"]
+    check("button: in a group the icon-only one is as tall as the rest, and as wide when stacked",
+          stacked[0][0] == stacked[1][0] and row[0][1] == row[1][1] and row[1][0] >= 48, found["groups"])
+    check("button: a busy button hides its icon", found["busy"] == "hidden", found["busy"])
+    start = "(b) => b.querySelector('svg').getBoundingClientRect().left - b.getBoundingClientRect().left < b.clientWidth / 2"
+    sides = []
+    for direction in ("ltr", "rtl"):
+        page.evaluate("(dir) => { document.documentElement.dir = dir; }", direction)
+        sides.append(page.locator(".mirrored").evaluate(start))
+    check("button: an icon changes sides right to left", sides == [True, False], sides)
+    page.context.close()
+
+    page = open_page(browser, "docs/button.html", 320, saved={"text": "150"}, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    check("button: no sideways scroll at 320px and 150% text", over <= 0, f"{over}px")
+    check("button: the icon-only example has a name", page.locator("[data-doc-preview] .dp-button--icon").get_attribute("aria-label") == "Search")
+    page.context.close()
+
+
+def button_words(browser):
+    """An ordinary word stays on one line, however tight the room"""
+    for width, root in ((1280, "100%"), (320, "200%")):
+        page = open_page(browser, "docs/button.html", width, reduced_motion="reduce")
+        page.wait_for_timeout(300)
+        page.evaluate("([html, size]) => { document.body.innerHTML = html; document.documentElement.style.fontSize = size; }", [WORD_FIXTURE, root])
+        split = page.evaluate(SPLIT_WORDS)
+        check(f"button: a tight table or row keeps an ordinary word whole at {width}px and {root} text", not split, split)
+        page.context.close()
+
+
 def button(browser):
     """A busy button hides its label under a ring with a visible gap, in forced colors too"""
     button_on_cards(browser)
+    button_layout(browser)
+    button_words(browser)
     markup = """<button class="dp-button">Solid</button><button class="dp-button dp-button--plain">Plain</button>
         <button class="dp-button" aria-pressed="true">On</button><button class="dp-button" aria-pressed="false">Off</button>
         <button class="dp-button" aria-pressed="false" disabled>Unavailable</button>
@@ -2783,6 +3709,65 @@ def toast(browser):
     page.clock.run_for(60000)
     left = page.locator(".dp-toasts .dp-toast-text").all_inner_texts()
     check("toast: a timed one waits under the pointer, then closes; the other stays", held == 2 and left == ["Sample that stays"], (held, left))
+    page.context.close()
+
+    page = ready(before=lambda page: page.clock.install())
+    page.evaluate("""async () => {
+        window.moved = dp.toast('Sample the page moves', { timed: true });
+        await 0;
+        const box = document.body.appendChild(document.createElement('div'));
+        box.append(window.moved);
+    }""")
+    page.clock.run_for(60000)
+    check("toast: a timed one that the page moves still closes", page.evaluate("window.moved.hidden || !window.moved.isConnected"))
+    page.evaluate("""() => {
+        window.kept = dp.toast('Sample kept', { timed: true });
+        document.documentElement.setAttribute('data-dp-toasts', 'stay');
+    }""")
+    page.clock.run_for(60000)
+    check("toast: stay written by hand keeps one that was counting down", page.evaluate("window.kept.isConnected && !window.kept.hidden"))
+    page.context.close()
+
+    # The Messages choice in the panel: saved, applied before the first toast, and kept to
+    page = ready()
+    page.locator(".dp-panel-button").click()
+    chosen = lambda: page.evaluate("[...document.querySelectorAll('input[name=dp-toasts]')].map((i) => i.checked)")
+    check("toast: neither choice is made until someone makes it", chosen() == [False, False]
+          and page.evaluate("!document.documentElement.hasAttribute('data-dp-toasts')"), chosen())
+    page.get_by_role("radio", name="Close by themselves").check(force=True)
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate(load)
+    found = page.evaluate("[document.documentElement.getAttribute('data-dp-toasts'), dp.settings.get('toasts')]")
+    check("toast: the choice is saved and on the page after a reload", found == ["timed", "timed"] and chosen() == [False, True], (found, chosen()))
+    page.context.close()
+
+    for choice, gone in (("timed", True), ("stay", False), ("", False)):
+        page = ready(saved={"version": "basic", "toasts": choice} if choice else {"version": "basic"}, before=lambda page: page.clock.install())
+        page.evaluate("""() => {
+            dp.toast('Plain sample');
+            dp.toast('Failed sample', { tone: 'danger' });
+            dp.toast('Removed sample', { action: { label: 'Undo', onClick() {} } });
+        }""")
+        page.clock.run_for(60000)
+        left = page.locator(".dp-toasts .dp-toast-text").all_inner_texts()
+        expected = 2 if gone else 3
+        check(f"toast: chosen {choice or 'nothing'}: {expected} of 3 are left, errors and actions among them", len(left) == expected and "Plain sample" not in left[:1] if gone else len(left) == 3, left)
+        if gone:
+            said = page.locator("#dp-status").text_content()
+            check("toast: the text of a closed message can still be read", "Plain sample" in said, said)
+        page.context.close()
+
+    page = ready(saved={"version": "basic", "toasts": "stay"}, before=lambda page: page.clock.install())
+    page.evaluate("() => dp.toast('Asked for time', { timed: true })")
+    page.clock.run_for(60000)
+    check("toast: a choice of stay beats timed: true", page.locator(".dp-toasts .dp-toast").count() == 1)
+    page.context.close()
+
+    page = ready(before=lambda page: page.clock.install())
+    page.evaluate("() => { dp.toast('Counting down', { timed: true }); dp.settings.set({ toasts: 'stay' }) }")
+    page.clock.run_for(60000)
+    check("toast: choosing stay keeps one that was counting down", page.locator(".dp-toasts .dp-toast").count() == 1)
     page.context.close()
 
     page = ready()
@@ -3273,7 +4258,23 @@ def sidebar(browser):
           long["wide"] and long["height"] < 180 and long["badge"] < 16, long)
     page.context.close()
 
+    glass = """() => { const s = getComputedStyle(document.querySelector('[data-doc-example="basic"] .dp-sidebar'));
+        return [s.backdropFilter || s.webkitBackdropFilter, s.backgroundImage.startsWith('radial-gradient')]; }"""
+    for version, expected in (("rendered", True), ("basic", False)):
+        page = open_page(browser, page_path, saved={"version": version}, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        blur, shine = page.evaluate(glass)
+        check(f"sidebar: {'glass in Rendered' if expected else 'no glass in Basic'}", (blur not in (None, "", "none"), shine) == (expected, expected), (blur, shine))
+        page.context.close()
+
     page = open_page(browser, page_path, forced_colors="active", reduced_motion="reduce")
+    current = page.locator('[data-doc-example="basic"] [aria-current="page"]')
+    outline = "(el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineWidth]"
+    at_rest = current.evaluate(outline)
+    page.keyboard.press("Shift")  # so the focus that follows counts as the keyboard's
+    current.focus()
+    check("sidebar: in forced colors focus on the current page looks different", current.evaluate(outline) != at_rest, (at_rest, current.evaluate(outline)))
+    current.blur()
     ring = page.locator('[data-doc-example="basic"] [aria-current="page"]').evaluate("(el) => getComputedStyle(el).outlineStyle")
     check("sidebar: the current page has an outline in forced colors", ring == "solid", ring)
     page.context.close()
@@ -3305,6 +4306,13 @@ def menu(browser):
     page = open_page(browser, "docs/menu.html", reduced_motion="reduce")
     page.wait_for_timeout(500)
     button = page.locator("[popovertarget=menu-actions]")
+    check("menu: the button says collapsed before its menu first opens", expanded(button) == "false", expanded(button))
+    page.evaluate("""() => document.body.insertAdjacentHTML('beforeend',
+        '<button popovertarget="menu-later">Later</button><div class="dp-menu" id="menu-later" popover role="menu"></div>')""")
+    page.evaluate("async () => (await import('../dist/js/depth-ui.js')).refresh(document.body)")
+    later = page.locator("[popovertarget=menu-later]")
+    check("menu: so does a button added later, after dp.refresh()", expanded(later) == "false", expanded(later))
+    page.evaluate("() => document.querySelectorAll('[popovertarget=menu-later], #menu-later').forEach((el) => el.remove())")
     button.focus()
     page.keyboard.press("Enter")
     page.wait_for_timeout(100)
@@ -3459,32 +4467,1395 @@ def menu(browser):
                 page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar)
-# python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
+def tiles_fixture(width, direction):
+    """One grid of each kind in a box of the given width."""
+    long_word = "Averyveryveryveryveryveryverylongunbrokensampleword" * 2
+
+    def grid(name, classes, tiles, style=""):
+        cells = "".join(f'<div class="dp-card {kinds}"><p style="block-size:{height}px;margin:0">{i + 1}</p></div>' for i, (kinds, height) in enumerate(tiles))
+        return f'<div id="{name}" class="dp-tiles {classes}" style="{style}">{cells}</div>'
+
+    half = "dp-tile--half"
+    two_rows, three_rows = f"{half} dp-tile--rows-2", f"{half} dp-tile--rows-3"
+    words = "".join(f'<div class="dp-card {kinds}"><h3 class="dp-card-title">{long_word}</h3><p class="dp-card-text">{"many sample words " * 12}</p></div>'
+                    for kinds in ("", "dp-tile--rows-2", "dp-tile--wide", "", "dp-tile--rows-3", "dp-tile--fit", "dp-tile--fill"))
+    many = "".join(grid(f"n{count}", "dp-tiles--dense", [("", 20)] * count) for count in (1, 2, 5, 13))
+    return f'<div id="box" dir="{direction}" style="inline-size:{width};margin:0 auto">' + "".join([
+        grid("tall", "", [(two_rows, 20), (half, 120), (half, 30)]),
+        grid("long", "", [(two_rows, 500), (half, 40), (half, 40)]),
+        grid("taller", "", [(three_rows, 20), (half, 60), (half, 60), (half, 60)]),
+        grid("second", "", [(half, 40), (two_rows, 20), (half, 40), (half, 40)]),
+        grid("plain", "", [("", 20), ("", 200), ("dp-tile--fit", 20)]),
+        grid("natural", "dp-tiles--natural", [("", 20), ("", 200), ("dp-tile--fill", 20)]),
+        grid("sparse", "", [("dp-tile--wide", 20), ("dp-tile--wide", 20), ("", 20)]),
+        grid("dense", "dp-tiles--dense", [("dp-tile--wide", 20), ("dp-tile--wide", 20), ("", 20)]),
+        grid("gaps", "", [("", 20)] * 6, "--dp-tiles-row-gap:40px;--dp-tiles-column-gap:8px"),
+        grid("huge", "", [("", 20)] * 4, "--dp-tiles-column-gap:40rem"),
+        many,
+        f'<div id="words" class="dp-tiles">{words}</div>',
+        '<div id="prices" class="dp-tiles"><div class="dp-card dp-tile--half"><table class="dp-table"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Total</th></tr></thead>'
+        '<tbody><tr><td>1048/2</td><td>Sample customer</td><td>Delivered</td><td>$1,240.00</td></tr></tbody></table></div><div class="dp-card dp-tile--half">Other</div></div>',
+    ]) + "</div>"
+
+
+def tiles(browser):
+    """Tiles: tall ones, stretching only where asked, page order, spaces and any content in any column"""
+    for width, text, direction in (("60rem", "", "ltr"), ("60rem", "", "rtl"), ("48rem", "", "ltr"), ("32rem", "", "ltr"), ("20rem", "", "ltr"), ("20rem", "200%", "rtl")):
+        page = open_page(browser, "index.html", 1280, saved={"version": "basic"})
+        page.evaluate("([h, size]) => { document.documentElement.style.fontSize = size; document.body.innerHTML = h }", [tiles_fixture(width, direction), text])
+        page.wait_for_timeout(300)
+        found = page.evaluate("""() => {
+            const rtl = document.querySelector("#box").dir === "rtl", box = document.querySelector("#box").getBoundingClientRect();
+            const grids = {};
+            for (const grid of document.querySelectorAll("#box > .dp-tiles")) {
+                const style = getComputedStyle(grid), origin = grid.getBoundingClientRect();
+                grids[grid.id] = {
+                    gaps: [parseFloat(style.rowGap)],
+                    tiles: [...grid.children].map((tile) => {
+                        const at = tile.getBoundingClientRect();
+                        return { top: at.top - origin.top, height: at.height, width: at.width, start: rtl ? origin.right - at.right : at.left - origin.left };
+                    }),
+                };
+            }
+            // A table too wide for a narrow tile spills as in any card, so it is left to the split check
+            const outside = [...document.querySelectorAll("#box > :not(#prices) *")].filter((e) => {
+                const at = e.getBoundingClientRect();
+                return at.left < box.left - 1 || at.right > box.right + 1;
+            }).length;
+            const spills = [...document.querySelectorAll("#box > :not(#prices) .dp-card")].filter((e) => e.scrollWidth > e.clientWidth + 1).length;
+            // A word, a number or a price that sits on two lines was split inside itself
+            const split = [...document.querySelectorAll("#prices :is(th, td)")].flatMap((cell) => [...cell.textContent.matchAll(/\\S+/g)].filter((word) => {
+                const range = document.createRange();
+                range.setStart(cell.firstChild, word.index);
+                range.setEnd(cell.firstChild, word.index + word[0].length);
+                return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+            }).map((word) => word[0]));
+            return { grids, outside, spills, split };
+        }""")
+        grids = {name: grid["tiles"] for name, grid in found["grids"].items()}
+        name = f"tiles {width} {direction}{' 200% text' if text else ''}"
+        check(f"{name}: a table in a half tile keeps its words and prices whole", not found["split"], found["split"])
+        check(f"{name}: nothing outside its column", found["outside"] == 0 and found["spills"] == 0, (found["outside"], found["spills"]))
+        in_order = [key for key, cells in grids.items() if key not in ("dense", "n1", "n2", "n5", "n13") and any(
+            b["top"] < a["top"] - 1 or (abs(b["top"] - a["top"]) < 1 and b["start"] <= a["start"]) for a, b in zip(cells, cells[1:]))]
+        check(f"{name}: every grid without dense packing shows the page's order", not in_order, in_order)
+        if width == "20rem":
+            stacked = [key for key, cells in grids.items() if any(b["top"] < a["top"] + a["height"] for a, b in zip(cells, cells[1:]))]
+            check(f"{name}: one column", not stacked, stacked)
+            for key in ("tall", "taller"):
+                spaces = [round(b["top"] - a["top"] - a["height"]) for a, b in zip(grids[key], grids[key][1:])]
+                check(f"{name}: a {key} tile leaves no extra space in one column", len(set(spaces)) == 1, spaces)
+        else:
+            bottom = lambda tile: tile["top"] + tile["height"]
+            for key, last in (("tall", 2), ("long", 2), ("taller", 3)):
+                cells = grids[key]
+                beside = all(cell["start"] > cells[0]["start"] for cell in cells[1:last + 1])
+                check(f"{name}: the {key} tile spans the {last} beside it", beside and abs(cells[0]["top"] - cells[1]["top"]) < 1 and bottom(cells[0]) >= bottom(cells[last]) - 1, cells)
+            check(f"{name}: a tall tile fills the rows of the short ones", abs(bottom(grids["tall"][0]) - bottom(grids["tall"][2])) < 1, grids["tall"])
+            check(f"{name}: short tiles beside a long tall one keep their height", grids["long"][1]["height"] < 150 and grids["long"][2]["height"] < 150, grids["long"])
+            plain, natural = grids["plain"], grids["natural"]
+            check(f"{name}: a grid without tall tiles stretches its rows, as before", abs(plain[0]["height"] - plain[1]["height"]) < 1, plain)
+            check(f"{name}: natural keeps each height, and --fill stretches", natural[0]["height"] < 100 and natural[1]["height"] > 200, natural)
+            if width == "60rem":
+                check(f"{name}: --fit and --fill in the same row", plain[2]["height"] < 100 and abs(natural[2]["height"] - natural[1]["height"]) < 1, (plain, natural))
+                check(f"{name}: dense packing moves a later tile up, and only then", grids["dense"][2]["top"] < grids["dense"][1]["top"] and grids["sparse"][2]["top"] >= grids["sparse"][1]["top"], (grids["dense"], grids["sparse"]))
+            cells = grids["gaps"]
+            across = cells[1]["start"] - cells[0]["start"] - cells[0]["width"]
+            below = next(cell for cell in cells if cell["top"] > 1)["top"] - cells[0]["height"]
+            check(f"{name}: row and column space are set apart", abs(across - 8) < 1 and abs(below - 40) < 1, (across, below))
+        check(f"{name}: no errors", not page.problems, page.problems[:2])
+        page.context.close()
+    check_controls(browser, "tiles", "docs/tiles.html", 7)
+    tiles_page(browser)
+
+
+def tiles_page(browser):
+    """The size examples on the tiles page: the code in the file is the preview's, and each grid has the columns its text promises"""
+    for width, half, thirds in ((380, 1, 1), (820, 2, 2), (1440, 2, 3)):
+        page = open_page(browser, "docs/tiles.html", width)
+        page.wait_for_timeout(300)
+        found = page.evaluate("""async () => {
+            // docs.js writes the code from the preview, so the file's own copy is read: it shows where no script runs
+            const file = new DOMParser().parseFromString(await (await fetch(location.pathname)).text(), 'text/html');
+            const examples = (root) => [...root.querySelectorAll('[data-doc-example]')];
+            const code = (example) => example.querySelector('[data-doc-code]').textContent.trim();
+            const shown = new Map(examples(document).map((example) => [example.dataset.docExample, code(example)]));
+            return {
+                differ: examples(file).filter((example) => shown.get(example.dataset.docExample) !== code(example)).map((example) => example.dataset.docExample),
+                columns: Object.fromEntries(examples(document).filter((example) => example.dataset.docExample.startsWith('rows-'))
+                    .map((example) => [example.dataset.docExample, new Set([...example.querySelectorAll('.dp-tiles > *')].map((tile) => Math.round(tile.getBoundingClientRect().left))).size])),
+            };
+        }""")
+        page.context.close()
+        check(f"tiles page: the code in the file is the preview's, {width}px", not found["differ"], found["differ"])
+        expected = {name: thirds if name == "rows-thirds" else half for name in found["columns"]}
+        check(f"tiles page: each size example has its columns, {width}px", len(expected) == 6 and found["columns"] == expected, found["columns"])
+
+
+CARD_PICTURE = '<div class="dp-card-media"><img src="docs/img/sample-1.svg" width="640" height="480" alt=""></div>'
+CARD_WORDS = ('<h3 class="dp-card-title">Title</h3><p class="dp-card-text">Muted text</p><p class="dp-card-meta">$12.50</p>'
+              '<p class="dp-card-action"><a class="dp-link" href="#a">Link</a></p>')
+
+
+def cards_fixture(width, direction):
+    """One card of each kind in a box of the given width, and two rows whose feet should line up."""
+    def card(name, classes, html):
+        return f'<article id="{name}" class="dp-card {classes}">{html}</article>'
+
+    body = f'<div class="dp-card-body">{CARD_WORDS}</div>'
+    long_body = f'<div class="dp-card-body"><p class="dp-card-text">{"many sample words " * 30}{"unbroken" * 20}</p></div>'
+    foot = '<p class="dp-card-action dp-actions"><a class="dp-button" href="#a">Open</a><a class="dp-link" href="#b">Copy</a></p>'
+    row = lambda name, extra: f'<ul id="{name}" class="dp-cards">' + "".join(
+        f'<li><article class="dp-card {extra}"><h3 class="dp-card-title">T</h3><p class="dp-card-text">{words}</p>{foot}</article></li>'
+        for words in ("Short.", "Longer sample words. " * 12)) + "</ul>"
+    return f'<div id="box" dir="{direction}" style="inline-size:{width};margin:0 auto;display:grid;gap:1rem">' + "".join([
+        card("side", "dp-card--side", CARD_PICTURE + body),
+        card("end", "dp-card--side", body + CARD_PICTURE),
+        card("flush", "dp-card--side dp-card--flush", CARD_PICTURE + body),
+        card("tall", "dp-card--side", CARD_PICTURE + long_body),
+        card("bare", "dp-card--side", CARD_WORDS),
+        card("headed", "dp-card--side", '<div class="dp-card-head"><h3 class="dp-card-title">Head</h3></div>' + CARD_PICTURE + body + foot),
+        '<div style="inline-size:18rem;max-inline-size:100%">' + card("column", "dp-card--side", CARD_PICTURE + body) + "</div>",
+        card("cover", "dp-card--cover", CARD_PICTURE + body),
+        card("cover-long", "dp-card--cover dp-card--deep", CARD_PICTURE + long_body),
+        card("cover-loose", "dp-card--cover dp-card--flush", CARD_PICTURE + CARD_WORDS),
+        card("compact", "dp-card--compact", CARD_WORDS),
+        card("normal", "", CARD_WORDS),
+        card("roomy", "dp-card--roomy", CARD_WORDS),
+        card("tight", "dp-card--flush dp-card--compact", CARD_WORDS + card("inside", "dp-card--flush", CARD_WORDS)),
+        row("plain-row", ""), row("flush-row", "dp-card--flush"), row("body-row", "dp-card--roomy"),
+        card("two-feet", "", '<p class="dp-card-text">One</p><p class="dp-card-action">First</p><p class="dp-card-action">Second</p>')
+        .replace('<article id="two-feet"', '<article style="block-size:20rem" id="two-feet"'),
+    ]) + "</div>"
+
+
+CARD_BOXES = """() => {
+    const rtl = document.querySelector('#box').dir === 'rtl', box = document.querySelector('#box').getBoundingClientRect();
+    const rect = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width, height: r.height,
+        start: rtl ? box.right - r.right : r.left, end: rtl ? box.right - r.left : r.right }; };
+    const cards = {};
+    for (const id of ['side', 'end', 'flush', 'tall', 'headed', 'column', 'cover', 'cover-long', 'cover-loose']) {
+        const card = document.getElementById(id), media = card.querySelector('.dp-card-media'), body = card.querySelector('.dp-card-body') || card.querySelector('.dp-card-title');
+        cards[id] = { card: rect(card), media: rect(media), body: rect(body), picture: rect(media.querySelector('img')),
+            fit: getComputedStyle(media.querySelector('img')).objectFit };
+    }
+    const pad = (id) => parseFloat(getComputedStyle(document.querySelector(`#${id} > .dp-card-title`)).paddingInlineStart) || parseFloat(getComputedStyle(document.getElementById(id)).paddingInlineStart);
+    const feet = [...document.querySelectorAll('.dp-cards')].map((row) => [row.id, [...row.querySelectorAll('.dp-card-action')].map((foot) => {
+        const card = foot.closest('.dp-card'), box = card.getBoundingClientRect(); return [Math.round(box.bottom - foot.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).paddingBottom)), Math.round(box.top)]; })]);
+    const two = [...document.querySelectorAll('#two-feet > .dp-card-action')].map(rect);
+    const [title, words] = document.querySelectorAll('#bare > *');
+    const air = words.getBoundingClientRect().top - title.getBoundingClientRect().bottom;
+    const spills = [...document.querySelectorAll('#box .dp-card')].filter((card) => card.scrollWidth > card.clientWidth + 1).map((card) => card.id || card.textContent.slice(0, 20));
+    return { cards, feet: Object.fromEntries(feet), two, air, pads: ['compact', 'normal', 'roomy', 'tight', 'inside'].map(pad), spills };
+}"""
+
+
+# Things a card can hold that aren't its own parts, or that bring a box of their own
+CARD_CHILDREN = "".join([
+    '<p>Plain sample words.</p>',
+    '<ul class="dp-list"><li class="dp-list-item"><span class="dp-list-title">Sample row</span></li></ul>',
+    '<table class="dp-table"><tbody><tr><td>Sample</td><td>12</td></tr></tbody></table>',
+    '<div class="dp-field"><label class="dp-field-label">Label <input class="dp-input"></label></div>',
+    '<button type="button" class="dp-button">Sample</button>',
+    '<div class="dp-card"><p class="dp-card-text">Inner sample.</p></div>',
+    '<div class="dp-card-head"><h3 class="dp-card-title">Sample head</h3><span class="dp-badge">New</span></div>',
+    '<div class="dp-card-action dp-actions"><a class="dp-link" href="#a">One</a><a class="dp-link" href="#b">Two</a></div>',
+])
+# A picture of one loud color, so a screenshot tells where it shows
+LOUD_PICTURE = ('<div class="dp-card-media"><img src="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'4\' height=\'3\'%3E'
+                '%3Crect width=\'4\' height=\'3\' fill=\'%23f0f\'/%3E%3C/svg%3E" width="4" height="3" alt=""></div>')
+
+
+def cards_children(browser):
+    """Anything put straight into a flush, side or cover card keeps clear of the picture and the edges"""
+    for width in ("20rem", "40rem"):
+        page = open_page(browser, "index.html", 1100, saved={"version": "basic"}, reduced_motion="reduce")
+        cards = []
+        for kind in ("dp-card--flush", "dp-card--side", "dp-card--cover"):
+            for body in (False, True):
+                for picture_first in (True, False):
+                    words = f'<div class="dp-card-body">{CARD_CHILDREN}</div>' if body else CARD_CHILDREN
+                    inner = LOUD_PICTURE + words if picture_first else words + LOUD_PICTURE
+                    cards.append(f'<article class="dp-card {kind}" data-k="{kind} body={body} picture-first={picture_first}">{inner}</article>')
+        page.evaluate("([h, w]) => { document.body.innerHTML = `<div style='inline-size:${w};margin:16px;display:grid;gap:16px'>${h}</div>` }", ["".join(cards), width])
+        page.wait_for_timeout(500)
+        fails = page.evaluate("""() => {
+            const fails = [];
+            for (const card of document.querySelectorAll('[data-k]')) {
+                const c = card.getBoundingClientRect(), media = card.querySelector(':scope > .dp-card-media').getBoundingClientRect();
+                const flush = card.matches('.dp-card--flush'), cover = card.matches('.dp-card--cover'), side = card.matches('.dp-card--side');
+                const beside = side && media.width < c.width - 2;
+                const note = (what) => fails.push(`${card.dataset.k}: ${what}`);
+                if (side && (c.width > 500) !== beside) note(`beside is ${beside}`);
+                // A flush card's boxes run to its edges, so there it is the words that keep clear
+                const boxes = [];
+                if (flush) {
+                    const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+                    for (let text; (text = walker.nextNode());) {
+                        if (!text.textContent.trim() || text.parentElement.closest('table')) continue;
+                        const range = document.createRange();
+                        range.selectNodeContents(text);
+                        boxes.push([text.textContent.trim(), range.getBoundingClientRect(), 8]);
+                    }
+                } else {
+                    const pad = parseFloat(getComputedStyle(card).paddingInlineStart);
+                    for (const kid of card.querySelectorAll(':scope > :not(.dp-card-media)')) boxes.push([kid.className || kid.tagName, kid.getBoundingClientRect(), pad - 1]);
+                }
+                for (const [what, r, room] of boxes) {
+                    if (r.left < c.left + room || r.right > c.right - room || r.top < c.top + room || r.bottom > c.bottom - room) note(`${what} touches an edge`);
+                    if (!cover && !(r.right <= media.left - 4 || r.left >= media.right + 4 || r.bottom <= media.top - 4 || r.top >= media.bottom + 4)) note(`${what} touches the picture`);
+                    if (cover && r.top - c.top < 150) note(`${what} is up on the picture`);
+                }
+                const kids = [...card.querySelectorAll(':scope > :not(.dp-card-media), :scope > .dp-card-body > *')].filter((kid) => !kid.matches('.dp-card-body'));
+                for (let i = 1; i < kids.length; i++) {
+                    // A foot keeps its air inside itself, as padding
+                    if (kids[i].getBoundingClientRect().top + parseFloat(getComputedStyle(kids[i]).paddingTop) < kids[i - 1].getBoundingClientRect().bottom + 6) note(`no air before ${kids[i].className || kids[i].tagName}`);
+                }
+            }
+            return fails;
+        }""")
+        check(f"cards {width}: any child of a flush, side or cover card keeps clear of the picture and edges", not fails, fails[:8])
+        # On a cover card the words have the card's own surface behind them, all round
+        shown = []
+        for card in page.locator(".dp-card--cover").all():
+            shot = base64.b64encode(card.screenshot()).decode()
+            shown.append(card.evaluate("""async (card, shot) => {
+                const image = new Image();
+                image.src = 'data:image/png;base64,' + shot;
+                await image.decode();
+                const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d', { willReadFrequently: true });
+                canvas.drawImage(image, 0, 0);
+                const c = card.getBoundingClientRect(), tops = [...card.querySelectorAll(':scope > :not(.dp-card-media)')].map((kid) => kid.getBoundingClientRect().top);
+                const loud = (x, y) => { const [r, g, b] = canvas.getImageData(x, y, 1, 1).data; return r > 200 && g < 60 && b > 200; };
+                let found = 0;
+                // Down both margins and the middle, from just above the first word to the foot
+                for (const x of [6, Math.round(c.width / 2), Math.round(c.width) - 7]) {
+                    for (let y = Math.round(Math.min(...tops) - c.top) - 4; y < c.height - 30; y += 3) if (loud(x, y)) found += 1;
+                }
+                return [found, loud(Math.round(c.width / 2), 40)];
+            }""", shot))
+        check(f"cards {width}: a cover card shows its picture above the words and its surface behind them", shown and all(found == 0 and above for found, above in shown), shown)
+        check(f"cards {width}: no errors with any child", not page.problems, page.problems[:2])
+        page.context.close()
+
+
+# Waits until the title of a focused card has risen all the way, for ten seconds at most. A fixed wait is
+# too short when a busy machine draws no frames: the rise only starts with the next frame.
+RISEN = """async (name) => {
+    const card = document.getElementById(name), title = card.querySelector('.dp-card-title');
+    const risen = () => getComputedStyle(title).transform.startsWith('matrix3d') && !title.getAnimations().length;
+    const end = performance.now() + 10000;
+    while (!risen() && performance.now() < end) await new Promise((done) => setTimeout(done, 50));
+    const { overflow, transformStyle: style } = getComputedStyle(card);
+    return { overflow, style, focus: card.matches(':has(:focus-visible)'), risen: risen() };
+}"""
+
+
+def cards_extras(browser):
+    """A tilted side or cover card's words still rise, a loading one keeps its picture's place, and odd contents behave"""
+    words = f'<div class="dp-card-body">{CARD_WORDS}</div>'
+    kinds = ("dp-card--side", "dp-card--cover")
+    page = open_page(browser, "index.html", 1100, saved={"version": "rendered"}, reduced_motion="no-preference")
+    html = "".join(f'<ul class="dp-cards" style="--dp-card-lone-max:none;inline-size:{width}"><li><article id="{name}" class="dp-card {kind} dp-tilt">{CARD_PICTURE}{words}</article></li></ul>'
+                   for name, kind, width in (("beside", kinds[0], "40rem"), ("cover", kinds[1], "20rem")))
+    page.evaluate("(h) => { document.body.innerHTML = h }", html)
+    page.wait_for_timeout(500)
+    for name in ("beside", "cover"):
+        title = page.locator(f"#{name} .dp-card-title")
+        before = title.bounding_box()["width"]
+        page.locator(f"#{name} .dp-link").focus()
+        page.keyboard.press("Shift")
+        found = page.evaluate(RISEN, name)
+        after = title.bounding_box()["width"]
+        # WebKit's boxes leave the perspective out, so only the other engines can measure the rise
+        check(f"cards: a tilted {name} card's words rise", found == {"overflow": "visible", "style": "preserve-3d", "focus": True, "risen": True}
+              and (ENGINE == "webkit" or after > before * 1.01), (found, before, after))
+    page.context.close()
+
+    page = open_page(browser, "index.html", 1100, saved={"version": "basic"}, reduced_motion="reduce")
+    html = "".join(f'<div style="inline-size:{width}" data-dp-state="loading"><article class="dp-card {kind}">{CARD_PICTURE}{words}</article></div>'
+                   for width, kind in (("40rem", kinds[0]), ("20rem", kinds[0]), ("20rem", kinds[1])))
+    html += (f'<article id="bare" class="dp-card dp-card--cover">{CARD_WORDS}</article>'
+             f'<div style="inline-size:40rem"><article id="stretched" class="dp-card dp-card--side" style="block-size:30rem">{CARD_PICTURE}{CARD_WORDS}</article></div>'
+             f'<article id="pop" class="dp-card dp-card--side" popover>{CARD_PICTURE}<p class="dp-card-text">Short.</p></article>')
+    page.evaluate("(h) => { document.body.innerHTML = h }", html)
+    page.wait_for_timeout(500)
+    found = page.evaluate("""() => {
+        const rect = (el) => el.getBoundingClientRect();
+        const places = [...document.querySelectorAll('[data-dp-state] .dp-card-media')].map((media) => [rect(media).height, parseFloat(getComputedStyle(media, '::before').height)]);
+        const bare = document.getElementById('bare'), stretched = document.getElementById('stretched'), pop = document.getElementById('pop');
+        const closed = getComputedStyle(pop).display;
+        pop.showPopover();
+        return {
+            places, closed,
+            bare: rect(bare.firstElementChild).top - rect(bare).top,
+            foot: rect(stretched).bottom - rect(stretched.querySelector('.dp-card-action')).bottom,
+            pop: [rect(pop).width, rect(pop.querySelector('.dp-card-media')).width],
+        };
+    }""")
+    check("cards: a loading side or cover card keeps a place for its picture", len(found["places"]) == 3 and all(box > 100 and shape > 100 for box, shape in found["places"]), found["places"])
+    check("cards: a cover card without a picture keeps no blank space", found["bare"] < 40, found["bare"])
+    check("cards: the foot of a tall side card stays at the bottom", found["foot"] < 30, found["foot"])
+    check("cards: a side popover is closed until opened, then wide enough for the picture beside", found["closed"] == "none" and found["pop"][1] < found["pop"][0] / 2, (found["closed"], found["pop"]))
+    page.context.close()
+
+
+def cards_around(browser):
+    """What a card's layout must leave alone: closed popovers, narrow columns, menus and dialogs inside, and a foot's own size"""
+    page = open_page(browser, "index.html", 1200, 800, saved={"version": "basic"}, reduced_motion="reduce")
+    picture = '<div class="dp-card-media"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></div>'
+    page.evaluate("(h) => { document.body.innerHTML = h }", "".join(
+        f'<div class="dp-card {kind}" popover id="pop-{i}">{picture}<p>Words</p></div>' for i, kind in enumerate(("", "dp-card--side", "dp-card--cover", "dp-card--flush")))
+        + "".join(f'<div class="dp-card {kind}" style="inline-size: 50rem">{picture}<p>Words</p><p>More</p><dialog class="dp-dialog" id="dialog-{i}">Sample</dialog></div>' for i, kind in enumerate(("dp-card--side", "dp-card--cover")))
+        + f'<div id="narrow" style="display: flex; inline-size: 18rem">{f'<div style="flex: 1"><div class="dp-card dp-card--side">{picture}<p>Words</p></div></div>' * 2}</div>'
+        + '<div class="dp-card dp-card--flush"><p>Words</p><button class="dp-button dp-card-action" id="flush-foot">Go</button></div>'
+          '<div class="dp-card"><p>Words</p><button class="dp-button dp-card-action" id="plain-foot">Go</button></div>')
+    shown = page.evaluate("[...document.querySelectorAll('[popover]')].filter((card) => card.getBoundingClientRect().height).map((card) => card.id)")
+    check("cards: a closed popover card stays hidden in every layout", not shown, shown)
+    page.evaluate("document.getElementById('pop-2').showPopover()")
+    check("cards: a cover popover card shows once it opens", page.locator("#pop-2").is_visible())
+    page.evaluate("document.getElementById('pop-2').hidePopover()")
+    columns = page.evaluate("[...document.querySelectorAll('#narrow > div')].map((column) => column.getBoundingClientRect().width)")
+    check("cards: side cards share a narrow row evenly", abs(columns[0] - columns[1]) < 1 and sum(columns) < 290, columns)
+    for i, kind in enumerate(("side", "cover")):
+        off = page.evaluate("""(id) => { const dialog = document.getElementById(id); dialog.showModal(); const box = dialog.getBoundingClientRect(); dialog.close();
+            return [box.left + box.right - document.documentElement.clientWidth, box.top + box.bottom - innerHeight].map(Math.abs) }""", f"dialog-{i}")
+        check(f"cards: a dialog written in a {kind} card opens in the middle", max(off) < 2, off)
+    tops = [page.locator(f"#{name}-foot").evaluate("(foot) => getComputedStyle(foot).paddingBlockStart") for name in ("flush", "plain")]
+    check("cards: a button as the foot gets no extra height from the air above it in a flush card", tops[0] == tops[1], tops)
+    page.context.close()
+
+
+def cards(browser):
+    """Cards: a picture beside, above or behind by the card's own width, sizes, feet, and text on every surface"""
+    cards_around(browser)
+    for width, text, direction in (("50rem", "", "ltr"), ("50rem", "", "rtl"), ("20rem", "", "ltr"), ("20rem", "200%", "rtl")):
+        page = open_page(browser, "index.html", 1280, saved={"version": "basic"})
+        page.evaluate("([h, size]) => { document.documentElement.style.fontSize = size; document.body.innerHTML = h }", [cards_fixture(width, direction), text])
+        page.wait_for_timeout(500)
+        found = page.evaluate(CARD_BOXES)
+        at, name = found["cards"], f"cards {width} {direction}{' 200% text' if text else ''}"
+        near = lambda a, b: abs(a - b) < 1.5
+        check(f"{name}: nothing spills out of a card", not found["spills"], found["spills"])
+        check(f"{name}: a picture is cropped, never squashed", all(c["fit"] == "cover" and near(c["picture"]["width"], c["media"]["width"]) and near(c["picture"]["height"], c["media"]["height"]) for c in at.values()), at)
+        stacked = lambda c: near(c["media"]["width"], c["card"]["width"]) and c["body"]["top"] >= c["media"]["bottom"] - 1 and c["media"]["height"] > c["card"]["width"] * 0.7
+        check(f"{name}: a side card in a narrow column stacks", stacked(at["column"]), at["column"])
+        if width == "20rem":
+            check(f"{name}: every side card stacks in a narrow box", all(near(at[k]["media"]["width"], at[k]["card"]["width"]) for k in ("side", "end", "flush", "tall")), at)
+        else:
+            for key in ("side", "flush", "tall"):
+                c = at[key]
+                check(f"{name}: the {key} picture sits beside the words and meets the card's edges",
+                      near(c["media"]["start"], c["card"]["start"]) and near(c["media"]["top"], c["card"]["top"]) and near(c["media"]["bottom"], c["card"]["bottom"])
+                      and c["body"]["start"] > c["media"]["end"] - 1 and c["media"]["width"] < c["card"]["width"] / 2, c)
+            c = at["end"]
+            check(f"{name}: a picture written after the words sits at the end", near(c["media"]["end"], c["card"]["end"]) and c["body"]["end"] < c["media"]["start"] + 1 and near(c["media"]["top"], c["card"]["top"]), c)
+            c = at["headed"]
+            check(f"{name}: a head written before the picture joins the words beside it", near(c["media"]["top"], c["card"]["top"]) and c["body"]["start"] > c["media"]["end"] - 1, c)
+        for key in ("cover", "cover-long", "cover-loose"):
+            c = at[key]
+            check(f"{name}: {key} has the picture across the card, behind the words", all(near(c["media"][side], c["card"][side]) for side in ("top", "start", "end")) and c["media"]["bottom"] > c["body"]["top"], c)
+            check(f"{name}: {key} shows picture above the words", c["body"]["top"] - c["card"]["top"] >= 100, c)
+        for row, feet in found["feet"].items():
+            check(f"{name}: the feet of {row} stay at the bottom", all(abs(gap) <= 1 for gap, _ in feet), feet)
+        one, two = found["two"]
+        check(f"{name}: a second foot follows the first at the bottom", two["top"] - one["bottom"] < 20 and two["bottom"] > one["top"], found["two"])
+        check(f"{name}: a side card without a body keeps air between its words", found["air"] >= 7, found["air"])
+        compact, normal, roomy, tight, inside = found["pads"]
+        check(f"{name}: compact, normal and roomy pad more each time, and flush follows", compact < normal < roomy and tight == compact and inside == normal, found["pads"])
+        check(f"{name}: no errors", not page.problems, page.problems[:2])
+        page.context.close()
+    cards_children(browser)
+    cards_extras(browser)
+    cards_text(browser)
+    check_controls(browser, "cards", "docs/card.html", 5)
+
+
+def cards_text(browser):
+    """Title, text, numbers and links read on every surface and layout, in every theme, look and version"""
+    words = CARD_WORDS
+    html = "".join(
+        f'<div class="dp-card {surface}">{words}<div class="dp-card">{words}</div></div>'
+        f'<div class="dp-card dp-card--cover {surface}">{CARD_PICTURE}<div class="dp-card-body">{words}</div></div>'
+        f'<div class="dp-card dp-card--side {surface}">{CARD_PICTURE}<div class="dp-card-body">{words}</div></div>'
+        for surface in ("", "dp-card--deep", "dp-card--spark"))
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    found = page.evaluate("(html) => {" + COLOR_MATH + """
+        document.body.innerHTML = html;
+        const fails = new Set();
+        let measured = 0;
+        // The surface under a word: the first filled box around it, every color of it when it is a gradient
+        const under = (el) => {
+            for (let box = el; box; box = box.parentElement) {
+                // A cover card's words sit on its panel, which carries the card's surface
+                const style = getComputedStyle(box, box.matches('.dp-card--cover') ? '::after' : null);
+                if (style.backgroundImage.startsWith('linear-gradient')) return (style.backgroundImage.match(/(?:rgba?|oklab|oklch|color)\\([^)]*\\)/g) || []).map(rgba);
+                if (rgba(style.backgroundColor)[3] === 255) return [rgba(style.backgroundColor)];
+            }
+            return [];
+        };
+        eachSetting((version, name) => {
+            for (const word of document.querySelectorAll('.dp-card :is(.dp-card-title, .dp-card-text, .dp-card-meta, .dp-link)')) {
+                const surfaces = under(word);
+                measured += 1;
+                const low = Math.min(...surfaces.map((surface) => ratio(rgba(getComputedStyle(word).color), surface)));
+                if (!surfaces.length || low < 4.5) fails.add(`${name} on ${word.closest('.dp-card').className}: ${word.className} ${low.toFixed(2)}`);
+            }
+        });
+        return { measured, fails: [...fails] };
+    }""", html)
+    check("cards: text and numbers read on every surface, layout, theme, look and version", found["measured"] > 0 and not found["fails"], (found["measured"], found["fails"][:8]))
+    page.context.close()
+
+
+# Text and edges that sit on a surface at any level
+DEPTH_WORDS = """<h3 class="dp-card-title" data-need="4.5">Title</h3><p class="dp-card-text" data-need="4.5">Muted text</p>
+<p data-need="4.5"><a class="dp-link" href="#a">Link</a></p><input class="dp-input" aria-label="Sample" data-edge>"""
+# The tones for wrong and right, which a color block has no colors of its own for
+DEPTH_TONES = """<p data-need="4.5" style="color: var(--dp-danger)">Wrong</p><p data-need="4.5" style="color: var(--dp-ok)">Right</p>"""
+
+
+def depth_fixture():
+    """A card and a plain box at every level, alone and inside a deep and a spark card"""
+    def row(holder, words):
+        return "".join(f'<div class="dp-card" data-dp-depth="{level}" data-level="{level}" data-in="{holder} card">{words}</div>'
+                       f'<div data-dp-depth="{level}" data-level="{level}" data-in="{holder} box">{words}</div>' for level in range(6))
+    blocks = "".join(f'<div class="dp-card dp-card--{tone}">{row(tone, DEPTH_WORDS)}</div>' for tone in ("deep", "spark"))
+    own = "".join(f'<div class="dp-card dp-card--{tone}" data-dp-depth="{level}" data-level="{level}" data-in="a {tone} card itself">{DEPTH_WORDS}'
+                  f'<div class="dp-card">{DEPTH_WORDS}</div></div>' for tone in ("deep", "spark") for level in range(6))
+    # A tray in a high box must not take that box's thickness
+    tray = f'<div data-dp-depth="5"><div data-dp-depth="0" data-level="0" data-in="a tray in a topmost box">{DEPTH_WORDS}</div></div>'
+    return row("page", DEPTH_WORDS + DEPTH_TONES) + blocks + own + tray
+
+
+def depth_contrast(browser):
+    """Text keeps 4.5:1 and a field's edge 3:1 on every level"""
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    found = page.evaluate("(html) => {" + COLOR_MATH + """
+        document.body.innerHTML = html;
+        const fails = new Set();
+        let lowText = [99, ''], lowEdge = [99, ''];
+        // What can be behind the words: the surface's color, or for a flat one in Rendered, its veil over both ends of the wash
+        const surfacesOf = (el) => {
+            // A flat surface shows what it lies on: a colored card, or the page, whose color is a wash in Rendered
+            let surface = el.closest('[data-dp-depth], .dp-card');
+            while (surface && getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement.closest('[data-dp-depth], .dp-card');
+            if (surface) return [rgba(getComputedStyle(surface).backgroundColor)];
+            return (document.documentElement.dataset.dpVersion === 'rendered' ? ['--dp-wash-from', '--dp-wash-to'] : ['--dp-ground']).map((name) => [...token(name).slice(0, 3), 255]);
+        };
+        const worst = (color, surfaces) => Math.min(...surfaces.map((under) => ratio(over(color, under), under)));
+        eachSetting((version, name) => {
+            for (const surface of document.querySelectorAll('[data-level]')) {
+                const group = surface.dataset.in;
+                for (const el of surface.querySelectorAll('[data-need]')) {
+                    const text = el.querySelector('a') || el;
+                    if (surfacesOf(el).some((under) => under[3] < 255)) fails.add(`${name} ${group} ${surface.dataset.level}: see-through`);
+                    const value = worst(rgba(getComputedStyle(text).color), surfacesOf(el));
+                    const where = `${name}, ${group} level ${surface.dataset.level}, ${el.textContent}`;
+                    if (value < lowText[0]) lowText = [value, where];
+                    if (value < 4.5) fails.add(`${where} ${value.toFixed(2)}`);
+                }
+                // A field on a flat surface on the page has the page itself behind it, as a field without a surface does
+                for (const field of surface.querySelectorAll(surface.dataset.level === '1' && group.startsWith('page') ? '#none' : '[data-edge]')) {
+                    const value = worst(rgba(getComputedStyle(field).borderTopColor), surfacesOf(field));
+                    const where = `${name}, ${group} level ${surface.dataset.level}, field edge`;
+                    if (value < lowEdge[0]) lowEdge = [value, where];
+                    if (value < 3) fails.add(`${where} ${value.toFixed(2)}`);
+                }
+            }
+        });
+        return { fails: [...fails], lowText, lowEdge };
+    }""", depth_fixture())
+    note("depth: lowest text contrast", f"{found['lowText'][0]:.2f} on {found['lowText'][1]}")
+    note("depth: lowest field edge contrast", f"{found['lowEdge'][0]:.2f} on {found['lowEdge'][1]}")
+    check("depth: text and field edges read on every level", not found["fails"], (len(found["fails"]), found["fails"][:8]))
+    page.context.close()
+
+
+# Two themes of a page's own: a white ground with a greyer raised color, and a black one
+DEPTH_THEMES = {
+    "white": "--dp-ground:#fff;--dp-raised:#f1f1f3;--dp-sunken:#e4e4e8;--dp-ink:#111;--dp-muted:#555;--dp-line:#777;--dp-wash-from:#fff;--dp-wash-to:#fff",
+    "black": "--dp-ground:#000;--dp-raised:#111;--dp-sunken:#222;--dp-ink:#eee;--dp-muted:#aaa;--dp-line:#777;--dp-wash-from:#000;--dp-wash-to:#000",
+}
+# Empty surfaces, with room round each for its side. No cast shadows, so only tone and edge can tell them apart.
+DEPTH_ROWS = """<div style="display: grid; gap: 30px; padding: 30px; --dp-depth-lift: 0">""" + "".join(
+    f'<div style="display: flex; gap: 30px">' + "".join(f'<div class="dp-card{tone}" data-dp-depth="{level}" data-row="{name}" style="inline-size: 60px; block-size: 50px; padding: 0"></div>' for level in range(6)) + "</div>"
+    for name, tone in (("plain", ""), ("deep", " dp-card--deep"), ("spark", " dp-card--spark"))) + """
+    <div data-dp-depth="0" id="tray" style="inline-size: 200px; padding: 20px"><div class="dp-card" id="lying" style="block-size: 50px"></div></div></div>"""
+
+# Reads a screenshot: each surface's color, how far its edge reaches past it on the shaded side,
+# and how wide a band lies inside its lit side. Differences are distances in OKLab.
+DEPTH_DRAWN = "async ([data]) => {" + READ_SCREENSHOT + """
+    const lab = (x, y) => {
+        const [r, g, b] = [...context.getImageData(Math.round(x), Math.round(y), 1, 1).data].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+        const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+        const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+        const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+        return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+    };
+    const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const run = (start, step, against) => { let n = 0; while (n < 8 && apart(lab(start[0] + step * n, start[1]), against) > 0.025) n += 1; return n; };
+    // To the outer edge: a side the color of the page still ends in a line
+    const reach = (x, y) => { const page = lab(x + 14, y); let far = 0; for (let n = 0; n < 8; n += 1) if (apart(lab(x + n, y), page) > 0.025) far = n + 1; return far; };
+    const drawn = (el) => {
+        const box = el.getBoundingClientRect(), middle = box.top + box.height / 2;
+        const face = lab(box.left + box.width / 2, middle);
+        const shade = lab(box.right + 1, middle);
+        return { face, side: apart(shade, face) > 0.04 ? reach(box.right, middle) : 0, darker: shade[0] < face[0], inside: run([box.left, middle], 1, face), rim: run([box.right - 1, middle], -1, face) };
+    };
+    const rows = {};
+    for (const el of document.querySelectorAll('[data-row]')) (rows[el.dataset.row] ||= []).push(drawn(el));
+    const tray = document.getElementById('tray').getBoundingClientRect();
+    return { rows, lying: apart(drawn(document.getElementById('lying')).face, lab(tray.left + 10, tray.top + tray.height / 2)) };
+}"""
+
+
+def depth_drawn(browser):
+    """On the screen, with no shadows: each level has a visibly thicker side than the one below, or a visibly lighter tone"""
+    page = open_page(browser, "depth-fixture.html", 800, 600, reduced_motion="reduce",
+                     before=lambda p: p.route("**/depth-fixture.html", lambda route: route.fulfill(content_type="text/html",
+                         body='<!DOCTYPE html><link rel="stylesheet" href="dist/depth-ui.css"><link rel="stylesheet" href="dist/depth-ui-rendered.css"><body>')))
+    page.evaluate("(html) => { document.body.innerHTML = html; }", DEPTH_ROWS)
+    settings = [(theme, look, version, more) for theme in ("fig", "orchard", "harbor") for look in ("light", "dark")
+                for version in ("basic", "rendered") for more in (False, True)]
+    settings += [(theme, look, version, False) for theme, look in (("white", "light"), ("black", "dark")) for version in ("basic", "rendered")]
+    fails, smallest_side, smallest_tone = [], (99, ""), (99, "")
+    for theme, look, version, more in settings:
+        name = f"{theme} {look} {version}{' more contrast' if more else ''}"
+        page.evaluate("""([theme, look, version, more, own]) => {
+            const root = document.documentElement;
+            Object.assign(root.dataset, { dpTheme: theme, dpLook: look, dpVersion: version });
+            if (more) root.dataset.dpContrast = 'more'; else delete root.dataset.dpContrast;
+            root.style.cssText = own;
+        }""", [theme, look, version, more, DEPTH_THEMES.get(theme, "")])
+        found = page.evaluate(DEPTH_DRAWN, [base64.b64encode(page.screenshot()).decode()])
+        if found["lying"] < 0.03:
+            fails.append(f"{name}: a card lying in a sunken tray is {found['lying']:.3f} from it")
+        for row, levels in found["rows"].items():
+            for level, (low, high) in enumerate(zip(levels, levels[1:])):
+                where = f"{name}, {row}, levels {level} and {level + 1}"
+                tone = sum((a - b) ** 2 for a, b in zip(low["face"], high["face"])) ** 0.5
+                side = high["side"] - low["side"]
+                if level == 0:  # sunken is told by the band inside its shaded side, or the lit edge across from it
+                    if max(low["inside"] - high["inside"], low["rim"] - high["rim"]) < 1 and tone < 0.02:
+                        fails.append(f"{where}: no edge inside the sunken one")
+                    continue
+                if side < 1 and tone < 0.02:
+                    fails.append(f"{where}: side {low['side']}px then {high['side']}px, tone {tone:.3f}")
+                if high["face"][0] < low["face"][0] - 0.004:
+                    fails.append(f"{where}: the higher one is darker")
+                if high["side"] and high["face"][0] > 0.1 and not high["darker"] and not more:  # nothing is darker than a black face
+                    fails.append(f"{where}: the side is lighter than the face, though the light comes from the other corner")
+                smallest_side = min(smallest_side, (side, where))
+                smallest_tone = min(smallest_tone, (tone, where))
+    note("depth: smallest step in side thickness above flat", f"{smallest_side[0]}px at {smallest_side[1]}")
+    note("depth: smallest step in tone above flat", f"{smallest_tone[0]:.3f} at {smallest_tone[1]}")
+    check(f"depth: neighbouring levels differ as drawn, in {len(settings)} settings", not fails, (len(fails), fails[:8]))
+    page.context.close()
+
+
+# Parts written in odd ways: closed ones stay closed, and nothing but the look changes
+DEPTH_PARTS = """<div id="plain" class="dp-card">Plain</div>
+<div class="dp-card" id="wrong" data-dp-depth="9">Not a level</div>
+<div id="surface" data-dp-depth="3">
+  <div popover class="dp-menu" role="menu" id="menu" data-dp-depth="4"><button type="button" class="dp-menu-item">Sample</button></div>
+  <dialog class="dp-dialog" id="dialog" data-dp-depth="5" aria-label="Sample"><p>Sample</p></dialog>
+  <div class="dp-card" popover id="pop" data-dp-depth="2">Sample</div>
+  <div class="dp-card" hidden id="gone" data-dp-depth="2">Sample</div>
+  <p id="inner">No level of its own</p>
+  <div data-dp-depth="0" id="nested">Sunken inside lifted</div>
+</div>
+<header class="dp-nav" id="bar" data-dp-depth="4"><a class="dp-nav-brand" href="#a">Sample</a></header>
+<div class="dp-card dp-card--deep"><div data-dp-theme="harbor" data-dp-depth="3" id="themed">Its own theme</div></div>
+<div data-dp-theme="harbor" data-dp-depth="3" id="alone">Its own theme</div>
+<header class="dp-nav dp-nav--plain" id="plain-bar" data-dp-depth="3"><a class="dp-nav-brand" href="#a">Sample</a></header>
+<div class="dp-hero-note" id="note" data-dp-depth="3">Sample</div>
+<div class="dp-card" data-dp-depth="0" id="tray-card">Sample</div>
+<div data-dp-depth="4" id="box-with-tables">
+  <div class="dp-table-scroll"><table class="dp-table dp-table--sticky"><thead><tr><th id="own-head">Sample</th></tr></thead></table></div>
+  <div class="dp-card-body"><div class="dp-table-scroll"><table class="dp-table dp-table--sticky"><thead><tr><th id="body-head">Sample</th></tr></thead></table></div></div>
+  <dialog class="dp-dialog" open style="position: static"><div class="dp-table-scroll"><table class="dp-table dp-table--sticky"><thead><tr><th id="dialog-head">Sample</th></tr></thead></table></div></dialog>
+  <div class="dp-toast"><div class="dp-table-scroll"><table class="dp-table dp-table--sticky"><thead><tr><th id="toast-head">Sample</th></tr></thead></table></div></div>
+</div>"""
+
+DEPTH_LOOK = """(id) => { const s = getComputedStyle(document.getElementById(id));
+    return { fill: s.backgroundColor, ink: s.color, edge: s.borderTopWidth + ' ' + s.borderTopStyle, color: s.borderBottomColor,
+             shadow: s.boxShadow, z: s.zIndex, shown: s.display !== 'none' }; }"""
+
+
+def depth_edges(browser):
+    """Flat words never lie on a bare picture, and browsers without light-dark() keep every edge"""
+    page = open_page(browser, "index.html", reduced_motion="reduce")
+    page.evaluate("""() => { document.body.innerHTML = '<div class="dp-card dp-card--cover" data-dp-depth="1" id="cover"><div class="dp-card-media"></div><p>Words</p></div>'; }""")
+    fill = page.evaluate("getComputedStyle(document.getElementById('cover'), '::after').backgroundColor")
+    check("depth: a flat cover card keeps the panel behind its words", fill != "rgba(0, 0, 0, 0)", fill)
+    page.context.close()
+    old = (ROOT / "dist" / "depth-ui.css").read_text(encoding="utf-8").replace("light-dark(#fff, #000)", "not-a-function(#fff, #000)").replace("light-dark(", "not-a-function(")
+    page = open_page(browser, "index.html", saved={"contrast": "more"}, reduced_motion="reduce",
+                     before=lambda p: p.route("**/dist/depth-ui.css*", lambda route: route.fulfill(body=old, content_type="text/css")))
+    page.evaluate("""() => { document.documentElement.dataset.dpContrast = 'more'; document.body.innerHTML = [0, 1, 2, 3, 4, 5].map((n) => `<div class="dp-card" data-dp-depth="${n}">${n}</div>`).join(''); }""")
+    bare = page.evaluate("[...document.querySelectorAll('[data-dp-depth]')].filter((el) => getComputedStyle(el).boxShadow === 'none').map((el) => el.dataset.dpDepth)")
+    check("depth: every level has its edge without light-dark(), with more contrast", not bare, bare)
+    page.context.close()
+
+
+def depth(browser):
+    """data-dp-depth: six levels that read, on any surface, without opening, hiding or stacking anything"""
+    depth_contrast(browser)
+    depth_drawn(browser)
+    depth_edges(browser)
+    for version in ("basic", "rendered"):
+        page = open_page(browser, "docs/depth.html", saved={"version": version}, reduced_motion="reduce")
+        page.wait_for_timeout(500)
+        page.evaluate("(html) => { document.body.innerHTML = html; }", DEPTH_PARTS)
+        look = lambda ident: page.evaluate(DEPTH_LOOK, ident)
+        plain, wrong = look("plain"), look("wrong")
+        check(f"depth {version}: a value that isn't a level leaves the card as it was", wrong == plain, (plain, wrong))
+        check(f"depth {version}: a card without a level has no edge", plain["edge"] == "0px none", plain)
+        check(f"depth {version}: closed menus, dialogs, popovers and hidden cards stay away", not any(look(i)["shown"] for i in ("menu", "dialog", "pop", "gone")))
+        check(f"depth {version}: a level never sets the stacking order", all(look(i)["z"] == "auto" for i in ("surface", "nested", "wrong")))
+        check(f"depth {version}: what is inside gets no level of its own", look("inner")["edge"] == "0px none" and look("inner")["shadow"] == "none", look("inner"))
+        check(f"depth {version}: a level inside a level keeps its own", look("nested")["fill"] != look("surface")["fill"] and "inset" in look("nested")["shadow"], (look("surface"), look("nested")))
+        fill = look("box-with-tables")["fill"]
+        check(f"depth {version}: a sticky head straight in a leveled box or its body takes the box's tone", look("own-head")["fill"] == fill == look("body-head")["fill"], (fill, look("own-head"), look("body-head")))
+        check(f"depth {version}: a sticky head in another surface inside it keeps its own", fill not in (look("dialog-head")["fill"], look("toast-head")["fill"]), (fill, look("dialog-head"), look("toast-head")))
+        glass = [page.evaluate(f"getComputedStyle(document.getElementById('{i}'), '::before').content") for i in ("plain-bar", "note", "bar")]
+        check(f"depth {version}: no glass lies over a level", glass == ["none"] * 3, glass)
+        check(f"depth {version}: a box with a theme of its own looks the same in a deep card as outside", look("themed") == look("alone"), (look("themed"), look("alone")))
+        for ident, opener in (("menu", "showPopover"), ("dialog", "showModal"), ("pop", "showPopover")):
+            page.evaluate(f"document.getElementById('{ident}').{opener}()")
+            open_look = look(ident)
+            check(f"depth {version}: an open {ident} takes its level", open_look["shown"] and open_look["shadow"].count("inset") == 2 and "0px 0px 0px 1px" in open_look["shadow"], open_look)
+            page.evaluate(f"document.getElementById('{ident}').{'close' if ident == 'dialog' else 'hidePopover'}()")
+        if version == "basic":
+            bar, deep = page.evaluate("() => {" + COLOR_MATH + """
+                return [rgba(getComputedStyle(document.getElementById('bar')).backgroundColor), token('--dp-deep')];
+            }""")
+            check("depth: the navigation bar keeps its color", all(abs(a - b) < 3 for a, b in zip(bar, deep)), (bar, deep))
+        page.evaluate("document.getElementById('surface').style.setProperty('--dp-depth-lift', '0')")
+        flat = look("surface")["shadow"]
+        check(f"depth {version}: --dp-depth-lift 0 casts nothing", flat.count("0px 0px 0px 0px") >= 2, flat)
+        page.context.close()
+    for look in ("light", "dark"):
+        page = open_page(browser, "docs/depth.html", color_scheme=look, forced_colors="active", reduced_motion="reduce")
+        page.wait_for_timeout(300)
+        if page.evaluate("matchMedia('(forced-colors: active)').matches"):
+            page.evaluate("(html) => { document.body.innerHTML = html; }", depth_fixture())
+            edges = page.evaluate("""() => [...document.querySelectorAll('[data-level]')].filter((el) => {
+                const s = getComputedStyle(el), level = Number(el.dataset.level), side = `${1 + Math.max(level - 1, 0)}px`;
+                return s.borderTopWidth !== '1px' || s.borderRightWidth !== side || s.borderBottomWidth !== side
+                    || s.borderTopStyle !== (level === 0 ? 'dashed' : 'solid') || s.borderTopColor === s.backgroundColor; }).length""")
+            check(f"depth: forced colors, {look}: the border tells each level, dashed when sunken", edges == 0, edges)
+        else:
+            note(f"depth: {ENGINE} has no forced colors, so the edges are not measured")
+        page.context.close()
+
+
+# The fixed and sticky things on the page, found once for each walk
+FIND_STUCK = """() => { window.__stuck = [...document.querySelectorAll('body *')].filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position)) }"""
+# What hides the focused element: null when nothing does. The page's scroll
+# padding leaves room between the bars. An element taller than that has to show
+# one end with its focus ring, or fill the room, as WebKit centers a tall one.
+# A text area has to show its start: Chrome and WebKit only bring the line you type on into view.
+FOCUS_COVERED = """async () => {
+    // WebKit scrolls to the focused element a frame later
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const at = document.activeElement;
+    // a choice hides its input, and its label is what the visitor sees
+    const seen = (at.getBoundingClientRect().width < 4 && at.closest('label')) || at;
+    const box = seen.getBoundingClientRect();
+    const name = (e) => e.localName + [...e.classList].map((c) => '.' + c).join('');
+    const found = (by) => [name(seen), (seen.textContent || seen.ariaLabel || '').trim().slice(0, 30), by, Math.round(box.top)];
+    // the part the window and its own scroll boxes show: what they cut off, nothing covers
+    const shown = { left: Math.max(box.left, 0), right: Math.min(box.right, innerWidth), top: Math.max(box.top, 0), bottom: Math.min(box.bottom, innerHeight) };
+    const padding = getComputedStyle(document.documentElement);
+    const start = parseFloat(padding.scrollPaddingTop) || 0, end = innerHeight - (parseFloat(padding.scrollPaddingBottom) || 0);
+    let room = end - start, width = innerWidth;
+    for (let e = seen.parentElement; e !== document.body; e = e.parentElement) {
+        if (getComputedStyle(e).overflowY === 'visible') continue;
+        const o = e.getBoundingClientRect();
+        shown.left = Math.max(shown.left, o.left); shown.right = Math.min(shown.right, o.right);
+        shown.top = Math.max(shown.top, o.top); shown.bottom = Math.min(shown.bottom, o.bottom);
+        room = Math.min(room, o.height); width = Math.min(width, o.width);
+    }
+    const isTall = box.height > room, isTextArea = seen.localName === 'textarea';
+    if (shown.right - shown.left < Math.min(box.width, width) - 1) {
+        const table = seen.closest('.dp-table-scroll');
+        return found(table && table.scrollWidth > table.clientWidth ? 'the side of its table' : 'an edge at its side');
+    }
+    if (shown.bottom - shown.top < (isTall || isTextArea ? 1 : box.height - 1)) return found('an edge');
+    const others = window.__stuck.filter((over) => !over.contains(seen) && !seen.contains(over));
+    if (isTall || isTextArea) {
+        const middle = (shown.left + shown.right) / 2;
+        const clear = (from, to) => {
+            for (let y = from; y < to; y++) {
+                const hit = document.elementFromPoint(middle, y);
+                if (!hit || others.some((over) => over.contains(hit))) return false;
+            }
+            return true;
+        };
+        if (isTall && box.top <= start + 1 && box.bottom >= end - 1) return clear(start + 1, start + 22) ? null : found('all over');
+        // a line of it, and 5px for the ring outside
+        const startShows = box.top > shown.top - 1 && clear(box.top - 5, box.top + 16);
+        const endShows = !isTextArea && box.bottom < shown.bottom + 1 && clear(box.bottom - 16, box.bottom + 5);
+        return startShows || endShows ? null : found('at both ends');
+    }
+    const by = others.filter((over) => {
+        const o = over.getBoundingClientRect();
+        const left = Math.max(shown.left, o.left), right = Math.min(shown.right, o.right);
+        const top = Math.max(shown.top, o.top), bottom = Math.min(shown.bottom, o.bottom);
+        if (right - left < 1 || bottom - top < 1) return false;
+        // outside a rounded corner the page behind shows, and that covers nothing
+        const radius = Math.min(parseFloat(getComputedStyle(seen).borderTopLeftRadius) || 0, box.width / 2, box.height / 2);
+        const inside = (x, y) => Math.max(box.left + radius - x, x - box.right + radius, 0) ** 2
+            + Math.max(box.top + radius - y, y - box.bottom + radius, 0) ** 2 <= radius ** 2;
+        return [0.2, 0.5, 0.8].some((x) => [0.2, 0.5, 0.8].some((y) => {
+            const at = [left + (right - left) * x, top + (bottom - top) * y];
+            const hit = inside(...at) && document.elementFromPoint(...at);
+            return hit && over.contains(hit) && !seen.contains(hit);
+        }));
+    });
+    return by.length ? found(by.map(name).join(' ')) : null;
+}"""
+
+
+def walk_focus(page, key):
+    """Presses Tab or Shift+Tab to the end of the page: the stops, and those that are covered"""
+    page.evaluate(FIND_STUCK)
+    stops, covered = 0, []
+    for _ in range(900):
+        page.keyboard.press(key)
+        state = page.evaluate("""(key) => { const e = document.activeElement;
+            if (!e || e === document.body) return 'body';
+            if (e.dataset.walked === key) return 'seen';
+            e.dataset.walked = key; return 'new'; }""", key)
+        if state == "seen" or (state == "body" and stops):
+            break
+        if state == "new":
+            stops += 1
+            found = page.evaluate(FOCUS_COVERED)
+            if found:
+                covered.append(found)
+    return stops, covered
+
+
+def focus_fixture(bar, sidebar):
+    """A page with everything that stays put: the panel button, a bar at the top or a tab bar, a sticky sidebar and table head"""
+    links = "".join(f'<li><a class="dp-sidebar-link" href="#main"><span class="dp-sidebar-label">Section {n}</span></a></li>' for n in range(1, 21))
+    rows = "".join(f'<tr><th scope="row">Item {n}</th><td><button type="button">Edit {n}</button></td></tr>' for n in range(1, 30))
+    fields = "".join(f'<p><label class="dp-field">Field {n}<input class="dp-input"></label></p>'
+                     f'<p><button type="button" class="dp-button" style="inline-size: 100%">Wide {n}</button></p>'
+                     f'<p style="text-align: end"><a href="#main">At the end {n}</a></p>' for n in range(1, 9))
+    top = """<header class="dp-nav"><a class="dp-nav-brand" href="#main">Sample</a>
+        <button type="button" class="dp-nav-toggle" popovertarget="menu">Menu</button>
+        <nav class="dp-nav-menu" id="menu" popover aria-label="Main"><ul class="dp-nav-links"><li><a href="#main">Home</a></li></ul></nav></header>"""
+    tabs = '<nav class="dp-nav dp-nav--bottom" aria-label="Tabs"><ul class="dp-nav-links">' + "".join(
+        f'<li><a href="#main">{name}</a></li>' for name in ("Home", "Search", "Orders", "Account")) + "</ul></nav>"
+    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+    <title>Focus</title><script src="dist/js/head.js"></script><link rel="stylesheet" href="dist/depth-ui.css">
+    <link rel="stylesheet" href="dist/depth-ui-rendered.css"></head><body><a class="dp-skip" href="#main">Skip</a>{top if 'top' in bar else ''}
+    <div class="dp-wrap dp-sidebar-layout"><aside class="dp-sidebar dp-sidebar--sticky {sidebar}" aria-label="Sections">
+    <nav class="dp-sidebar-nav" aria-label="Sections"><ul class="dp-sidebar-list">{links}</ul></nav></aside>
+    <main id="main"><h1>Sample</h1>{fields}<div class="dp-table-scroll" tabindex="0" role="region" aria-label="Items"><table class="dp-table dp-table--sticky"><thead><tr><th scope="col">Name</th>
+    <th scope="col">Action</th></tr></thead><tbody>{rows}</tbody></table></div>{fields}</main></div>{tabs if 'tabs' in bar else ''}
+    <script type="module">import * as dp from './dist/js/depth-ui.js'; dp.start();</script></body></html>"""
+
+
+FOCUS_WINDOWS = ((320, 640), (768, 800), (1280, 720))
+FOCUS_PAGES = [SHOP, "docs/toast.html", "docs/table.html", "docs/sidebar.html"]
+
+
+# At 320px with 200% text these are wider than the box around them. So is the Copy button of every docs page.
+WIDER_THAN_THEIR_BOX = {"docs/toast.html": (".dp-toast-action", ".dp-close"), "docs/sidebar.html": (".dp-sidebar-link",)}
+
+
+def is_known_cut(stop, path, width, text):
+    """Whether a stop is cut off at its side the way it was in 0.5.0: a sort button in a table that scrolls sideways,
+    which Chrome leaves where it is while a part shows, or one of the controls that are wider than their box"""
+    name, words, by, _ = stop
+    if by == "the side of its table":
+        return ".dp-table-sort" in name
+    is_copy = path.startswith("docs/") and words == "Copy"
+    is_wider = is_copy or any(part in name for part in WIDER_THAN_THEIR_BOX.get(path, ()))
+    return by == "an edge at its side" and width == 320 and text == "200" and is_wider
+
+
+def focus(browser):
+    """No focused control is covered by the panel button, a bar, a sticky sidebar or a sticky table head.
+    --window walks at some of the widths only, and --whole-walk walks every docs page too."""
+    fixtures = {f"focus fixture: {bar} {side or 'start'}": focus_fixture(bar, side)
+                for bar, side in (("top", ""), ("top", "dp-sidebar--end"), ("tabs", ""), ("top tabs", "dp-sidebar--end"))}
+    whole = "--whole-walk" in sys.argv
+    pages = [*fixtures, *(["index.html", "examples/coffee-shop/about.html", "examples/coffee-shop/menu.html", SHOP, *DOCS] if whole else FOCUS_PAGES)]
+    # 200% is the browser's own text size, which only Chrome can be told here
+    texts = ("", "150", "200") if ENGINE == "chrome" else ("", "150")
+    for path in pages:
+        for version in VERSIONS:
+            for width, height in (window for window in FOCUS_WINDOWS if window[0] in WIDTHS):
+                for text in texts:
+                    if not whole and path not in fixtures and (text == "150" or version == "rendered"):
+                        continue
+                    html = fixtures.get(path)
+                    page = open_page(browser, "focus-fixture.html" if html else path, width, height, saved={"version": version, "text": "" if text == "200" else text},
+                                     reduced_motion="reduce", before=html and (lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html"))))
+                    if text == "200":
+                        page.context.new_cdp_session(page).send("Page.setFontSizes", {"fontSizes": {"standard": 32}})
+                    page.wait_for_timeout(400)
+                    for key in ("Tab", "Shift+Tab"):
+                        stops, covered = walk_focus(page, key)
+                        known = [stop for stop in covered if is_known_cut(stop, path, width, text)]
+                        covered = [stop for stop in covered if stop not in known]
+                        setting = f"focus: {path} {version} {width}px {text or '100'}% {key}"
+                        if known:
+                            note(f"{setting}: {len(known)} of {stops} cut off at a side, for a reason we know")
+                        check(f"{setting}: nothing covered", stops and not covered, f"{len(covered)} of {stops}: {covered[:4]}")
+                    page.context.close()
+
+
+def focus_moves(browser):
+    """The same in a long dialog, beside a tab bar and with an open toast, and Tab brings what is half hidden into view"""
+    dialog_fields(browser, focus_fixture("top", ""))
+    tab_reveals(browser, focus_fixture("top", ""))
+    tab_bar_clear(browser, focus_fixture("tabs", ""))
+    toast_clear(browser, focus_fixture("tabs", ""))
+
+
+def dialog_fields(browser, html):
+    """In a dialog with a form longer than the window, every field you Tab to shows whole"""
+    page = open_page(browser, "focus-fixture.html", 320, 640, reduced_motion="reduce",
+                     before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+    page.evaluate("""() => {
+        const fields = Array.from({ length: 12 }, (_, n) => `<label class="dp-field">Field ${n + 1}<input class="dp-input"></label>`).join('');
+        document.body.insertAdjacentHTML('beforeend', `<dialog class="dp-dialog" aria-label="Sample"><div class="dp-dialog-body">${fields}</div></dialog>`);
+        document.querySelector('.dp-dialog').showModal();
+    }""")
+    for key in ("Tab", "Shift+Tab"):
+        stops, covered = walk_focus(page, key)
+        check(f"focus: {key} in a long dialog shows every field whole", stops >= 11 and not covered, f"{len(covered)} of {stops}: {covered[:4]}")
+    page.context.close()
+
+
+def tab_reveals(browser, html):
+    """Tab brings a control that shows only in part wholly into view, also in Firefox, which leaves it there; a click
+    never scrolls. Every browser stands in for Firefox: it says it is one, and its own scroll to the focus is stopped."""
+    page = open_page(browser, "focus-fixture.html", 768, 800, reduced_motion="reduce", before=lambda p: (
+        p.add_init_script("CSS.supports = () => true"),
+        p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html"))))
+    page.wait_for_timeout(400)
+    page.evaluate(FIND_STUCK)
+    page.evaluate("""() => {
+        // puts the first one at the bar, or the last one at the window's end, with this much of it showing
+        window.place = (selector, at, shows) => {
+            document.activeElement.blur();
+            window.next = [...document.querySelectorAll(selector)].at(at === 'bar' ? 0 : -1);
+            const box = next.getBoundingClientRect(), bar = document.querySelector('.dp-nav').getBoundingClientRect().bottom;
+            scrollBy({ top: at === 'bar' ? box.bottom - bar - shows : box.top - innerHeight + shows, behavior: 'instant' });
+        };
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Tab') { event.preventDefault(); next.focus({ preventScroll: true }); }
+        });
+    }""")
+    for selector in ("main .dp-button", "main .dp-input", "main p a", ".dp-table-scroll"):
+        for at in ("bar", "end"):
+            for shows in (0, 10):
+                page.evaluate("(where) => place(...where)", [selector, at, shows])
+                if at == "bar":
+                    page.evaluate("next.focus({ preventScroll: true })")
+                    check(f"focus: the check itself sees {selector} with {shows}px showing", page.evaluate(FOCUS_COVERED))
+                    page.evaluate("next.blur()")
+                else:
+                    room = page.evaluate("Math.round(innerHeight - next.getBoundingClientRect().top)")
+                    check(f"focus: {selector} starts with {shows}px showing at the end", abs(room - shows) < 2, room)
+                page.keyboard.press("Tab")
+                found = page.evaluate(FOCUS_COVERED)
+                check(f"focus: Tab brings {selector} with {shows}px showing at the {at} into view", not found, found)
+    # In a box of its own that scrolls, only that box moves: here a sticky sidebar and a dialog
+    page.evaluate("""() => {
+        document.body.insertAdjacentHTML('beforeend', `<dialog class="dp-dialog"><div class="dp-dialog-body" style="max-block-size: 200px; overflow-y: auto">
+            <p style="block-size: 400px"></p><button type="button">In a dialog</button><p style="block-size: 400px"></p></div></dialog>`);
+        // puts it at the end of its box, with this much of it showing
+        window.placeIn = (element, box, shows) => {
+            document.activeElement.blur();
+            window.next = element;
+            box.scrollBy({ top: element.getBoundingClientRect().top - box.getBoundingClientRect().bottom + shows, behavior: 'instant' });
+        };
+        window.look = () => { const a = next.getBoundingClientRect(), b = next.closest('.dp-sidebar, .dp-dialog-body').getBoundingClientRect();
+            return [a.top >= b.top - 1 && a.bottom <= b.bottom + 1, Math.round(scrollY)]; };
+        scrollTo({ top: 700, behavior: 'instant' });
+    }""")
+    for shows in (0, 10):
+        page.evaluate("(shows) => placeIn(document.querySelectorAll('.dp-sidebar-link')[15], document.querySelector('.dp-sidebar'), shows)", shows)
+        page.keyboard.press("Tab")
+        page.wait_for_timeout(100)
+        check(f"focus: Tab brings a sidebar link with {shows}px showing into view, and the page stays", page.evaluate("look()") == [True, 700], page.evaluate("look()"))
+    # wholly in view in its box, but low on the window, where the page keeps its room for the panel button
+    page.evaluate("""() => { document.activeElement.blur(); const end = document.querySelector('.dp-sidebar').getBoundingClientRect().bottom;
+        window.next = [...document.querySelectorAll('.dp-sidebar-link')].findLast((link) => link.getBoundingClientRect().bottom <= end); }""")
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(100)
+    check("focus: Tab to a sidebar link that shows already moves nothing", page.evaluate("look()") == [True, 700], page.evaluate("look()"))
+    # below other content it isn't stuck yet, and then the page has to move
+    page.evaluate("""() => { document.activeElement.blur(); document.querySelector('.dp-sidebar-layout').style.marginBlockStart = '1200px';
+        window.next = document.querySelector('.dp-sidebar-link'); scrollTo({ top: 0, behavior: 'instant' });
+        scrollBy({ top: next.getBoundingClientRect().top - innerHeight + 8, behavior: 'instant' }); }""")
+    page.keyboard.press("Tab")
+    found = page.evaluate(FOCUS_COVERED)
+    check("focus: Tab brings a link into view in a sidebar that isn't stuck yet", not found, found)
+    page.evaluate("""() => { document.querySelector('.dp-sidebar-layout').style.marginBlockStart = '';
+        scrollTo({ top: 700, behavior: 'instant' }); document.querySelector('.dp-dialog').showModal(); }""")
+    for shows in (0, 10):
+        page.evaluate("(shows) => placeIn(document.querySelector('.dp-dialog button'), document.querySelector('.dp-dialog-body'), shows)", shows)
+        page.keyboard.press("Tab")
+        page.wait_for_timeout(100)
+        check(f"focus: Tab brings a button with {shows}px showing in a dialog into view, and the page stays", page.evaluate("look()") == [True, 700], page.evaluate("look()"))
+    page.evaluate("document.querySelector('.dp-dialog').close()")
+    # A sticky head sticks to its table, so its buttons do go under the bar
+    page.evaluate("""() => { document.querySelector('.dp-table th').innerHTML = '<button type="button" id="sort">Name</button>'; place('#sort', 'bar', 10); }""")
+    page.keyboard.press("Tab")
+    found = page.evaluate(FOCUS_COVERED)
+    check("focus: Tab brings a button in a sticky table head out from under the bar", not found, found)
+    # A click on what still shows of it, and Tab inside what stays put, leave the page where it is
+    page.evaluate("place('main .dp-button', 'bar', 20)")
+    before = page.evaluate("scrollY")
+    box = page.evaluate("() => { const box = next.getBoundingClientRect(); return [box.left + 20, box.bottom - 6]; }")
+    page.mouse.click(*box)
+    page.wait_for_timeout(100)
+    check("focus: a click on a partly covered button never scrolls", page.evaluate("[document.activeElement === next || document.activeElement === document.body, scrollY]") == [True, before])
+    page.evaluate("document.activeElement.blur(); next = document.querySelector('.dp-nav a')")
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(100)
+    check("focus: Tab inside the bar never scrolls", page.evaluate("[document.activeElement === next, scrollY]") == [True, before])
+    page.context.close()
+
+
+def tab_bar_clear(browser, html):
+    """Halfway down a page with a tab bar, neither the panel button nor a toast lies over a tab. The window
+    starts too short for a stuck bar, so this also covers a window that only grows taller."""
+    for width, height in FOCUS_WINDOWS:
+        page = open_page(browser, "focus-fixture.html", width, 480, reduced_motion="reduce",
+                         before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+        page.wait_for_timeout(400)
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_timeout(200)
+        under = page.evaluate("""async () => {
+            const dp = await import('/dist/js/depth-ui.js');
+            dp.toast('Sample message');
+            scrollTo({ top: document.body.scrollHeight / 2, behavior: 'instant' });
+            await new Promise((done) => setTimeout(done, 300));
+            return [...document.querySelectorAll('.dp-nav--bottom a')].flatMap((tab) => {
+                const r = tab.getBoundingClientRect();
+                return [0.1, 0.5, 0.9].map((x) => document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2))
+                    .filter((hit) => !tab.contains(hit)).map((hit) => `${tab.textContent} under ${hit.className}`);
+            });
+        }""")
+        check(f"focus: {width}px: nothing floats over the tab bar", not under, under[:4])
+        page.context.close()
+
+
+def toast_clear(browser, html):
+    """An open toast does not cover what has focus, and leaves none of its scroll padding behind"""
+    page = open_page(browser, "focus-fixture.html", 320, 640, reduced_motion="reduce",
+                     before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+    page.wait_for_timeout(400)
+    # room past the last stop, so every one of them can be scrolled clear
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.querySelector('main').insertAdjacentHTML('beforeend', '<div style="block-size: 100vh"></div>');
+        dp.toast('A sample message');
+    }""")
+    page.wait_for_timeout(200)
+    stops, covered = walk_focus(page, "Tab")
+    check("focus: 320px: an open toast covers nothing you Tab to", stops and not covered, f"{len(covered)} of {stops}: {covered[:4]}")
+    page.context.close()
+
+    # On a short screen the tab bar isn't stuck, so a toast opened there moves up when the window gets taller.
+    # The panel button's own room would hide a miss, so it goes.
+    page = open_page(browser, "focus-fixture.html", 320, 480, reduced_motion="reduce",
+                     before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+    page.wait_for_timeout(400)
+    page.evaluate("""async () => {
+        document.querySelectorAll('.dp-panel-button, .dp-panel').forEach((part) => part.remove());
+        const dp = await import('/dist/js/depth-ui.js');
+        dp.toast('A sample message');
+    }""")
+    page.wait_for_timeout(200)
+    page.set_viewport_size({"width": 320, "height": 800})
+    page.wait_for_timeout(200)
+    room, needed = page.evaluate("""() => [parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom),
+        innerHeight - document.querySelector('.dp-toasts').getBoundingClientRect().top]""")
+    check("focus: the page keeps room for a toast when the window gets taller", room >= needed, (room, needed))
+    page.context.close()
+
+    page = open_page(browser, "docs/toast.html")
+    page.wait_for_timeout(300)
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.querySelectorAll('.dp-panel-button, .dp-panel').forEach((part) => part.remove());
+        const read = () => getComputedStyle(document.documentElement).scrollPaddingBottom;
+        const next = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const before = read();
+        const item = dp.toast('Sample');
+        await next();
+        const open = read();
+        await dp.hide(item);
+        await next();
+        const closed = read();
+        dp.toast('Sample');
+        await next();
+        document.querySelector('.dp-toasts').remove(); // as a router that swaps the page does
+        await next();
+        return [before, open, closed, read()];
+    }""")
+    before, opened, closed, removed = found
+    check("focus: the room for a toast is there only while a toast is", opened != before and before == closed == removed, found)
+    page.context.close()
+
+
+def search_reference(browser):
+    """The search finds public names, and the JavaScript reference never turns source text into markup"""
+    page = open_page(browser, "docs/card.html")
+    page.wait_for_timeout(300)
+    page.keyboard.press("Control+k")
+    box = page.locator("dialog.doc-search input")
+    first = page.locator('dialog.doc-search [role="option"]').first
+    for typed, expected in (("dp-card--side", "dp-card--side"), ("card side", "dp-card--side"), ("--dp-gap", "--dp-gap"),
+                            ("data-dp-depth", "data-dp-depth"), ("DP-CARD--SIDE", "dp-card--side"), ("button", "Button"),
+                            ("card-side", "dp-card--side"), ("  card   side ", "dp-card--side"), ("--dp-bend", "--dp-bend"),
+                            ("card", "Card"), ("table", "Table"), ("menu", "Dropdown menu"), ("toast", "Toast"), ("grid", "Stack, cluster, split, grid")):
+        box.fill(typed)
+        title = first.locator("span, code").first.inner_text() if first.count() else ""
+        check(f"search: '{typed}' finds {expected} first", title == expected, title)
+    # Names never push a page or heading out: every heading that holds the word is listed
+    for word in ("table", "card"):
+        box.fill(word)
+        listed = page.locator("dialog.doc-search li:not(.doc-search-name)").count()
+        expected = page.evaluate("""async (word) => {
+            const { default: pages } = await import('./search-index.js');
+            const holds = (text) => text.toLowerCase().replace(/[\\s-]+/g, ' ').includes(word);
+            const headings = pages.flatMap((p) => p.headings.filter(([, h]) => holds(`${h} ${p.title}`)));
+            return pages.filter((p) => holds(`${p.title} ${p.group}`)).length + Math.min(headings.length, 30);
+        }""", word)
+        check(f"search: names push no page or heading out of '{word}'", listed == expected, (listed, expected))
+    listed = lambda typed: (box.fill(typed), page.evaluate("""[...document.querySelectorAll('dialog.doc-search li')].map((o) => ({
+        title: o.firstElementChild.textContent, context: o.querySelector('small').textContent, name: o.classList.contains('doc-search-name') }))"""))[1]
+    found = listed("button")
+    pages = next((i for i, entry in enumerate(found) if entry["name"]), 0)
+    check("search: the exact class comes right after the matching pages",
+          [entry["title"] for entry in found[:pages + 1]] == ["Button", "Button group", "Close button", "dp-button"], [e["title"] for e in found[:6]])
+    every = page.evaluate("async () => (await import('./search-index.js')).names.map(([name]) => name)")
+    for start in ("--", "data-", "dp-"):
+        found = [entry["title"] for entry in listed(start)]
+        check(f"search: '{start}' lists every name that starts so, and nothing else", found == [name for name in every if name.startswith(start)] and found, found[:5])
+    for typed, title in (("grid", "Stack, cluster, split, grid"), ("gallery", "List, table, gallery")):
+        found = listed(typed)
+        box.press("Enter")
+        page.wait_for_timeout(600)
+        at = page.evaluate("location.pathname.split('/').pop() + location.hash")
+        expected = {"grid": "layout.html#grid-title", "gallery": "list.html#gallery-title"}[typed]
+        check(f"search: '{typed}' opens the heading about it", at == expected and found[0]["title"] == title and typed in found[0]["context"].lower(), [at, found[:1]])
+        page.goto(BASE + "docs/card.html")
+        page.wait_for_timeout(300)
+        page.keyboard.press("Control+k")
+    for typed, title in (("forms", "Form"), ("components", "Button"), ("overlays", "Accessibility panel"), ("effects", "Depth levels"),
+                         ("btn", "Button"), ("modal", "Dialog"), ("popup", "Dialog"), ("dropdown", "Dropdown menu"), ("dark mode", "Themes"),
+                         ("navbar", "Navigation"), ("price", "List, table, gallery"), ("focus", "Motion")):
+        found = [entry["title"] for entry in listed(typed) if not entry["name"]]
+        check(f"search: '{typed}' finds {title}", title in found[:11], found[:6])
+    found = [entry["title"] for entry in listed("layout")]
+    check("search: 'layout' finds every layout page", {"Stack, cluster, split, grid", "Tiles", "Hero", "List, table, gallery", "Sidebar", "Table"} <= set(found), found[:12])
+    found = [entry["title"] for entry in listed("lay") if not entry["name"]]
+    check("search: a page's other words are found from their start: 'lay' is not in 'overlays'", "Tiles" in found and "Dialog" not in found, found[:12])
+    found = listed("say what's happening")
+    check("search: a group's name finds its pages and shows it", [e["title"] for e in found[:4]] == ["Toast", "Progress", "Spinner", "Loading"]
+          and all(e["context"] == "Say what's happening" for e in found[:4]), found[:4])
+    box.fill("dp-card--side")
+    shown = first.evaluate("(o) => [o.querySelector('code')?.textContent, o.querySelector('small')?.textContent]")
+    check("search: a name reads as code and carries its description", shown[0] == "dp-card--side" and (shown[1] or "").startswith("The picture beside"), shown)
+    found = Axe().run(page).response["violations"]
+    check("search: axe finds nothing among name results", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(600)
+    at = page.evaluate("location.pathname.split('/').pop() + location.hash")
+    check("search: a name leads to the section that documents it", at == "card.html#slots", at)
+    page.context.close()
+
+    # A name or a description with markup in it shows as text
+    hostile = "<img src=x onerror=alert(1)>"
+    body = f"export default [];\nexport const names = {json.dumps([['dp-' + hostile, hostile, 'card.html']])};\n"
+    page = open_page(browser, "docs/card.html", before=lambda p: p.route("**/search-index.js", lambda r: r.fulfill(body=body, content_type="text/javascript")))
+    page.wait_for_timeout(300)
+    page.keyboard.press("Control+k")
+    page.keyboard.type("img")
+    shown = page.locator("dialog.doc-search [role=option]")
+    check("search: a name and description are never markup",
+          shown.count() == 1 and hostile in shown.inner_text() and page.locator("dialog.doc-search img").count() == 0, shown.count())
+    page.context.close()
+
+    for width, text in ((320, ""), (320, "150"), (1280, "")):
+        page = open_page(browser, "docs/javascript.html", width, 700, saved={"text": text})
+        page.wait_for_timeout(300)
+        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        check(f"reference: no sideways scroll or errors at {width}px {text}", over <= 0 and not page.problems, [over, page.problems[:2]])
+        page.context.close()
+
+
+def resize_handle(browser):
+    """Docs: the handle that resizes a preview, by mouse and keyboard, both ways of reading"""
+    read = """(id) => {
+        const example = document.querySelector(`[data-doc-example="${id}"]`);
+        const handle = example.querySelector('[role="separator"]');
+        const box = example.querySelector('[data-doc-preview]').getBoundingClientRect();
+        const grip = handle.getBoundingClientRect();
+        const at = (name) => Number(handle.getAttribute(name));
+        return { width: Math.round(box.width), room: example.clientWidth, now: at('aria-valuenow'), min: at('aria-valuemin'), max: at('aria-valuemax'),
+            text: handle.getAttribute('aria-valuetext'), readout: example.querySelector('[data-doc-readout]').textContent,
+            picked: [...example.querySelectorAll(`[name="doc-width-${id}"]:checked`)].map((input) => input.value),
+            edge: Math.round(grip.left + grip.width / 2 - (getComputedStyle(handle).direction === 'rtl' ? box.left : box.right)),
+            target: Math.round(Math.min(grip.width, grip.height)), over: document.documentElement.scrollWidth - innerWidth };
+    }"""
+
+    def agrees(found):
+        return (found["now"] == found["width"] and found["text"] == f"{found['width']} pixels" and f" {found['width']} px (" in found["readout"]
+                and abs(found["edge"]) <= 1 and found["target"] >= 24 and found["over"] <= 0)
+
+    for direction, wider, narrower, sign in (("ltr", "ArrowRight", "ArrowLeft", 1), ("rtl", "ArrowLeft", "ArrowRight", -1)):
+        page = open_page(browser, "docs/button.html", before=lambda p: p.add_init_script(
+            f"document.addEventListener('DOMContentLoaded', () => (document.documentElement.dir = '{direction}'))"))
+        page.wait_for_timeout(500)
+        example = page.locator("[data-doc-example]:has([data-doc-preview])").first
+        name = example.get_attribute("data-doc-example")
+        handle = example.locator('[role="separator"]')
+        found = lambda: (page.wait_for_timeout(100), page.evaluate(read, name))[1]
+        check(f"resize {direction}: the handle is named and focusable",
+              handle.count() == 1 and handle.get_attribute("aria-label").startswith("Width of the ") and handle.get_attribute("aria-orientation") == "vertical"
+              and handle.get_attribute("tabindex") == "0", handle.count())
+        if not handle.count():
+            page.context.close()
+            continue
+        full = found()
+        check(f"resize {direction}: it starts Full, on the end edge, as wide as the example",
+              agrees(full) and full["picked"] == ["full"] and full["width"] == full["max"] == full["room"], full)
+        handle.focus()
+        for key, expected in ((narrower, full["width"] - 16), (f"Shift+{narrower}", full["width"] - 80), (wider, full["width"] - 64),
+                              ("PageDown", full["width"] - 128), ("PageUp", full["width"] - 64), ("Home", full["min"])):
+            page.keyboard.press(key)
+            now = found()
+            check(f"resize {direction}: {key} sets the width, and every sign agrees", agrees(now) and now["width"] == expected and not now["picked"], (expected, now))
+        page.keyboard.press(narrower)
+        check(f"resize {direction}: no narrower than the narrowest", found()["width"] == full["min"] == 192, found())
+        page.keyboard.press("End")
+        now = found()
+        check(f"resize {direction}: End is Full again", agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], now)
+        example.locator('[value="phone"]').check(force=True)
+        now = found()
+        check(f"resize {direction}: a preset moves the handle with it", agrees(now) and now["width"] == 368 and now["picked"] == ["phone"], now)
+        handle.scroll_into_view_if_needed()
+        at = handle.bounding_box()
+        x, y = at["x"] + at["width"] / 2, at["y"] + at["height"] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.up()
+        check(f"resize {direction}: a click alone changes nothing", found()["picked"] == ["phone"], found())
+        for what, dx, dy in (("a few px sideways", 3, 0), ("a swipe mostly up or down", 30, 120)):
+            page.mouse.down()
+            page.mouse.move(x - dx * sign, y + dy, steps=10)
+            now = found()
+            check(f"resize {direction}: {what} resizes nothing", now["width"] == 368 and now["picked"] == ["phone"], now)
+            page.mouse.up()
+            page.mouse.move(x, y)
+        handle.evaluate("(handle) => handle.addEventListener('pointerdown', (event) => (handle.dataset.pointer = event.pointerId))")
+        page.mouse.down()
+        page.mouse.move(x - 100 * sign, y, steps=5)
+        handle.evaluate("(handle) => handle.dispatchEvent(new PointerEvent('pointercancel', { pointerId: Number(handle.dataset.pointer), bubbles: true }))")
+        now = found()
+        check(f"resize {direction}: a cancelled drag puts the box back", agrees(now) and now["width"] == 368 and now["picked"] == ["phone"], now)
+        page.mouse.up()
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x - 100 * sign, y + 40, steps=5)
+        now = found()
+        check(f"resize {direction}: a drag narrows the box, and the line follows live",
+              abs(now["width"] - 268) <= 1 and f" {now['width']} px (" in now["readout"] and not now["picked"], now)
+        check(f"resize {direction}: the handle's value waits for the drag to end", now["now"] == 368 and now["text"] == "368 pixels", now)
+        page.mouse.up()
+        now = found()
+        check(f"resize {direction}: letting go says the new width", agrees(now), now)
+        at = handle.bounding_box()
+        page.mouse.move(at["x"] + at["width"] / 2, y)
+        page.mouse.down()
+        # Past the edge but inside the window: Playwright's Firefox loses the mouse outside it
+        page.mouse.move(page.viewport_size["width"] - 10 if sign > 0 else 10, y, steps=5)
+        page.mouse.up()
+        now = found()
+        check(f"resize {direction}: a drag past the edge stops at Full", agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], now)
+        page.mouse.move(x - 100 * sign, y)
+        check(f"resize {direction}: after letting go the box stays put", found()["width"] == full["width"], found())
+        # A release the page never hears, as over another window: the next move has no button down, and ends the drag
+        at = handle.bounding_box()
+        edge = at["x"] + at["width"] / 2
+        page.mouse.move(edge, y)
+        page.mouse.down()
+        page.mouse.move(edge - 50 * sign, y, steps=5)
+        handle.evaluate("(handle) => handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: Number(handle.dataset.pointer), buttons: 0, clientX: 0, bubbles: true }))")
+        now = found()
+        check(f"resize {direction}: a move with no button down ends the drag", agrees(now) and abs(now["width"] - full["width"] + 50) <= 1, now)
+        page.mouse.up()
+        check(f"resize {direction}: the readout is not read out as it changes",
+              example.locator("[data-doc-readout]").evaluate("(line) => !line.closest('[aria-live], [role=status], [role=alert]')"))
+        # A width of one's own that a narrower window leaves no room beyond: End still means Full
+        handle.focus()
+        for _ in range(3):
+            page.keyboard.press(narrower)
+        own = found()["width"]
+        page.set_viewport_size({"width": 500, "height": 800})
+        page.wait_for_timeout(300)
+        page.keyboard.press("End")
+        page.set_viewport_size({"width": 1280, "height": 800})
+        page.wait_for_timeout(300)
+        now = found()
+        check(f"resize {direction}: End in a narrow window stays Full when it widens",
+              own < full["width"] and agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], (own, now))
+        page.context.close()
+    page = open_page(browser, "docs/button.html", 320, forced_colors="active")
+    page.wait_for_timeout(500)
+    example = page.locator("[data-doc-example]:has([data-doc-preview])").first
+    name = example.get_attribute("data-doc-example")
+    handles = example.locator('[role="separator"]')
+    check("resize: at 320px there is a handle", handles.count() == 1, handles.count())
+    if handles.count():
+        now = page.evaluate(read, name)
+        check("resize: at 320px the handle fits and there is no sideways scroll", agrees(now), now)
+        edge = handles.evaluate("(handle) => getComputedStyle(handle, '::before').borderInlineStartWidth")
+        check("resize: forced colors keep the grip", float(edge.removesuffix("px")) >= 4, edge)
+    page.context.close()
+    css = (ROOT / "docs" / "docs.css").read_text(encoding="utf-8")
+    check("resize: the browser's corner grip is gone", not re.search(r"^\s*resize\s*:", css, re.M))
+
+
+def make_sample_reference(files, mention="<main><p>dp:x</p></main>"):
+    """The reference made from small sources, or the message that stops it"""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import jsdoc
+    import page_reader
+    import reference as generator
+    sources = {"events.d.ts": "interface DocumentEventMap {\n        /** Sent <b>now</b>. */\n        'dp:x': CustomEvent<null>;\n    }", **files}
+    try:
+        return generator.make_reference(sources.get, "<!-- reference -->", {"a.html": "A<i>"}, {"a.html": page_reader.PageReader(mention)})
+    except jsdoc.ReferenceSourceError as error:
+        return f"stopped: {error}"
+
+
+def reference(browser):
+    """What the JavaScript reference says, from small sources, and each thing that stops the build. No browser needed."""
+    made = make_sample_reference({
+        "depth-ui.js": "export {\n    a,\n    b as c\n} from './x.js';\n",
+        "x.js": """/** @typedef {object} Options
+ * @property {number} [size] - How big.
+ */
+/** @typedef {'on' | 'off'} Power */
+/**
+ * `dp-x` does it.
+ * @param {string[]} [list=[]] - What to take.
+ * @param {Options} [options] - How.
+ * @param {Power} $power - The state.
+ * @returns {number} How many.
+ * @throws {TypeError} When it is wrong.
+ * @example a()
+ * @example a([], { size: 2 })
+ */
+export function a(list, options, $power) {}
+/** A number.
+ * @type {number} */
+export const b = 1;
+""",
+    })
+    text = re.sub(r"<[^>]+>", " ", made)
+    text = " ".join(text.split())
+    for what, said in (("an argument with a default", "list string[] , optional What to take."), ("an option", "options. size number , optional How big."),
+                       ("a name with $", "$power Power The state."), ("what it returns", "Returns: number How many."),
+                       ("what it throws", "Throws: TypeError When it is wrong."), ("each example", "a() a([], { size: 2 })"),
+                       ("a renamed export", "dp.c A number. Value: number"), ("a named type", "Power Holds: &#x27;on&#x27; | &#x27;off&#x27;"),
+                       ("the signature", "dp.a([list], [options], $power)")):
+        check(f"reference: it says {what}", said in text, text[:600])
+    hostile = make_sample_reference({"depth-ui.js": "/** Says <img src=x> & more.\n * @param {Array<b>} [list] - A <script>.\n * @returns {void}\n"
+                                                    " * @example a('</code>')\n */\nexport function a(list) {}\n"})
+    check("reference: strings from the source are never markup",
+          not re.search(r"<(img|script|b|i)\b", hostile) and "&lt;img" in hostile and "&lt;/code&gt;" in hostile, hostile)
+    documented = "/** Does it.\n * %s\n */\nexport function a() {}\n"
+    stops = (
+        ("an export with no description", "export function bare() {}\n", "bare", "no description"),
+        ("an unknown tag", documented % "@return {number} One.", "depth-ui.js", "@return."),
+        ("a function with no @returns", documented % "@example a()", "a has no @returns", "@returns {void}"),
+        ("an arrow with no @returns", "/** Does it. */\nexport const a = () => 1;\n", "a has no @returns", "@returns {void}"),
+        ("a value with no @type", "/** One. */\nexport const a = 1;\n", "a has no @type", "@type {type}"),
+        ("a @param with no name", documented % "@param {string} The words.", "depth-ui.js", "name - what it is"),
+        ("a @typedef with no name", documented % "@returns {void}" + "/** @typedef {string} */\n", "depth-ui.js", "@typedef {type} Name"),
+        ("an export it can't read", "export default 1;\n", "depth-ui.js", "export function"),
+        ("a list part it can't read", "export { a b } from './x.js';\n", "depth-ui.js", "name as other"),
+        ("a @param for no argument", documented % "@param {string} b - B.\n * @returns {void}", "takes no argument called b", "Take that @param out"),
+        ("an argument with no @param", "/** Does it.\n * @returns {void} */\nexport function a(b) {}\n", "a has no @param for argument 1", "@param {type} b - what it is"),
+        ("a taken-apart argument with no @param", "/** Does it.\n * @returns {void} */\nexport const a = ({ b, c = ',)' } = {}) => b;\n",
+         "a has no @param for argument 1", "@param {type} options - what it is"),
+        ("a second taken-apart argument with no @param", "/** Does it.\n * @param {object} first - F.\n * @returns {void} */\nexport function a({ x }, { y }) {}\n",
+         "a has no @param for argument 2", "@param {type} options - what it is"),
+        ("a taken-apart argument before a named one", "/** Does it.\n * @param {string} b - B.\n * @returns {void} */\nexport function a({ x }, b) {}\n",
+         "a has no @param for argument 1", "@param {type} options - what it is"),
+        ("@param tags out of order", "/** Does it.\n * @param {string} c - C.\n * @param {string} b - B.\n * @returns {void} */\nexport function a(b, c) {}\n",
+         "for each argument", "in this order: b, c"),
+        ("a @param with no type", documented % "@param a - A.", "depth-ui.js", "name - what it is"),
+        ("a @param with no text", documented % "@param {string} a", "depth-ui.js", "name - what it is"),
+    )
+    for what, source, names, advice in stops:
+        said = make_sample_reference({"depth-ui.js": source})
+        check(f"reference: {what} stops the build and says what to write", said.startswith("stopped") and names in said and advice in said, said)
+    quoted = 'interface DocumentEventMap {\n        /** Sent later. */\n        "dp:x": CustomEvent<null>;\n    }'
+    made = make_sample_reference({"depth-ui.js": documented % "@returns {void}", "events.d.ts": quoted})
+    check("reference: an event in double quotes is read", "Sent later." in made, made[:600])
+    said = make_sample_reference({"depth-ui.js": documented % "@returns {void}"}, mention="<main></main>")
+    check("reference: an event on no page and in no group stops the build", said.startswith("stopped") and "dp:x" in said, said)
+
+    # make_sample_reference has put tools/ on the path
+    import build
+    try:
+        build.find_names({})
+        said = ""
+    except SystemExit as stopped:
+        said = str(stopped)
+    check("search: a public name on no page stops the build and is named", "on no docs page" in said and "dp-card" in said, said[:200])
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference)
+# python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
-# part to one version, and --skip runs every part but those named: CI uses
-# both to run the parts side by side.
+# part to one version, --window the focus part to one width, and --skip runs
+# every part but those named: CI uses them to run the parts side by side.
 def option(name, default):
     return next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{name}=")), default)
 
 
 ENGINE = option("browser", "chrome")
 VERSIONS = option("version", "basic,rendered").split(",")
+KNOWN_WIDTHS = [str(width) for width, _ in FOCUS_WINDOWS]
+asked_widths = option("window", ",".join(KNOWN_WIDTHS)).split(",")
 asked = [a for a in sys.argv[1:] if not a.startswith("-")]
 skipped = [name for name in option("skip", "").split(",") if name]
 # A typo must not quietly skip a part
 wrong = [name for name in asked + skipped if name not in PARTS] + [v for v in VERSIONS if v not in ("basic", "rendered")]
+wrong += [width for width in asked_widths if width not in KNOWN_WIDTHS]
 wrong += [] if ENGINE in ("chrome", "firefox", "webkit") else [ENGINE]
 if wrong:
-    sys.exit(f"Unknown part, version or browser: {', '.join(wrong)}")
+    sys.exit(f"Unknown part, version, window or browser: {', '.join(wrong)}")
+WIDTHS = [int(width) for width in asked_widths]
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome") if ENGINE == "chrome" else getattr(p, ENGINE).launch()
     for part_name, part in PARTS.items():
         if (not asked or part_name in asked) and part_name not in skipped:
-            print(f"-- {part_name} ({ENGINE})")
+            print(f"-- {part_name} ({ENGINE})", flush=True)  # so a log shows how long each part takes
             part(browser)
     browser.close()
 
-print(f"\n{len(failures)} failed" if failures else "\nAll checks passed")
+print(f"\n{len(failures)} of {len(checked)} checks failed" if failures else f"\nAll {len(checked)} checks passed")
 sys.exit(bool(failures))

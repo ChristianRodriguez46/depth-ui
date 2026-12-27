@@ -157,14 +157,14 @@
     --dp-on-deep-muted: #e6bfd0;
     --dp-ink: #2e0f27;
     --dp-muted: #6b4058;
-    --dp-line: #93607f;
+    --dp-line: #8e5c7b;
     --dp-action: #3d1433;
     --dp-action-hover: #6a2350;
     --dp-on-action: #fff6f1;
     --dp-spark: #ffb45c;
     --dp-on-spark: #2e0f27;
     --dp-link: #8c2352;
-    --dp-danger: #a81b2e;
+    --dp-danger: #a4152b;
     --dp-ok: #1d5f3a;
     --dp-wash-from: #ffd9c9;
     --dp-wash-to: #ffc98f;
@@ -182,14 +182,14 @@
         --dp-on-deep-muted: light-dark(#e6bfd0, #e6bfd0);
         --dp-ink: light-dark(#2e0f27, #ffeadf);
         --dp-muted: light-dark(#6b4058, #d8b4c6);
-        --dp-line: light-dark(#93607f, #9c6f8e);
+        --dp-line: light-dark(#8e5c7b, #a67897);
         --dp-action: light-dark(#3d1433, #ffb45c);
         --dp-action-hover: light-dark(#6a2350, #ffc98a);
         --dp-on-action: light-dark(#fff6f1, #2a0c22);
         --dp-spark: light-dark(#ffb45c, #ffb45c);
         --dp-on-spark: light-dark(#2e0f27, #2e0f27);
         --dp-link: light-dark(#8c2352, #ffc27d);
-        --dp-danger: light-dark(#a81b2e, #ffb3ab);
+        --dp-danger: light-dark(#a4152b, #ffb3ab);
         --dp-ok: light-dark(#1d5f3a, #a5e0b6);
         --dp-wash-from: light-dark(#ffd9c9, #1f0a1b);
         --dp-wash-to: light-dark(#ffc98f, #6b2138);
@@ -208,8 +208,8 @@
     --dp-on-deep: #eef4ff;
     --dp-on-deep-muted: #b9c9ea;
     --dp-ink: #0d1b3e;
-    --dp-muted: #43567c;
-    --dp-line: #617aa8;
+    --dp-muted: #405278;
+    --dp-line: #576f9d;
     --dp-action: #12275a;
     --dp-action-hover: #24479b;
     --dp-on-action: #f5f9fe;
@@ -232,8 +232,8 @@
         --dp-on-deep: light-dark(#eef4ff, #eef4ff);
         --dp-on-deep-muted: light-dark(#b9c9ea, #b9c9ea);
         --dp-ink: light-dark(#0d1b3e, #eaf1ff);
-        --dp-muted: light-dark(#43567c, #a9bbdd);
-        --dp-line: light-dark(#617aa8, #6079ae);
+        --dp-muted: light-dark(#405278, #a9bbdd);
+        --dp-line: light-dark(#576f9d, #758fc5);
         --dp-action: light-dark(#12275a, #ff9a78);
         --dp-action-hover: light-dark(#24479b, #ffb79d);
         --dp-on-action: light-dark(#f5f9fe, #0a1226);
@@ -257,10 +257,10 @@
     --dp-sunken: #c6dcc9;
     --dp-deep: #0f3a2a;
     --dp-on-deep: #eef8ee;
-    --dp-on-deep-muted: #b5d3be;
+    --dp-on-deep-muted: #b9d8c2;
     --dp-ink: #0c2a1f;
     --dp-muted: #3d5c4b;
-    --dp-line: #5b7f6b;
+    --dp-line: #537663;
     --dp-action: #0f3a2a;
     --dp-action-hover: #1c5a3e;
     --dp-on-action: #f1f8f0;
@@ -281,10 +281,10 @@
         --dp-sunken: light-dark(#c6dcc9, #1d3a2d);
         --dp-deep: light-dark(#0f3a2a, #1a4a36);
         --dp-on-deep: light-dark(#eef8ee, #eef8ee);
-        --dp-on-deep-muted: light-dark(#b5d3be, #b5d3be);
+        --dp-on-deep-muted: light-dark(#b9d8c2, #b9d8c2);
         --dp-ink: light-dark(#0c2a1f, #e9f5ea);
         --dp-muted: light-dark(#3d5c4b, #a9c6b2);
-        --dp-line: light-dark(#5b7f6b, #5f8a73);
+        --dp-line: light-dark(#537663, #74a088);
         --dp-action: light-dark(#0f3a2a, #f5c63c);
         --dp-action-hover: light-dark(#1c5a3e, #ffdb74);
         --dp-on-action: light-dark(#f1f8f0, #0c2a1f);
@@ -307,7 +307,13 @@
 }
 
 :where(html) {
-    scroll-padding-top: var(--dp-nav-space, 6rem);   /* nav.js measures the bar */
+    /* Never under 2em at either end: Safari lines up a focused field by its
+       text, so with less room its edge and focus ring are outside the window.
+       At the top, nav.js measures the bar. At the end it's the larger of what
+       stays there (nav.css, panel.css) and what open toasts cover (toast.js),
+       which counts for half the window at most. */
+    scroll-padding-top: max(2em, var(--dp-nav-space, 6rem));
+    scroll-padding-block-end: max(2em, var(--dp-end-stuck, 0px), min(var(--dp-toast-reach, 0px), 50vh));
     -webkit-text-size-adjust: 100%;
 }
 
@@ -356,6 +362,13 @@
     :root:not([data-dp-motion="off"]) { scroll-behavior: smooth; }
 }
 
+/* A box with a theme of its own brings its own colors, so it stops taking
+   depth shades from the color block around it (utilities/depth.css) */
+:where([data-dp-theme]) {
+    --dp-depth-block: initial;
+    --dp-depth-block-peak: initial;
+}
+
 /* ---------- Layout helpers ---------- */
 .dp-wrap {
     inline-size: min(var(--dp-content), 100% - 2 * var(--dp-gutter));
@@ -392,8 +405,11 @@
    hidden="until-found" keeps the browser's own way: find in page opens it. */
 [hidden]:not([hidden="until-found"]) { display: none !important; }
 
-/* Read out by screen readers, not shown */
-.dp-hidden {
+/* Read out by screen readers, not shown. A compact sidebar's labels and
+   titles are hidden the same way; a narrow layout repeats this for its titles
+   in sidebar.css. */
+.dp-hidden,
+.dp-sidebar:is(.dp-sidebar--rail, [data-dp-collapsed]) :is(.dp-sidebar-label, .dp-sidebar-title) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -504,7 +520,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--dp-space-2);
-    min-block-size: 3rem;
+    --dp-button-size: 3rem; /* its height, and the width of an icon-only one */
+    min-block-size: var(--dp-button-size);
     max-inline-size: 100%;
     padding: 0.5rem 1.35rem;
     font: 600 var(--dp-step-0) / 1.2 var(--dp-font-text);
@@ -528,7 +545,12 @@
     /* Working: keeps its size, shows a turning ring. Set by form.js. */
     &[data-dp-busy] {
         color: transparent;
+        /* Also where a part that colors its own buttons wins over the line above */
+        -webkit-text-fill-color: transparent;
         cursor: progress;
+
+        /* A picture or a colored icon ignores the see-through text color */
+        & > :where(svg, img) { visibility: hidden; }
 
         &::before {
             content: "";
@@ -537,11 +559,20 @@
             inline-size: 1.25em;
             block-size: 1.25em;
             margin: auto;
-            border: 2.5px solid var(--dp-on-action);
-            border-inline-end-color: color-mix(in srgb, var(--dp-on-action) 35%, transparent);
+            /* --dp-button-ring is for a part that fills the button with another color */
+            border: 2.5px solid var(--dp-button-ring, var(--dp-on-action));
+            border-inline-end-color: color-mix(in srgb, var(--dp-button-ring, var(--dp-on-action)) 35%, transparent);
             border-radius: 50%;
         }
     }
+}
+
+/* Working and marked disabled too, as a form is while it sends: the ring's
+   color is made for the action fill, and this button has the quiet one. A toggle
+   that is on keeps its own fill. The :where() lets a part that keeps its fill
+   on a disabled button name its own ring. */
+.dp-button:where(:is(:disabled, [aria-disabled="true"]):not([aria-pressed="true"], :has(> input:checked)))[data-dp-busy] {
+    --dp-button-ring: var(--dp-ink);
 }
 
 /* Second choice next to a solid button, and a toggle that is off. The :where()
@@ -558,32 +589,48 @@
 
     /* A plain toggle that is on keeps the ring of its filled look */
     &:not(:where([aria-pressed="true"], :has(> input:checked)))[data-dp-busy]::before {
-        border-color: var(--dp-ink);
-        border-inline-end-color: color-mix(in srgb, var(--dp-ink) 35%, transparent);
+        border-color: var(--dp-button-ring, var(--dp-ink));
+        border-inline-end-color: color-mix(in srgb, var(--dp-button-ring, var(--dp-ink)) 35%, transparent);
     }
 }
 
 .dp-button--small {
-    min-block-size: var(--dp-target);
+    --dp-button-size: var(--dp-target);
     padding-inline: 1rem;
     font-size: var(--dp-step-s);
+}
+
+/* Icon only: a square. Its name goes in aria-label or in a dp-hidden span. */
+.dp-button--icon {
+    min-inline-size: var(--dp-button-size);
+    padding: 0;
+}
+
+/* A group sizes its buttons together, so only one on its own has a fixed size */
+.dp-button--icon:where(:not(.dp-buttons > *)) {
+    flex: none;
+    inline-size: var(--dp-button-size);
+    block-size: var(--dp-button-size);
+}
+
+/* An icon keeps its size when the words beside it wrap. An svg with only a
+   viewBox has no size of its own, so it is as tall as the text, at its own
+   shape. One with a class or a style is yours to size. */
+:where(.dp-button, .dp-link) > :where(svg, img) { flex: none; }
+
+:where(.dp-button, .dp-link) > :where(svg[viewBox]:not([width], [height], [class], [style])) {
+    inline-size: auto;
+    block-size: 1.25em;
 }
 
 /* A deep or spark card can be the action color itself, so a filled button or
    toggle there fills with the card's text color and writes in the card's color.
    A disabled one gets a faint fill of the card, so its label stays readable. */
-.dp-card--deep .dp-button {
-    --dp-action: var(--dp-on-deep);
-    --dp-action-hover: color-mix(in srgb, var(--dp-on-deep) 85%, var(--dp-deep));
-    --dp-on-action: var(--dp-deep);
-    --dp-sunken: color-mix(in srgb, var(--dp-on-deep) 12%, var(--dp-deep));
-}
-
-.dp-card--spark .dp-button {
-    --dp-action: var(--dp-on-spark);
-    --dp-action-hover: color-mix(in srgb, var(--dp-on-spark) 85%, var(--dp-spark));
-    --dp-on-action: var(--dp-spark);
-    --dp-sunken: color-mix(in srgb, var(--dp-on-spark) 12%, var(--dp-spark));
+:is(.dp-card--deep, .dp-card--spark) .dp-button {
+    --dp-action: var(--dp-ink);
+    --dp-action-hover: color-mix(in srgb, var(--dp-ink) 85%, var(--dp-card-tone));
+    --dp-on-action: var(--dp-card-tone);
+    --dp-sunken: color-mix(in srgb, var(--dp-ink) 12%, var(--dp-card-tone));
 }
 
 /* A text link with an arrow, for the action on a card */
@@ -636,13 +683,13 @@
 
     & > .dp-button {
         flex: 1 1 auto;
-        min-inline-size: 0;
         overflow-wrap: anywhere;
         border: 0;
         border-radius: 0;
         box-shadow: 0 0 0 1px var(--dp-line);
 
         &:active { translate: none; }
+        &:where(:not(.dp-button--icon)) { min-inline-size: 0; }
 
         /* The frame clips anything outside it, so the ring sits inside */
         &:is(:focus-visible, :has(:focus-visible)) {
@@ -716,6 +763,8 @@
     }
 }
 
+/* Marks use CanvasText and Canvas, not Highlight, which can be under 3:1 on
+   the page, as in Firefox's own colors */
 @media (forced-colors: active) {
     .dp-button { border-color: ButtonText; }
 
@@ -732,7 +781,7 @@
             border-inline-end-color: transparent;
         }
 
-        &:focus-visible { outline-color: Highlight; }
+        &:focus-visible { outline-color: CanvasText; }
     }
 
     .dp-buttons {
@@ -747,33 +796,37 @@
     .dp-button:is([aria-pressed="true"], :has(> input:checked)),
     .dp-button:is([aria-pressed="true"], :has(> input:checked)):hover {
         forced-color-adjust: none;
-        color: HighlightText;
-        background: Highlight;
+        color: Canvas;
+        background: CanvasText;
+        outline-color: CanvasText; /* the focus ring isn't forced once the button isn't */
     }
 
     .dp-button[aria-pressed="true"][data-dp-busy] {
         color: transparent;
 
         &::before {
-            border-color: HighlightText;
+            border-color: Canvas;
             border-inline-end-color: transparent;
         }
     }
 
     .dp-buttons > .dp-button[data-dp-busy]:focus-visible { outline-color: ButtonText; }
-    .dp-buttons > .dp-button[aria-pressed="true"][data-dp-busy]:focus-visible { outline-color: HighlightText; }
+    .dp-buttons > .dp-button[aria-pressed="true"][data-dp-busy]:focus-visible { outline-color: Canvas; }
 }
 
-/* Card. Slots: -media, -title, -text, -meta, -action. Every slot is
-   optional; leave out what you don't have. Padding comes from --dp-card-pad
-   (default --dp-space-5); the picture bleeds by the same amount. */
+/* Card. Parts: -head, -media, -body, -title, -text, -meta and -action, the
+   foot. Every part is optional; leave out what you don't have. Padding comes
+   from --dp-card-pad (default --dp-space-5); the picture bleeds by the same
+   amount. --dp-card-edge is that padding, for the rules that need it. */
 .dp-card {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--dp-space-2);
     min-inline-size: 0;
-    padding: var(--dp-card-pad, var(--dp-space-5));
+    --dp-card-edge: var(--dp-card-pad, var(--dp-space-5));
+    padding: var(--dp-card-edge);
+    --dp-card-inset: initial; /* a size is the card's own, not handed to the cards inside */
     color: var(--dp-ink);
     background: var(--dp-raised);
     border-radius: var(--dp-radius-l);
@@ -783,7 +836,7 @@
     position: relative;
     aspect-ratio: 4 / 3;
     margin-block: 0 var(--dp-space-3);
-    margin-inline: calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+    margin-inline: calc(-1 * var(--dp-card-edge));
     overflow: hidden;
     background: var(--dp-sunken);
 
@@ -795,18 +848,18 @@
 
     /* The picture reaches the card's edge on the sides it touches */
     &:first-child {
-        margin-block-start: calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+        margin-block-start: calc(-1 * var(--dp-card-edge));
         border-start-start-radius: var(--dp-radius-l);
         border-start-end-radius: var(--dp-radius-l);
     }
 
     &:last-child {
-        margin-block: 0 calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+        margin-block: 0 calc(-1 * var(--dp-card-edge));
         border-end-start-radius: var(--dp-radius-l);
         border-end-end-radius: var(--dp-radius-l);
     }
 
-    &:only-child { margin-block: calc(-1 * var(--dp-card-pad, var(--dp-space-5))); }
+    &:only-child { margin-block: calc(-1 * var(--dp-card-edge)); }
 }
 
 .dp-card-media--contain img {
@@ -831,15 +884,6 @@
     & > .dp-close:last-child { margin-inline-end: calc(-1 * var(--dp-space-3)); }
 }
 
-/* A card can be a popover itself. Its own display and position would show
-   it while closed and pin it to the top of the page, and the browser's
-   popover edge would frame it. */
-.dp-card[popover] {
-    position: fixed;
-    border: 0;
-
-    &:not(:popover-open) { display: none; }
-}
 .dp-card-text { color: var(--dp-muted); }
 
 .dp-card-meta {
@@ -847,10 +891,25 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Stays at the bottom, so actions line up across a row of cards */
+/* Keeps the words together and takes the spare height. It passes a tilted
+   card's 3D on, so the parts in it still rise. A flush card clips, which keeps
+   its parts flat. */
+.dp-card-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--dp-space-2);
+    min-inline-size: 0;
+    transform-style: inherit;
+}
+
+/* The foot. Stays at the bottom, so actions line up across a row of cards */
 .dp-card-action {
     margin-block-start: auto;
     padding-block-start: var(--dp-space-2);
+
+    /* A second foot sits under the first, not halfway up the card */
+    & ~ .dp-card-action { margin-block-start: 0; }
 }
 
 /* A card inside a card: a calmer well, with less padding */
@@ -860,23 +919,156 @@
     border-radius: var(--dp-radius);
 }
 
-/* Tighter padding, or none: with flush the picture and text run to the edge
-   and the text keeps its own side padding */
-.dp-card--compact { --dp-card-pad: var(--dp-space-3); }
+/* Sizes: tighter or roomier padding. The size is kept apart from the padding,
+   so a flush card's text can follow it too. */
+.dp-card--compact,
+.dp-card--roomy { --dp-card-pad: var(--dp-card-inset); }
 
-.dp-card--flush {
+.dp-card--compact { --dp-card-inset: var(--dp-space-3); }
+.dp-card--roomy { --dp-card-inset: var(--dp-space-6); }
+
+/* No padding: the picture and text run to the edge, and the text keeps its own
+   side padding. A cover card's picture runs to the edges already, so it keeps
+   its padding. */
+.dp-card--flush:where(:not(.dp-card--cover)) {
     --dp-card-pad: 0px;
+    --dp-card-text-inset: var(--dp-card-inset, var(--dp-space-5));
     gap: 0;
     overflow: hidden;
 
-    & > :not(.dp-card-media) { padding-inline: var(--dp-space-5); }
-    & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-space-5); }
-    & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-space-5); }
+    & > :not(.dp-card-media) { padding-inline: var(--dp-card-text-inset); }
+    & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-card-text-inset); }
+    & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-card-text-inset); }
     & > .dp-card-media { margin-block-end: var(--dp-space-3); }
-    /* No gap, so the picture meets the edge; the text still needs air between its lines */
-    & > :not(.dp-card-media) + :not(.dp-card-media) { margin-block-start: var(--dp-space-2); }
     & > .dp-card-media:last-child { margin-block-end: 0; }
 }
+
+/* Flush and cover cards have no gap between rows, so the picture can meet the
+   edge; the words still need air between them. A flush card's foot has its auto
+   margin, so the part before it gives the air. A menu or dialog places itself. */
+.dp-card--flush > :not(.dp-card-media) + :not(.dp-card-media, .dp-card-action),
+.dp-card--cover > :not(.dp-card-media) ~ :not(.dp-card-media, :where([popover], dialog)) {
+    margin-block-start: var(--dp-space-2);
+}
+
+.dp-card--flush > :not(.dp-card-media, :where([popover], dialog)):has(+ .dp-card-action) { margin-block-end: var(--dp-space-2); }
+
+/* An ordinary card while it is narrow. Once the card itself is wide enough, its
+   first picture sits at the start, or at the end when it is written last, from
+   edge to edge, and every other part makes room for it. A box that answers to
+   its own width can't take its width from its content, so it keeps at least
+   this much, as in hero.css. A parent that fits its content needs a width. */
+.dp-card--side {
+    container: dp-card-side / inline-size;
+    min-inline-size: min(100%, 20rem);
+
+    &.dp-wrap { min-inline-size: 0; } /* as in hero.css */
+
+    /* A popover is as wide as its words, which would always stack it */
+    &[popover] { inline-size: min(32rem, 100% - 2 * var(--dp-space-4)); }
+
+    &:has(> .dp-card-media:not(:only-child)) {
+        --dp-card-side-picture: min(50cqi, var(--dp-card-side-width, 12rem));
+        --dp-card-side-room: var(--dp-card-side-picture) 0px;
+        min-block-size: calc(var(--dp-card-side-width, 12rem) * 0.75); /* beside a word or two */
+    }
+
+    &:has(> .dp-card-media:last-child:not(.dp-card-media ~ *)) { --dp-card-side-room: 0px var(--dp-card-side-picture); }
+
+    /* Said in full, or WebKit takes the picture's height from the narrower text */
+    & > .dp-card-media { inline-size: calc(100% + 2 * var(--dp-card-edge)); }
+}
+
+@container dp-card-side (min-width: 26rem) {
+    /* The limit is for parts as wide as their box, such as tables and fields.
+       A menu or dialog in the card places itself. */
+    .dp-card--side:has(> .dp-card-media:not(:only-child)) > :not(:where([popover], dialog)) {
+        max-inline-size: calc(100% - var(--dp-card-side-picture));
+        margin-inline: var(--dp-card-side-room);
+    }
+
+    .dp-card--side > .dp-card-media:not(:only-child, .dp-card-media ~ *) {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: var(--dp-card-side-picture);
+        max-inline-size: none;
+        aspect-ratio: auto;
+        margin: 0;
+        border-radius: 0;
+        border-start-start-radius: inherit;
+        border-end-start-radius: inherit;
+
+        &:last-child {
+            inset-inline: auto 0;
+            border-radius: 0;
+            border-start-end-radius: inherit;
+            border-end-end-radius: inherit;
+        }
+    }
+
+    /* A flush card pads only its first and last part: here the words beside the
+       picture reach the top and bottom too */
+    .dp-card--side.dp-card--flush > .dp-card-media:first-child + * { padding-block-start: var(--dp-card-text-inset); }
+    .dp-card--side.dp-card--flush > :has(+ .dp-card-media:last-child) { padding-block-end: var(--dp-card-text-inset); }
+}
+
+/* The picture fills the card, and the words sit over its lower part on a panel
+   of the card's own surface, so they read the same on any picture. The panel is
+   drawn behind the words, which keep the card's padding and their own. A card
+   without a picture, or without words, is an ordinary card. */
+.dp-card--cover:has(> .dp-card-media):has(> :not(.dp-card-media)) {
+    display: grid;
+    grid-template: minmax(var(--dp-card-cover-picture-size, 10rem), 1fr) / minmax(0, 1fr);
+    gap: 0;
+    z-index: 0; /* keeps the picture and panel above the card's own color; isolation would flatten a tilt */
+
+    & > .dp-card-media {
+        position: absolute;
+        inset: 0 0 var(--dp-radius-l); /* stops under the panel, so none of it shows at the rounded corners */
+        z-index: -1;
+        aspect-ratio: auto;
+        margin: 0;
+        border-radius: 0;
+        border-start-start-radius: inherit;
+        border-start-end-radius: inherit;
+
+        & img { position: absolute; inset: 0; }
+    }
+
+    &::before {
+        content: "";
+        grid-row: 1;
+    }
+
+    /* Positioned, so it takes no cell: from under the picture's row to the card's end */
+    &::after {
+        content: "";
+        position: absolute;
+        grid-row: 2 / auto;
+        inset: calc(-1 * var(--dp-card-edge)) 0 0;
+        z-index: -1;
+        background: inherit;
+        border-end-start-radius: inherit;
+        border-end-end-radius: inherit;
+    }
+}
+
+/* A card can be a popover itself. Its own display and position would show
+   it while closed and pin it to the top of the page, and the browser's
+   popover edge would frame it. After the layouts above, whose display it
+   has to win over. */
+.dp-card[popover] {
+    position: fixed;
+    border: 0;
+
+    &:not(:popover-open) { display: none; }
+}
+
+/* A box with a theme of its own in a color block: its controls take the box's
+   surface, not the block's. The blocks come after it, so one in such a box, or
+   with a theme itself, still sets its own. */
+:where(.dp-card--deep, .dp-card--spark) [data-dp-theme] { --dp-card-tone: var(--dp-raised); }
 
 /* Flat color blocks */
 .dp-card--deep {
@@ -884,6 +1076,12 @@
     --dp-muted: var(--dp-on-deep-muted);
     --dp-link: var(--dp-on-deep);
     --dp-line: var(--dp-on-deep-muted);
+    --dp-card-well: color-mix(in srgb, var(--dp-ink) 8%, var(--dp-deep));
+    --dp-card-tone: var(--dp-deep); /* what its controls sit on, also inside a bar */
+    /* For data-dp-depth: the color it steps from and the lightest step */
+    --dp-depth-block: var(--dp-deep);
+    --dp-depth-block-peak: color-mix(in oklab, var(--dp-deep), #fff 12%);
+    --dp-depth-block-sink: initial; /* a spark card around it sets its own */
     background: var(--dp-deep);
 }
 
@@ -906,7 +1104,29 @@
     --dp-muted: var(--dp-on-spark);
     --dp-link: var(--dp-on-spark);
     --dp-line: var(--dp-on-spark);
+    --dp-card-well: var(--dp-sunken);
+    --dp-card-tone: var(--dp-spark);
+    --dp-depth-block: var(--dp-spark);
+    --dp-depth-block-peak: color-mix(in oklab, var(--dp-spark), #fff 30%);
+    --dp-depth-block-sink: 6%; /* its words are dark, so sunken it darkens less */
     background: var(--dp-spark);
+}
+
+/* A plain card in a color block reads in the block's text colors. Where the
+   theme's well can't carry them (a light well in a deep card, a dark one in a
+   spark card), it takes a wash of that ink over the block instead. The values
+   above are for browsers from before May 2024, which get the light colors. */
+@supports (color: light-dark(#fff, #000)) {
+    .dp-card--deep { --dp-card-well: light-dark(color-mix(in srgb, var(--dp-ink) 8%, var(--dp-deep)), var(--dp-sunken)); }
+    .dp-card--spark { --dp-card-well: light-dark(var(--dp-sunken), color-mix(in srgb, var(--dp-ink) 8%, var(--dp-spark))); }
+}
+
+/* Other parts that paint a fill of their own take the same well there, so the
+   block's words read on them too. A card or box with a theme of its own brings
+   its own colors, and what is in it keeps its own fill. */
+:where(.dp-card--deep, .dp-card--spark)
+    :is(.dp-card, .dp-hero-note, .dp-form-status, .dp-state, .dp-panel-button):not(.dp-card--deep, .dp-card--spark, [data-dp-theme], :is(.dp-card--deep, .dp-card--spark) [data-dp-theme] *) {
+    background: var(--dp-card-well);
 }
 
 /* One card or many: as many columns as fit. A lone card stops at
@@ -923,15 +1143,26 @@
     & > li { display: grid; min-inline-size: 0; }
 }
 
+@media (forced-colors: active) {
+    .dp-card { border: 1px solid CanvasText; }
+}
+
 /* Tiles of different sizes: the size says what matters most. The grid
    answers to its own width, not the screen's: one column when narrow, two
    across in the middle, a six-part grid when wide. Browsers without
-   container queries keep the one column. */
+   container queries keep the one column.
+
+   Without --dense, tiles show in the order of the page. --dp-tiles-row-gap and
+   --dp-tiles-column-gap set the two spaces apart. A column space you set stops
+   at a tenth of the grid, so the six columns can't push tiles out of a narrow
+   box; unset, the private name stays empty and the usual space is used. */
 .dp-tiles {
     container: dp-tiles / inline-size;
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: var(--dp-space-4);
+    row-gap: var(--dp-tiles-row-gap, var(--dp-space-4));
+    --dp-tiles-column-capped: min(var(--dp-tiles-column-gap), 10%);
+    column-gap: var(--dp-tiles-column-capped, var(--dp-space-4));
     min-inline-size: min(100%, 20rem); /* as in hero.css: no inline-size, so dp-wrap keeps its margins */
 
     &.dp-wrap { min-inline-size: 0; } /* as in hero.css */
@@ -939,22 +1170,28 @@
     & > * { grid-column: 1 / -1; min-inline-size: 0; }
 }
 
+/* A tile stretches to its row's height unless the grid is --natural. One tall
+   tile makes its whole grid natural, every row of it, since CSS can't pick out
+   only the neighbors: then only tall tiles and --fill tiles stretch. */
+.dp-tiles:is(.dp-tiles--natural, :has(> :is(.dp-tile--rows-2, .dp-tile--rows-3))) { align-items: start; }
+
+/* Fills gaps with later tiles, so what you see can leave the page's order */
+.dp-tiles--dense { grid-auto-flow: row dense; }
+
 @container dp-tiles (min-width: 26rem) {
     .dp-tiles > * { grid-column: span 3; }
     .dp-tiles > .dp-tile--wide,
     .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
-    .dp-tiles > .dp-tile--fit { align-self: start; }
+    .dp-tiles > .dp-tile--rows-2 { grid-row: span 2; }
+    .dp-tiles > .dp-tile--rows-3 { grid-row: span 3; }
+    .dp-tiles > :is(.dp-tile--rows-2, .dp-tile--rows-3, .dp-tile--fill) { align-self: stretch; }
+    .dp-tiles > .dp-tile--fit { align-self: start; } /* after the stretch, so --fit wins */
 }
 
 @container dp-tiles (min-width: 40rem) {
     .dp-tiles > * { grid-column: span 2; }
     .dp-tiles > .dp-tile--half { grid-column: span 3; }
     .dp-tiles > .dp-tile--wide { grid-column: span 4; }
-    .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
-}
-
-@media (forced-colors: active) {
-    .dp-card { border: 1px solid CanvasText; }
 }
 
 /* List: clear rows for a menu, a price list, opening hours or links.
@@ -1121,7 +1358,9 @@
 .dp-table-scroll:has(> .dp-table--sticky) {
     max-block-size: var(--dp-table-height, 24rem);
     overflow: auto;
+    /* Room for a header of one or two lines; browsers without lh keep the first */
     scroll-padding-block-start: 3rem;
+    scroll-padding-block-start: calc(2lh + 2 * var(--dp-table-row-space, var(--dp-space-3)) + 6px); /* 6px: the focus ring */
 }
 
 .dp-table--sticky thead th {
@@ -1135,8 +1374,12 @@
 /* The header covers the rows under it, so it takes the color of the card it is on */
 .dp-card .dp-table--sticky { --dp-table-head-fill: var(--dp-raised); }
 :where(.dp-card) .dp-card .dp-table--sticky { --dp-table-head-fill: var(--dp-sunken); }
-.dp-card--deep .dp-table--sticky { --dp-table-head-fill: var(--dp-deep); }
-.dp-card--spark .dp-table--sticky { --dp-table-head-fill: var(--dp-spark); }
+:is(.dp-card--deep, .dp-card--spark) .dp-table--sticky {
+    --dp-table-head-fill: var(--dp-card-tone);
+
+    /* The words that go with it: a themed box there can still have the card's */
+    & thead th { color: var(--dp-ink); }
+}
 
 /* In a narrow box each row reads as a small record: its heading, then each
    value under its data-label. The sort buttons stay, in a row of their own. */
@@ -1273,6 +1516,18 @@
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
 }
 
+/* The colored bar keeps its color at every level of data-dp-depth. What is
+   inside it, such as a menu, has its own surface and starts over. */
+.dp-nav:not(.dp-nav--plain) {
+    --dp-depth-block: var(--dp-deep);
+    --dp-depth-block-peak: var(--dp-deep);
+}
+
+:where(.dp-nav:not(.dp-nav--plain)) > * {
+    --dp-depth-block: initial;
+    --dp-depth-block-peak: initial;
+}
+
 .dp-nav-brand {
     /* Takes the room the menu leaves and wraps its words in it, but never gets
        narrower than its longest word, so it can't run into the links */
@@ -1333,10 +1588,12 @@
 :is(.dp-nav-menu, .dp-nav-actions) .dp-button {
     color: var(--dp-deep);
     background: var(--dp-on-deep);
+    --dp-button-ring: var(--dp-deep);
 
     &:hover {
         color: var(--dp-on-spark);
         background: var(--dp-spark);
+        --dp-button-ring: var(--dp-on-spark);
     }
 }
 
@@ -1375,7 +1632,7 @@
             overflow-y: auto;
             overscroll-behavior: contain;
             color: var(--dp-ink);
-            background: var(--dp-raised);
+            background: var(--dp-card-tone, var(--dp-raised)); /* in a color block its words are the block's */
             border-radius: var(--dp-radius-l);
             box-shadow: 0 1.5rem 4rem -1rem rgb(0 0 0 / 0.5);
 
@@ -1389,12 +1646,20 @@
             &::backdrop { background: rgb(0 0 0 / 0.5); }
             & :focus-visible { outline-color: var(--dp-link); }
 
+            /* In a spark card the sheet has the mark's own color, so this turns them round */
+            .dp-card--spark & a[aria-current] {
+                color: var(--dp-card-tone);
+                background: var(--dp-ink);
+            }
+
             & .dp-button {
                 color: var(--dp-on-action);
                 background: var(--dp-action);
+                --dp-button-ring: var(--dp-on-action);
 
                 &:hover {
                     color: var(--dp-on-action);
+                    --dp-button-ring: var(--dp-on-action);
                     background: var(--dp-action-hover);
                 }
             }
@@ -1571,18 +1836,30 @@
     margin: 0;
 }
 
-/* Room at the end of the page, so a focused field never hides under the
-   page's own tab bar. CSS can't name a selector once, so this repeats the
-   list above: change both together. */
-:root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
-    scroll-padding-bottom: 7rem;
+/* Room at the end of the window, so nothing you focus hides under the page's
+   own tab bar. The panel button, toasts and a sticky sidebar keep it too. On a
+   short screen the bar isn't stuck, so there is nothing to clear. CSS can't name
+   a selector once, so this repeats the list above: change both together. */
+@media (min-height: 32.01rem) {
+    :root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
+        /* nav.js measures the bar; 7rem until it has */
+        --dp-nav-tabs-space: var(--dp-nav-tabs-measured, 7rem);
+        /* and 1em more: Safari lines up a field by its text, not its edge */
+        --dp-end-stuck: calc(var(--dp-nav-tabs-space) + 1em);
+    }
+}
+
+/* On a narrow screen the panel button floats above the tab bar, so the page
+   ends with room for it there (panel.css) */
+@media (max-width: 47.99rem) {
+    .dp-nav--bottom { margin-block-start: max(var(--dp-space-3), var(--dp-panel-space, 0px)); }
 }
 
 /* ---------- High contrast ---------- */
 @media (forced-colors: active) {
     .dp-nav, .dp-nav-menu:popover-open { border: 1px solid CanvasText; }
     .dp-nav--plain { border: 0; }
-    .dp-nav-links a[aria-current] { outline: 2px solid Highlight; }
+    .dp-nav-links a[aria-current] { outline: 2px solid CanvasText; }
 }
 
 /* Hero. Slots: -title, -text, actions, -stage (a picture or an object) and
@@ -1691,8 +1968,10 @@
    Keep headings and text outside it or on cards, never on the picture. */
 .dp-backdrop { display: none; }
 
-/* Form. Each .dp-field holds a label, a control, an optional hint and the
-   error line. form.js checks the answers and sets the states:
+/* Form. Every question is one .dp-field: its label, then the control, then
+   any hint and count, then the error line. A control is an input, textarea or
+   select, an input group or a one-time code (field.css), choices or a switch.
+   form.js checks the answers and sets the states:
    data-dp-state="sending", "error" or "sent" on the form. */
 .dp-form {
     display: grid;
@@ -1707,6 +1986,9 @@
 
 .dp-field {
     display: grid;
+    /* Never wider than the field, though a date or file input would like to be.
+       Auto columns, so a field that is also a dp-form-row keeps its columns. */
+    grid-auto-columns: minmax(0, 1fr);
     gap: var(--dp-space-2);
     align-content: start;
     min-inline-size: 0;
@@ -1722,50 +2004,106 @@
 
 .dp-field-hint { font-size: max(1rem, var(--dp-step-s)); color: var(--dp-muted); }
 
+/* A hint inside the label, such as (optional), is part of the question's name */
+.dp-field-label .dp-field-hint { font-weight: 400; }
+
+/* What a field's look is made of, for every kind of box. The settings are read
+   here only, and the states below change what was read. */
+.dp-input,
+.dp-input-group,
+.dp-one-time-code {
+    --dp-field-paint: var(--dp-field-fill, var(--dp-raised));
+    --dp-field-stroke: var(--dp-field-line, var(--dp-line));
+    --dp-field-corner: var(--dp-field-radius, var(--dp-radius-button));
+}
+
+.dp-input,
+.dp-input-group {
+    background: var(--dp-field-paint);
+    border: 1.5px solid var(--dp-field-stroke);
+    border-radius: var(--dp-field-corner);
+
+    &:hover { border-color: var(--dp-ink); }
+}
+
 .dp-input {
     inline-size: 100%;
     min-block-size: 3rem;
     padding: 0.6rem 0.9rem;
     font: 400 max(1rem, var(--dp-step-0)) / 1.4 var(--dp-font-text);
     color: var(--dp-ink);
-    background: var(--dp-raised);
-    border: 1.5px solid var(--dp-line);
-    border-radius: var(--dp-radius-button);
 
     &::placeholder { color: var(--dp-muted); opacity: 1; }
-    &:hover { border-color: var(--dp-ink); }
-    &:disabled { background: var(--dp-sunken); cursor: not-allowed; }
+
+    /* Read only has a double edge and disabled a dashed one, both in a well.
+       Their edge keeps the theme's line color, whatever --dp-field-line is. */
+    &[readonly]:where(:not(:disabled)) {
+        --dp-field-paint: var(--dp-sunken);
+        border-color: var(--dp-line);
+        border-style: double;
+        border-width: 3px;
+    }
+
+    &:disabled {
+        --dp-field-paint: var(--dp-sunken);
+        border-color: var(--dp-line);
+        border-style: dashed;
+        cursor: not-allowed;
+    }
 }
 
-/* A wrong answer, in a plain input or in the box of an input group (field.css) */
-.dp-input[aria-invalid="true"],
-.dp-input-group:has(> .dp-input[aria-invalid="true"]) {
-    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
-    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
+/* The same two states for an input group. Each :has() has a rule of its own, so
+   a browser without it drops only that rule. */
+.dp-input-group:has(> .dp-input[readonly]:where(:not(:disabled))) {
+    --dp-field-paint: var(--dp-sunken);
+    border-color: var(--dp-line);
+    border-style: double;
+    border-width: 3px;
+}
+
+.dp-input-group:has(> .dp-input:disabled) {
+    --dp-field-paint: var(--dp-sunken);
+    border-color: var(--dp-line);
+    border-style: dashed;
 }
 
 /* A deep or spark card sets its own text and line colors, so an input there
-   takes the card's color too. Opaque, so a select's list stays readable. */
-.dp-card--deep .dp-input { background: var(--dp-deep); }
-.dp-card--spark .dp-input { background: var(--dp-spark); }
+   takes the card's color too. Opaque, so a select's list stays readable. Only
+   the color: a one-time code's boxes are a background picture. */
+:is(.dp-card--deep, .dp-card--spark) .dp-input { background-color: var(--dp-card-tone); }
+
+/* A one-time code draws itself in forced colors (field.css), so the card's
+   color would stay behind system colored digits */
+@media (forced-colors: active) {
+    :is(.dp-card--deep, .dp-card--spark) .dp-one-time-code-input { background-color: Canvas; }
+}
 
 /* The danger color is too close to these, so anything wrong there takes the
-   text color and a thicker edge. field.css reads them too. */
+   text color and a thicker edge. field.css reads them too. In a box there with
+   a theme of its own, fields have its surface, so its danger color is back. */
+:where(.dp-card--deep, .dp-card--spark) :where([data-dp-theme]) {
+    --dp-field-wrong-edge: initial;
+    --dp-field-wrong-width: initial;
+}
 :where(.dp-card--deep, .dp-card--spark) {
     --dp-field-wrong-edge: var(--dp-ink);
     --dp-field-wrong-width: 2px;
 }
 
-:where(.dp-card--deep, .dp-card--spark) .dp-input:disabled { border-style: dashed; }
-
-/* Errors and choices there follow the card too. A checked chip turns the
-   card's colors round, because the action color can be the card's own. */
-:is(.dp-card--deep, .dp-card--spark) .dp-field-error { color: var(--dp-ink); }
-.dp-card--deep .dp-choice { --dp-choice-fill: var(--dp-deep); }
-.dp-card--spark .dp-choice { --dp-choice-fill: var(--dp-spark); }
+/* Errors, choices and switches there follow the card too. A checked chip turns
+   the card's colors round, and so does a switch that is on, because the action
+   color can be the card's own. */
+:is(.dp-card--deep, .dp-card--spark) .dp-field-error,
+:is(.dp-card--deep, .dp-card--spark) [data-dp-state] > .dp-form-status { color: var(--dp-ink); }
+:is(.dp-card--deep, .dp-card--spark) .dp-switch { --dp-action: var(--dp-ink); --dp-on-action: var(--dp-card-tone); }
 
 :is(.dp-card--deep, .dp-card--spark) .dp-choice {
-    & span { background: var(--dp-choice-fill); }
+    --dp-choice-fill: var(--dp-card-tone); /* the nearest card's color */
+
+    & span {
+        color: var(--dp-ink);
+        background: var(--dp-choice-fill);
+    }
 
     & input:checked + span {
         color: var(--dp-choice-fill);
@@ -1867,10 +2205,37 @@ textarea.dp-input {
     }
 }
 
+/* A wrong answer looks the same on every kind of box. Forced colors leave out
+   the shadow and the red, so there a thicker edge says wrong. */
+.dp-input[aria-invalid="true"],
+.dp-choice input[aria-invalid="true"] + span {
+    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
+    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
+
+    @media (forced-colors: active) { border-width: 3px; }
+}
+
+/* Written twice on purpose: in one list, a browser without :has() would drop both */
+/* jscpd:ignore-start */
+.dp-input-group:has(> .dp-input[aria-invalid="true"]) {
+    border-color: var(--dp-field-wrong-edge, var(--dp-danger));
+    box-shadow: inset 0 0 0 var(--dp-field-wrong-width, 1px) var(--dp-field-wrong-edge, var(--dp-danger));
+
+    @media (forced-colors: active) { border-width: 3px; }
+}
+/* jscpd:ignore-end */
+
+/* A switch has no edge of its own, so it gets a ring. The focus ring wins. */
+.dp-switch input[aria-invalid="true"]:not(:focus-visible) {
+    outline: 2px solid var(--dp-field-wrong-edge, var(--dp-danger));
+    outline-offset: 2px;
+}
+
 /* What happened after sending */
 .dp-form-status {
     padding: var(--dp-space-4);
     font-weight: 600;
+    color: var(--dp-ink); /* its own, to go with its own fill */
     background: var(--dp-sunken);
     border-radius: var(--dp-radius);
 
@@ -1891,7 +2256,7 @@ textarea.dp-input {
 }
 
 @media (forced-colors: active) {
-    .dp-choice input:checked + span { outline: 3px solid Highlight; }
+    .dp-choice input:checked + span { outline: 3px solid CanvasText; }
 }
 
 /* Accessibility panel. Built by panel.js; a popover, so it closes with Escape
@@ -1905,12 +2270,16 @@ textarea.dp-input {
     inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom));
 }
 
+:where(:root) {
+    --dp-panel-button-size: 3.25rem;
+}
+
 .dp-panel-button {
     z-index: var(--dp-layer-panel);
     display: grid;
     place-items: center;
-    inline-size: 3.25rem;
-    block-size: 3.25rem;
+    inline-size: var(--dp-panel-button-size);
+    block-size: var(--dp-panel-button-size);
     padding: 0;
     color: var(--dp-ink);
     background: var(--dp-raised);
@@ -1925,14 +2294,28 @@ textarea.dp-input {
    On a phone-sized screen it is only a line in the menu, so the room is kept
    only when there is no menu. */
 :root:has(.dp-panel-button) {
-    scroll-padding-block-end: 6rem;
+    /* What the button takes from the end of the window, for parts that stay there */
+    --dp-panel-space: calc(var(--dp-panel-button-size) + var(--dp-space-4) + var(--dp-space-2));
+    /* em, which on the root is its own text size: WebKit reads rem there as 16px */
+    --dp-end-stuck: max(6em, var(--dp-nav-tabs-space, 0px) + 1em);
 
     & body { padding-block-end: calc(5.5rem + env(safe-area-inset-bottom)); }
 }
 
+/* A tab bar reaches the corner on a narrow screen, so the button goes above it.
+   The room under the page is then above the bar instead (nav.css). */
 @media (max-width: 47.99rem) {
+    .dp-panel-button { inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom), var(--dp-nav-tabs-space, 0px)); }
+
+    :root:has(.dp-panel-button) {
+        --dp-end-stuck: calc(6em + var(--dp-nav-tabs-space, 0px));
+
+        & body { padding-block-end: max(0px, calc(5.5rem + env(safe-area-inset-bottom) - var(--dp-nav-tabs-space, 0px))); }
+    }
+
     :root:has(.dp-panel-button[data-dp-in-menu]) {
-        scroll-padding-block-end: 0;
+        --dp-panel-space: 0px;
+        --dp-end-stuck: calc(var(--dp-nav-tabs-space, -1em) + 1em); /* none with no tab bar */
 
         & body { padding-block-end: 0; }
     }
@@ -2047,12 +2430,17 @@ textarea.dp-input {
         block-size: 1.75rem;
         margin: 0;
         appearance: none;
-        /* Off is a pale track with a dark knob, so it looks different from On in every look */
-        background: radial-gradient(circle at 0.875rem 50%, var(--dp-ink) 0.56rem, transparent 0.6rem), var(--dp-line);
+        /* Off is an outline with a knob, On is filled. Both are the text color on
+           what is behind, so the knob shows on any surface. */
+        background: radial-gradient(circle at 0.875rem 50%, var(--dp-ink) 0.56rem, transparent 0.6rem);
+        box-shadow: inset 0 0 0 2px var(--dp-ink);
         border-radius: 1rem;
         cursor: pointer;
 
-        &:checked { background: radial-gradient(circle at 2.125rem 50%, var(--dp-on-action) 0.56rem, transparent 0.6rem), var(--dp-action); }
+        &:checked {
+            background: radial-gradient(circle at 2.125rem 50%, var(--dp-on-action) 0.56rem, transparent 0.6rem), var(--dp-action);
+            box-shadow: none;
+        }
     }
 
     /* The state in words, so it does not rest on position or color alone */
@@ -2205,7 +2593,8 @@ textarea.dp-input {
         & .dp-link { --dp-last-line: 100%; inline-size: 7rem; min-block-size: var(--dp-target); }
         & .dp-link::after { inset: calc(50% - 0.5lh) auto auto 0; }
         & .dp-field-label { inline-size: 8rem; }
-        & .dp-button { min-inline-size: 8.5rem; background: none; border-color: transparent; }
+        & .dp-button { background: none; border-color: transparent; }
+        & .dp-button:where(:not(.dp-button--icon)) { min-inline-size: 8.5rem; }
         & .dp-nav-links a { min-inline-size: 5.5rem; margin-inline: var(--dp-space-1); }
         & .dp-choice { min-inline-size: 6rem; min-block-size: var(--dp-target); border-radius: var(--dp-radius-button); }
         & .dp-card-media { background: none; }
@@ -2336,15 +2725,12 @@ textarea.dp-input {
     text-overflow: ellipsis;
     white-space: nowrap;
     vertical-align: middle;
-    color: var(--dp-badge-on, var(--dp-badge-under, var(--dp-raised)));
+    /* On a deep or spark card a neutral badge's text takes the card's own color */
+    color: var(--dp-badge-on, var(--dp-badge-under, var(--dp-card-tone, var(--dp-raised))));
     background: var(--dp-badge-color, var(--dp-muted));
     border: 1px solid transparent; /* high contrast mode draws it */
     border-radius: min(var(--dp-radius-s), 0.35em);
 }
-
-/* On a deep or spark card the neutral badge's text takes the card's own color */
-:where(.dp-card--deep) .dp-badge { --dp-badge-under: var(--dp-deep); }
-:where(.dp-card--spark) .dp-badge { --dp-badge-under: var(--dp-spark); }
 
 /* A filled button can be close to the neutral color, so the pill takes the
    button's own pair the other way round. A tone still wins over this. */
@@ -2581,7 +2967,7 @@ textarea.dp-input {
 
 @media (forced-colors: active) {
     .dp-progress {
-        --dp-progress-fill: CanvasText; /* Highlight can be too light on Canvas, as in Firefox's own colors */
+        --dp-progress-fill: CanvasText; /* not Highlight, too light on Canvas in Firefox's own colors */
         --dp-progress-track: Canvas;
         forced-color-adjust: none;
         border: 1px solid CanvasText;
@@ -2725,17 +3111,18 @@ textarea.dp-input {
 /* Toast: a short message in a corner. toast.js makes the region, and each
    <div class="dp-toast"> in it holds an icon, the text, at most one action and
    a dp-close. The region is a popover, so it sits above the page; it starts at
-   the bottom start corner, clear of the panel button at the end. */
+   the bottom start corner, clear of the panel button at the end and above the
+   page's tab bar, which nav.css measures. */
 .dp-toasts {
     position: fixed;
     inset: auto;
     inset-inline-start: max(var(--dp-space-4), env(safe-area-inset-left));
-    inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom));
+    inset-block-end: calc(max(var(--dp-space-4), env(safe-area-inset-bottom)) + var(--dp-nav-tabs-space, 0px));
     z-index: var(--dp-layer-panel);
     flex-direction: column;
     gap: var(--dp-space-3);
     inline-size: min(var(--dp-toast-width, 24rem), 100% - 2 * var(--dp-space-4));
-    max-block-size: calc(100% - 2 * var(--dp-space-4));
+    max-block-size: calc(100% - 2 * var(--dp-space-4) - var(--dp-nav-tabs-space, 0px));
     margin: 0;
     padding: 0;
     overflow: hidden auto;
@@ -2750,8 +3137,8 @@ textarea.dp-input {
 
 /* A narrow screen: the message goes above the panel button, not over it */
 :root:has(.dp-panel-button:not([data-dp-in-menu])) .dp-toasts {
-    inset-block-end: calc(4.5rem + env(safe-area-inset-bottom));
-    max-block-size: calc(100% - 6rem);
+    inset-block-end: calc(4.5rem + env(safe-area-inset-bottom) + var(--dp-nav-tabs-space, 0px));
+    max-block-size: calc(100% - 6rem - var(--dp-nav-tabs-space, 0px));
 }
 
 .dp-toast {
@@ -2926,8 +3313,7 @@ textarea.dp-input {
 }
 
 /* In a deep or spark card the dialog has that card's text colors, so it takes its background too */
-:where(.dp-card--deep) .dp-dialog { background: var(--dp-deep); }
-:where(.dp-card--spark) .dp-dialog { background: var(--dp-spark); }
+:where(.dp-card--deep, .dp-card--spark) .dp-dialog { background: var(--dp-card-tone); }
 
 @supports (color: light-dark(#fff, #000)) {
     .dp-dialog::backdrop { background: light-dark(color-mix(in srgb, var(--dp-deep) 55%, transparent), rgb(0 0 0 / 0.65)); }
@@ -2972,6 +3358,7 @@ textarea.dp-input {
     padding: var(--dp-dialog-pad);
     overflow-y: auto;
     overscroll-behavior: contain;
+    scroll-padding-block: 2em; /* room for a whole field and its ring in Safari, as in base.css */
 
     &:focus-visible { outline-offset: -3px; }
 }
@@ -3053,7 +3440,6 @@ textarea.dp-input {
    - .dp-one-time-code: one real input drawn as a box for each digit;
    - the show password button and .dp-field-count (field.js). */
 .dp-input-group {
-    --dp-input-group-fill: var(--dp-raised);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -3061,11 +3447,6 @@ textarea.dp-input {
     min-inline-size: 0;
     min-block-size: 3rem;
     padding-inline: 0.9rem;
-    background: var(--dp-input-group-fill);
-    border: 1.5px solid var(--dp-line);
-    border-radius: var(--dp-radius-button);
-
-    &:hover { border-color: var(--dp-ink); }
 
     /* The box is the field, so the input inside has none of its own. A narrow
        box puts a button on a second line before the input gets too small. */
@@ -3092,16 +3473,11 @@ textarea.dp-input {
         outline-offset: 3px;
     }
 
-    &:has(> .dp-input:disabled) {
-        background: var(--dp-sunken);
-        border-style: dashed;
-    }
-
     & > .dp-button {
         flex: none;
         margin-block: var(--dp-space-1);
         margin-inline: auto -0.5rem; /* at the end also when it takes a second line */
-        border-radius: calc(var(--dp-radius-button) - 0.2rem);
+        border-radius: calc(var(--dp-field-corner) - 0.2rem);
     }
 }
 
@@ -3118,8 +3494,8 @@ textarea.dp-input {
 /* ---------- One-time code ---------- */
 .dp-one-time-code {
     --dp-code-length: 6;
-    --dp-code-line: var(--dp-line);
-    --dp-code-fill: var(--dp-raised);
+    --dp-code-line: var(--dp-field-stroke);
+    --dp-code-fill: var(--dp-field-paint);
     --dp-code-edge: 1.5px;
     container-type: inline-size;
     inline-size: 100%;
@@ -3137,7 +3513,10 @@ textarea.dp-input {
         --dp-code-edge: 3px;
     }
 
-    &:has(> :disabled) { --dp-code-fill: var(--dp-sunken); }
+    &:has(> :disabled) {
+        --dp-code-fill: var(--dp-sunken);
+        --dp-code-line: var(--dp-line);
+    }
 }
 
 /* Each digit is 1ch wide and followed by the same space, so a box every
@@ -3207,12 +3586,10 @@ textarea.dp-input {
 }
 
 /* A deep or spark card sets its own text color, so the boxes there are clear */
-:where(.dp-card--deep, .dp-card--spark) .dp-input-group { --dp-input-group-fill: transparent; }
+:where(.dp-card--deep, .dp-card--spark) .dp-input-group { background: transparent; }
 :where(.dp-card--deep, .dp-card--spark) .dp-one-time-code { --dp-code-fill: transparent; }
 
 @media (forced-colors: active) {
-    .dp-input-group:has(> .dp-input[aria-invalid="true"]) { border-width: 3px; }
-
     /* Forced colors leave out background pictures on a field, and the boxes
        are one. So the field keeps its own, drawn in the system colors. */
     .dp-one-time-code-input {
@@ -3227,8 +3604,9 @@ textarea.dp-input {
 
     [data-dp-password-toggle][aria-pressed="true"] {
         forced-color-adjust: none;
-        color: HighlightText;
-        background: Highlight;
+        color: Canvas;
+        background: CanvasText;
+        outline-color: CanvasText;
     }
 }
 
@@ -3400,24 +3778,20 @@ textarea.dp-input {
     position: sticky;
     inset-block-start: var(--dp-nav-space, var(--dp-space-3));
     align-self: start;
-    max-block-size: calc(100dvh - var(--dp-nav-space, var(--dp-space-3)) - var(--dp-space-3));
+    /* What it leaves free at the end of the window, above any tab bar */
+    --dp-sidebar-room: var(--dp-space-3);
+    max-block-size: calc(100dvh - var(--dp-nav-space, var(--dp-space-3)) - var(--dp-nav-tabs-space, 0px) - var(--dp-sidebar-room));
     overscroll-behavior: contain;
 }
+
+/* At the end side it stops above the panel button, so no link sits under it */
+.dp-sidebar--sticky.dp-sidebar--end { --dp-sidebar-room: var(--dp-panel-space, var(--dp-space-3)); }
 
 /* ---------- Compact: the rail, and a collapsed sidebar ---------- */
 .dp-sidebar:is(.dp-sidebar--rail, [data-dp-collapsed]) {
     --dp-sidebar-size: calc(var(--dp-target) + 2 * var(--dp-sidebar-pad) + 2px);
 
-    /* Still read out as the names of the links, only not shown */
-    & :is(.dp-sidebar-label, .dp-sidebar-title) {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-
+    /* The labels and titles are read out but not shown: the rule is base.css's, with .dp-hidden */
     & :is(.dp-sidebar-top, .dp-sidebar-bottom) { padding-inline: 0; }
     & .dp-sidebar-wide { display: none; }
 
@@ -3474,6 +3848,7 @@ textarea.dp-input {
             padding-block-end: var(--dp-space-2); /* room for a scrollbar, where one takes space */
             overflow-x: auto;
             overscroll-behavior-inline: contain;
+            scroll-padding-inline: 3rem; /* without it Chrome can leave a focused link mostly outside the row */
         }
 
         & .dp-sidebar-group,
@@ -3489,8 +3864,8 @@ textarea.dp-input {
         }
 
         /* The row shows the links alone; titles are still read out. CSS can't share a rule
-           across a container query, so this repeats the compact sidebar's hidden text above:
-           change both together. */
+           across a container query, so this repeats .dp-hidden in base.css: change both
+           together. */
         & .dp-sidebar-title {
             position: absolute;
             inline-size: 1px;
@@ -3562,8 +3937,10 @@ textarea.dp-input {
 
 @media (forced-colors: active) {
     .dp-sidebar { border-color: CanvasText; }
-    .dp-sidebar-link[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
-    .dp-sidebar-link[aria-current]::before { background: Highlight; }
+    .dp-sidebar-link[aria-current] { outline: 2px solid CanvasText; outline-offset: -2px; }
+    .dp-sidebar-link[aria-current]::before { background: CanvasText; }
+    /* The current page's own outline would hide the focus ring, so it doubles */
+    .dp-sidebar-link[aria-current]:focus-visible { outline: 5px double CanvasText; outline-offset: -5px; }
 }
 
 /* Dropdown menu. <button popovertarget aria-haspopup="menu"> opens
@@ -3571,7 +3948,7 @@ textarea.dp-input {
    -key. It opens beside its button where the browser can place it there, and
    as a sheet at the bottom of the screen everywhere else. */
 .dp-menu {
-    --dp-menu-surface: var(--dp-raised);
+    --dp-menu-surface: var(--dp-card-tone, var(--dp-raised)); /* in a deep or spark card, its color */
     --dp-menu-danger: var(--dp-danger);
     /* Measured by the screen, not the strip beside the button: a menu that is too
        wide for that strip has to overflow it, or it never flips to the other side */
@@ -3736,9 +4113,7 @@ textarea.dp-input {
     unicode-bidi: isolate;
 }
 
-/* The menu takes its card's colors, since its words already do */
-.dp-card--deep .dp-menu { --dp-menu-surface: var(--dp-deep); }
-.dp-card--spark .dp-menu { --dp-menu-surface: var(--dp-spark); }
+/* The danger color is too close to a deep or spark card's own */
 :is(.dp-card--deep, .dp-card--spark) .dp-menu { --dp-menu-danger: var(--dp-ink); }
 
 /* Grows out of its button, and shrinks back a little faster */
@@ -3767,7 +4142,7 @@ textarea.dp-input {
 
 @media (forced-colors: active) {
     .dp-menu { border-color: CanvasText; }
-    .dp-menu-item:hover { outline: 2px solid Highlight; outline-offset: -2px; }
+    .dp-menu-item:hover { outline: 2px solid CanvasText; outline-offset: -2px; }
     .dp-menu-item:is(:disabled, [aria-disabled="true"]) { color: GrayText; }
 }
 }
@@ -3855,4 +4230,175 @@ textarea.dp-input {
    Two rules, so a browser without popovers still reads the first. */
 dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: none; }
 [popover]:not(:popover-open):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: none; }
+
+/* Depth: data-dp-depth="0" to "5" says how far a surface sits from the page,
+   on a card, tile, panel, dialog, menu, toast, sidebar or any box of your own.
+   0 sunken, 1 flat, 2 raised, 3 lifted, 4 floating, 5 topmost. One light comes
+   from the upper left, and depth never sets the stacking order.
+
+   Height shows twice, since each look has room for one. The side of a slab, in
+   shade, gets a pixel thicker at each level: that carries the light look, where
+   nothing is lighter than white. Tone steps up from the theme's ground: that
+   carries the dark look, where shade hardly shows. The cast shadow grows with
+   both, and a sunken surface is the reverse. A color block (a deep or spark
+   card, the colored bar, or inside one) steps from its own color.
+
+   It sits in depth.utilities, so it beats the look of the part it is put on,
+   and your own CSS, outside any layer, always wins. Everything is nested in
+   the one selector, so only the six values do anything. Restyle it with
+   --dp-depth-lift, how far the shadows reach (1 is the usual, 0 is none), and
+   --dp-depth-shade, their color. */
+:where([data-dp-depth="0"], [data-dp-depth="1"], [data-dp-depth="2"], [data-dp-depth="3"], [data-dp-depth="4"], [data-dp-depth="5"]) {
+    /* The darkest and the lightest surface and the lit edge. The values here
+       are for browsers from before May 2024, which get the light colors. */
+    --dp-depth-floor: color-mix(in oklab, var(--dp-ground), #000 4%);
+    --dp-depth-peak: #fff;
+    --dp-depth-lit: #fff;
+    --dp-depth-shadow-default: color-mix(in srgb, var(--dp-deep) 28%, transparent);
+
+    --dp-depth-tone: color-mix(in oklab, var(--dp-ground), var(--dp-depth-peak) var(--dp-depth-rise));
+    --dp-depth-block-tone: color-mix(in oklab, var(--dp-depth-block), var(--dp-depth-block-peak) var(--dp-depth-rise));
+    --dp-depth-fill: var(--dp-depth-block-tone, var(--dp-depth-tone));
+    /* In shade: the theme's deep color, darkened, over the face. More of it in
+       the dark look, where the page is close to it. */
+    --dp-depth-shadow-tint: color-mix(in oklab, var(--dp-deep), #000 85%);
+    --dp-depth-side: color-mix(in oklab, var(--dp-depth-fill), var(--dp-depth-shadow-tint) 35%);
+    --dp-depth-side-strong: color-mix(in oklab, var(--dp-depth-fill), #000 60%);
+    --dp-depth-ring: color-mix(in srgb, var(--dp-ink) 14%, transparent);
+    --dp-depth-drop: calc(var(--dp-depth-height) * 0.125rem * var(--dp-depth-lift, 1) * var(--dp-depth-reach, 1));
+
+    background: var(--dp-depth-fill);
+    /* The edge is drawn with shadows, which taper round the corners where two
+       border colors would meet in a step. A border comes back in forced colors. */
+    border: 0;
+    /* A line for stronger contrast, the lit edge (the glass rim in Rendered),
+       the slab's side, a thin line round the face and one round the slab, so the
+       side shows on a page of its own color, then what it casts and where it
+       nearly touches */
+    box-shadow:
+        inset 0 0 0 var(--dp-depth-line, 0px) var(--dp-line),
+        inset 1px 1px 0 var(--dp-glass-rim, var(--dp-depth-lit)),
+        var(--dp-depth-thick) var(--dp-depth-thick) 0 1px var(--dp-depth-side),
+        0 0 0 1px var(--dp-depth-ring),
+        var(--dp-depth-thick) var(--dp-depth-thick) 0 calc(1px + min(var(--dp-depth-thick), 1px)) var(--dp-depth-ring),
+        calc(var(--dp-depth-drop) / 2) var(--dp-depth-drop) calc(var(--dp-depth-drop) * 2) calc(var(--dp-depth-drop) / -2) var(--dp-depth-shade, var(--dp-depth-shadow-default)),
+        calc(var(--dp-depth-drop) / 8) calc(var(--dp-depth-drop) / 8) calc(var(--dp-depth-drop) / 4) var(--dp-depth-shade, var(--dp-depth-shadow-default));
+
+    @supports (color: light-dark(#fff, #000)) {
+        & {
+            --dp-depth-floor: light-dark(color-mix(in oklab, var(--dp-ground), #000 4%), color-mix(in oklab, var(--dp-ground), #000 35%));
+            --dp-depth-peak: light-dark(#fff, color-mix(in oklab, var(--dp-ground), #fff 15%));
+            --dp-depth-lit: light-dark(#fff, color-mix(in srgb, #fff 14%, transparent));
+            --dp-depth-side: light-dark(color-mix(in oklab, var(--dp-depth-fill), var(--dp-depth-shadow-tint) 35%), color-mix(in oklab, var(--dp-depth-fill), var(--dp-depth-shadow-tint) 55%));
+            --dp-depth-side-strong: light-dark(color-mix(in oklab, var(--dp-depth-fill), #000 60%), color-mix(in oklab, var(--dp-depth-fill), #fff 45%));
+            --dp-depth-shadow-default: light-dark(color-mix(in srgb, var(--dp-deep) 28%, transparent), color-mix(in srgb, #000 70%, transparent));
+        }
+    }
+
+    /* The colored bar keeps the color of its words; every other surface takes
+       its theme's, so a box with a theme of its own stays readable */
+    &:where(:not(.dp-nav)) { color: var(--dp-ink); }
+
+    /* Sunken: the light falls into it, so the dark side turns round, inside */
+    &:where([data-dp-depth="0"]) {
+        --dp-depth-tone: var(--dp-depth-floor);
+        --dp-depth-block-tone: color-mix(in oklab, var(--dp-depth-block), #000 var(--dp-depth-block-sink, 14%));
+        --dp-depth-thick: 0px; /* not the thickness of a box around it */
+        box-shadow:
+            inset 2px 2px 0 var(--dp-depth-side),
+            inset -1px -1px 0 var(--dp-glass-rim, var(--dp-depth-lit)),
+            inset calc(2px * var(--dp-depth-lift, 1)) calc(3px * var(--dp-depth-lift, 1)) calc(8px * var(--dp-depth-lift, 1)) var(--dp-depth-shade, var(--dp-depth-shadow-default)),
+            0 0 0 1px var(--dp-depth-ring);
+
+        /* A card with no level stands out of the tray it lies in. One on another
+           surface in the tray belongs to that. */
+        & .dp-card:where(:not([data-dp-depth], [data-dp-theme], .dp-card--deep, .dp-card--spark, [data-dp-depth="0"] :is(.dp-card, dialog, [popover], [data-dp-depth], [data-dp-theme]) *)) { background: var(--dp-depth-block, var(--dp-depth-peak)); }
+    }
+
+    /* Flat: level with what it lies on, so that shows through, with a thin line
+       all round and no side */
+    &:where([data-dp-depth="1"]) {
+        --dp-depth-rise: 0%;
+        --dp-depth-thick: 0px;
+        --dp-depth-height: 0;
+        --dp-depth-side: var(--dp-depth-ring);
+        background: var(--dp-depth-block-tone, transparent);
+
+        /* What lies over other content, or over a picture, has to cover it */
+        &:where([popover], dialog, .dp-toast, .dp-nav, .dp-panel-button, .dp-card--cover) { background: var(--dp-depth-fill); }
+    }
+
+    &:where([data-dp-depth="2"]) {
+        --dp-depth-rise: 40%;
+        --dp-depth-thick: 1px;
+        --dp-depth-height: 1.5;
+    }
+
+    &:where([data-dp-depth="3"]) {
+        --dp-depth-rise: 62%;
+        --dp-depth-thick: 2px;
+        --dp-depth-height: 4;
+    }
+
+    &:where([data-dp-depth="4"]) {
+        --dp-depth-rise: 82%;
+        --dp-depth-thick: 3px;
+        --dp-depth-height: 8;
+    }
+
+    &:where([data-dp-depth="5"]) {
+        --dp-depth-rise: 100%;
+        --dp-depth-thick: 4px;
+        --dp-depth-height: 14;
+    }
+
+    /* In Rendered, glass lies on ::before and would hide the level */
+    &:where(.dp-nav, .dp-hero-note, .dp-panel-button)::before { content: none; }
+
+    /* A plain card inside a deep or spark card that has a level sits in a well
+       made from that level's tone, away from the color of its words */
+    &:where(.dp-card--deep) { --dp-card-well: color-mix(in srgb, var(--dp-depth-fill), #000 16%); }
+    &:where(.dp-card--spark) { --dp-card-well: color-mix(in srgb, var(--dp-depth-fill), #fff 30%); }
+
+    /* Sticky heads paint the surface under them, so they take its tone. A table
+       is matched only where nothing else can lie between: straight in the box,
+       or in the body of its card or dialog. Anywhere else, and in a flat box, it keeps its own head. */
+    & > .dp-panel-head { background: inherit; }
+
+    &:where(:not([data-dp-depth="1"])) {
+        & > .dp-table-scroll > .dp-table--sticky,
+        & > :where(.dp-card-body, .dp-dialog-body) > .dp-table-scroll > .dp-table--sticky,
+        &:where(.dp-table-scroll) > .dp-table--sticky { --dp-table-head-fill: var(--dp-depth-fill); }
+    }
+
+    /* Stronger contrast, from the panel or the device: a full line inside the
+       edge, and a side that stands out from the face and the page. CSS can't
+       name a selector once, so the device's rule repeats the panel's and
+       base.css's. */
+    /* jscpd:ignore-start */
+    [data-dp-contrast="more"] & {
+        --dp-depth-side: var(--dp-depth-side-strong);
+        --dp-depth-ring: var(--dp-line);
+        --dp-depth-line: 1px;
+    }
+
+    @media (prefers-contrast: more) {
+        :root:not([data-dp-contrast]) & {
+            --dp-depth-side: var(--dp-depth-side-strong);
+            --dp-depth-ring: var(--dp-line);
+            --dp-depth-line: 1px;
+        }
+    }
+    /* jscpd:ignore-end */
+
+    /* The border does the side's work: as thick, and dashed when sunken */
+    @media (forced-colors: active) {
+        & {
+            border: solid CanvasText;
+            border-width: 1px calc(1px + var(--dp-depth-thick, 0px)) calc(1px + var(--dp-depth-thick, 0px)) 1px;
+        }
+
+        &:where([data-dp-depth="0"]) { border-style: dashed; }
+    }
+}
 }

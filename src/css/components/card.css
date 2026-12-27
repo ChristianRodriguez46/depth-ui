@@ -1,13 +1,16 @@
-/* Card. Slots: -media, -title, -text, -meta, -action. Every slot is
-   optional; leave out what you don't have. Padding comes from --dp-card-pad
-   (default --dp-space-5); the picture bleeds by the same amount. */
+/* Card. Parts: -head, -media, -body, -title, -text, -meta and -action, the
+   foot. Every part is optional; leave out what you don't have. Padding comes
+   from --dp-card-pad (default --dp-space-5); the picture bleeds by the same
+   amount. --dp-card-edge is that padding, for the rules that need it. */
 .dp-card {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--dp-space-2);
     min-inline-size: 0;
-    padding: var(--dp-card-pad, var(--dp-space-5));
+    --dp-card-edge: var(--dp-card-pad, var(--dp-space-5));
+    padding: var(--dp-card-edge);
+    --dp-card-inset: initial; /* a size is the card's own, not handed to the cards inside */
     color: var(--dp-ink);
     background: var(--dp-raised);
     border-radius: var(--dp-radius-l);
@@ -17,7 +20,7 @@
     position: relative;
     aspect-ratio: 4 / 3;
     margin-block: 0 var(--dp-space-3);
-    margin-inline: calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+    margin-inline: calc(-1 * var(--dp-card-edge));
     overflow: hidden;
     background: var(--dp-sunken);
 
@@ -29,18 +32,18 @@
 
     /* The picture reaches the card's edge on the sides it touches */
     &:first-child {
-        margin-block-start: calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+        margin-block-start: calc(-1 * var(--dp-card-edge));
         border-start-start-radius: var(--dp-radius-l);
         border-start-end-radius: var(--dp-radius-l);
     }
 
     &:last-child {
-        margin-block: 0 calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+        margin-block: 0 calc(-1 * var(--dp-card-edge));
         border-end-start-radius: var(--dp-radius-l);
         border-end-end-radius: var(--dp-radius-l);
     }
 
-    &:only-child { margin-block: calc(-1 * var(--dp-card-pad, var(--dp-space-5))); }
+    &:only-child { margin-block: calc(-1 * var(--dp-card-edge)); }
 }
 
 .dp-card-media--contain img {
@@ -65,15 +68,6 @@
     & > .dp-close:last-child { margin-inline-end: calc(-1 * var(--dp-space-3)); }
 }
 
-/* A card can be a popover itself. Its own display and position would show
-   it while closed and pin it to the top of the page, and the browser's
-   popover edge would frame it. */
-.dp-card[popover] {
-    position: fixed;
-    border: 0;
-
-    &:not(:popover-open) { display: none; }
-}
 .dp-card-text { color: var(--dp-muted); }
 
 .dp-card-meta {
@@ -81,10 +75,25 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Stays at the bottom, so actions line up across a row of cards */
+/* Keeps the words together and takes the spare height. It passes a tilted
+   card's 3D on, so the parts in it still rise. A flush card clips, which keeps
+   its parts flat. */
+.dp-card-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--dp-space-2);
+    min-inline-size: 0;
+    transform-style: inherit;
+}
+
+/* The foot. Stays at the bottom, so actions line up across a row of cards */
 .dp-card-action {
     margin-block-start: auto;
     padding-block-start: var(--dp-space-2);
+
+    /* A second foot sits under the first, not halfway up the card */
+    & ~ .dp-card-action { margin-block-start: 0; }
 }
 
 /* A card inside a card: a calmer well, with less padding */
@@ -94,23 +103,156 @@
     border-radius: var(--dp-radius);
 }
 
-/* Tighter padding, or none: with flush the picture and text run to the edge
-   and the text keeps its own side padding */
-.dp-card--compact { --dp-card-pad: var(--dp-space-3); }
+/* Sizes: tighter or roomier padding. The size is kept apart from the padding,
+   so a flush card's text can follow it too. */
+.dp-card--compact,
+.dp-card--roomy { --dp-card-pad: var(--dp-card-inset); }
 
-.dp-card--flush {
+.dp-card--compact { --dp-card-inset: var(--dp-space-3); }
+.dp-card--roomy { --dp-card-inset: var(--dp-space-6); }
+
+/* No padding: the picture and text run to the edge, and the text keeps its own
+   side padding. A cover card's picture runs to the edges already, so it keeps
+   its padding. */
+.dp-card--flush:where(:not(.dp-card--cover)) {
     --dp-card-pad: 0px;
+    --dp-card-text-inset: var(--dp-card-inset, var(--dp-space-5));
     gap: 0;
     overflow: hidden;
 
-    & > :not(.dp-card-media) { padding-inline: var(--dp-space-5); }
-    & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-space-5); }
-    & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-space-5); }
+    & > :not(.dp-card-media) { padding-inline: var(--dp-card-text-inset); }
+    & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-card-text-inset); }
+    & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-card-text-inset); }
     & > .dp-card-media { margin-block-end: var(--dp-space-3); }
-    /* No gap, so the picture meets the edge; the text still needs air between its lines */
-    & > :not(.dp-card-media) + :not(.dp-card-media) { margin-block-start: var(--dp-space-2); }
     & > .dp-card-media:last-child { margin-block-end: 0; }
 }
+
+/* Flush and cover cards have no gap between rows, so the picture can meet the
+   edge; the words still need air between them. A flush card's foot has its auto
+   margin, so the part before it gives the air. A menu or dialog places itself. */
+.dp-card--flush > :not(.dp-card-media) + :not(.dp-card-media, .dp-card-action),
+.dp-card--cover > :not(.dp-card-media) ~ :not(.dp-card-media, :where([popover], dialog)) {
+    margin-block-start: var(--dp-space-2);
+}
+
+.dp-card--flush > :not(.dp-card-media, :where([popover], dialog)):has(+ .dp-card-action) { margin-block-end: var(--dp-space-2); }
+
+/* An ordinary card while it is narrow. Once the card itself is wide enough, its
+   first picture sits at the start, or at the end when it is written last, from
+   edge to edge, and every other part makes room for it. A box that answers to
+   its own width can't take its width from its content, so it keeps at least
+   this much, as in hero.css. A parent that fits its content needs a width. */
+.dp-card--side {
+    container: dp-card-side / inline-size;
+    min-inline-size: min(100%, 20rem);
+
+    &.dp-wrap { min-inline-size: 0; } /* as in hero.css */
+
+    /* A popover is as wide as its words, which would always stack it */
+    &[popover] { inline-size: min(32rem, 100% - 2 * var(--dp-space-4)); }
+
+    &:has(> .dp-card-media:not(:only-child)) {
+        --dp-card-side-picture: min(50cqi, var(--dp-card-side-width, 12rem));
+        --dp-card-side-room: var(--dp-card-side-picture) 0px;
+        min-block-size: calc(var(--dp-card-side-width, 12rem) * 0.75); /* beside a word or two */
+    }
+
+    &:has(> .dp-card-media:last-child:not(.dp-card-media ~ *)) { --dp-card-side-room: 0px var(--dp-card-side-picture); }
+
+    /* Said in full, or WebKit takes the picture's height from the narrower text */
+    & > .dp-card-media { inline-size: calc(100% + 2 * var(--dp-card-edge)); }
+}
+
+@container dp-card-side (min-width: 26rem) {
+    /* The limit is for parts as wide as their box, such as tables and fields.
+       A menu or dialog in the card places itself. */
+    .dp-card--side:has(> .dp-card-media:not(:only-child)) > :not(:where([popover], dialog)) {
+        max-inline-size: calc(100% - var(--dp-card-side-picture));
+        margin-inline: var(--dp-card-side-room);
+    }
+
+    .dp-card--side > .dp-card-media:not(:only-child, .dp-card-media ~ *) {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: var(--dp-card-side-picture);
+        max-inline-size: none;
+        aspect-ratio: auto;
+        margin: 0;
+        border-radius: 0;
+        border-start-start-radius: inherit;
+        border-end-start-radius: inherit;
+
+        &:last-child {
+            inset-inline: auto 0;
+            border-radius: 0;
+            border-start-end-radius: inherit;
+            border-end-end-radius: inherit;
+        }
+    }
+
+    /* A flush card pads only its first and last part: here the words beside the
+       picture reach the top and bottom too */
+    .dp-card--side.dp-card--flush > .dp-card-media:first-child + * { padding-block-start: var(--dp-card-text-inset); }
+    .dp-card--side.dp-card--flush > :has(+ .dp-card-media:last-child) { padding-block-end: var(--dp-card-text-inset); }
+}
+
+/* The picture fills the card, and the words sit over its lower part on a panel
+   of the card's own surface, so they read the same on any picture. The panel is
+   drawn behind the words, which keep the card's padding and their own. A card
+   without a picture, or without words, is an ordinary card. */
+.dp-card--cover:has(> .dp-card-media):has(> :not(.dp-card-media)) {
+    display: grid;
+    grid-template: minmax(var(--dp-card-cover-picture-size, 10rem), 1fr) / minmax(0, 1fr);
+    gap: 0;
+    z-index: 0; /* keeps the picture and panel above the card's own color; isolation would flatten a tilt */
+
+    & > .dp-card-media {
+        position: absolute;
+        inset: 0 0 var(--dp-radius-l); /* stops under the panel, so none of it shows at the rounded corners */
+        z-index: -1;
+        aspect-ratio: auto;
+        margin: 0;
+        border-radius: 0;
+        border-start-start-radius: inherit;
+        border-start-end-radius: inherit;
+
+        & img { position: absolute; inset: 0; }
+    }
+
+    &::before {
+        content: "";
+        grid-row: 1;
+    }
+
+    /* Positioned, so it takes no cell: from under the picture's row to the card's end */
+    &::after {
+        content: "";
+        position: absolute;
+        grid-row: 2 / auto;
+        inset: calc(-1 * var(--dp-card-edge)) 0 0;
+        z-index: -1;
+        background: inherit;
+        border-end-start-radius: inherit;
+        border-end-end-radius: inherit;
+    }
+}
+
+/* A card can be a popover itself. Its own display and position would show
+   it while closed and pin it to the top of the page, and the browser's
+   popover edge would frame it. After the layouts above, whose display it
+   has to win over. */
+.dp-card[popover] {
+    position: fixed;
+    border: 0;
+
+    &:not(:popover-open) { display: none; }
+}
+
+/* A box with a theme of its own in a color block: its controls take the box's
+   surface, not the block's. The blocks come after it, so one in such a box, or
+   with a theme itself, still sets its own. */
+:where(.dp-card--deep, .dp-card--spark) [data-dp-theme] { --dp-card-tone: var(--dp-raised); }
 
 /* Flat color blocks */
 .dp-card--deep {
@@ -118,6 +260,12 @@
     --dp-muted: var(--dp-on-deep-muted);
     --dp-link: var(--dp-on-deep);
     --dp-line: var(--dp-on-deep-muted);
+    --dp-card-well: color-mix(in srgb, var(--dp-ink) 8%, var(--dp-deep));
+    --dp-card-tone: var(--dp-deep); /* what its controls sit on, also inside a bar */
+    /* For data-dp-depth: the color it steps from and the lightest step */
+    --dp-depth-block: var(--dp-deep);
+    --dp-depth-block-peak: color-mix(in oklab, var(--dp-deep), #fff 12%);
+    --dp-depth-block-sink: initial; /* a spark card around it sets its own */
     background: var(--dp-deep);
 }
 
@@ -140,7 +288,29 @@
     --dp-muted: var(--dp-on-spark);
     --dp-link: var(--dp-on-spark);
     --dp-line: var(--dp-on-spark);
+    --dp-card-well: var(--dp-sunken);
+    --dp-card-tone: var(--dp-spark);
+    --dp-depth-block: var(--dp-spark);
+    --dp-depth-block-peak: color-mix(in oklab, var(--dp-spark), #fff 30%);
+    --dp-depth-block-sink: 6%; /* its words are dark, so sunken it darkens less */
     background: var(--dp-spark);
+}
+
+/* A plain card in a color block reads in the block's text colors. Where the
+   theme's well can't carry them (a light well in a deep card, a dark one in a
+   spark card), it takes a wash of that ink over the block instead. The values
+   above are for browsers from before May 2024, which get the light colors. */
+@supports (color: light-dark(#fff, #000)) {
+    .dp-card--deep { --dp-card-well: light-dark(color-mix(in srgb, var(--dp-ink) 8%, var(--dp-deep)), var(--dp-sunken)); }
+    .dp-card--spark { --dp-card-well: light-dark(var(--dp-sunken), color-mix(in srgb, var(--dp-ink) 8%, var(--dp-spark))); }
+}
+
+/* Other parts that paint a fill of their own take the same well there, so the
+   block's words read on them too. A card or box with a theme of its own brings
+   its own colors, and what is in it keeps its own fill. */
+:where(.dp-card--deep, .dp-card--spark)
+    :is(.dp-card, .dp-hero-note, .dp-form-status, .dp-state, .dp-panel-button):not(.dp-card--deep, .dp-card--spark, [data-dp-theme], :is(.dp-card--deep, .dp-card--spark) [data-dp-theme] *) {
+    background: var(--dp-card-well);
 }
 
 /* One card or many: as many columns as fit. A lone card stops at
@@ -155,36 +325,6 @@
 
     & > :only-child { max-inline-size: var(--dp-card-lone-max, 28rem); }
     & > li { display: grid; min-inline-size: 0; }
-}
-
-/* Tiles of different sizes: the size says what matters most. The grid
-   answers to its own width, not the screen's: one column when narrow, two
-   across in the middle, a six-part grid when wide. Browsers without
-   container queries keep the one column. */
-.dp-tiles {
-    container: dp-tiles / inline-size;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: var(--dp-space-4);
-    min-inline-size: min(100%, 20rem); /* as in hero.css: no inline-size, so dp-wrap keeps its margins */
-
-    &.dp-wrap { min-inline-size: 0; } /* as in hero.css */
-
-    & > * { grid-column: 1 / -1; min-inline-size: 0; }
-}
-
-@container dp-tiles (min-width: 26rem) {
-    .dp-tiles > * { grid-column: span 3; }
-    .dp-tiles > .dp-tile--wide,
-    .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
-    .dp-tiles > .dp-tile--fit { align-self: start; }
-}
-
-@container dp-tiles (min-width: 40rem) {
-    .dp-tiles > * { grid-column: span 2; }
-    .dp-tiles > .dp-tile--half { grid-column: span 3; }
-    .dp-tiles > .dp-tile--wide { grid-column: span 4; }
-    .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
 }
 
 @media (forced-colors: active) {

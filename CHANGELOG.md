@@ -2,6 +2,70 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### What looks or works differently
+
+For pages that update from 0.5.0. The details are below.
+
+- Lines, and some danger and muted text, are slightly darker or lighter in all three themes.
+- A choice chip or a switch with a missing or wrong answer has a red edge, not only a message under it.
+- A switch that is off is an outline with a knob.
+- After `dp.hide()` in a list, a table, a grid or tiles, focus moves to the next item, not to a spot after the whole list.
+- In a flush card the foot stays at the bottom, a second action sits under the first, and a plain card inside a deep or spark one is readable.
+- In Rendered, the sidebar is glass.
+- With only a tab bar, a heading you jump to stops 32px below the top of the window instead of 16px.
+
+### New
+
+The settings panel has a Messages choice: toasts stay until closed, or close by themselves. It is saved, and `dp.settings` takes `toasts: 'stay'` or `'timed'`. `data-dp-toasts="stay"` also keeps a toast that asks for time with `timed: true`. Errors and toasts with a button always stay.
+
+Every kind of field has one structure: label, control, hint and count in any order, then the error line. `dp.start()` ties shown hints, units, counts and written errors to their controls, also where the page didn't. A `dp-field-hint` inside the label marks a question, such as "(optional)", and stays out of the form's summary. `--dp-field-fill`, `--dp-field-line` and `--dp-field-radius` change inputs, textareas, selects and input groups, and the first two a one-time code's boxes; chips and switches keep their look. Read only inputs have a double edge in a well.
+
+Depth levels: `data-dp-depth="0"` to `"5"` on any surface sets how far it sits from the page, from sunken to topmost: the side of a slab a pixel thicker at each level, with tone and shadow, and one light from the upper left. It works with every card option, leaves color blocks their own color and never changes the stacking order. `--dp-depth-lift` sets how far the shadows reach and `--dp-depth-shade` their color.
+
+Tiles can be tall: `dp-tile--rows-2` and `dp-tile--rows-3` sit beside two or three short ones, which keep their own height; one tall tile stops every row of its grid stretching. `dp-tiles--natural` does that without a tall tile, `dp-tile--fill` stretches one tile, `dp-tiles--dense` packs gaps (and can leave the page's order), and `--dp-tiles-row-gap` and `--dp-tiles-column-gap` set the two spaces apart.
+
+Cards can set a picture beside their words (`dp-card--side`), which moves above them when the card itself is narrow, or fill the card with it (`dp-card--cover`). `dp-card-body` keeps the words together, `dp-card--roomy` is a size above the normal one, and `--dp-card-side-width` and `--dp-card-cover-picture-size` set the picture's share.
+
+`dp-button--icon` makes an icon-only button a square.
+
+### Fixes
+
+Inside a deep or spark card, a hero note, a form status, a state box, the accessibility button, a switch that is on and a one-time code took the card's own color, so their words and edges, and the code's boxes, could not be seen. Errors and sent messages there use the text color. Buttons, switches, fields and choices in a `data-dp-theme` box inside such a card take the box's colors, and the phone menu of a bar there takes the card's. In Rendered, the glass of the bar, the hero note and the accessibility button takes the card's tone where the page's glass could not carry the card's words, and turns solid in that tone with stronger contrast or reduced transparency. A themed box inside such a card keeps its theme's fills, and a deep card inside a spark card, or a spark card inside a deep one, has controls in its own colors. Menus, dialogs, sticky table headers and badges follow in both cases; their words could not be seen there.
+
+A switch that is off is an outline with a knob, so the knob shows on every surface. It could not be seen on a spark card.
+
+Theme colors changed so that words and the edges of fields and buttons read on every surface. `--dp-line`: fig, orchard and harbor, light and dark; in orchard and harbor the dark value is clearly lighter. `--dp-danger`: fig, light. `--dp-muted`: harbor, light. `--dp-on-deep-muted`: orchard, light and dark. A sunken spark card darkens less. Colors you set yourself are unchanged.
+
+A working button shows its turning ring in the bar, its wide menu and its sheet, without its label behind the ring. A button that is also marked disabled, as a form's button is while it sends, shows the ring too; that part needs a browser with `:has()`. `.dp-form-status` sets its own text color.
+
+A choice chip or a switch with a wrong answer is marked, not only the line under it. A disabled input has a dashed edge on every surface, as groups and chips had. A disabled input group on a deep or spark card keeps the card's color, where its value was hard to read. In forced colors a wrong input has a thicker edge; it looked like a right one.
+
+On a small screen with large text, a date input no longer pushes its field past the box around it.
+
+Two controls in one field share one error line, which the second no longer clears, and a field inside another keeps its own. Pressing Enter in the only wrong field reads its error.
+
+In a flush card the foot stays at the bottom, and a compact flush card's text is compact too. A second `dp-card-action` sits under the first instead of halfway up the card.
+
+A plain card inside a deep card in the light look, or a spark card in the dark look, is readable in every theme. It was light text on a light well, or dark text on a dark one.
+
+In forced colors, pressed toggles, the password button, the chosen choice, the current page and the hovered menu item are marked in the text color instead of `Highlight`, which can be hard to see, as in Firefox.
+
+In Rendered, the sidebar is glass like the navigation bar. It was the same as in Basic.
+
+Moving by keyboard, the page now scrolls a focused control out from under what stays put: a sticky table header of up to two lines, a tab bar, the panel button and open toasts. On a narrow screen the button and toasts go above a tab bar, and a sticky sidebar ends above both. Firefox leaves a control where it is while a line of it shows, so there `dp.start()` does this after the Tab key. A mouse click never scrolls the page to the spot focus moves to.
+
+A toast or the panel button can still cover a control at the end of a page, where nothing is left to scroll, in a dialog or a box that scrolls by itself, or when toasts take more than half the window. In Chrome, a sort button in a table that scrolls sideways, or a long name in the sidebar's narrow row, can show only in part, as before; short names there now scroll in whole.
+
+The page and a dialog's body always keep 2em free at both ends, because Safari cut the edge and focus ring off a text field reached with Tab. So with only a tab bar, or with `--dp-nav-space: 0`, a heading you jump to stops 32px below the window's top instead of 16px or 0.
+
+`dp.hide()` on a list item, a table row or anything in a `dp-grid` or `dp-tiles` keeps focus there: the same control in the next one, else the previous one, else the heading above or the list itself. It sent focus to a spot after the whole list or table. Its `said` text is now read through the status line in these cases.
+
+A dropdown menu's button says `aria-expanded="false"` from `dp.start()` on, and `dp.refresh()` does the same for menus added later. It said nothing until the menu first opened.
+
+An icon in a button or a `dp-link` keeps its size when the words wrap: a sized svg could be squeezed to a few pixels. An svg with only a `viewBox` was invisible on one line; it is now as tall as the text, at its own shape. If your CSS sets only the width of such an icon, through the button around it, set its height too. A busy button hides its icon under the ring.
+
 ## 0.5.0 (2026-12-24)
 
 ### New

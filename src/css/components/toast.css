@@ -1,17 +1,18 @@
 /* Toast: a short message in a corner. toast.js makes the region, and each
    <div class="dp-toast"> in it holds an icon, the text, at most one action and
    a dp-close. The region is a popover, so it sits above the page; it starts at
-   the bottom start corner, clear of the panel button at the end. */
+   the bottom start corner, clear of the panel button at the end and above the
+   page's tab bar, which nav.css measures. */
 .dp-toasts {
     position: fixed;
     inset: auto;
     inset-inline-start: max(var(--dp-space-4), env(safe-area-inset-left));
-    inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom));
+    inset-block-end: calc(max(var(--dp-space-4), env(safe-area-inset-bottom)) + var(--dp-nav-tabs-space, 0px));
     z-index: var(--dp-layer-panel);
     flex-direction: column;
     gap: var(--dp-space-3);
     inline-size: min(var(--dp-toast-width, 24rem), 100% - 2 * var(--dp-space-4));
-    max-block-size: calc(100% - 2 * var(--dp-space-4));
+    max-block-size: calc(100% - 2 * var(--dp-space-4) - var(--dp-nav-tabs-space, 0px));
     margin: 0;
     padding: 0;
     overflow: hidden auto;
@@ -26,8 +27,8 @@
 
 /* A narrow screen: the message goes above the panel button, not over it */
 :root:has(.dp-panel-button:not([data-dp-in-menu])) .dp-toasts {
-    inset-block-end: calc(4.5rem + env(safe-area-inset-bottom));
-    max-block-size: calc(100% - 6rem);
+    inset-block-end: calc(4.5rem + env(safe-area-inset-bottom) + var(--dp-nav-tabs-space, 0px));
+    max-block-size: calc(100% - 6rem - var(--dp-nav-tabs-space, 0px));
 }
 
 .dp-toast {
