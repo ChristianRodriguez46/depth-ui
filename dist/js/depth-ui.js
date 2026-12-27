@@ -19,6 +19,7 @@ import { startTables } from './table.js';
 import { addSettingsPanel } from './panel.js';
 import { startDialogs, revealDismiss } from './dialog.js';
 import { startSidebar } from './sidebar.js';
+import { startTabFocus } from './tab-focus.js';
 
 export * as skeletons from './skeletons.js';
 export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
@@ -73,6 +74,7 @@ export function start(options = {}) {
     startDialogs();
     startSidebar();
     startMenu();
+    startTabFocus();
     setUp(document);
     if (options.panel !== false) {
         addSettingsPanel(options.panel || {});
