@@ -369,6 +369,7 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
 
 .doc-bar[hidden],
 .doc-states[hidden],
+.doc-example[hidden],
 [data-doc-copy][hidden] { display: none; }
 
 .doc-bar fieldset,
@@ -386,6 +387,118 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
     font-size: var(--dp-step-s);
     font-weight: 600;
     color: var(--dp-muted);
+}
+
+/* ---------- A page that is a playground: one example at a time, the rest folded ---------- */
+.doc-main:has(> [data-doc-topics]) > .doc-toc { display: none; } /* the folds are the list */
+
+.doc-stage-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dp-space-3) var(--dp-space-5);
+    margin-block: var(--dp-space-5) var(--dp-space-4);
+
+    & h2 { margin: 0; }
+    & .doc-bar { padding: 0; border: 0; }
+
+    /* On a phone the choices say enough, and the example comes sooner */
+    @media (max-width: 39.99rem) {
+        & h2 {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+    }
+
+    /* On one line where there is room. A legend only takes part in a row when it floats. */
+    @media (min-width: 40rem) {
+        & fieldset {
+            display: flex;
+            align-items: center;
+            gap: var(--dp-space-3);
+        }
+
+        & legend {
+            float: inline-start;
+            margin: 0;
+        }
+    }
+}
+
+[data-doc-topics] { container: doc-topics / inline-size; }
+
+/* What a narrow column can't show, said only there: from 28.25rem a preview has room for two columns */
+.doc-when-narrow { margin-block: 0 var(--dp-space-3); }
+
+@container doc-topics (min-width: 28.25rem) {
+    .doc-when-narrow { display: none; }
+}
+
+.doc-picker {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    /* A row to swipe in a narrow box, with a part of the next one showing */
+    & .dp-choices {
+        flex-wrap: nowrap;
+        gap: var(--dp-space-2);
+        padding: var(--dp-space-1);
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+
+    & .dp-choice { flex: none; }
+
+    & .dp-choice span {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: var(--dp-space-1);
+        min-inline-size: 6.25rem;
+        padding: var(--dp-space-2) var(--dp-space-3);
+        border-radius: var(--dp-radius);
+        font-size: var(--dp-step-s);
+    }
+
+    & svg {
+        inline-size: 3rem;
+        block-size: 1.875rem;
+        fill: currentColor;
+    }
+
+    @container doc-topics (min-width: 36rem) {
+        & .dp-choices {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            overflow: visible;
+        }
+
+        & .dp-choice span { min-inline-size: 0; }
+    }
+}
+
+[data-doc-topics] > .doc-example {
+    margin-block-start: var(--dp-space-5);
+
+    & > h3 { margin: 0; }
+    & .doc-preview { padding: clamp(0.75rem, 3vw, var(--dp-space-4)); } /* room for the wide layouts beside both menus */
+    & .doc-code pre { max-block-size: 18rem; }
+}
+
+.doc-lookups {
+    margin-block-start: var(--dp-space-7);
+
+    & h2 {
+        display: inline;
+        margin: 0;
+        font: inherit;
+    }
 }
 
 /* ---------- One example: states, preview, code ---------- */
@@ -602,7 +715,7 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
     .doc-slots :is(th, td) { padding: 0; border: 0; }
     .doc-slots td { margin-block-start: var(--dp-space-1); }
 
-    .doc-slots td::before {
+    .doc-slots td[data-label]::before {
         content: attr(data-label) ": ";
         font-weight: 600;
     }
