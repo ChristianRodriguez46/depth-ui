@@ -1599,9 +1599,10 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
 
 
 # What fills its own background with its card's color, and the badges on it
-DRAWN_FILLED = """<div class="dp-menu" role="menu" style="position: static"><button class="dp-menu-item">Item</button><button class="dp-menu-item dp-menu-item--danger">Delete</button></div>
-  <dialog class="dp-dialog" open style="position: static; margin: 0"><div class="dp-dialog-body"><p>Dialog words</p></div></dialog>
-  <table class="dp-table dp-table--sticky"><thead><tr><th>Sticky head</th></tr></thead><tbody><tr><td>Cell</td></tr></tbody></table>
+DRAWN_HEAD = '<table class="dp-table dp-table--sticky"><thead><tr><th>Sticky head</th></tr></thead></table>'
+DRAWN_MENU = """<div class="dp-menu" role="menu" style="position: static"><button class="dp-menu-item">Item</button><button class="dp-menu-item dp-menu-item--danger">Delete</button></div>
+  <dialog class="dp-dialog" open style="position: static; margin: 0"><div class="dp-dialog-body"><p>Dialog words</p></div></dialog>"""
+DRAWN_FILLED = f"""{DRAWN_MENU}{DRAWN_HEAD}
   <p class="dp-actions"><span class="dp-badge">4</span><span class="dp-badge dp-badge--subtle">9</span></p>"""
 
 
@@ -1617,7 +1618,7 @@ DRAWN_THEMED = f"""<div data-dp-theme="harbor" style="color: var(--dp-ink); back
   <input class="dp-input" placeholder="Wrong words" aria-invalid="true" data-edge>{DRAWN_FILLED}
   <div class="dp-card dp-card--deep"><button class="dp-button">Filled in deep</button><input class="dp-input" placeholder="Field in deep" data-edge></div></div>
   <div data-dp-theme="harbor"><button class="dp-button">No ground</button><input class="dp-input" placeholder="No ground either">
-  <label class="dp-choice"><input type="checkbox"><span>Not chosen, no ground</span></label></div>"""
+  <label class="dp-choice"><input type="checkbox"><span>Not chosen, no ground</span></label>{DRAWN_HEAD}{DRAWN_MENU}</div>"""
 
 
 def drawn_glass(tone, behind):
