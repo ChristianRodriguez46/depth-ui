@@ -12,6 +12,8 @@ Tiles can be tall: `dp-tile--tall` and `dp-tile--taller` sit beside two or three
 
 Cards can set a picture beside their words (`dp-card--side`), which moves above them when the card itself is narrow, or fill the card with it (`dp-card--cover`). `dp-card-body` keeps the words together, `dp-card--roomy` is a size above the normal one, and `--dp-card-side-width` and `--dp-card-cover-picture-size` set the picture's share.
 
+`dp-button--icon` makes an icon-only button a square. The docs show how the layout classes set a button's width: as wide as its words, as wide as its space, or two the same width.
+
 ### Fixes
 
 In a flush card the foot stays at the bottom, and a compact flush card's text is compact too. A second `dp-card-action` sits under the first instead of halfway up the card.
@@ -23,6 +25,10 @@ In forced colors, pressed toggles, the password button, the chosen choice, the c
 In Rendered, the sidebar is glass like the navigation bar. It was the same as in Basic.
 
 A dropdown menu's button says `aria-expanded="false"` from `dp.start()` on, and `dp.refresh()` does the same for menus added later. It said nothing until the menu first opened.
+
+An icon in a button or a `dp-link` keeps its size when the words wrap: a sized svg could be squeezed to a few pixels. An svg with only a `viewBox` was invisible on one line; it now takes the text's size. A busy button hides its icon under the ring.
+
+A word too long for its button breaks inside it in a card, stack, grid, `dp-actions` row or dialog, where it used to run out past the edges.
 
 ## 0.5.0 (2026-12-24)
 

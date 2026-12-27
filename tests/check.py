@@ -2480,9 +2480,95 @@ BUSY_LOOK = """(button) => {
 }"""
 
 
+def button_fixture():
+    """Buttons with a word too long for them, icons with and without a size, and icon-only ones"""
+    word = "Pneumonoultramicroscopicsilicovolcanoconiosis"
+    drawn = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>'
+    sized = drawn.replace("<svg ", '<svg width="20" height="20" ')
+    narrow = "".join(f'<div class="{name}" style="width:12rem"><button class="dp-button long">{word}</button></div>' for name in (
+        "dp-stack", "dp-grid", "dp-actions", "dp-card", "dp-card-body", "dp-card-action", "dp-dialog-body", "dp-dialog-foot", "dp-cluster"))
+    # A row that doesn't wrap, and a table: a neighbour must not squeeze an ordinary word apart
+    tight = f"""<div style="display:flex;width:20rem"><button class="dp-button whole">Subscribe</button><p>{"sample text " * 40}</p></div>
+        <table style="width:14rem"><tr><td>{"sample text " * 20}</td><td><button class="dp-button whole">Subscribe</button></td></tr></table>"""
+    icon = '<button class="dp-button dp-button--icon {size}" aria-label="Search">' + drawn + "</button>"
+    pair = icon.format(size="") + icon.format(size="dp-button--small")
+    squares = "".join(f'<div class="{name}">{pair}</div>' for name in ("", "dp-stack", "dp-card", "dp-grid", "dp-cluster"))
+    return f"""{narrow}{tight}<div class="squares">{squares}</div>
+        <div class="dp-buttons dp-buttons--vertical" role="group" aria-label="Stacked"><button class="dp-button">A longer label</button>{icon.format(size="")}</div>
+        <div style="width:14rem"><button class="dp-button icons">{sized} Order a sample box of coffee and have it sent</button>
+        <button class="dp-button icons">Order a sample box of coffee and have it sent {sized}</button></div>
+        <button class="dp-button icons">{drawn} Save</button><a class="dp-link icons" href="#a">{drawn} Read</a>
+        <button class="dp-button mirrored">{sized} Save</button><button class="dp-button" data-dp-busy>{sized} Saving</button>"""
+
+
+ICON_FACTS = """() => {
+    const box = (node) => node.getBoundingClientRect();
+    const words = (element) => { const range = document.createRange();
+        range.selectNodeContents([...element.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim())); return box(range); };
+    const icon = (element) => box(element.querySelector('svg'));
+    return {
+        long: [...document.querySelectorAll('.long')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.parentElement.className),
+        split: [...document.querySelectorAll('.whole')].filter((b) => { const range = document.createRange();
+            range.selectNodeContents(b); return range.getClientRects().length > 1; }).length,
+        icons: [...document.querySelectorAll('.icons')].map((b) => [icon(b).width, icon(b).height,
+            Math.abs((icon(b).top + icon(b).bottom) - (words(b).top + words(b).bottom)) / 2]),
+        squares: [...document.querySelectorAll('.squares .dp-button--icon')].map((b) => [b.parentElement.className, box(b).width, box(b).height]),
+        stacked: [...document.querySelectorAll('.dp-buttons--vertical .dp-button')].map((b) => box(b).width),
+        busy: getComputedStyle(document.querySelector('[data-dp-busy] svg')).visibility,
+    };
+}"""
+
+
+def button_layout(browser):
+    """Widths and icons: the layout classes' widths, long words, icon size and place, and the square icon-only button"""
+    page = open_page(browser, "docs/button.html", saved={"version": "basic"}, reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    widths = page.evaluate("""() => [...document.querySelectorAll('[data-doc-example="width"] [data-doc-preview] .dp-button')].map((b) => {
+        const card = b.closest('.dp-card'), style = getComputedStyle(card);
+        return b.getBoundingClientRect().width / (card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)); })""")
+    check("button: a card's own button fills it, one in a cluster is as wide as its words",
+          len(widths) == 2 and widths[0] > 0.99 and widths[1] < 0.9, widths)
+    pair = """() => [...document.querySelectorAll('[data-doc-example="same-width"] [data-doc-preview] .dp-button')]
+        .map((b) => { const box = b.getBoundingClientRect(); return [Math.round(box.width), Math.round(box.top)]; })"""
+    wide = page.evaluate(pair)
+    check("button: two in the grid are the same width, side by side", len(wide) == 2 and wide[0] == wide[1], wide)
+    page.evaluate("""document.querySelector('[data-doc-example="same-width"] [data-doc-preview]').style.width = '15rem'""")
+    narrow = page.evaluate(pair)
+    check("button: in a narrow box the two stack, still the same width",
+          len(narrow) == 2 and narrow[0][0] == narrow[1][0] and narrow[0][1] < narrow[1][1], narrow)
+
+    page.evaluate("(html) => { document.body.innerHTML = html; }", button_fixture())
+    found = page.evaluate(ICON_FACTS)
+    check("button: a long word breaks inside its button in every library column and row", not found["long"], found["long"])
+    check("button: a tight row or table keeps an ordinary word whole", found["split"] == 0, found["split"])
+    check("button: icons keep their size beside wrapped words, and an svg without one takes the text's",
+          len(found["icons"]) == 4 and all(abs(w - h) < 0.5 and w >= 16 for w, h, _ in found["icons"]), found["icons"])
+    check("button: icons are level with the middle of the words", all(off <= 1.5 for *_, off in found["icons"]), found["icons"])
+    check("button: an icon-only button is a square of 48px, or 44px when small, in any layout",
+          len(found["squares"]) == 10 and all(abs(w - h) < 0.5 and abs(h - (48, 44)[i % 2]) < 0.5 for i, (_, w, h) in enumerate(found["squares"])),
+          found["squares"])
+    check("button: in a stacked group the icon-only one is as wide as the rest", len(set(found["stacked"])) == 1, found["stacked"])
+    check("button: a busy button hides its icon", found["busy"] == "hidden", found["busy"])
+    start = "(b) => b.querySelector('svg').getBoundingClientRect().left - b.getBoundingClientRect().left < b.clientWidth / 2"
+    sides = []
+    for direction in ("ltr", "rtl"):
+        page.evaluate("(dir) => { document.documentElement.dir = dir; }", direction)
+        sides.append(page.locator(".mirrored").evaluate(start))
+    check("button: an icon changes sides right to left", sides == [True, False], sides)
+    page.context.close()
+
+    page = open_page(browser, "docs/button.html", 320, saved={"text": "150"}, reduced_motion="reduce")
+    page.wait_for_timeout(400)
+    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    check("button: no sideways scroll at 320px and 150% text", over <= 0, f"{over}px")
+    check("button: the icon-only example has a name", page.locator("[data-doc-preview] .dp-button--icon").get_attribute("aria-label") == "Search")
+    page.context.close()
+
+
 def button(browser):
     """A busy button hides its label under a ring with a visible gap, in forced colors too"""
     button_on_cards(browser)
+    button_layout(browser)
     markup = """<button class="dp-button">Solid</button><button class="dp-button dp-button--plain">Plain</button>
         <button class="dp-button" aria-pressed="true">On</button><button class="dp-button" aria-pressed="false">Off</button>
         <button class="dp-button" aria-pressed="false" disabled>Unavailable</button>

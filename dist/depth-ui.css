@@ -514,7 +514,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--dp-space-2);
-    min-block-size: 3rem;
+    --dp-button-size: 3rem; /* its height, and the width of an icon-only one */
+    min-block-size: var(--dp-button-size);
     max-inline-size: 100%;
     padding: 0.5rem 1.35rem;
     font: 600 var(--dp-step-0) / 1.2 var(--dp-font-text);
@@ -540,6 +541,9 @@
         color: transparent;
         cursor: progress;
 
+        /* A picture or a colored icon ignores the see-through text color */
+        & > :where(svg, img) { visibility: hidden; }
+
         &::before {
             content: "";
             position: absolute;
@@ -552,6 +556,13 @@
             border-radius: 50%;
         }
     }
+}
+
+/* A word longer than the box breaks inside it. Only in the library's columns and
+   wrapping rows, where a button is never squeezed to make room for a neighbour:
+   anywhere else this would let a tight row or table split ordinary words. */
+:where(.dp-stack, .dp-grid, .dp-actions, .dp-card, .dp-card-body, .dp-card-action, .dp-dialog-body, .dp-dialog-foot) > :where(.dp-button) {
+    overflow-wrap: anywhere;
 }
 
 /* Second choice next to a solid button, and a toggle that is off. The :where()
@@ -574,9 +585,31 @@
 }
 
 .dp-button--small {
-    min-block-size: var(--dp-target);
+    --dp-button-size: var(--dp-target);
     padding-inline: 1rem;
     font-size: var(--dp-step-s);
+}
+
+/* Icon only: a square. Its name goes in aria-label or in a dp-hidden span. */
+.dp-button--icon {
+    min-inline-size: var(--dp-button-size);
+    padding: 0;
+}
+
+/* In a group it shares the group's width like the other buttons */
+.dp-button--icon:where(:not(.dp-buttons > *)) {
+    flex: none;
+    inline-size: var(--dp-button-size);
+    block-size: var(--dp-button-size);
+}
+
+/* An icon keeps its size when the words beside it wrap. An svg with only a
+   viewBox has no size of its own, so it takes the text's. */
+:where(.dp-button, .dp-link) > :where(svg, img) { flex: none; }
+
+:where(.dp-button, .dp-link) > :where(svg:not([width], [height])) {
+    inline-size: 1.25em;
+    block-size: 1.25em;
 }
 
 /* A deep or spark card can be the action color itself, so a filled button or
@@ -653,6 +686,7 @@
         box-shadow: 0 0 0 1px var(--dp-line);
 
         &:active { translate: none; }
+        &:where(.dp-button--icon) { min-inline-size: var(--dp-button-size); }
 
         /* The frame clips anything outside it, so the ring sits inside */
         &:is(:focus-visible, :has(:focus-visible)) {
