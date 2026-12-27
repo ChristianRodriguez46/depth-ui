@@ -151,6 +151,19 @@ test('with no value, dismiss hides the chip around the button and says which one
     assert.equal(document.activeElement.textContent, 'Sourdough removed');
 });
 
+test("what a removed chip says is its name, without initials or the button's words", async () => {
+    fresh();
+    const chip = add(['span', { class: 'dp-chip' }, ['span', { 'aria-hidden': 'true' }], ['span', {}], ['button', { 'data-dp-dismiss': '' }]]);
+    const [initials, name, button] = chip.children;
+    initials.textContent = 'SP';
+    name.textContent = ' Sample Person ';
+    button.textContent = 'Remove Sample Person';
+    button.focus();
+    click(button);
+    await done();
+    assert.equal(document.activeElement.textContent, 'Sample Person removed');
+});
+
 test('preventDefault on dp:dismiss keeps the element', async () => {
     fresh();
     const note = add(['div', { id: 'note' }]);
