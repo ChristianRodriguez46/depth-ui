@@ -28,6 +28,7 @@ Where everything is.
 | How changes move between branches, and how a release is made | `CONTRIBUTING.md` (Branches, Releases), and `AGENTS.md` for the short version |
 | Making 3D pictures in Blender | `render-kit/` (start with its README) |
 | Finished 3D pictures | `assets/objects/<name>/`, `assets/backdrops/<name>/` |
+| The picture in the README | `assets/readme/` |
 | The front page of the website | `index.html`, and `site/` for the colors of the portfolio around it |
 | The list of examples on the front page | `examples/examples.json` |
 | Help pages with live examples | `docs/` |
