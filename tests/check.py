@@ -5921,11 +5921,23 @@ DESCRIPTION_LIST_ACTION = """<main id="box" style="inline-size: 14rem"><dl class
     <dd class="dp-description-list-action"><a href="#a">Change the delivery address</a></dd></dl></main>"""
 
 
+# Boxes narrower than the width it asks for when sized by its content; "box" is the one to stay inside
+DESCRIPTION_LIST_NARROW = {name: f'<main id="box" style="inline-size: {width}">{box}</main>'.replace("LIST", '<dl class="dp-description-list"><dt>Email</dt><dd>sample.person@example.com</dd></dl>')
+    for name, width, box in (("a one column grid at 272px", "272px", '<div style="display: grid; grid-template-columns: 1fr">LIST</div>'),
+                             ("a one column grid", "14rem", '<div style="display: grid; grid-template-columns: 1fr">LIST</div>'),
+                             ("a row", "14rem", '<div style="display: flex">LIST</div>'),
+                             ("a centered column", "14rem", '<div style="display: flex; flex-direction: column; align-items: center">LIST</div>'))}
+
+
 def description_list(browser):
     """Description lists: terms beside or above their values, the row's action, long words, right to left and the listed uses"""
     for box, body in DESCRIPTION_LIST_SHRUNK.items():
         page = part_page(browser, body, 320)
         check(f"description list in {box} at 320: fits the window", page.evaluate(FITS))
+        page.context.close()
+    for box, body in DESCRIPTION_LIST_NARROW.items():
+        page = part_page(browser, body, 320)
+        check(f"description list in {box}: no wider than its box", page.evaluate(FITS))
         page.context.close()
     page = part_page(browser, DESCRIPTION_LIST_ACTION, 320)
     terms = page.evaluate("[...document.querySelectorAll('#box dt')].map((term) => [term.offsetWidth, term.scrollWidth])")

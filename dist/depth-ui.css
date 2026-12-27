@@ -4166,6 +4166,7 @@ textarea.dp-input {
     container: dp-description-list / inline-size;
     contain-intrinsic-inline-size: 16rem; /* or it would be nothing wide where it sizes to its content; fits a phone */
     min-inline-size: 0;
+    max-inline-size: 100%; /* so a narrower grid, row or column can still shrink it */
     margin-block: 0;
     padding: 0;
 
