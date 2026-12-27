@@ -1597,6 +1597,8 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
   {"".join(f'<div class="dp-alert{tone}">{DRAWN_MARK if "--ok" in tone or "--danger" in tone else ""}<p class="dp-alert-title">Alert title</p><p class="dp-alert-text">Alert words with <a href="#a">a link</a></p><button class="dp-close" aria-label="Dismiss"></button></div>'
            for tone in ("", " dp-alert--ok", " dp-alert--danger", " dp-alert--banner", " dp-alert--banner dp-alert--danger"))}
   <div class="dp-state"><h3 class="dp-state-title">Nothing yet</h3><p class="dp-state-text">State words</p></div>
+  <div class="dp-progress-dial"><progress class="dp-progress dp-progress--ring" max="100" value="40" style="--dp-progress-percent: 40"></progress><span>40%</span></div>
+  <div class="dp-meter-label"><label>Meter name</label><span>Low</span></div><meter class="dp-meter" value="0.2"></meter>
   <p class="dp-form-status">Status</p><div data-dp-state="error"><p class="dp-form-status">Not sent</p></div><div data-dp-state="sent"><p class="dp-form-status">Sent</p></div>
   {DRAWN_FIELDS}"""
 
@@ -5914,7 +5916,107 @@ def states(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states)
+def each_look(page):
+    """Sets every theme, version and light or dark on the page in turn, naming each"""
+    for theme in ("fig", "orchard", "harbor"):
+        for version in ("basic", "rendered"):
+            for look in ("light", "dark"):
+                page.evaluate("([theme, version, look]) => Object.assign(document.documentElement.dataset, { dpTheme: theme, dpVersion: version, dpLook: look })", [theme, version, look])
+                yield f"{theme} {version} {look}"
+
+
+def progress_ring(browser):
+    """Progress rings: names, the filled share, contrast, the busy form, narrow boxes and forced colors"""
+    page = open_page(browser, "docs/progress-ring.html", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    ring = page.get_by_role("progressbar", name="Uploading sample photos")
+    check("ring: it is the progress element, named and valued", ring.evaluate("(r) => [r.localName, r.value, r.max]") == ["progress", 40, 100])
+    check("ring: it is as wide as it is tall", ring.evaluate("(r) => r.offsetWidth === r.offsetHeight && r.offsetWidth === 80"))
+    # 40% is filled three quarters of the way round on the right, and not yet on the left
+    sides = [0.93, 0.07]
+    filled, track = bar_colors(page, ring, sides)
+    check("ring: the share fills clockwise from the top", ratio(filled, track) >= 3, [filled, track])
+    low = []
+    rings = page.locator('[data-doc-example="ring-main"] progress, [data-doc-example="ring-blocks"] progress')
+    for setting in each_look(page):
+        for i in range(rings.count()):
+            filled, track = bar_colors(page, rings.nth(i), sides)
+            if ratio(filled, track) < 3:
+                low.append(f"{setting} ring {i}: {ratio(filled, track):.2f}")
+    check("ring: the fill has 3:1 against its track, every theme, look and card", rings.count() == 3 and not low, low[:8])
+    busy = page.get_by_role("progressbar", name="Preparing your sample order")
+    around = [x / 60 for x in range(1, 60)]
+    check("ring: with reduced motion the busy ring is still dashes", busy.evaluate("(b) => !b.getAnimations().length && getComputedStyle(b).backgroundImage.includes('repeating-conic')")
+          and len({tuple(c) for c in bar_colors(page, busy, around)}) > 1)
+    page.context.close()
+
+    for name, saved, moves in (("motion allowed", None, True), ("Stop motion", {"motion": "off"}, False)):
+        page = open_page(browser, "docs/progress-ring.html", saved=saved, reduced_motion="no-preference")
+        page.wait_for_timeout(500)
+        running = page.get_by_role("progressbar", name="Preparing your sample order").evaluate("(b) => b.getAnimations().map((a) => a.animationName)")
+        check(f"ring: {name}: the busy ring {'turns' if moves else 'holds still'}", running == (["dp-turn"] if moves else []), running)
+        page.context.close()
+
+    page = open_page(browser, "docs/progress-ring.html", 320, saved={"text": "150"}, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    check("ring: no sideways scroll at 320px and 150% text", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    check("ring: no errors", not page.problems, page.problems[:2])
+    page.context.close()
+
+    page = open_page(browser, "docs/progress-ring.html", forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    ring = page.get_by_role("progressbar", name="Uploading sample photos")
+    filled, track = bar_colors(page, ring, [0.93, 0.07])
+    check("ring: forced colors keep the filled part apart from the rest", ratio(filled, track) >= 3, [filled, track])
+    page.context.close()
+
+
+def meter(browser):
+    """Meters: names, three levels told by pattern and color, contrast, right to left and forced colors"""
+    page = open_page(browser, "docs/meter.html", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    named = page.locator("meter[id='flour']")
+    check("meter: the label names it", page.get_by_label("Sample flour left").evaluate("(m) => [m.localName, m.value]") == ["meter", 82])
+    levels = [page.locator(f"#{name}") for name in ("good", "middling", "poor", "full")]
+    # many points inside the first tenth, which every one of them fills
+    inside = [0.02 + x * 0.002 for x in range(40)]
+
+    def pattern(bar):
+        colors = bar_colors(page, bar, inside)
+        return len({tuple(c) for c in colors})
+    kinds = [pattern(bar) for bar in levels]
+    check("meter: good is solid; middling and poor are patterned", kinds[0] == 1 and kinds[1] > 1 and kinds[2] > 1, kinds)
+    shapes = [bar_colors(page, bar, inside) for bar in levels[1:3]]
+    check("meter: middling and poor differ", shapes[0] != shapes[1])
+    low = []
+    meters = page.locator("main meter")
+    for setting in each_look(page):
+        for i in range(meters.count()):
+            value = meters.nth(i).evaluate("(m) => m.value / m.max")
+            colors = bar_colors(page, meters.nth(i), [0.02 + x * (value - 0.04) / 12 for x in range(13)] + [0.99])
+            if value < 0.98 and max(ratio(c, colors[-1]) for c in colors[:-1]) < 3:
+                low.append(f"{setting} meter {i}")
+    check("meter: each fill has 3:1 against its track, every theme, look and card", not low, low[:8])
+    ends = bar_colors(page, named, [0.05, 0.95])
+    named.evaluate("(m) => (m.closest('[data-doc-preview]').dir = 'rtl')")
+    mirrored = bar_colors(page, named, [0.05, 0.95])
+    check("meter: right to left it fills from the right", ends[0] != ends[1] and mirrored == ends[::-1], [ends, mirrored])
+    check("meter: no errors", not page.problems, page.problems[:2])
+    page.context.close()
+
+    page = open_page(browser, "docs/meter.html", 320, saved={"text": "150"}, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    check("meter: no sideways scroll at 320px and 150% text", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    page.context.close()
+
+    page = open_page(browser, "docs/meter.html", forced_colors="active", reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    filled, track = bar_colors(page, page.locator("#good"), [0.3, 0.97])
+    check("meter: forced colors keep the filled part apart from the track", ratio(filled, track) >= 3, [filled, track])
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

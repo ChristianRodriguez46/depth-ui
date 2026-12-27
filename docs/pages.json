@@ -188,6 +188,18 @@
                     "title": "Empty and error states",
                     "also": ["components", "empty state", "not found"],
                     "about": "What stands where content would be: nothing yet, nothing found, or it did not load."
+                },
+                {
+                    "file": "progress-ring.html",
+                    "title": "Progress ring",
+                    "also": ["components", "circular", "radial"],
+                    "about": "The browser's own progress element drawn as a ring, with words in the middle."
+                },
+                {
+                    "file": "meter.html",
+                    "title": "Meter",
+                    "also": ["components", "gauge"],
+                    "about": "A measure inside a known range, such as stock or space used."
                 }
             ]
         },

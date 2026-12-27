@@ -4,7 +4,10 @@
    that crosses the track where motion is allowed.
 
    Each engine names the filled part its own way, and each needs its own rule:
-   a browser drops a whole rule when it does not know one selector in it. */
+   a browser drops a whole rule when it does not know one selector in it.
+
+   --ring draws the same element as a ring, with dp-progress-dial around it
+   for words in the middle. */
 .dp-progress {
     /* The colors in use, after the knobs. The stripes use them both ways:
        on a striped bar with a softer fill between, and on a busy bar with
@@ -51,7 +54,8 @@
     border: 1px solid color-mix(in srgb, var(--dp-spark) 55%, transparent);
 }
 
-.dp-progress-label {
+.dp-progress-label,
+.dp-meter-label {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -75,14 +79,14 @@
 .dp-progress:indeterminate::-moz-progress-bar { inline-size: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-dp-motion="off"]) .dp-progress:indeterminate {
+    :root:not([data-dp-motion="off"]) .dp-progress:indeterminate:not(.dp-progress--ring) {
         background-image: linear-gradient(90deg, transparent, var(--dp-progress-color) 35% 65%, transparent);
         background-repeat: no-repeat;
         background-size: 40% 100%;
         animation: dp-progress-band 1.5s ease-in-out infinite;
     }
 
-    :root:not([data-dp-motion="off"]) .dp-progress:indeterminate:dir(rtl) { animation-direction: reverse; }
+    :root:not([data-dp-motion="off"]) .dp-progress:indeterminate:not(.dp-progress--ring):dir(rtl) { animation-direction: reverse; }
 }
 
 /* With a band 40% wide, these positions put it just off one end and just off
@@ -93,11 +97,91 @@
     to { background-position: 166.7% 0; }
 }
 
+/* ---------- Ring ---------- */
+/* The same <progress> as a ring. CSS can't read its value, so the share filled
+   comes in --dp-progress-percent, 0 to 100. The ring is the element's own
+   background with the middle cut away. Its top layer, the rim, is a thin edge
+   inside and out, which only some rings paint. */
+.dp-progress--ring {
+    --dp-progress-turn: calc(var(--dp-progress-percent, 0) * 1%);
+    --dp-progress-edge: transparent;
+    --dp-progress-edge-width: 0px;
+    --dp-progress-thickness: calc(var(--dp-progress-height, 0.625rem) + 2 * var(--dp-progress-edge-width));
+    --dp-progress-rim: radial-gradient(closest-side,
+        transparent calc(100% - var(--dp-progress-thickness)),
+        var(--dp-progress-edge) 0 calc(100% - var(--dp-progress-thickness) + var(--dp-progress-edge-width)),
+        transparent 0 calc(100% - var(--dp-progress-edge-width)),
+        var(--dp-progress-edge) 0);
+    flex: none;
+    inline-size: var(--dp-progress-size, 5rem);
+    block-size: var(--dp-progress-size, 5rem);
+    border: 0;
+    background-color: transparent;
+    background-image:
+        var(--dp-progress-rim),
+        conic-gradient(var(--dp-progress-color) var(--dp-progress-turn), var(--dp-progress-backing) 0);
+    mask: radial-gradient(closest-side, transparent calc(100% - var(--dp-progress-thickness)), #000 calc(100% - var(--dp-progress-thickness) + 1px));
+}
+
+.dp-progress--ring::-webkit-progress-value { background: transparent; }
+.dp-progress--ring::-moz-progress-bar { background: transparent; }
+
+/* On a color block the action color may be the block's own, which would make
+   the unfilled part look like the filled one. A plain ring takes the block's
+   text color on a faint wash of it instead. A toned ring keeps its tone, on
+   the bar's plain track, which shows as an edge inside and out. */
+:where(.dp-card--deep, .dp-card--spark) .dp-progress--ring {
+    --dp-progress-edge: var(--dp-progress-backing);
+    --dp-progress-edge-width: 0.125rem;
+    box-shadow: none;
+}
+
+:where(.dp-card--deep, .dp-card--spark) .dp-progress--ring:where(:not(.dp-progress--ok, .dp-progress--danger, .dp-progress--spark)) {
+    --dp-progress-color: var(--dp-progress-fill, var(--dp-ink));
+    --dp-progress-backing: var(--dp-progress-track, color-mix(in srgb, var(--dp-ink) 25%, transparent));
+    --dp-progress-edge: transparent;
+    --dp-progress-edge-width: 0px;
+}
+
+/* The spark ring keeps the bar's bright edge, or its dark track is lost on a deep card */
+.dp-progress--spark:where(.dp-progress--ring) {
+    --dp-progress-edge: color-mix(in srgb, var(--dp-spark) 55%, transparent);
+    --dp-progress-edge-width: 1px;
+}
+
+/* The ring with its words in the middle */
+.dp-progress-dial {
+    display: inline-grid;
+    place-items: center;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+
+    & > * { grid-area: 1 / 1; }
+    & > :not(progress) { max-inline-size: 70%; overflow-wrap: anywhere; }
+}
+
+/* Busy: a still ring of dashes, or a quarter ring that turns where motion is allowed */
+.dp-progress--ring:indeterminate { background-image: var(--dp-progress-rim), repeating-conic-gradient(var(--dp-progress-color) 0 15deg, var(--dp-progress-backing) 0 30deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-progress--ring:indeterminate {
+        background-image: var(--dp-progress-rim), conic-gradient(var(--dp-progress-color) 25%, var(--dp-progress-backing) 0);
+        animation: dp-turn 1s linear infinite;
+    }
+}
+
 @media (forced-colors: active) {
     .dp-progress {
         --dp-progress-fill: CanvasText; /* not Highlight, too light on Canvas in Firefox's own colors */
         --dp-progress-track: Canvas;
         forced-color-adjust: none;
         border: 1px solid CanvasText;
+    }
+
+    /* The ring is outlined by its edges instead: a border would be square */
+    .dp-progress--ring {
+        --dp-progress-edge: CanvasText;
+        --dp-progress-edge-width: 1px;
+        border: 0;
     }
 }

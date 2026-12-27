@@ -602,6 +602,22 @@
           "description": "A progress bar. Put it on a progress element with a label."
         },
         {
+          "name": "dp-progress--ring",
+          "description": "Draws a progress element as a ring. Set --dp-progress-percent to the share filled."
+        },
+        {
+          "name": "dp-progress-dial",
+          "description": "Holds a progress ring, with anything else in it shown in the middle."
+        },
+        {
+          "name": "dp-meter",
+          "description": "A measure in a known range. Put it on a meter element with a label."
+        },
+        {
+          "name": "dp-meter-label",
+          "description": "The row above a meter, holding its label and the value in words."
+        },
+        {
           "name": "dp-progress-label",
           "description": "The row above a progress bar, holding its label and the value as text."
         },

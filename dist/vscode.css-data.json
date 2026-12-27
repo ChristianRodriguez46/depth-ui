@@ -282,6 +282,18 @@
       "description": "Width and height of the tap area of a close button. 44px unless you change it."
     },
     {
+      "name": "--dp-progress-percent",
+      "description": "How much of a progress ring is filled, 0 to 100."
+    },
+    {
+      "name": "--dp-progress-size",
+      "description": "Width and height of a progress ring. 5rem unless you change it."
+    },
+    {
+      "name": "--dp-meter-height",
+      "description": "Height of a meter. 0.75rem unless you change it."
+    },
+    {
       "name": "--dp-toast-width",
       "description": "Widest a toast gets. 24rem unless you change it."
     },

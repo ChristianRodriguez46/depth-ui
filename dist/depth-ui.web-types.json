@@ -887,6 +887,22 @@
           "description": "A progress bar. Put it on a progress element with a label."
         },
         {
+          "name": "dp-progress--ring",
+          "description": "Draws a progress element as a ring. Set --dp-progress-percent to the share filled."
+        },
+        {
+          "name": "dp-progress-dial",
+          "description": "Holds a progress ring, with anything else in it shown in the middle."
+        },
+        {
+          "name": "dp-meter",
+          "description": "A measure in a known range. Put it on a meter element with a label."
+        },
+        {
+          "name": "dp-meter-label",
+          "description": "The row above a meter, holding its label and the value in words."
+        },
+        {
           "name": "dp-progress-label",
           "description": "The row above a progress bar, holding its label and the value as text."
         },
@@ -1335,6 +1351,18 @@
         {
           "name": "--dp-close-size",
           "description": "Width and height of the tap area of a close button. 44px unless you change it."
+        },
+        {
+          "name": "--dp-progress-percent",
+          "description": "How much of a progress ring is filled, 0 to 100."
+        },
+        {
+          "name": "--dp-progress-size",
+          "description": "Width and height of a progress ring. 5rem unless you change it."
+        },
+        {
+          "name": "--dp-meter-height",
+          "description": "Height of a meter. 0.75rem unless you change it."
         },
         {
           "name": "--dp-toast-width",
