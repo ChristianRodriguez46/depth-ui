@@ -10,7 +10,7 @@
 import { describeField, findControls, findField, findOwn, giveId, setDescribed } from './field-parts.js';
 import { announce } from './status.js';
 
-/** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} Control */
+/** @typedef {import('./field-parts.js').Control} Control */
 
 /** @type {WeakMap<HTMLFormElement, FormOptions>} */
 const forms = new WeakMap(); // form -> its newest options; the listeners go on once

@@ -1,7 +1,7 @@
 /* What belongs to a field and what describes its controls. Internal: shared by
    form.js and field.js. */
 
-/** @typedef {HTMLInputElement} Control */
+/** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} Control */
 
 const DESCRIBING = '.dp-input-group-text, .dp-field-hint, .dp-field-count, .dp-field-error';
 const NON_ANSWER_TYPES = ['hidden', 'button', 'submit', 'reset', 'image'];

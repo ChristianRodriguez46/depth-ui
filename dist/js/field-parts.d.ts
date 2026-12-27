@@ -1,4 +1,4 @@
-export type Control = HTMLInputElement;
+export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 /** @param {Element} element @returns {HTMLElement | null} The field an element belongs to. */
 export declare const findField: (element: Element) => HTMLElement | null;
 /**

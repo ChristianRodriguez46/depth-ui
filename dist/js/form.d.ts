@@ -1,4 +1,4 @@
-export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+export type Control = import('./field-parts.js').Control;
 export type FormOptions = {
     /**
      * - Sends the answers. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
