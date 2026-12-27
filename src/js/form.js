@@ -74,6 +74,19 @@ const isWrong = (control) => control.willValidate && !control.validity.valid;
 /** @param {Control} control @returns {boolean} A radio button or checkbox. */
 const isChoice = (control) => control.type === 'radio' || control.type === 'checkbox';
 
+/**
+ * Asks the tabs to open the panel a control is hidden in, as find in page does,
+ * then says whether the control can take focus.
+ * @param {Control} control
+ * @returns {boolean}
+ */
+function reveal(control) {
+    if (control.closest('.dp-tabs-panel[hidden]')) {
+        control.dispatchEvent(new Event('beforematch', { bubbles: true }));
+    }
+    return control.checkVisibility?.() ?? true;
+}
+
 /** @param {HTMLElement} field @returns {HTMLElement} The field's one message line, made as its last part if it has none. */
 function findErrorLine(field) {
     let line = findOwn(field, '.dp-field-error')[0];
@@ -209,8 +222,8 @@ export function enhanceForm(
                 status.textContent = asked.text;
                 announce(status.textContent);
             }
-            // A field in a closed fold or a hidden panel can't take focus: go to the first one that can
-            const first = wrong.find((control) => control.checkVisibility?.() ?? true) ?? wrong[0];
+            // A field in a closed fold can't take focus: go to the first one that can, opening its tab
+            const first = wrong.find(reveal) ?? wrong[0];
             // Focus that doesn't move is not read again, so a lone problem is spoken here
             if (asked.count === 1 && document.activeElement === first) {
                 announce(problem(first));

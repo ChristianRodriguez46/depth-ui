@@ -227,3 +227,22 @@ test('a written error of two controls goes to the wrong one, or to neither', () 
         [0, 0]
     );
 });
+
+test('a wrong field in a hidden tab panel is shown before it is focused, and one in a closed fold is passed over', () => {
+    const panel = (name, ...content) => ['div', { class: 'dp-tabs-panel', ...(name && { hidden: name }) }, ...content];
+    const page = formPage(['input', { id: 'folded', 'data-wrong': '' }], panel('until-found', field(['input', { id: 'tabbed', 'data-wrong': '' }])), panel(''));
+    const [folded, tabbed] = page.findAll('input');
+    const asked = [];
+    folded.checkVisibility = () => false;
+    tabbed.checkVisibility = () => !tabbed.closest('[hidden]');
+    for (const control of [folded, tabbed]) {
+        control.addEventListener('beforematch', (event) => {
+            asked.push([control.id, event.bubbles, page.document.activeElement === control]);
+            control.closest('.dp-tabs-panel').removeAttribute('hidden');
+        });
+    }
+    enhanceForm(page.form);
+    page.submit();
+    assert.deepEqual(asked, [['tabbed', true, false]], 'only the hidden panel is asked to open, before focus moves');
+    assert.equal(page.document.activeElement, tabbed);
+});

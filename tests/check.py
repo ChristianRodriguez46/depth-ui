@@ -6099,6 +6099,23 @@ def tabs_uses(browser, path):
             page.context.close()
 
 
+def tabs_form(browser, path):
+    """A form split across panels opens the one with the first wrong field, and focuses it"""
+    field = lambda name: f'<div class="dp-field"><label class="dp-field-label">{name} <input class="dp-input" name="{name}" required></label></div>'
+    fixture = ('<form data-dp-form action="#"><div class="dp-tabs"><div class="dp-tabs-list" aria-label="Booking">'
+               '<a class="dp-tabs-tab" href="#who">Who</a><a class="dp-tabs-tab" href="#when">When</a></div>'
+               f'<div class="dp-tabs-panel" id="who">{field("Name")}</div><div class="dp-tabs-panel" id="when">{field("Day")}</div></div>'
+               '<button class="dp-button">Book</button></form>')
+    page = show_fixture(browser, path, fixture)
+    page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.refresh(document.querySelector('form')))")
+    page.locator("[name=Name]").fill("Sample Person")
+    page.locator("button").click()
+    found = page.evaluate("""() => [document.activeElement.name, document.querySelector('[aria-selected=true]').textContent,
+        document.activeElement.checkVisibility?.(), location.hash]""")
+    check("tabs: a form opens the panel of its wrong field and focuses it, leaving the address alone", found == ["Day", "When", True, ""], found)
+    page.context.close()
+
+
 def tabs(browser):
     """Links and sections become tabs: keyboard, one panel, the address, Back, and a long row that scrolls in itself"""
     path = "docs/tabs.html"
@@ -6210,6 +6227,7 @@ def tabs(browser):
         check("tabs forced colors: only the chosen tab has a bar that shows", bars[0] != bars[1], bars)
     page.context.close()
     tabs_uses(browser, path)
+    tabs_form(browser, path)
     check_part_page(browser, "tabs")
 
 
