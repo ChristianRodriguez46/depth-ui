@@ -6105,6 +6105,8 @@ def progress_ring(browser):
     ring = page.get_by_role("progressbar", name="Uploading sample photos")
     filled, track = bar_colors(page, ring, [0.93, 0.07])
     check("ring: forced colors keep the filled part apart from the rest", ratio(filled, track) >= 3, [filled, track])
+    edge = bar_colors(page, ring, [0, 0.01, 0.02, 0.03])
+    check("ring: forced colors draw an edge around the part not filled", max(ratio(one, track) for one in edge) >= 3, [edge, track])
     page.context.close()
 
 
