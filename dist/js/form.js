@@ -35,22 +35,21 @@ function problem(control) {
     return control.validity.valueMissing ? wording || 'Please fill this in.' : control.dataset.dpWrong || control.validationMessage;
 }
 
+/** @param {Element | undefined | null} label @returns {string} Its words, without a mark such as (optional) in a hint. */
+function readName(label) {
+    const words = [...(label?.childNodes ?? [])].filter((node) => !(/** @type {Element} */ (node).matches?.('.dp-field-hint')));
+    return words
+        .map((node) => node.textContent)
+        .join('')
+        .trim();
+}
+
 /** The question a control belongs to, in the words the visitor sees: the label, or the legend of a group.
     @param {Control} control @returns {string} */
 function questionName(control) {
     const field = findField(control);
     const label = field && findOwn(field, field.matches('fieldset') ? 'legend' : '.dp-field-label')[0];
-    // A hint in the label, such as (optional), is not part of the question's short name
-    const words = [...(label?.childNodes ?? [])].filter((node) => !(/** @type {Element} */ (node).matches?.('.dp-field-hint')));
-    return (
-        words
-            .map((node) => node.textContent)
-            .join('')
-            .trim() ||
-        control.labels?.[0]?.textContent ||
-        control.name ||
-        'a question'
-    )
+    return (readName(label) || control.labels?.[0]?.textContent || control.name || 'a question')
         .replace(/\s+/g, ' ')
         .trim()
         .replace(/[.:?!]+$/, ''); // it goes in a list that ends with its own full stop
@@ -73,15 +72,8 @@ const isWrong = (control) => control.willValidate && !control.validity.valid;
 /** @param {Control} control @returns {boolean} A radio button or checkbox. */
 const isChoice = (control) => control.type === 'radio' || control.type === 'checkbox';
 
-/* Writes or clears the one message of a control's field, after its other
-   parts, and ties it to what is wrong. Returns this control's own problem. */
-/** @param {Control} control @returns {string} */
-function check(control) {
-    const message = problem(control);
-    const field = findField(control);
-    if (!field) {
-        return message;
-    }
+/** @param {HTMLElement} field @returns {HTMLElement} The field's one message line, made as its last part if it has none. */
+function findErrorLine(field) {
     let line = findOwn(field, '.dp-field-error')[0];
     if (!line) {
         line = document.createElement('p');
@@ -89,13 +81,17 @@ function check(control) {
         field.append(line);
     }
     line.id ||= `dp-error-${(ids += 1)}`;
-    const controls = findControls(field);
-    const wrong = controls.filter(isWrong);
-    line.textContent = wrong.length ? problem(wrong[0]) : '';
+    return line;
+}
 
-    // A missing choice is the whole group's problem, so every choice is marked
-    const isGroupWrong = wrong.some(isChoice);
-    const marked = controls.map((one) => {
+/**
+ * Sets aria-invalid on the wrong controls. A missing choice is the whole group's problem, so it marks every choice.
+ * @param {Control[]} controls - The controls of one field.
+ * @returns {Control[]} The marked ones.
+ */
+function markWrong(controls) {
+    const isGroupWrong = controls.some((one) => isChoice(one) && isWrong(one));
+    return controls.filter((one) => {
         const isMarked = isWrong(one) || (isGroupWrong && isChoice(one));
         if (isMarked) {
             one.setAttribute('aria-invalid', 'true');
@@ -104,10 +100,27 @@ function check(control) {
         }
         return isMarked;
     });
+}
+
+/* Writes or clears the message of a control's field and ties it to what is
+   wrong. Returns this control's own problem. */
+/** @param {Control} control @returns {string} */
+function check(control) {
+    const message = problem(control);
+    const field = findField(control);
+    if (!field) {
+        return message;
+    }
+    const controls = /** @type {Control[]} */ (findControls(field));
+    const line = findErrorLine(field);
+    const wrong = controls.find(isWrong);
+    line.textContent = wrong ? problem(wrong) : '';
+    const marked = markWrong(controls);
+    // A group points to its message itself; otherwise each wrong control does
     if (field.matches('fieldset')) {
-        setDescribed(field, line.id, wrong.length > 0);
+        setDescribed(field, line.id, Boolean(wrong));
     } else {
-        controls.forEach((one, at) => setDescribed(one, line.id, marked[at]));
+        controls.forEach((one) => setDescribed(one, line.id, marked.includes(one)));
     }
     return message;
 }

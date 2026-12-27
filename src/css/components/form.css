@@ -70,7 +70,7 @@
     }
 }
 
-/* Read only: a double edge. Disabled: a dashed one. Both sit in a well. */
+/* Read only has a double edge and disabled a dashed one, both in a well */
 .dp-input[readonly],
 .dp-input-group:has(> .dp-input[readonly]) {
     --dp-field-paint: var(--dp-sunken);

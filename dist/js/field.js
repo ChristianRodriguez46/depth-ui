@@ -15,7 +15,7 @@ import { announce } from './status.js';
 let ids = 0;
 /* What says more about a control, wherever it stands in the field */
 const DESCRIBING = '.dp-input-group-text, .dp-field-hint, .dp-field-count, .dp-field-error';
-const NOT_ANSWERS = ['hidden', 'button', 'submit', 'reset', 'image'];
+const NON_ANSWER_TYPES = ['hidden', 'button', 'submit', 'reset', 'image'];
 /* A popover or dialog written inside a field holds its own things, not the field's */
 const BOUNDARY = '.dp-field, [popover], dialog';
 
@@ -63,7 +63,7 @@ export function findOwn(field, selector) {
  */
 export function findControls(field) {
     return /** @type {HTMLInputElement[]} */ (findOwn(field, 'input, select, textarea')).filter(
-        (control) => !NOT_ANSWERS.includes(control.getAttribute('type'))
+        (control) => !NON_ANSWER_TYPES.includes(control.getAttribute('type'))
     );
 }
 
