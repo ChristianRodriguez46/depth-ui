@@ -7,10 +7,9 @@ import { hide } from './motion.js';
 
 /** The word a screen reader hears before the message, for each tone */
 const TONES = { neutral: '', ok: 'Done', danger: 'Error' };
-/** How long a timed toast stays: a start, more for each character, up to a limit. In ms. */
+/** How long a timed toast stays, in ms: a start, and more for each character */
 const BASE_MS = 5000;
 const CHARACTER_MS = 60;
-const LONGEST_MS = 30000;
 
 /** @type {HTMLElement | undefined} */
 let region;
@@ -77,7 +76,11 @@ function makeRegion() {
             cameFrom = /** @type {HTMLElement} */ (relatedTarget);
         }
     });
-    new MutationObserver(tidyRegion).observe(region, { childList: true, subtree: true, attributeFilter: ['hidden'] });
+    new MutationObserver((changes) => {
+        // a toast your own code removed stops counting down too
+        changes.forEach((change) => change.removedNodes.forEach((gone) => timers.get(/** @type {Element} */ (gone))?.()));
+        tidyRegion();
+    }).observe(region, { childList: true, subtree: true, attributeFilter: ['hidden'] });
     // toggle and close don't bubble, so listen in the capture phase
     document.addEventListener('toggle', followDialogs, true);
     document.addEventListener('close', followDialogs, true);
@@ -149,15 +152,21 @@ function startTimer(item, ms) {
     item.addEventListener('focusin', () => hold('focus'), { signal });
     item.addEventListener('focusout', ({ relatedTarget }) => !item.contains(relatedTarget) && release('focus'), { signal });
     document.addEventListener('visibilitychange', () => (document.hidden ? hold('tab') : release('tab')), { signal });
-    timers.set(item, () => {
+    const stop = () => {
         clearTimeout(timer);
         ended.abort();
-    });
+    };
+    timers.set(item, stop);
+    // choosing 'stay' while a toast counts down keeps that one too
+    document.addEventListener('dp:settings', () => chosenTiming() === 'stay' && stop(), { signal });
     run();
     if (document.hidden) {
         hold('tab');
     }
 }
+
+/* The page's or the visitor's choice: 'stay', 'timed' or null */
+const chosenTiming = () => document.documentElement.getAttribute('data-dp-toasts');
 
 /** @param {string} text */
 function speak(text) {
@@ -204,16 +213,17 @@ function buildToast(message, tone, action) {
 /**
  * Shows a short message in a corner of the screen and reads it out. It stays
  * until the visitor closes it. It closes by itself only when you pass timed, or
- * when the page has data-dp-toasts="timed" on <html>; an error or a toast with
- * an action always stays. The time stands still while the pointer or focus is
- * on the toast.
+ * when data-dp-toasts="timed" is on <html>. An error or a toast with an action
+ * always stays, and so does every toast when data-dp-toasts is "stay", as the
+ * visitor can choose in the settings panel. The time stands still while the
+ * pointer or focus is on the toast, and while the tab is hidden.
  * @example dp.toast('Saved', { tone: 'ok' })
  * @example dp.toast('Item removed', { action: { label: 'Undo', onClick: restore } })
  * @param {string} message - Plain text. It is shown as text, never as HTML.
  * @param {object} [options] - All optional.
  * @param {'neutral' | 'ok' | 'danger'} [options.tone] - 'danger' is for errors. 'neutral' if left out or unknown.
  * @param {{ label: string, onClick: () => void }} [options.action] - One button, such as Undo. Pressing it runs onClick and closes the toast.
- * @param {boolean} [options.timed] - true closes it after a few seconds; false keeps it, whatever the page says.
+ * @param {boolean} [options.timed] - true closes it after a few seconds, longer for longer text; false keeps it.
  * @returns {HTMLElement} The toast. Close it yourself with dp.hide().
  * @throws {TypeError} When message is empty or not text, or action lacks a label or an onClick function.
  */
@@ -235,9 +245,10 @@ export function toast(message, options) {
     region.append(item);
     region.scrollTop = region.scrollHeight;
     speak(TONES[tone] ? `${TONES[tone]}: ${message}` : message);
-    const asksForTime = timed ?? document.documentElement.getAttribute('data-dp-toasts') === 'timed';
-    if (asksForTime === true && tone !== 'danger' && !action) {
-        startTimer(item, Math.min(BASE_MS + message.length * CHARACTER_MS, LONGEST_MS));
+    const choice = chosenTiming();
+    const asksForTime = choice !== 'stay' && (timed ?? choice === 'timed') === true;
+    if (asksForTime && tone !== 'danger' && !action) {
+        startTimer(item, BASE_MS + message.length * CHARACTER_MS);
     }
     return item;
 }

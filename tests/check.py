@@ -2938,6 +2938,48 @@ def toast(browser):
     check("toast: a timed one waits under the pointer, then closes; the other stays", held == 2 and left == ["Sample that stays"], (held, left))
     page.context.close()
 
+    # The Messages choice in the panel: saved, applied before the first toast, and kept to
+    page = ready()
+    page.locator(".dp-panel-button").click()
+    chosen = lambda: page.evaluate("[...document.querySelectorAll('input[name=dp-toasts]')].map((i) => i.checked)")
+    check("toast: neither choice is made until someone makes it", chosen() == [False, False]
+          and page.evaluate("!document.documentElement.hasAttribute('data-dp-toasts')"), chosen())
+    page.get_by_role("radio", name="Close by themselves").check(force=True)
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate(load)
+    found = page.evaluate("[document.documentElement.getAttribute('data-dp-toasts'), dp.settings.get('toasts')]")
+    check("toast: the choice is saved and on the page after a reload", found == ["timed", "timed"] and chosen() == [False, True], (found, chosen()))
+    page.context.close()
+
+    for choice, gone in (("timed", True), ("stay", False), ("", False)):
+        page = ready(saved={"version": "basic", "toasts": choice} if choice else {"version": "basic"}, before=lambda page: page.clock.install())
+        page.evaluate("""() => {
+            dp.toast('Plain sample');
+            dp.toast('Failed sample', { tone: 'danger' });
+            dp.toast('Removed sample', { action: { label: 'Undo', onClick() {} } });
+        }""")
+        page.clock.run_for(60000)
+        left = page.locator(".dp-toasts .dp-toast-text").all_inner_texts()
+        expected = 2 if gone else 3
+        check(f"toast: chosen {choice or 'nothing'}: {expected} of 3 are left, errors and actions among them", len(left) == expected and "Plain sample" not in left[:1] if gone else len(left) == 3, left)
+        if gone:
+            said = page.locator("#dp-status").text_content()
+            check("toast: the text of a closed message can still be read", "Plain sample" in said, said)
+        page.context.close()
+
+    page = ready(saved={"version": "basic", "toasts": "stay"}, before=lambda page: page.clock.install())
+    page.evaluate("() => dp.toast('Asked for time', { timed: true })")
+    page.clock.run_for(60000)
+    check("toast: a choice of stay beats timed: true", page.locator(".dp-toasts .dp-toast").count() == 1)
+    page.context.close()
+
+    page = ready(before=lambda page: page.clock.install())
+    page.evaluate("() => { dp.toast('Counting down', { timed: true }); dp.settings.set({ toasts: 'stay' }) }")
+    page.clock.run_for(60000)
+    check("toast: choosing stay keeps one that was counting down", page.locator(".dp-toasts .dp-toast").count() == 1)
+    page.context.close()
+
     page = ready()
     example = page.locator('[data-doc-example="toast-main"]')
     for choice in ("Error", "Hidden"):

@@ -6,6 +6,8 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### New
 
+New in 0.6.0: the settings panel has a Messages choice: toasts stay until closed, or close by themselves. It is saved, and `dp.settings` takes `toasts: 'stay'` or `'timed'`. `data-dp-toasts="stay"` also keeps a toast that asks for time with `timed: true`. Errors and toasts with a button always stay.
+
 Depth levels: `data-dp-depth="0"` to `"5"` on any surface sets how far it sits from the page, from sunken to topmost: the side of a slab a pixel thicker at each level, with tone and shadow, and one light from the upper left. It works with every card option, leaves color blocks their own color and never changes the stacking order. `--dp-depth-lift` sets how far the shadows reach and `--dp-depth-shade` their color.
 
 Tiles can be tall: `dp-tile--tall` and `dp-tile--taller` sit beside two or three short ones, which keep their own height; one tall tile stops every row of its grid stretching. `dp-tiles--natural` does that without a tall tile, `dp-tile--fill` stretches one tile, `dp-tiles--dense` packs gaps (and can leave the page's order), and `--dp-tiles-row-gap` and `--dp-tiles-column-gap` set the two spaces apart.
@@ -21,6 +23,8 @@ A plain card inside a deep card in the light look, or a spark card in the dark l
 In forced colors, pressed toggles, the password button, the chosen choice, the current page and the hovered menu item are marked in the text color instead of `Highlight`, which can be hard to see, as in Firefox.
 
 In Rendered, the sidebar is glass like the navigation bar. It was the same as in Basic.
+
+A timed toast with a long message stays long enough to read it: the time grows with the length and no longer stops at 30 seconds, so 1000 characters get 65 seconds.
 
 Nothing you focus sits under something that stays put: a sticky table header, a tab bar, or the panel button. On a narrow screen the button and toasts go above a tab bar, and a sticky sidebar ends above both.
 

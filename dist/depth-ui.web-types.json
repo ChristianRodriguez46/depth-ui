@@ -24,7 +24,7 @@
         },
         {
           "name": "data-dp-toasts",
-          "description": "Put it on the html element to let toasts close by themselves. Errors and toasts with a button still stay. Values: timed.",
+          "description": "Put it on the html element to say how toasts close. Errors and toasts with a button always stay. Values: stay, timed.",
           "value": {
             "kind": "plain",
             "type": "string"

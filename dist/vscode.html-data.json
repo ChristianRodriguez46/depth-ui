@@ -775,11 +775,15 @@
     },
     {
       "name": "data-dp-toasts",
-      "description": "Put it on the html element to let toasts close by themselves. Errors and toasts with a button still stay.",
+      "description": "Put it on the html element to say how toasts close. Errors and toasts with a button always stay.",
       "values": [
         {
+          "name": "stay",
+          "description": "Toasts stay until closed, also those that ask for time."
+        },
+        {
           "name": "timed",
-          "description": "Toasts close after a few seconds."
+          "description": "Toasts close after a few seconds, longer for longer text."
         }
       ]
     },
