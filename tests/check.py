@@ -4726,7 +4726,7 @@ def reference(browser):
 /**
  * `dp-x` does it.
  * @param {string[]} [list=[]] - What to take.
- * @param {Options} [options]
+ * @param {Options} [options] - How.
  * @param {Power} $power - The state.
  * @returns {number} How many.
  * @throws {TypeError} When it is wrong.
@@ -4762,10 +4762,21 @@ export const b = 1;
         ("a @typedef with no name", documented % "@returns {void}" + "/** @typedef {string} */\n", "depth-ui.js", "@typedef {type} Name"),
         ("an export it can't read", "export default 1;\n", "depth-ui.js", "export function"),
         ("a list part it can't read", "export { a b } from './x.js';\n", "depth-ui.js", "name as other"),
+        ("a @param for no argument", documented % "@param {string} b - B.\n * @returns {void}", "takes no argument called b", "Take that @param out"),
+        ("an argument with no @param", "/** Does it.\n * @returns {void} */\nexport function a(b) {}\n", "a has an argument with no @param", "@param {type} b - what it is"),
+        ("a taken-apart argument with no @param", "/** Does it.\n * @returns {void} */\nexport const a = ({ b, c = ',)' } = {}) => b;\n",
+         "a has an argument with no @param", "@param {type} options - what it is"),
+        ("@param tags out of order", "/** Does it.\n * @param {string} c - C.\n * @param {string} b - B.\n * @returns {void} */\nexport function a(b, c) {}\n",
+         "for each argument", "in this order: b, c"),
+        ("a @param with no type", documented % "@param a - A.", "depth-ui.js", "name - what it is"),
+        ("a @param with no text", documented % "@param {string} a", "depth-ui.js", "name - what it is"),
     )
     for what, source, names, advice in stops:
         said = make_sample_reference({"depth-ui.js": source})
         check(f"reference: {what} stops the build and says what to write", said.startswith("stopped") and names in said and advice in said, said)
+    quoted = 'interface DocumentEventMap {\n        /** Sent later. */\n        "dp:x": CustomEvent<null>;\n    }'
+    made = make_sample_reference({"depth-ui.js": documented % "@returns {void}", "events.d.ts": quoted})
+    check("reference: an event in double quotes is read", "Sent later." in made, made[:600])
     said = make_sample_reference({"depth-ui.js": documented % "@returns {void}"}, mention="<main></main>")
     check("reference: an event on no page and in no group stops the build", said.startswith("stopped") and "dp:x" in said, said)
 

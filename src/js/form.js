@@ -144,8 +144,8 @@ function check(control) {
  * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
  * Calling it again on the same form changes its options and adds nothing twice.
  * @example dp.enhanceForm(document.querySelector('form'), { send: (data) => fetch('/order', { method: 'POST', body: data }) })
- * @param {HTMLFormElement} element
- * @param {FormOptions} [options]
+ * @param {HTMLFormElement} element - The form to check and send.
+ * @param {FormOptions} [options] - How it sends, and what it says afterwards.
  * @returns {void}
  * @throws {TypeError} When element is not a form.
  */

@@ -73,7 +73,7 @@ def read_block(block, file):
     return description[1], tags
 
 
-def read_argument(text, file):
+def read_argument(text, file, tag="param"):
     """A @param or @property as {name, type, optional, about}."""
     kind, rest = split_type(text)
     bracketed, after = split_enclosed(rest, "[]")
@@ -82,8 +82,8 @@ def read_argument(text, file):
     else:
         name, rest = (*rest.split(maxsplit=1), "", "")[:2]
     about = rest.strip()
-    if not re.fullmatch(r"[A-Za-z_$][\w$.]*", name) or (about and not about.startswith("- ")):
-        raise ReferenceSourceError(f'src/js/{file}: write "@param {{type}} name - what it is"; the reference can\'t read {text!r}')
+    if not kind or not re.fullmatch(r"[A-Za-z_$][\w$.]*", name) or not about.startswith("- "):
+        raise ReferenceSourceError(f'src/js/{file}: write "@{tag} {{type}} name - what it is"; the reference can\'t read {text!r}')
     return {"name": name, "type": kind, "optional": bool(bracketed), "about": join_lines(about[2:])}
 
 
@@ -98,7 +98,7 @@ def read_typedefs(source, files):
     for file in files:
         for block in re.findall(BLOCK, source(file), re.S):
             about, tags = read_block(block, file)
-            properties = [read_argument(value, file) for tag, value in tags if tag == "property"]
+            properties = [read_argument(value, file, tag) for tag, value in tags if tag == "property"]
             for value in (value for tag, value in tags if tag == "typedef" and not value.startswith("{import(")):
                 definition, rest = split_type(value)
                 name = next(iter(rest.split()), None)
@@ -134,10 +134,52 @@ def add_tag(entry, tag, value, objects, file):
         entry["examples"].append(value)
 
 
+def read_signature(code):
+    """The arguments a function takes, from the code that follows its name: the name
+    of each, or None for one that is taken apart, such as { send, sent }."""
+    # Brackets and commas inside strings and comments are not the signature's
+    code = re.sub(r"('(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"|`(?:\\.|[^`\\])*`)|/\*.*?\*/|//[^\n]*",
+                  lambda match: "0" if match[1] else " ", code, flags=re.S)
+    if bare := re.match(r"\s*=\s*(?:async\s+)?([\w$]+)\s*=>", code):
+        return [bare[1]]
+    inside, _ = split_enclosed(code[code.index("("):], "()")
+    parts, depth = [""], 0
+    for char in inside:
+        depth += (char in "([{") - (char in ")]}")
+        if char == "," and not depth:
+            parts.append("")
+        else:
+            parts[-1] += char
+    names = (re.match(r"(?:\.\.\.)?([\w$]*)", part.strip())[1] for part in parts if part.strip())
+    return [name or None for name in names]
+
+
+def check_arguments(taken, described, shown, file):
+    """Stops the build unless there is one @param for each argument the function takes, in order.
+
+    described is the names the @param tags give; a dotted one, such as options.size,
+    is part of the argument before the dot.
+    """
+    given = [name for name in described if "." not in name]
+    # An argument taken apart has no name of its own, so the @param in its place names it
+    wanted = [name or (given[i] if i < len(given) else "options") for i, name in enumerate(taken)]
+    if extra := [name for name in described if name.split(".")[0] not in wanted]:
+        raise ReferenceSourceError(f"src/js/{file}: {shown} takes no argument called {extra[0]}. "
+                                   "Take that @param out, or give it the argument's name.")
+    if missing := [name for name in wanted if name not in given]:
+        raise ReferenceSourceError(f"src/js/{file}: {shown} has an argument with no @param. "
+                                   f"Write @param {{type}} {missing[0]} - what it is.")
+    if given != wanted:
+        raise ReferenceSourceError(f"src/js/{file}: write one @param of {shown} for each argument, in this order: {', '.join(wanted)}.")
+
+
 def read_export(source, shown, file, name, objects):
     """Everything the page says about one export."""
+    # The declaration of this name, "export function name" or "export const name". The second
+    # group matches only when a const holds a function: = (, = function or = argument =>
     declaration = rf"export (?:(?:async )?(function) |const ){re.escape(name)}(?![\w$])( = (?:async )?(?:\(|function\b|[\w$]+ =>))?"
-    match = re.search(BLOCK + declaration, source(file), re.S)
+    code = source(file)
+    match = re.search(BLOCK + declaration, code, re.S)
     description, tags = read_block(match[1], file) if match else ("", [])
     if not description:
         raise ReferenceSourceError(f"src/js/{file}: {name} is exported by {ENTRY} and has no description. "
@@ -146,6 +188,11 @@ def read_export(source, shown, file, name, objects):
              "is_function": bool(match[2] or match[3])}
     for tag, value in tags:
         add_tag(entry, tag, value, objects, file)
+    if entry["is_function"]:
+        # From the end of the name, so the "(" of a const's value is still there
+        signature = code[match.end() - len(match[3] or ""):]
+        described = [read_argument(value, file)["name"] for tag, value in tags if tag == "param"]
+        check_arguments(read_signature(signature), described, shown, file)
     given = {tag for tag, _ in tags}
     if entry["is_function"] and "returns" not in given:
         raise ReferenceSourceError(f"src/js/{file}: {name} has no @returns. Write @returns {{void}}, or the type and what it gives back.")
@@ -159,9 +206,9 @@ def read_events(text):
     events = []
     for interface, members in re.findall(r"interface (\w+) \{(.*?)\n    \}", text, re.S):
         on = "an element" if interface == "GlobalEventHandlersEventMap" else "document"
-        for about, name in re.findall(BLOCK + r"'(dp:[\w-]+)'", members, re.S):
+        for about, _, name in re.findall(BLOCK + r"(['\"])(dp:[\w-]+)\2", members, re.S):
             events.append({"name": name, "on": on, "about": join_lines(read_block(about, "events.d.ts")[0])})
-    listed = set(re.findall(r"'(dp:[\w-]+)': ", text))
+    listed = {name for _, name in re.findall(r"(['\"])(dp:[\w-]+)\1: ", text)}
     if missing := listed - {event["name"] for event in events if event["about"]}:
         raise ReferenceSourceError(f"src/js/events.d.ts: give each event a /** description */: {sorted(missing)}")
     return events
