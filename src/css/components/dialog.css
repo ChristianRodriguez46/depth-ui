@@ -80,6 +80,7 @@
     padding: var(--dp-dialog-pad);
     overflow-y: auto;
     overscroll-behavior: contain;
+    scroll-padding-block: 2em; /* room for a whole field and its ring in Safari, as in base.css */
 
     &:focus-visible { outline-offset: -3px; }
 }

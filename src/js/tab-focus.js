@@ -8,7 +8,7 @@
 function isStuck(part, { position, top, bottom }) {
     const box = part.getBoundingClientRect();
     const isAt = (gap, style) => Math.abs(gap - parseFloat(style)) <= 1;
-    return position === 'sticky' && (isAt(box.top, top) || isAt(innerHeight - box.bottom, bottom));
+    return position === 'sticky' && (isAt(box.top, top) || isAt(document.documentElement.clientHeight - box.bottom, bottom));
 }
 
 /**
@@ -34,10 +34,11 @@ function showAllOf(element) {
         }
     }
     if (!staysPut) {
-        const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(document.documentElement);
+        const root = document.documentElement;
+        const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(root);
         const top = parseFloat(scrollPaddingTop) || 0;
-        const bottom = innerHeight - (parseFloat(scrollPaddingBottom) || 0);
-        isCut ||= isCutBy({ top, right: innerWidth, bottom, left: 0 });
+        const bottom = root.clientHeight - (parseFloat(scrollPaddingBottom) || 0);
+        isCut ||= isCutBy({ top, right: root.clientWidth, bottom, left: 0 });
     }
     if (isCut) {
         const { scrollX, scrollY } = window;
