@@ -4738,7 +4738,7 @@ FIND_STUCK = """() => { window.__stuck = [...document.querySelectorAll('body *')
 # What hides the focused element: null when nothing does. The page's scroll
 # padding leaves room between the bars. An element taller than that has to show
 # one end with its focus ring, or fill the room, as WebKit centers a tall one.
-# So does a text area: Chrome and WebKit bring only the line you type on into view.
+# A text area has to show its start: Chrome and WebKit only bring the line you type on into view.
 FOCUS_COVERED = """async () => {
     // WebKit scrolls to the focused element a frame later
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -4749,23 +4749,23 @@ FOCUS_COVERED = """async () => {
     const name = (e) => e.localName + [...e.classList].map((c) => '.' + c).join('');
     const found = (by) => [name(seen), (seen.textContent || seen.ariaLabel || '').trim().slice(0, 30), by, Math.round(box.top)];
     // the part the window and its own scroll boxes show: what they cut off, nothing covers
-    const shown = { left: box.left, right: box.right, top: Math.max(box.top, 0), bottom: Math.min(box.bottom, innerHeight) };
+    const shown = { left: Math.max(box.left, 0), right: Math.min(box.right, innerWidth), top: Math.max(box.top, 0), bottom: Math.min(box.bottom, innerHeight) };
     const padding = getComputedStyle(document.documentElement);
     const start = parseFloat(padding.scrollPaddingTop) || 0, end = innerHeight - (parseFloat(padding.scrollPaddingBottom) || 0);
-    let room = end - start;
+    let room = end - start, width = innerWidth;
     for (let e = seen.parentElement; e !== document.body; e = e.parentElement) {
         if (getComputedStyle(e).overflowY === 'visible') continue;
         const o = e.getBoundingClientRect();
         shown.left = Math.max(shown.left, o.left); shown.right = Math.min(shown.right, o.right);
         shown.top = Math.max(shown.top, o.top); shown.bottom = Math.min(shown.bottom, o.bottom);
-        room = Math.min(room, o.height);
+        room = Math.min(room, o.height); width = Math.min(width, o.width);
     }
-    const isPartly = box.height > room || seen.localName === 'textarea';
-    if (shown.right - shown.left < 1 || shown.bottom - shown.top < (isPartly ? 1 : box.height - 1)) return found('an edge');
+    const isTall = box.height > room, isTextArea = seen.localName === 'textarea';
+    if (shown.right - shown.left < Math.min(box.width, width) - 1) return found('an edge at its side');
+    if (shown.bottom - shown.top < (isTall || isTextArea ? 1 : box.height - 1)) return found('an edge');
     const others = window.__stuck.filter((over) => !over.contains(seen) && !seen.contains(over));
-    if (isPartly) {
-        if (box.top <= start + 1 && box.bottom >= end - 1) return null;
-        const middle = (Math.max(shown.left, 0) + Math.min(shown.right, innerWidth)) / 2;
+    if (isTall || isTextArea) {
+        const middle = (shown.left + shown.right) / 2;
         const clear = (from, to) => {
             for (let y = from; y < to; y++) {
                 const hit = document.elementFromPoint(middle, y);
@@ -4773,8 +4773,11 @@ FOCUS_COVERED = """async () => {
             }
             return true;
         };
+        if (isTall && box.top <= start + 1 && box.bottom >= end - 1) return clear(start + 1, start + 22) ? null : found('all over');
         // a line of it, and 5px for the ring outside
-        return clear(box.top - 5, box.top + 16) || clear(box.bottom - 16, box.bottom + 5) ? null : found('at both ends');
+        const startShows = box.top > shown.top - 1 && clear(box.top - 5, box.top + 16);
+        const endShows = !isTextArea && box.bottom < shown.bottom + 1 && clear(box.bottom - 16, box.bottom + 5);
+        return startShows || endShows ? null : found('at both ends');
     }
     const by = others.filter((over) => {
         const o = over.getBoundingClientRect();
@@ -4867,9 +4870,25 @@ def focus(browser):
                         check(f"focus: {path} {version} {width}px {text or '100'}% {key}: nothing covered", stops and not covered,
                               f"{len(covered)} of {stops}: {covered[:4]}")
                     page.context.close()
+    dialog_fields(browser, focus_fixture("top", ""))
     tab_reveals(browser, focus_fixture("top", ""))
     tab_bar_clear(browser, focus_fixture("tabs", ""))
     toast_clear(browser, focus_fixture("tabs", ""))
+
+
+def dialog_fields(browser, html):
+    """In a dialog with a form longer than the window, every field you Tab to shows whole"""
+    page = open_page(browser, "focus-fixture.html", 320, 640, reduced_motion="reduce",
+                     before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+    page.evaluate("""() => {
+        const fields = Array.from({ length: 12 }, (_, n) => `<label class="dp-field">Field ${n + 1}<input class="dp-input"></label>`).join('');
+        document.body.insertAdjacentHTML('beforeend', `<dialog class="dp-dialog" aria-label="Sample"><div class="dp-dialog-body">${fields}</div></dialog>`);
+        document.querySelector('.dp-dialog').showModal();
+    }""")
+    for key in ("Tab", "Shift+Tab"):
+        stops, covered = walk_focus(page, key)
+        check(f"focus: {key} in a long dialog shows every field whole", stops >= 11 and not covered, f"{len(covered)} of {stops}: {covered[:4]}")
+    page.context.close()
 
 
 def tab_reveals(browser, html):

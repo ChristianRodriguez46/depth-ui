@@ -236,6 +236,7 @@
             padding-block-end: var(--dp-space-2); /* room for a scrollbar, where one takes space */
             overflow-x: auto;
             overscroll-behavior-inline: contain;
+            scroll-padding-inline: 3rem; /* without it Chrome can leave a focused link mostly outside the row */
         }
 
         & .dp-sidebar-group,
