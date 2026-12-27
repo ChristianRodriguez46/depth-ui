@@ -344,11 +344,12 @@
    own tab bar. The panel button, toasts and a sticky sidebar keep it too. On a
    short screen the bar isn't stuck, so there is nothing to clear. CSS can't name
    a selector once, so this repeats the list above: change both together. */
-@media not (max-height: 32rem) {
+@media (min-height: 32.01rem) {
     :root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
-        --dp-nav-tabs-space: 7rem;
+        /* nav.js measures the bar; 7rem until it has */
+        --dp-nav-tabs-space: var(--dp-nav-tabs-measured, 7rem);
         /* and 1em more: Safari lines up a field by its text, not its edge */
-        scroll-padding-bottom: calc(var(--dp-nav-tabs-space) + 1em);
+        --dp-end-stuck: calc(var(--dp-nav-tabs-space) + 1em);
     }
 }
 

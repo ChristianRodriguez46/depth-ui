@@ -34,9 +34,7 @@ In forced colors, pressed toggles, the password button, the chosen choice, the c
 
 In Rendered, the sidebar is glass like the navigation bar. It was the same as in Basic.
 
-A timed toast with a long message stays long enough to read it: the time grows with the length and no longer stops at 30 seconds, so 1000 characters get 65 seconds.
-
-Nothing you focus sits under something that stays put: a sticky table header, a tab bar, or the panel button. On a narrow screen the button and toasts go above a tab bar, and a sticky sidebar ends above both.
+Moving by keyboard, the page now scrolls a focused control out from under what stays put: a sticky table header of up to two lines, a tab bar, the panel button and open toasts. On a narrow screen the button and toasts go above a tab bar, and a sticky sidebar ends above both. A toast or the button can still cover a control at the end of a page, where nothing is left to scroll, in a dialog or a box that scrolls by itself, or when toasts take more than half the window. A mouse click never scrolls the page to the spot focus moves to.
 
 `dp.hide()` on a list item, a table row or anything in a `dp-grid` or `dp-tiles` keeps focus there: the same control in the next one, else the previous one, else the heading above or the list itself. It sent focus to a spot after the whole list or table. Its `said` text is now read through the status line in these cases.
 

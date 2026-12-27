@@ -7,12 +7,15 @@ import { hide } from './motion.js';
 
 /** The word a screen reader hears before the message, for each tone */
 const TONES = { neutral: '', ok: 'Done', danger: 'Error' };
-/** How long a timed toast stays, in ms: a start, and more for each character */
+/** How long a timed toast stays, in ms: a start, more for each character, up to a limit */
 const BASE_MS = 5000;
 const CHARACTER_MS = 60;
+const LONGEST_MS = 30000;
 
 /** @type {HTMLElement | undefined} */
 let region;
+/** @type {ResizeObserver | undefined} Watches the region's size while it holds toasts */
+let sizes;
 /** @type {HTMLElement | null} What had focus before it went into the region */
 let cameFrom = null;
 /** @type {WeakMap<Element, () => void>} Ends the timer of each timed toast */
@@ -59,6 +62,16 @@ function placeRegion() {
     held?.focus();
 }
 
+/* Says how far up from the window's end the open region reaches. base.css adds
+   it to the page's scroll-padding, so focus lands above the toasts. */
+function measureReach() {
+    const { style, clientHeight } = document.documentElement;
+    const { height, top } = region.getBoundingClientRect();
+    if (height) {
+        style.setProperty('--dp-toast-reach', `calc(${Math.round(clientHeight - top)}px + 1em)`);
+    }
+}
+
 /** A dialog opened or closed: the toasts on screen go to the one now on top. */
 function followDialogs(event) {
     if (event.target?.matches?.('dialog') && region.children.length) {
@@ -77,10 +90,12 @@ function makeRegion() {
         }
     });
     new MutationObserver((changes) => {
-        // a toast your own code removed stops counting down too
-        changes.forEach((change) => change.removedNodes.forEach((gone) => timers.get(/** @type {Element} */ (gone))?.()));
+        // a toast your own code removed stops counting down too; one it moved goes on
+        const removed = /** @type {Element[]} */ (changes.flatMap((change) => [...change.removedNodes]));
+        removed.filter((gone) => !gone.isConnected).forEach((gone) => timers.get(gone)?.());
         tidyRegion();
     }).observe(region, { childList: true, subtree: true, attributeFilter: ['hidden'] });
+    sizes = new ResizeObserver(measureReach);
     // toggle and close don't bubble, so listen in the capture phase
     document.addEventListener('toggle', followDialogs, true);
     document.addEventListener('close', followDialogs, true);
@@ -96,7 +111,12 @@ function tidyRegion() {
             item.remove();
         }
     }
-    if (!region.children.length && typeof region.hidePopover === 'function' && region.matches(':popover-open')) {
+    if (region.children.length) {
+        return;
+    }
+    sizes.disconnect();
+    document.documentElement.style.removeProperty('--dp-toast-reach');
+    if (typeof region.hidePopover === 'function' && region.matches(':popover-open')) {
         region.hidePopover();
     }
 }
@@ -133,7 +153,8 @@ function startTimer(item, ms) {
     let timer;
     const run = () => {
         since = Date.now();
-        timer = setTimeout(() => closeToast(item), Math.max(leftMs, 0));
+        // a visitor who chose 'stay' while it counted down keeps this one too
+        timer = setTimeout(() => (chosenTiming() === 'stay' ? stop() : closeToast(item)), Math.max(leftMs, 0));
     };
     const hold = (reason) => {
         if (!holds.size) {
@@ -157,8 +178,6 @@ function startTimer(item, ms) {
         ended.abort();
     };
     timers.set(item, stop);
-    // choosing 'stay' while a toast counts down keeps that one too
-    document.addEventListener('dp:settings', () => chosenTiming() === 'stay' && stop(), { signal });
     run();
     if (document.hidden) {
         hold('tab');
@@ -241,6 +260,7 @@ export function toast(message, options) {
         makeRegion();
     }
     placeRegion();
+    sizes.observe(region);
     const item = buildToast(message, tone, action);
     region.append(item);
     region.scrollTop = region.scrollHeight;
@@ -248,7 +268,7 @@ export function toast(message, options) {
     const choice = chosenTiming();
     const asksForTime = choice !== 'stay' && (timed ?? choice === 'timed') === true;
     if (asksForTime && tone !== 'danger' && !action) {
-        startTimer(item, BASE_MS + message.length * CHARACTER_MS);
+        startTimer(item, Math.min(BASE_MS + message.length * CHARACTER_MS, LONGEST_MS));
     }
     return item;
 }

@@ -308,6 +308,10 @@
 
 :where(html) {
     scroll-padding-top: var(--dp-nav-space, 6rem);   /* nav.js measures the bar */
+    /* The larger of what stays at the window's end (nav.css, panel.css) and
+       what open toasts cover (toast.js), which counts for half the window at
+       most. With neither there is no value here, so it stays auto. */
+    scroll-padding-block-end: max(var(--dp-end-stuck, min(var(--dp-toast-reach), 50vh)), min(var(--dp-toast-reach, var(--dp-end-stuck)), 50vh));
     -webkit-text-size-adjust: 100%;
 }
 
@@ -1338,7 +1342,7 @@
     overflow: auto;
     /* Room for a header of one or two lines; browsers without lh keep the first */
     scroll-padding-block-start: 3rem;
-    scroll-padding-block-start: calc(2lh + 2 * var(--dp-table-row-space, var(--dp-space-3)));
+    scroll-padding-block-start: calc(2lh + 2 * var(--dp-table-row-space, var(--dp-space-3)) + 6px); /* 6px: the focus ring */
 }
 
 .dp-table--sticky thead th {
@@ -1804,11 +1808,12 @@
    own tab bar. The panel button, toasts and a sticky sidebar keep it too. On a
    short screen the bar isn't stuck, so there is nothing to clear. CSS can't name
    a selector once, so this repeats the list above: change both together. */
-@media not (max-height: 32rem) {
+@media (min-height: 32.01rem) {
     :root:has(.dp-nav--bottom:not(:where(main, article, aside, dialog, .dp-card, .dp-hero) *)) {
-        --dp-nav-tabs-space: 7rem;
+        /* nav.js measures the bar; 7rem until it has */
+        --dp-nav-tabs-space: var(--dp-nav-tabs-measured, 7rem);
         /* and 1em more: Safari lines up a field by its text, not its edge */
-        scroll-padding-bottom: calc(var(--dp-nav-tabs-space) + 1em);
+        --dp-end-stuck: calc(var(--dp-nav-tabs-space) + 1em);
     }
 }
 
@@ -2215,12 +2220,16 @@ textarea.dp-input {
     inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom));
 }
 
+:where(:root) {
+    --dp-panel-button-size: 3.25rem;
+}
+
 .dp-panel-button {
     z-index: var(--dp-layer-panel);
     display: grid;
     place-items: center;
-    inline-size: 3.25rem;
-    block-size: 3.25rem;
+    inline-size: var(--dp-panel-button-size);
+    block-size: var(--dp-panel-button-size);
     padding: 0;
     color: var(--dp-ink);
     background: var(--dp-raised);
@@ -2236,9 +2245,9 @@ textarea.dp-input {
    only when there is no menu. */
 :root:has(.dp-panel-button) {
     /* What the button takes from the end of the window, for parts that stay there */
-    --dp-panel-space: calc(3.25rem + var(--dp-space-4) + var(--dp-space-2));
+    --dp-panel-space: calc(var(--dp-panel-button-size) + var(--dp-space-4) + var(--dp-space-2));
     /* em, which on the root is its own text size: WebKit reads rem there as 16px */
-    scroll-padding-block-end: max(6em, var(--dp-nav-tabs-space, 0px) + 1em);
+    --dp-end-stuck: max(6em, var(--dp-nav-tabs-space, 0px) + 1em);
 
     & body { padding-block-end: calc(5.5rem + env(safe-area-inset-bottom)); }
 }
@@ -2249,16 +2258,14 @@ textarea.dp-input {
     .dp-panel-button { inset-block-end: max(var(--dp-space-4), env(safe-area-inset-bottom), var(--dp-nav-tabs-space, 0px)); }
 
     :root:has(.dp-panel-button) {
-        scroll-padding-block-end: calc(6em + var(--dp-nav-tabs-space, 0px));
+        --dp-end-stuck: calc(6em + var(--dp-nav-tabs-space, 0px));
 
         & body { padding-block-end: max(0px, calc(5.5rem + env(safe-area-inset-bottom) - var(--dp-nav-tabs-space, 0px))); }
     }
-}
 
-@media (max-width: 47.99rem) {
     :root:has(.dp-panel-button[data-dp-in-menu]) {
         --dp-panel-space: 0px;
-        scroll-padding-block-end: calc(var(--dp-nav-tabs-space, -1em) + 1em); /* none with no tab bar */
+        --dp-end-stuck: calc(var(--dp-nav-tabs-space, -1em) + 1em); /* none with no tab bar */
 
         & body { padding-block-end: 0; }
     }

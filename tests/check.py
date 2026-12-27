@@ -1910,6 +1910,7 @@ def motion(browser):
     check("motion: the focus spot goes once focus moves on", page.evaluate("!document.querySelector('.doc-main > span.dp-hidden[tabindex]')"))
     page.context.close()
     hidden_focus(browser)
+    hide_click_stays(browser)
 
     page = open_page(browser, "docs/button.html", reduced_motion="no-preference")
     page.wait_for_timeout(300)
@@ -1991,6 +1992,8 @@ HIDE_ITEMS = [
     ("the heading after the last row", '<section><h3>Visits</h3><div class="dp-table-scroll"><table><tbody><tr data-x><td><button id="go">a</button></td></tr></tbody></table></div></section>', "Visits"),
     ("the list itself with no heading", '<section><ul aria-label="Empty now"><li data-x><button id="go">a</button></li></ul></section>', "Empty now"),
     ("the next item past a dialog it holds", '<ul><li data-x><button id="go">a</button><dialog open><button>in</button></dialog></li><li><button>b</button></li></ul>', "b"),
+    ("the same button, not counting tabindex -1", '<ul><li data-x><span tabindex="-1">s</span><button id="go">a</button><button>a2</button></li><li><button>b</button><button>b2</button></li></ul>', "b"),
+    ("the heading over a section that is the grid", '<section><h3>Cards</h3><section class="dp-grid" aria-label="Grid"><div data-x><button id="go">a</button></div></section></section>', "Cards"),
     ("the next item after a modal it holds closes", '<ul><li data-x><dialog data-modal><button id="go">in</button></dialog></li><li><button>b</button></li></ul>', "b"),
 ]
 
@@ -2016,7 +2019,7 @@ def hidden_focus(browser):
         page.wait_for_timeout(200)
         said = page.evaluate("[...document.querySelectorAll('[role=status]')].map((e) => e.textContent).join()")
         check(f"hide: {name} is said aloud", "Removed" in said, said)
-        if wanted in ("Order", "Visits", "Empty now"):
+        if wanted in ("Order", "Visits", "Empty now", "Cards"):
             page.keyboard.press("Tab")
             left = page.evaluate("document.querySelectorAll('.doc-main :is(h3, ul)[tabindex]').length")
             check(f"hide: {name} gives the tab stop back", left == 0, left)
@@ -2033,6 +2036,40 @@ def hidden_focus(browser):
         heard.append(page.evaluate("document.activeElement.getAttribute('aria-label') || document.activeElement.textContent"))
     check("hide: the docs list moves on, back, then to its heading", heard == ["Remove sample cheese toast", "Remove sample cheese toast", "Your sample order"], heard)
     page.context.close()
+
+
+def hide_click_stays(browser):
+    """A mouse click that hides an item moves focus on without scrolling; the keyboard still brings the new spot into view"""
+    items = "".join(f'<li><button type="button" id="b{n}">Remove {n}</button></li>' for n in range(1, 31))
+    html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Remove</title><link rel="stylesheet" href="dist/depth-ui.css"><style>body {{ overflow-anchor: none; }}</style></head>
+    <body><main><div style="block-size: 100vh"></div><h2>List</h2><ul>{items}</ul><div style="block-size: 200vh"></div></main>
+    <script type="module">import * as dp from './dist/js/depth-ui.js';
+    addEventListener('click', (e) => e.target.matches('li button') && dp.hide(e.target.closest('li'))); window.ready = true;</script></body></html>"""
+    place = """([id, where]) => { const box = document.getElementById(id).getBoundingClientRect();
+        const top = { top: 2, middle: (innerHeight - box.height) / 2, bottom: innerHeight - box.height - 2 }[where];
+        scrollBy({ top: box.top - top, behavior: 'instant' }) }"""
+    for button, where, how in (("b30", "top", "click"), ("b15", "middle", "click"), ("b15", "bottom", "click"), ("b15", "bottom", "Enter")):
+        page = open_page(browser, "hide-click.html", 800, 600, reduced_motion="reduce",
+                         before=lambda p: p.route("**/hide-click.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+        page.wait_for_function("window.ready")
+        page.evaluate(place, [button, where])
+        before = page.evaluate("scrollY")
+        if how == "click":
+            box = page.locator(f"#{button}").bounding_box()
+            page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        else:
+            page.locator(f"#{button}").evaluate("(b) => b.focus({ preventScroll: true })")
+            page.keyboard.press(how)
+        page.wait_for_timeout(300)
+        found = page.evaluate("""() => { const at = document.activeElement.getBoundingClientRect();
+            return { scrollY, id: document.activeElement.id, inView: at.top >= 0 && at.bottom <= innerHeight } }""")
+        moved = found["id"] in ("b16", "b29")
+        # WebKit doesn't focus a clicked button, so there a click has no focus to move on
+        if how == "click":
+            check(f"hide: a click near the {where} does not scroll", (moved or ENGINE == "webkit") and found["scrollY"] == before, (before, found))
+        else:
+            check("hide: from the keyboard the new spot scrolls into view", moved and found["inView"], (before, found))
+        page.context.close()
 
 
 def accordion(browser):
@@ -3223,6 +3260,23 @@ def toast(browser):
     page.clock.run_for(60000)
     left = page.locator(".dp-toasts .dp-toast-text").all_inner_texts()
     check("toast: a timed one waits under the pointer, then closes; the other stays", held == 2 and left == ["Sample that stays"], (held, left))
+    page.context.close()
+
+    page = ready(before=lambda page: page.clock.install())
+    page.evaluate("""async () => {
+        window.moved = dp.toast('Sample the page moves', { timed: true });
+        await 0;
+        const box = document.body.appendChild(document.createElement('div'));
+        box.append(window.moved);
+    }""")
+    page.clock.run_for(60000)
+    check("toast: a timed one that the page moves still closes", page.evaluate("window.moved.hidden || !window.moved.isConnected"))
+    page.evaluate("""() => {
+        window.kept = dp.toast('Sample kept', { timed: true });
+        document.documentElement.setAttribute('data-dp-toasts', 'stay');
+    }""")
+    page.clock.run_for(60000)
+    check("toast: stay written by hand keeps one that was counting down", page.evaluate("window.kept.isConnected && !window.kept.hidden"))
     page.context.close()
 
     # The Messages choice in the panel: saved, applied before the first toast, and kept to
@@ -4721,14 +4775,18 @@ def focus(browser):
                               f"{len(covered)} of {stops}: {covered[:4]}")
                     page.context.close()
     tab_bar_clear(browser, focus_fixture("tabs", ""))
+    toast_clear(browser, focus_fixture("tabs", ""))
 
 
 def tab_bar_clear(browser, html):
-    """Halfway down a page with a tab bar, neither the panel button nor a toast lies over a tab"""
+    """Halfway down a page with a tab bar, neither the panel button nor a toast lies over a tab. The window
+    starts too short for a stuck bar, so this also covers a window that only grows taller."""
     for width, height in FOCUS_WINDOWS:
-        page = open_page(browser, "focus-fixture.html", width, height, reduced_motion="reduce",
+        page = open_page(browser, "focus-fixture.html", width, 480, reduced_motion="reduce",
                          before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
         page.wait_for_timeout(400)
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_timeout(200)
         under = page.evaluate("""async () => {
             const dp = await import('/dist/js/depth-ui.js');
             dp.toast('Sample message');
@@ -4742,6 +4800,41 @@ def tab_bar_clear(browser, html):
         }""")
         check(f"focus: {width}px: nothing floats over the tab bar", not under, under[:4])
         page.context.close()
+
+
+def toast_clear(browser, html):
+    """An open toast does not cover what has focus, and leaves no scroll padding behind"""
+    page = open_page(browser, "focus-fixture.html", 320, 640, reduced_motion="reduce",
+                     before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+    page.wait_for_timeout(400)
+    # room past the last stop, so every one of them can be scrolled clear
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.querySelector('main').insertAdjacentHTML('beforeend', '<div style="block-size: 100vh"></div>');
+        dp.toast('A sample message');
+    }""")
+    page.wait_for_timeout(200)
+    stops, covered = walk_focus(page, "Tab")
+    check("focus: 320px: an open toast covers nothing you Tab to", stops and not covered, f"{len(covered)} of {stops}: {covered[:4]}")
+    page.context.close()
+
+    page = open_page(browser, "docs/toast.html", java_script_enabled=True)
+    page.wait_for_timeout(300)
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.querySelectorAll('.dp-panel-button, .dp-panel').forEach((part) => part.remove());
+        const read = () => getComputedStyle(document.documentElement).scrollPaddingBottom;
+        const next = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const before = read();
+        const item = dp.toast('Sample');
+        await next();
+        const open = read();
+        await dp.hide(item);
+        await next();
+        return [before, open !== before, read()];
+    }""")
+    check("focus: scroll padding is there only while a toast is", found == ["auto", True, "auto"], found)
+    page.context.close()
 
 
 def search_reference(browser):

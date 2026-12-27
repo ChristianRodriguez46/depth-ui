@@ -76,7 +76,7 @@ const ITEMS_ONLY = ['ul', 'ol', 'menu', 'dl', 'table', 'thead', 'tbody', 'tfoot'
 
 /* Depth UI's own stand-in: it takes focus where the hidden element was, so
    the next Tab goes on from there, and goes away once focus moves on. */
-function holdFocusAfter(element, said) {
+function holdFocusAfter(element, said, how) {
     const page = element.ownerDocument;
     let spot = element;
     // a <div> in a <dl> holds only terms and descriptions, like the <dl> itself
@@ -90,7 +90,7 @@ function holdFocusAfter(element, said) {
     spot.after(stand);
     // switching window or tab also blurs, and focus is still here on return
     stand.addEventListener('blur', () => page.activeElement !== stand && stand.remove());
-    stand.focus();
+    takeFocus(stand, how);
 }
 
 /* One of a set, so another of the set can take over its focus: a list item, a
@@ -101,20 +101,32 @@ const isOneOfSet = (element) =>
     ['dp-tiles', 'dp-grid'].some((grid) => element.parentNode?.classList?.contains(grid));
 
 const TAB_STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]';
+const findTabStops = (box) => [...box.querySelectorAll(TAB_STOPS)].filter((stop) => stop.getAttribute('tabindex') !== '-1');
 const HEADINGS = 'h1, h2, h3, h4, h5, h6';
 /* Where the search for a list's heading ends: a heading further out names something else */
 const SCOPES = 'body, main, section, article, aside, nav, dialog, .dp-card';
 
+/* How focus is to move on from held. A control that showed no focus ring was
+   clicked, and the page must not scroll under the pointer. Read this while held
+   still has focus. */
+function chooseFocusOptions(held) {
+    try {
+        return { preventScroll: Boolean(held) && !held.matches(':focus-visible') };
+    } catch {
+        return {}; // a browser that doesn't know :focus-visible scrolls as it always did
+    }
+}
+
 /* Whether node took focus: a hidden, disabled or inert one does not */
-function takeFocus(node) {
-    node.focus();
+function takeFocus(node, how) {
+    node.focus(how);
     return node.ownerDocument.activeElement === node;
 }
 
 /* For a heading or a box, which takes focus only while it holds it */
-function lendFocus(node) {
+function lendFocus(node, how) {
     if (node.hasAttribute('tabindex')) {
-        return takeFocus(node);
+        return takeFocus(node, how);
     }
     const page = node.ownerDocument;
     const done = new AbortController();
@@ -127,7 +139,7 @@ function lendFocus(node) {
     };
     node.setAttribute('tabindex', '-1');
     node.addEventListener('blur', giveBack, { signal: done.signal });
-    const taken = takeFocus(node);
+    const taken = takeFocus(node, how);
     giveBack();
     return taken;
 }
@@ -145,18 +157,19 @@ function findNeighbors(item) {
 
 /* The same control in the neighbor, such as its Remove button, else its first
    one, else the neighbor itself */
-function focusNeighbor(item, held) {
-    const place = [...item.querySelectorAll(TAB_STOPS)].indexOf(held);
+function focusNeighbor(item, held, how) {
+    const place = findTabStops(item).indexOf(held);
     return findNeighbors(item).some((near) => {
-        const stops = [...near.querySelectorAll(TAB_STOPS)].filter((stop) => stop.getAttribute('tabindex') !== '-1');
+        const stops = findTabStops(near);
         const wanted = held === item ? [] : [stops[place], ...stops];
-        return wanted.some((stop) => stop && takeFocus(stop)) || lendFocus(near);
+        return wanted.some((stop) => stop && takeFocus(stop, how)) || lendFocus(near, how);
     });
 }
 
 /* The nearest heading above box, within the section or card it is in */
 function findHeading(box) {
-    for (let node = box; node.parentNode && !node.matches(SCOPES); node = node.parentNode) {
+    // the box may itself be a <section>; only what is around it can end the search
+    for (let node = box; node.parentNode && (node === box || !node.matches(SCOPES)); node = node.parentNode) {
         const siblings = [...node.parentNode.children];
         for (const before of siblings.slice(0, siblings.indexOf(node)).reverse()) {
             const heading = before.matches(HEADINGS) ? before : before.matches('header, .dp-card-head') && before.querySelector(HEADINGS);
@@ -169,31 +182,31 @@ function findHeading(box) {
 }
 
 /* After the last of a set: the heading over the list, table or grid, else the box itself */
-function focusBox(item) {
+function focusBox(item, how) {
     const box = item.localName === 'tr' ? item.closest('table') : item.parentNode;
     const heading = findHeading(box);
-    return (heading && lendFocus(heading)) || lendFocus(box);
+    return (heading && lendFocus(heading, how)) || lendFocus(box, how);
 }
 
 /* Focus is about to go away with the element. It goes to a neighbor in the
    set, else to what holds the set, else to a spot where the element was. */
-function moveFocusOn(element, held, said) {
-    if (isOneOfSet(element) && (focusNeighbor(element, held) || focusBox(element))) {
+function moveFocusOn(element, held, said, how) {
+    if (isOneOfSet(element) && (focusNeighbor(element, held, how) || focusBox(element, how))) {
         if (said) {
             announce(String(said));
         }
     } else {
-        holdFocusAfter(element, said);
+        holdFocusAfter(element, said, how);
     }
 }
 
 /* A dialog or popover is closed, not hidden: a hidden modal would leave the
    whole page unusable. The browser gives focus back where it can. */
-function closeOverlay(element, held, said) {
+function closeOverlay(element, held, said, how) {
     const page = element.ownerDocument;
     const isFocusLost = () => !page.activeElement || page.activeElement === page.body || element.contains(page.activeElement);
     if (held && isFocusLost()) {
-        held.focus(); // inert took focus away, and the browser only returns it from inside
+        takeFocus(held, how); // inert took focus away, and the browser only returns it from inside
     }
     if (element.hasAttribute('popover') && element.matches(':popover-open')) {
         element.hidePopover();
@@ -201,7 +214,7 @@ function closeOverlay(element, held, said) {
         element.close();
     }
     if (held && isFocusLost()) {
-        holdFocusAfter(element, said);
+        holdFocusAfter(element, said, how);
     }
 }
 
@@ -209,10 +222,11 @@ async function leave(element, said, entry) {
     const page = element.ownerDocument;
     const isOverlay = element.localName === 'dialog' || (element.hasAttribute('popover') && typeof element.hidePopover === 'function');
     const held = element.contains(page.activeElement) ? /** @type {HTMLElement} */ (page.activeElement) : null;
+    const how = chooseFocusOptions(held);
     // an open modal inside would stay modal under hidden, with nothing on screen to close
     const modals = isOverlay ? [] : [...element.querySelectorAll('dialog:modal')];
     if (held && !isOverlay && !modals.length) {
-        moveFocusOn(element, held, said);
+        moveFocusOn(element, held, said, how);
     }
     element.inert = true;
     // only what data-dp-leaving starts is leaving motion; a countdown already running is not
@@ -232,14 +246,14 @@ async function leave(element, said, entry) {
         return; // called off
     }
     if (isOverlay) {
-        closeOverlay(element, held, said);
+        closeOverlay(element, held, said, how);
     } else {
         modals.forEach((dialog) => dialog.close());
         element.hidden = true;
         // with a modal open nothing outside it could take focus, so it moves now
         const { activeElement, body } = page;
         if (held && modals.length && (!activeElement || activeElement === body || element.contains(activeElement))) {
-            moveFocusOn(element, held, said);
+            moveFocusOn(element, held, said, how);
         }
     }
     element.removeAttribute('data-dp-leaving');

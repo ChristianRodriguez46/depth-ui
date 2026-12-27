@@ -280,16 +280,15 @@ test('a choice of stay keeps a toast that asks for time', async (t) => {
 test('choosing stay keeps a toast that was counting down', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     const item = toast('Saved', { timed: true });
-    page.documentElement.setAttribute('data-dp-toasts', 'stay');
-    page.dispatchEvent(new Event('dp:settings'));
+    page.documentElement.setAttribute('data-dp-toasts', 'stay'); // by hand, so with no event
     t.mock.timers.tick(600000);
     assert.equal(item.hasAttribute('data-dp-leaving'), false);
 });
 
 test('a long message stays long enough to be read', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
-    const item = toast('x'.repeat(1000), { timed: true }); // 5000 + 1000 * 60
-    t.mock.timers.tick(64999);
+    const item = toast('x'.repeat(1000), { timed: true }); // 5000 + 1000 * 60, held to 30000
+    t.mock.timers.tick(29999);
     assert.equal(item.hasAttribute('data-dp-leaving'), false);
     t.mock.timers.tick(1);
     assert.equal(item.hasAttribute('data-dp-leaving'), true);

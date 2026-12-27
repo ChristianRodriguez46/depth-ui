@@ -176,6 +176,9 @@ class FakeElement extends FakeNode {
         this.style = {
             setProperty(name, value) {
                 this[name] = value;
+            },
+            removeProperty(name) {
+                delete this[name];
             }
         };
         this.offsetHeight = 0;
