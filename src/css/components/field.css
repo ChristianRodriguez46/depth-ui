@@ -3,7 +3,6 @@
    - .dp-one-time-code: one real input drawn as a box for each digit;
    - the show password button and .dp-field-count (field.js). */
 .dp-input-group {
-    --dp-input-group-fill: var(--dp-raised);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -11,11 +10,6 @@
     min-inline-size: 0;
     min-block-size: 3rem;
     padding-inline: 0.9rem;
-    background: var(--dp-input-group-fill);
-    border: 1.5px solid var(--dp-line);
-    border-radius: var(--dp-radius-button);
-
-    &:hover { border-color: var(--dp-ink); }
 
     /* The box is the field, so the input inside has none of its own. A narrow
        box puts a button on a second line before the input gets too small. */
@@ -42,16 +36,11 @@
         outline-offset: 3px;
     }
 
-    &:has(> .dp-input:disabled) {
-        background: var(--dp-sunken);
-        border-style: dashed;
-    }
-
     & > .dp-button {
         flex: none;
         margin-block: var(--dp-space-1);
         margin-inline: auto -0.5rem; /* at the end also when it takes a second line */
-        border-radius: calc(var(--dp-radius-button) - 0.2rem);
+        border-radius: calc(var(--dp-field-corner) - 0.2rem);
     }
 }
 
@@ -68,8 +57,8 @@
 /* ---------- One-time code ---------- */
 .dp-one-time-code {
     --dp-code-length: 6;
-    --dp-code-line: var(--dp-line);
-    --dp-code-fill: var(--dp-raised);
+    --dp-code-line: var(--dp-field-stroke);
+    --dp-code-fill: var(--dp-field-paint);
     --dp-code-edge: 1.5px;
     container-type: inline-size;
     inline-size: 100%;
@@ -157,12 +146,10 @@
 }
 
 /* A deep or spark card sets its own text color, so the boxes there are clear */
-:where(.dp-card--deep, .dp-card--spark) .dp-input-group { --dp-input-group-fill: transparent; }
+:where(.dp-card--deep, .dp-card--spark) .dp-input-group { background: transparent; }
 :where(.dp-card--deep, .dp-card--spark) .dp-one-time-code { --dp-code-fill: transparent; }
 
 @media (forced-colors: active) {
-    .dp-input-group:has(> .dp-input[aria-invalid="true"]) { border-width: 3px; }
-
     /* Forced colors leave out background pictures on a field, and the boxes
        are one. So the field keeps its own, drawn in the system colors. */
     .dp-one-time-code-input {

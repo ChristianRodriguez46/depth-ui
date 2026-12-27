@@ -310,6 +310,18 @@
       "description": "The smallest size of anything you tap: 44px."
     },
     {
+      "name": "--dp-field-fill",
+      "description": "The background inside fields. Deep and spark cards keep their own color."
+    },
+    {
+      "name": "--dp-field-line",
+      "description": "The edge color of fields, before anyone types or points at them."
+    },
+    {
+      "name": "--dp-field-radius",
+      "description": "How round the corners of fields are."
+    },
+    {
       "name": "--dp-layer-lift",
       "description": "The stacking order of a field or sticky head that sits in front of its neighbors."
     },

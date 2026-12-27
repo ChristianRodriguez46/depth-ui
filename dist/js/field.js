@@ -1,6 +1,7 @@
-/* Field extras: the show password button, the character counter and the length
-   of a one-time code. One set of listeners on the page serves every field, also
-   the ones added later.
+/* Fields: ties each hint, unit and count to its control for screen readers,
+   and runs the show password button, the character counter and the length of a
+   one-time code. One set of listeners on the page serves every field, also the
+   ones added later.
 
      <input class="dp-one-time-code-input" maxlength="6">           keeps digits only, so a paste with spaces or dashes fits
      <button type="button" data-dp-password-toggle aria-pressed="false">   shows the password of its field
@@ -10,6 +11,13 @@
 import { announce } from './status.js';
 
 /** @typedef {HTMLInputElement | HTMLTextAreaElement} TextControl */
+
+let ids = 0;
+/* What says more about a control, wherever it stands in the field */
+const DESCRIBING = '.dp-input-group-text, .dp-field-hint, .dp-field-count, .dp-field-error';
+const NOT_ANSWERS = ['hidden', 'button', 'submit', 'reset', 'image'];
+/* A popover or dialog written inside a field holds its own things, not the field's */
+const BOUNDARY = '.dp-field, [popover], dialog';
 
 const listening = new WeakSet();
 /** @type {WeakMap<Element, TextControl>} The input a pressed button shows */
@@ -25,9 +33,89 @@ const OVER = 3;
 /** @param {Element} element @param {string} selector @returns {Element[]} The matches in element, itself included. */
 const findAll = (element, selector) => [...(element instanceof Element && element.matches(selector) ? [element] : []), ...element.querySelectorAll(selector)];
 
+/**
+ * The field an element belongs to.
+ * @example findField(input)?.matches('fieldset')
+ * @param {Element} element
+ * @returns {HTMLElement | null}
+ */
+export function findField(element) {
+    const found = /** @type {HTMLElement | null} */ (element?.closest?.(BOUNDARY) ?? null);
+    return found?.matches('.dp-field') ? found : null;
+}
+
+/**
+ * What matches inside a field and belongs to it, not to a field nested in it.
+ * @example findOwn(field, '.dp-field-error')[0]
+ * @param {Element} field
+ * @param {string} selector
+ * @returns {HTMLElement[]}
+ */
+export function findOwn(field, selector) {
+    return /** @type {HTMLElement[]} */ ([...field.querySelectorAll(selector)].filter((element) => element.closest(BOUNDARY) === field));
+}
+
+/**
+ * The controls of a field that hold an answer.
+ * @example findControls(field).length
+ * @param {Element} field
+ * @returns {HTMLInputElement[]}
+ */
+export function findControls(field) {
+    return /** @type {HTMLInputElement[]} */ (findOwn(field, 'input, select, textarea')).filter(
+        (control) => !NOT_ANSWERS.includes(control.getAttribute('type'))
+    );
+}
+
+/** @param {Element} element @param {string} name @returns {string[]} The ids listed in an attribute. */
+const readIds = (element, name) => (element.getAttribute(name) ?? '').split(/\s+/).filter(Boolean);
+
+/**
+ * Adds an id to an element's description, or takes it out. Other ids stay.
+ * @example setDescribed(input, 'email-hint', true)
+ * @param {Element} element
+ * @param {string} id
+ * @param {boolean} isDescribing
+ * @returns {void}
+ */
+export function setDescribed(element, id, isDescribing) {
+    const listed = readIds(element, 'aria-describedby').filter((one) => one !== id);
+    if (isDescribing) {
+        listed.push(id);
+    }
+    if (listed.length) {
+        element.setAttribute('aria-describedby', listed.join(' '));
+    } else {
+        element.removeAttribute('aria-describedby');
+    }
+}
+
+/**
+ * Ties a field's units, hints, count and written error to what they describe:
+ * the group of a fieldset, or each control. What the page already ties stays.
+ * @example describeField(document.querySelector('.dp-field'))
+ * @param {Element} field
+ * @returns {void}
+ */
+export function describeField(field) {
+    const controls = findControls(field);
+    const owners = field.matches('fieldset') ? [field] : controls;
+    const tied = new Set([field, ...controls].flatMap((one) => [...readIds(one, 'aria-describedby'), ...readIds(one, 'aria-labelledby')]));
+    for (const part of findOwn(field, DESCRIBING)) {
+        // A hint in the label is read with the name, and an empty line says nothing yet
+        if (part.closest('label, legend') || part.getAttribute('aria-hidden') === 'true' || !part.textContent.trim() || tied.has(part.id)) {
+            continue;
+        }
+        part.id ||= `dp-part-${(ids += 1)}`;
+        owners.forEach((owner) => setDescribed(owner, part.id, true));
+    }
+}
+
 /** @param {Element} counter @returns {TextControl | null} The control in the counter's field that has a maxlength. */
-const findCounted = (counter) =>
-    /** @type {TextControl | null} */ (counter.closest('.dp-field')?.querySelector('textarea[maxlength], input[maxlength]') ?? null);
+function findCounted(counter) {
+    const field = findField(counter);
+    return (field && findControls(field).find((control) => control.hasAttribute('maxlength'))) || null;
+}
 
 /** @param {number} count @returns {string} */
 const nameCharacters = (count) => `${count} ${count === 1 ? 'character' : 'characters'}`;
@@ -143,7 +231,8 @@ function cleanCode(event) {
 /** @param {Event} event */
 function countFromInput(event) {
     const control = /** @type {Element} */ (event.target);
-    const counter = control?.closest?.('.dp-field')?.querySelector('.dp-field-count');
+    const field = findField(control);
+    const counter = field && findOwn(field, '.dp-field-count')[0];
     if (counter && findCounted(counter) === control) {
         showCount(counter, true);
     }
@@ -170,8 +259,9 @@ function resetFields(event) {
 }
 
 /**
- * Sets up the field extras in a part of the page: listens once for the whole
- * page, and fills the counters in that part. start() and refresh() use it.
+ * Sets up the fields in a part of the page: listens once for the whole page,
+ * fills the counters in that part and ties each field's hints to its controls.
+ * start() and refresh() use it.
  * @example startFields(document)
  * @param {Document | Element | DocumentFragment} part
  * @returns {void}
@@ -187,4 +277,5 @@ export function startFields(part) {
     }
     findAll(/** @type {Element} */ (part), '.dp-one-time-code-input[maxlength]').forEach(takeOverLength);
     findAll(/** @type {Element} */ (part), '.dp-field-count').forEach((counter) => showCount(counter, false));
+    findAll(/** @type {Element} */ (part), '.dp-field').forEach(describeField);
 }

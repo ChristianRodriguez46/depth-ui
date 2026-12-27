@@ -419,7 +419,7 @@
         },
         {
           "name": "dp-field",
-          "description": "One field: its label, the input, a hint and an error message."
+          "description": "One question: its label, the control, any hint and count, and the error message. Use a fieldset for a group of choices."
         },
         {
           "name": "dp-field-label",
@@ -427,7 +427,7 @@
         },
         {
           "name": "dp-field-hint",
-          "description": "Help text under a field. Link it with aria-describedby."
+          "description": "Help text for a field. Link it with aria-describedby. Inside the label it marks a question, such as (optional)."
         },
         {
           "name": "dp-field-error",

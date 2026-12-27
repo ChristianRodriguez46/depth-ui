@@ -7,6 +7,7 @@
    same checks. <form data-dp-form> gets that from start() and refresh()
    without any script of yours. Own wording: data-dp-missing and data-dp-wrong
    on a control. */
+import { describeField, findControls, findField, findOwn, setDescribed } from './field.js';
 import { announce } from './status.js';
 
 /** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} Control */
@@ -14,8 +15,6 @@ import { announce } from './status.js';
 let ids = 0;
 /** @type {WeakMap<HTMLFormElement, FormOptions>} */
 const forms = new WeakMap(); // form -> its newest options; the listeners go on once
-/** @param {Control} control @returns {HTMLElement | null} */
-const fieldOf = (control) => control.closest('.dp-field');
 
 /**
  * The controls of a form that the browser checks, without its submit button.
@@ -31,18 +30,27 @@ function problem(control) {
         return '';
     }
     // In a group of choices any of them may carry the wording
-    const wording =
-        control.dataset.dpMissing ||
-        /** @type {HTMLElement | null | undefined} */ (control.closest('fieldset.dp-field')?.querySelector('[data-dp-missing]'))?.dataset.dpMissing;
+    const field = findField(control);
+    const wording = control.dataset.dpMissing || (field?.matches('fieldset') ? findOwn(field, '[data-dp-missing]')[0]?.dataset.dpMissing : '');
     return control.validity.valueMissing ? wording || 'Please fill this in.' : control.dataset.dpWrong || control.validationMessage;
 }
 
 /** The question a control belongs to, in the words the visitor sees: the label, or the legend of a group.
     @param {Control} control @returns {string} */
 function questionName(control) {
-    const field = fieldOf(control);
-    const text = field?.matches('fieldset') ? field.querySelector('legend') : field?.querySelector('.dp-field-label');
-    return (text?.textContent || control.labels?.[0]?.textContent || control.name || 'a question')
+    const field = findField(control);
+    const label = field && findOwn(field, field.matches('fieldset') ? 'legend' : '.dp-field-label')[0];
+    // A hint in the label, such as (optional), is not part of the question's short name
+    const words = [...(label?.childNodes ?? [])].filter((node) => !(/** @type {Element} */ (node).matches?.('.dp-field-hint')));
+    return (
+        words
+            .map((node) => node.textContent)
+            .join('')
+            .trim() ||
+        control.labels?.[0]?.textContent ||
+        control.name ||
+        'a question'
+    )
         .replace(/\s+/g, ' ')
         .trim()
         .replace(/[.:?!]+$/, ''); // it goes in a list that ends with its own full stop
@@ -55,45 +63,51 @@ function questionName(control) {
  * @returns {{ count: number, text: string }}
  */
 function summary(wrong) {
-    const names = [...new Map(wrong.map((control) => [fieldOf(control) ?? control, questionName(control)])).values()];
+    const names = [...new Map(wrong.map((control) => [findField(control) ?? control, questionName(control)])).values()];
     const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ');
     return { count: names.length, text: `${names.length} ${names.length === 1 ? 'answer needs' : 'answers need'} a look: ${shown}.` };
 }
 
-/* Writes or clears the message for one control, and links the two together */
+/** @param {Control} control @returns {boolean} */
+const isWrong = (control) => control.willValidate && !control.validity.valid;
+/** @param {Control} control @returns {boolean} A radio button or checkbox. */
+const isChoice = (control) => control.type === 'radio' || control.type === 'checkbox';
+
+/* Writes or clears the one message of a control's field, after its other
+   parts, and ties it to what is wrong. Returns this control's own problem. */
 /** @param {Control} control @returns {string} */
 function check(control) {
     const message = problem(control);
-    const field = fieldOf(control);
+    const field = findField(control);
     if (!field) {
         return message;
     }
-    let line = field.querySelector('.dp-field-error');
+    let line = findOwn(field, '.dp-field-error')[0];
     if (!line) {
         line = document.createElement('p');
         line.className = 'dp-field-error';
         field.append(line);
     }
     line.id ||= `dp-error-${(ids += 1)}`;
-    line.textContent = message;
+    const controls = findControls(field);
+    const wrong = controls.filter(isWrong);
+    line.textContent = wrong.length ? problem(wrong[0]) : '';
 
-    // A group of choices has one message, and the group points to it
-    const owner = field.matches('fieldset') ? field : control;
-    for (const one of owner === control ? [control] : field.querySelectorAll('input')) {
-        if (message) {
+    // A missing choice is the whole group's problem, so every choice is marked
+    const isGroupWrong = wrong.some(isChoice);
+    const marked = controls.map((one) => {
+        const isMarked = isWrong(one) || (isGroupWrong && isChoice(one));
+        if (isMarked) {
             one.setAttribute('aria-invalid', 'true');
         } else {
             one.removeAttribute('aria-invalid');
         }
-    }
-    const described = (owner.getAttribute('aria-describedby') || '').split(' ').filter((id) => id && id !== line.id);
-    if (message) {
-        described.push(line.id);
-    }
-    if (described.length) {
-        owner.setAttribute('aria-describedby', described.join(' '));
+        return isMarked;
+    });
+    if (field.matches('fieldset')) {
+        setDescribed(field, line.id, wrong.length > 0);
     } else {
-        owner.removeAttribute('aria-describedby');
+        controls.forEach((one, at) => setDescribed(one, line.id, marked[at]));
     }
     return message;
 }
@@ -136,11 +150,13 @@ export function enhanceForm(
         element.append(status);
     }
     element.noValidate = true; // the messages here replace the browser's bubbles
+    element.querySelectorAll('.dp-field').forEach(describeField);
 
     // After the first try, a message goes as soon as its answer is right
     element.addEventListener('input', (event) => {
         const target = /** @type {Control} */ (event.target);
-        if (fieldOf(target)?.querySelector('.dp-field-error')?.textContent) {
+        const field = findField(target);
+        if (field && findOwn(field, '.dp-field-error')[0]?.textContent) {
             check(target);
         }
         if (element.dataset.dpState !== 'invalid') {
@@ -174,7 +190,12 @@ export function enhanceForm(
                 announce(status.textContent);
             }
             // A field in a closed fold or a hidden panel can't take focus: go to the first one that can
-            (wrong.find((control) => control.checkVisibility?.() ?? true) ?? wrong[0]).focus();
+            const first = wrong.find((control) => control.checkVisibility?.() ?? true) ?? wrong[0];
+            // Focus that doesn't move is not read again, so a lone problem is spoken here
+            if (asked.count === 1 && document.activeElement === first) {
+                announce(problem(first));
+            }
+            first.focus();
             return;
         }
         const { send, sent, failed } = forms.get(element);
