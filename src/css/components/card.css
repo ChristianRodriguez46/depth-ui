@@ -284,6 +284,7 @@
     --dp-card-well: var(--dp-sunken);
     --dp-depth-block: var(--dp-spark);
     --dp-depth-block-peak: color-mix(in oklab, var(--dp-spark), #fff 30%);
+    --dp-depth-block-sink: 6%; /* its words are dark, so sunken it darkens less */
     background: var(--dp-spark);
 }
 
@@ -298,6 +299,12 @@
 
 /* A card with a theme of its own brings its own colors, and keeps its own well */
 :where(.dp-card--deep, .dp-card--spark) .dp-card:not(.dp-card--deep, .dp-card--spark, [data-dp-theme], :is(.dp-card--deep, .dp-card--spark) [data-dp-theme] *) {
+    background: var(--dp-card-well);
+}
+
+/* Other parts that paint a fill of their own take the same well there, so the
+   block's words read on them too */
+:is(.dp-card--deep, .dp-card--spark) :is(.dp-hero-note, .dp-form-status, .dp-state, .dp-panel-button) {
     background: var(--dp-card-well);
 }
 

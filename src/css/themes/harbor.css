@@ -9,8 +9,8 @@
     --dp-on-deep: #eef4ff;
     --dp-on-deep-muted: #b9c9ea;
     --dp-ink: #0d1b3e;
-    --dp-muted: #43567c;
-    --dp-line: #617aa8;
+    --dp-muted: #405278;
+    --dp-line: #576f9d;
     --dp-action: #12275a;
     --dp-action-hover: #24479b;
     --dp-on-action: #f5f9fe;
@@ -33,8 +33,8 @@
         --dp-on-deep: light-dark(#eef4ff, #eef4ff);
         --dp-on-deep-muted: light-dark(#b9c9ea, #b9c9ea);
         --dp-ink: light-dark(#0d1b3e, #eaf1ff);
-        --dp-muted: light-dark(#43567c, #a9bbdd);
-        --dp-line: light-dark(#617aa8, #6079ae);
+        --dp-muted: light-dark(#405278, #a9bbdd);
+        --dp-line: light-dark(#576f9d, #758fc5);
         --dp-action: light-dark(#12275a, #ff9a78);
         --dp-action-hover: light-dark(#24479b, #ffb79d);
         --dp-on-action: light-dark(#f5f9fe, #0a1226);

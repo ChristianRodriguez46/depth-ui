@@ -18,6 +18,12 @@ Cards can set a picture beside their words (`dp-card--side`), which moves above 
 
 ### Fixes
 
+Inside a deep or spark card, words and controls no longer match the card: a hero note, a form status, a state box, the accessibility button, a switch that is on, and a one-time code, whose boxes disappeared. In Rendered, the bar, the hero note and the button keep the Basic look there instead of glass.
+
+A few theme colors moved one small step, so that words and the edges of fields and buttons read on every surface: `--dp-line` in all three themes, `--dp-danger` in fig, `--dp-muted` in harbor and `--dp-on-deep-muted` in orchard. A sunken spark card darkens less. Colors you set yourself are unchanged.
+
+A working button that is also marked disabled, as a form's button is while it sends, shows its turning ring again. It was nearly invisible on the quiet fill.
+
 A choice chip or a switch with a wrong answer is marked, not only the line under it. A disabled input has a dashed edge on every surface, as groups and chips had. A disabled input group on a deep or spark card keeps the card's color, where its value was hard to read. In forced colors a wrong input has a thicker edge; it looked like a right one.
 
 On a small screen with large text, a date input no longer pushes its field past the box around it.

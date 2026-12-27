@@ -49,6 +49,13 @@
     }
 }
 
+/* Working and marked disabled too, as a form is while it sends: the ring's
+   color is made for the action fill, and this button has the quiet one. A toggle
+   that is on keeps its own fill, and so do the bar's buttons. */
+.dp-button:is(:disabled, [aria-disabled="true"])[data-dp-busy]:where(:not([aria-pressed="true"], :has(> input:checked), .dp-nav-menu *, .dp-nav-actions *)) {
+    --dp-on-action: var(--dp-ink);
+}
+
 /* Second choice next to a solid button, and a toggle that is off. The :where()
    keeps the weight of one class, so the disabled look still wins. */
 .dp-button:where(.dp-button--plain, [aria-pressed="false"], :has(> input:not(:checked))) {

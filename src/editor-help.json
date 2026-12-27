@@ -11,6 +11,7 @@
             "--dp-card-well",
             "--dp-depth-block",
             "--dp-depth-block-peak",
+            "--dp-depth-block-sink",
             "--dp-depth-block-tone",
             "--dp-depth-drop",
             "--dp-depth-fill",

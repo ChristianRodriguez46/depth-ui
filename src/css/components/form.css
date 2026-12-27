@@ -98,9 +98,16 @@
 }
 
 /* A deep or spark card sets its own text and line colors, so an input there
-   takes the card's color too. Opaque, so a select's list stays readable. */
-.dp-card--deep .dp-input { background: var(--dp-deep); }
-.dp-card--spark .dp-input { background: var(--dp-spark); }
+   takes the card's color too. Opaque, so a select's list stays readable. Only
+   the color: a one-time code's boxes are a background picture. */
+.dp-card--deep .dp-input { background-color: var(--dp-deep); }
+.dp-card--spark .dp-input { background-color: var(--dp-spark); }
+
+/* A one-time code draws itself in forced colors (field.css), so the card's
+   color would stay behind system colored digits */
+@media (forced-colors: active) {
+    :is(.dp-card--deep, .dp-card--spark) .dp-one-time-code-input { background-color: Canvas; }
+}
 
 /* The danger color is too close to these, so anything wrong there takes the
    text color and a thicker edge. field.css reads them too. */
@@ -109,9 +116,13 @@
     --dp-field-wrong-width: 2px;
 }
 
-/* Errors and choices there follow the card too. A checked chip turns the
-   card's colors round, because the action color can be the card's own. */
-:is(.dp-card--deep, .dp-card--spark) .dp-field-error { color: var(--dp-ink); }
+/* Errors, choices and switches there follow the card too. A checked chip turns
+   the card's colors round, and so does a switch that is on, because the action
+   color can be the card's own. */
+:is(.dp-card--deep, .dp-card--spark) .dp-field-error,
+:is(.dp-card--deep, .dp-card--spark) [data-dp-state] > .dp-form-status { color: var(--dp-ink); }
+.dp-card--deep .dp-switch { --dp-action: var(--dp-ink); --dp-on-action: var(--dp-deep); }
+.dp-card--spark .dp-switch { --dp-action: var(--dp-ink); --dp-on-action: var(--dp-spark); }
 .dp-card--deep .dp-choice { --dp-choice-fill: var(--dp-deep); }
 .dp-card--spark .dp-choice { --dp-choice-fill: var(--dp-spark); }
 
