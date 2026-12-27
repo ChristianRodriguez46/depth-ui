@@ -54,7 +54,14 @@
             "--dp-lines",
             "--dp-shimmer",
             "--dp-nav-space",
+            "--dp-nav-tabs-space",
+            "--dp-nav-tabs-measured",
+            "--dp-end-stuck",
+            "--dp-toast-reach",
+            "--dp-panel-button-size",
+            "--dp-panel-space",
             "--dp-sidebar-size",
+            "--dp-sidebar-room",
             "--dp-sidebar-link-size",
             "--dp-sidebar-pad",
             "--dp-sidebar-chevron",
@@ -277,8 +284,11 @@
         },
         "data-dp-leaving": { "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden." },
         "data-dp-toasts": {
-            "description": "Put it on the html element to let toasts close by themselves. Errors and toasts with a button still stay.",
-            "values": { "timed": "Toasts close after a few seconds." }
+            "description": "Put it on the html element to say how toasts close. Errors and toasts with a button always stay.",
+            "values": {
+                "stay": "Toasts stay until closed, also those that ask for time.",
+                "timed": "Toasts close after a few seconds, longer for longer text."
+            }
         },
         "data-dp-theme": {
             "description": "The color theme. Put it on the html element.",

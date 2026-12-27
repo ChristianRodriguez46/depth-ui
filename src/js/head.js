@@ -4,7 +4,7 @@
    between script tags: nothing in this file closes one. */
 (function () {
     var root = document.documentElement;
-    var names = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing'];
+    var names = ['theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing', 'toasts'];
     // Depth UI's themes: tools/build.py writes the ones it finds in the CSS here,
     // since this file can't import them. A site's own theme with a plain name is fine too.
     var themes = ['fig', 'orchard', 'harbor'];
@@ -18,7 +18,8 @@
         motion: ['off'],
         contrast: ['more'],
         links: ['underline'],
-        spacing: ['wide']
+        spacing: ['wide'],
+        toasts: ['stay', 'timed']
     };
     // jscpd:ignore-end
     var defaults = (window.depthDefaults = {});

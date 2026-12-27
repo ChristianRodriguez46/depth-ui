@@ -1005,6 +1005,18 @@ def docs_usability(browser):
         section = "Themes" if entry["file"] == "themes.html" else "Docs"
         check(f"docs: kicker, pager and top bar follow the page list: {entry['file']}", found == [entry["kicker"], links, [section]], found)
         page.context.close()
+    # Every page stands under one heading, in the sidebar, the phone sheet and on the overview
+    headings = ["Get started", "Lay out a page", "Show content", "Let people act", "Fill in a form", "Move around the site",
+                "Say what's happening", "Show something on top", "Change the look", "Look something up"]
+    listed = sorted(entry["file"] for entry in pages)
+    check("docs: every page is in exactly one group", listed == sorted(path.name for path in (ROOT / "docs").glob("*.html") if path.name not in nav["unlisted"]), listed)
+    for width, side in ((1280, ".doc-side"), (375, ".doc-menu-pages")):
+        page = open_page(browser, "docs/index.html", width)
+        shown = page.evaluate("(side) => [...document.querySelectorAll(`${side} .doc-side-group`)].map((name) => [name.textContent, [...name.nextElementSibling.querySelectorAll('a')].map((a) => a.getAttribute('href'))])", side)
+        check(f"docs: the page list at {width}px names the groups in order", [name for name, _ in shown] == headings and sorted(file for _, files in shown for file in files) == listed, shown)
+        overview = page.evaluate("[document.getElementById('components').textContent, [...document.querySelectorAll('.doc-group-title')].map((h) => h.textContent)]")
+        check(f"docs: the overview lists the same groups at {width}px", overview == ["Every page, by what you want to do", headings[1:]], overview)
+        page.context.close()
     # A bar inside the page keeps its glass in the bar; a static bar let it cover the first screen
     page = open_page(browser, "docs/navigation.html", 1600, saved={"version": "rendered"}, color_scheme="dark")
     page.wait_for_timeout(500)
@@ -1044,8 +1056,14 @@ def docs_usability(browser):
     check("docs: the Sidebar width makes the preview 16rem", abs(found["width"] - 256) < 2, found)
     check("docs: the readout gives the box width", "256 px (16.0rem)" in found["readout"], found)
     check("docs: tiles in a sidebar-wide box stack", found["stacked"], found)
-    # A drag writes its own width (as the browser's resize handle does); a preset must replace it
-    page.evaluate("document.querySelector('[data-doc-example=\"tiles\"] [data-doc-preview]').style.width = '300px'")
+    # A drag gives the box a width of its own; a preset must replace it
+    grip = tiles.locator('[role="separator"]')
+    grip.scroll_into_view_if_needed()
+    at = grip.bounding_box()
+    page.mouse.move(at["x"] + at["width"] / 2, at["y"] + 8)
+    page.mouse.down()
+    page.mouse.move(at["x"] + at["width"] / 2 + 44, at["y"] + 8, steps=4)
+    page.mouse.up()
     page.wait_for_timeout(100)
     unpicked = page.evaluate("![...document.querySelectorAll('[name=\"doc-width-tiles\"]')].some((input) => input.checked)")
     check("docs: after a drag no width preset stays picked", unpicked)
@@ -1095,7 +1113,7 @@ def docs_usability(browser):
     page.locator("body > .dp-nav .dp-nav-toggle").click()
     menu = page.locator("body > .dp-nav .dp-nav-menu")
     shown = [line.strip() for line in menu.inner_text().splitlines()]
-    check("docs: the phone menu names no page group twice and keeps Portfolio", shown[:4] == ["Close", "Docs", "Examples", "Portfolio"] and shown.count("Components") == 1, shown)
+    check("docs: the phone menu names no page group twice and keeps Portfolio", shown[:4] == ["Close", "Docs", "Examples", "Portfolio"] and shown.count("Themes") == 1 and shown.count("Show content") == 1, shown)
     page.context.close()
     page = open_page(browser, "docs/card.html")
     page.wait_for_timeout(500)
@@ -2194,6 +2212,8 @@ def motion(browser):
     page.keyboard.press("Tab")
     check("motion: the focus spot goes once focus moves on", page.evaluate("!document.querySelector('.doc-main > span.dp-hidden[tabindex]')"))
     page.context.close()
+    hidden_focus(browser)
+    hide_click_stays(browser)
 
     page = open_page(browser, "docs/button.html", reduced_motion="no-preference")
     page.wait_for_timeout(300)
@@ -2242,12 +2262,6 @@ def motion(browser):
             part.remove();
         }
 
-        const list = make('ul', {});
-        list.innerHTML = '<li><button type="button">Remove</button></li>';
-        list.querySelector('button').focus();
-        await dp.hide(list.firstElementChild);
-        found.row = list.nextElementSibling === document.activeElement;
-
         const section = make('div', {});
         const inner = document.createElement('dialog');
         inner.innerHTML = '<button type="button">Close</button>';
@@ -2263,10 +2277,102 @@ def motion(browser):
     for name, focus in (("dialog", "opener"), ("popover", "opener"), ("manual popover", "spot")):
         expected = {"moving": 1, "open": False, "hidden": False, "focus": focus}
         check(f"motion: hide() closes a {name} after its motion and keeps focus", found[name] == expected, found[name])
-    check("motion: the focus spot for a list item goes after the list", found["row"], found)
     check("motion: hide() closes a modal inside the part and keeps focus", found["inside"] == {"open": False, "hidden": True, "modal": False, "focused": True}, found["inside"])
     check("motion: no errors from hide()", not page.problems, page.problems[:2])
     page.context.close()
+
+
+# One list, table or grid at a time; the button named "go" holds focus, and [data-x] is hidden
+HIDE_ITEMS = [
+    ("the next item's same button", '<ul><li><button>a</button></li><li data-x><button>b</button><button id="go">b2</button></li><li><button>c</button><button>c2</button></li></ul>', "c2"),
+    ("the previous item after the last", '<ul><li><button>a</button></li><li data-x><button id="go">b</button></li></ul>', "a"),
+    ("past an item hidden by CSS", '<ul><li data-x><button id="go">a</button></li><li style="display: none"><button>b</button></li><li><button>c</button></li></ul>', "c"),
+    ("past a disabled button", '<ul><li data-x><button id="go">a</button></li><li><button disabled>b</button><button>b2</button></li></ul>', "b2"),
+    ("the next table row", '<table><thead><tr><th>Name</th></tr></thead><tbody><tr data-x><td><button id="go">a</button></td></tr><tr><td><button>b</button></td></tr></tbody></table>', "b"),
+    ("the next card in a grid", '<div class="dp-grid"><div class="dp-card" data-x><button id="go">a</button></div><div class="dp-card"><button>b</button></div></div>', "b"),
+    ("the next tile", '<div class="dp-tiles"><div data-x><button id="go">a</button></div><div><a href="#main">b</a></div></div>', "b"),
+    ("the heading after the last item", '<section><h3>Order</h3><ul><li data-x><button id="go">a</button></li></ul></section>', "Order"),
+    ("the heading after the last row", '<section><h3>Visits</h3><div class="dp-table-scroll"><table><tbody><tr data-x><td><button id="go">a</button></td></tr></tbody></table></div></section>', "Visits"),
+    ("the list itself with no heading", '<section><ul aria-label="Empty now"><li data-x><button id="go">a</button></li></ul></section>', "Empty now"),
+    ("the next item past a dialog it holds", '<ul><li data-x><button id="go">a</button><dialog open><button>in</button></dialog></li><li><button>b</button></li></ul>', "b"),
+    ("the same button, not counting tabindex -1", '<ul><li data-x><span tabindex="-1">s</span><button id="go">a</button><button>a2</button></li><li><button>b</button><button>b2</button></li></ul>', "b"),
+    ("the heading over a section that is the grid", '<section><h3>Cards</h3><section class="dp-grid" aria-label="Grid"><div data-x><button id="go">a</button></div></section></section>', "Cards"),
+    ("the next item after a modal it holds closes", '<ul><li data-x><dialog data-modal><button id="go">in</button></dialog></li><li><button>b</button></li></ul>', "b"),
+]
+
+
+def hidden_focus(browser):
+    """Where focus goes when dp.hide() takes away one of a list, table or grid"""
+    for name, html, wanted in HIDE_ITEMS:
+        page = open_page(browser, "docs/motion.html", reduced_motion="reduce")
+        page.wait_for_timeout(200)
+        found = page.evaluate("""async (html) => {
+            const dp = await import('/dist/js/depth-ui.js');
+            const box = document.createElement('div');
+            box.innerHTML = html;
+            document.querySelector('.doc-main').append(box);
+            box.querySelector('[data-modal]')?.showModal();
+            box.querySelector('#go').focus();
+            await dp.hide(box.querySelector('[data-x]'), { said: 'Removed' });
+            const now = document.activeElement;
+            return { now: now.getAttribute('aria-label') || now.textContent.trim(), body: now === document.body,
+                     lent: now.matches('h3, ul') ? now.getAttribute('tabindex') : '-1' };
+        }""", html)
+        check(f"hide: focus goes to {name}", found == {"now": wanted, "body": False, "lent": "-1"}, found)
+        page.wait_for_timeout(200)
+        said = page.evaluate("[...document.querySelectorAll('[role=status]')].map((e) => e.textContent).join()")
+        check(f"hide: {name} is said aloud", "Removed" in said, said)
+        if wanted in ("Order", "Visits", "Empty now", "Cards"):
+            page.keyboard.press("Tab")
+            left = page.evaluate("document.querySelectorAll('.doc-main :is(h3, ul)[tabindex]').length")
+            check(f"hide: {name} gives the tab stop back", left == 0, left)
+        check(f"hide: {name} has no errors", not page.problems, page.problems[:2])
+        page.context.close()
+
+    page = open_page(browser, "docs/motion.html", reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    heard = []
+    for name in ("flat white", "oat cookie", "cheese toast"):
+        page.get_by_role("button", name=f"Remove sample {name}").focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(100)
+        heard.append(page.evaluate("document.activeElement.getAttribute('aria-label') || document.activeElement.textContent"))
+    check("hide: the docs list moves on, back, then to its heading", heard == ["Remove sample cheese toast", "Remove sample cheese toast", "Your sample order"], heard)
+    page.context.close()
+
+
+def hide_click_stays(browser):
+    """A mouse click that hides an item moves focus on without scrolling; the keyboard still brings the new spot into view"""
+    items = "".join(f'<li><button type="button" id="b{n}">Remove {n}</button></li>' for n in range(1, 31))
+    html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Remove</title><link rel="stylesheet" href="dist/depth-ui.css"><style>body {{ overflow-anchor: none; }}</style></head>
+    <body><main><div style="block-size: 100vh"></div><h2>List</h2><ul>{items}</ul><div style="block-size: 200vh"></div></main>
+    <script type="module">import * as dp from './dist/js/depth-ui.js';
+    addEventListener('click', (e) => e.target.matches('li button') && dp.hide(e.target.closest('li'))); window.ready = true;</script></body></html>"""
+    place = """([id, where]) => { const box = document.getElementById(id).getBoundingClientRect();
+        const top = { top: 2, middle: (innerHeight - box.height) / 2, bottom: innerHeight - box.height - 2 }[where];
+        scrollBy({ top: box.top - top, behavior: 'instant' }) }"""
+    for button, where, how in (("b30", "top", "click"), ("b15", "middle", "click"), ("b15", "bottom", "click"), ("b15", "bottom", "Enter")):
+        page = open_page(browser, "hide-click.html", 800, 600, reduced_motion="reduce",
+                         before=lambda p: p.route("**/hide-click.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+        page.wait_for_function("window.ready")
+        page.evaluate(place, [button, where])
+        before = page.evaluate("scrollY")
+        if how == "click":
+            box = page.locator(f"#{button}").bounding_box()
+            page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        else:
+            page.locator(f"#{button}").evaluate("(b) => b.focus({ preventScroll: true })")
+            page.keyboard.press(how)
+        page.wait_for_timeout(300)
+        found = page.evaluate("""() => { const at = document.activeElement.getBoundingClientRect();
+            return { scrollY, id: document.activeElement.id, inView: at.top >= 0 && at.bottom <= innerHeight } }""")
+        moved = found["id"] in ("b16", "b29")
+        # WebKit doesn't focus a clicked button, so there a click has no focus to move on
+        if how == "click":
+            check(f"hide: a click near the {where} does not scroll", (moved or ENGINE == "webkit") and found["scrollY"] == before, (before, found))
+        else:
+            check("hide: from the keyboard the new spot scrolls into view", moved and found["inView"], (before, found))
+        page.context.close()
 
 
 def accordion(browser):
@@ -2419,7 +2525,7 @@ def navbar(browser):
         return { bar: q('.dp-nav'), brand: q('.dp-nav-brand'), menu: q('.dp-nav-menu'), actions: q('.dp-nav-actions'), box: q('[data-doc-preview]') }; }"""
     wide = page.evaluate(boxes, "nav-center")
     middle = lambda r: r["x"] + r["width"] / 2
-    check("navbar: center has the name in the middle, menu before it, actions after", abs(middle(wide["brand"]) - middle(wide["bar"])) < 2 and wide["menu"]["right"] <= wide["brand"]["left"] < wide["actions"]["left"], wide)
+    check("navbar: center has the name in the middle, menu before it, actions after", abs(middle(wide["brand"]) - middle(wide["bar"])) < 2 and 0 < wide["menu"]["right"] <= wide["brand"]["left"] < wide["actions"]["left"], wide)
     page.evaluate("document.querySelector('[data-doc-example=nav-center] [data-doc-preview]').dir = 'rtl'")
     found = page.evaluate(boxes, "nav-center")
     check("navbar: center mirrors right to left", found["actions"]["right"] <= found["brand"]["left"] < found["menu"]["left"], found)
@@ -3448,6 +3554,65 @@ def toast(browser):
     page.clock.run_for(60000)
     left = page.locator(".dp-toasts .dp-toast-text").all_inner_texts()
     check("toast: a timed one waits under the pointer, then closes; the other stays", held == 2 and left == ["Sample that stays"], (held, left))
+    page.context.close()
+
+    page = ready(before=lambda page: page.clock.install())
+    page.evaluate("""async () => {
+        window.moved = dp.toast('Sample the page moves', { timed: true });
+        await 0;
+        const box = document.body.appendChild(document.createElement('div'));
+        box.append(window.moved);
+    }""")
+    page.clock.run_for(60000)
+    check("toast: a timed one that the page moves still closes", page.evaluate("window.moved.hidden || !window.moved.isConnected"))
+    page.evaluate("""() => {
+        window.kept = dp.toast('Sample kept', { timed: true });
+        document.documentElement.setAttribute('data-dp-toasts', 'stay');
+    }""")
+    page.clock.run_for(60000)
+    check("toast: stay written by hand keeps one that was counting down", page.evaluate("window.kept.isConnected && !window.kept.hidden"))
+    page.context.close()
+
+    # The Messages choice in the panel: saved, applied before the first toast, and kept to
+    page = ready()
+    page.locator(".dp-panel-button").click()
+    chosen = lambda: page.evaluate("[...document.querySelectorAll('input[name=dp-toasts]')].map((i) => i.checked)")
+    check("toast: neither choice is made until someone makes it", chosen() == [False, False]
+          and page.evaluate("!document.documentElement.hasAttribute('data-dp-toasts')"), chosen())
+    page.get_by_role("radio", name="Close by themselves").check(force=True)
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate(load)
+    found = page.evaluate("[document.documentElement.getAttribute('data-dp-toasts'), dp.settings.get('toasts')]")
+    check("toast: the choice is saved and on the page after a reload", found == ["timed", "timed"] and chosen() == [False, True], (found, chosen()))
+    page.context.close()
+
+    for choice, gone in (("timed", True), ("stay", False), ("", False)):
+        page = ready(saved={"version": "basic", "toasts": choice} if choice else {"version": "basic"}, before=lambda page: page.clock.install())
+        page.evaluate("""() => {
+            dp.toast('Plain sample');
+            dp.toast('Failed sample', { tone: 'danger' });
+            dp.toast('Removed sample', { action: { label: 'Undo', onClick() {} } });
+        }""")
+        page.clock.run_for(60000)
+        left = page.locator(".dp-toasts .dp-toast-text").all_inner_texts()
+        expected = 2 if gone else 3
+        check(f"toast: chosen {choice or 'nothing'}: {expected} of 3 are left, errors and actions among them", len(left) == expected and "Plain sample" not in left[:1] if gone else len(left) == 3, left)
+        if gone:
+            said = page.locator("#dp-status").text_content()
+            check("toast: the text of a closed message can still be read", "Plain sample" in said, said)
+        page.context.close()
+
+    page = ready(saved={"version": "basic", "toasts": "stay"}, before=lambda page: page.clock.install())
+    page.evaluate("() => dp.toast('Asked for time', { timed: true })")
+    page.clock.run_for(60000)
+    check("toast: a choice of stay beats timed: true", page.locator(".dp-toasts .dp-toast").count() == 1)
+    page.context.close()
+
+    page = ready(before=lambda page: page.clock.install())
+    page.evaluate("() => { dp.toast('Counting down', { timed: true }); dp.settings.set({ toasts: 'stay' }) }")
+    page.clock.run_for(60000)
+    check("toast: choosing stay keeps one that was counting down", page.locator(".dp-toasts .dp-toast").count() == 1)
     page.context.close()
 
     page = ready()
@@ -4798,6 +4963,197 @@ def depth(browser):
         page.context.close()
 
 
+# The fixed and sticky things on the page, found once for each walk
+FIND_STUCK = """() => { window.__stuck = [...document.querySelectorAll('body *')].filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position)) }"""
+# What lies over the focused element: null when nothing does. A block taller than
+# the room between the bars can never be wholly clear, so it is left out.
+FOCUS_COVERED = """async () => {
+    // WebKit scrolls to the focused element a frame later
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const at = document.activeElement;
+    // a choice hides its input, and its label is what the visitor sees
+    const seen = (at.getBoundingClientRect().width < 4 && at.closest('label')) || at;
+    const box = seen.getBoundingClientRect();
+    if (box.height > innerHeight - 160) return null;
+    const name = (e) => e.localName + [...e.classList].map((c) => '.' + c).join('');
+    const by = window.__stuck.filter((over) => {
+        if (over.contains(seen) || seen.contains(over)) return false;
+        const o = over.getBoundingClientRect();
+        const left = Math.max(box.left, o.left), right = Math.min(box.right, o.right);
+        const top = Math.max(box.top, o.top), bottom = Math.min(box.bottom, o.bottom);
+        if (right - left < 1 || bottom - top < 1) return false;
+        // outside a rounded corner the page behind shows, and that covers nothing
+        const radius = Math.min(parseFloat(getComputedStyle(seen).borderTopLeftRadius) || 0, box.width / 2, box.height / 2);
+        const inside = (x, y) => Math.max(box.left + radius - x, x - box.right + radius, 0) ** 2
+            + Math.max(box.top + radius - y, y - box.bottom + radius, 0) ** 2 <= radius ** 2;
+        return [0.2, 0.5, 0.8].some((x) => [0.2, 0.5, 0.8].some((y) => {
+            const at = [left + (right - left) * x, top + (bottom - top) * y];
+            const hit = inside(...at) && document.elementFromPoint(...at);
+            return hit && over.contains(hit) && !seen.contains(hit);
+        }));
+    });
+    return by.length ? [name(seen), (seen.textContent || seen.ariaLabel || '').trim().slice(0, 30), by.map(name).join(' '), Math.round(box.top)] : null;
+}"""
+
+
+def walk_focus(page, key):
+    """Presses Tab or Shift+Tab to the end of the page: the stops, and those that are covered"""
+    page.evaluate(FIND_STUCK)
+    stops, covered = 0, []
+    for _ in range(900):
+        page.keyboard.press(key)
+        state = page.evaluate("""(key) => { const e = document.activeElement;
+            if (!e || e === document.body) return 'body';
+            if (e.dataset.walked === key) return 'seen';
+            e.dataset.walked = key; return 'new'; }""", key)
+        if state == "seen" or (state == "body" and stops):
+            break
+        if state == "new":
+            stops += 1
+            found = page.evaluate(FOCUS_COVERED)
+            if found:
+                covered.append(found)
+    return stops, covered
+
+
+def focus_fixture(bar, sidebar):
+    """A page with everything that stays put: the panel button, a bar at the top or a tab bar, a sticky sidebar and table head"""
+    links = "".join(f'<li><a class="dp-sidebar-link" href="#main"><span class="dp-sidebar-label">Section {n}</span></a></li>' for n in range(1, 21))
+    rows = "".join(f'<tr><th scope="row">Item {n}</th><td><button type="button">Edit {n}</button></td></tr>' for n in range(1, 30))
+    fields = "".join(f'<p><label class="dp-field">Field {n}<input class="dp-input"></label></p>'
+                     f'<p><button type="button" class="dp-button" style="inline-size: 100%">Wide {n}</button></p>'
+                     f'<p style="text-align: end"><a href="#main">At the end {n}</a></p>' for n in range(1, 9))
+    top = """<header class="dp-nav"><a class="dp-nav-brand" href="#main">Sample</a>
+        <button type="button" class="dp-nav-toggle" popovertarget="menu">Menu</button>
+        <nav class="dp-nav-menu" id="menu" popover aria-label="Main"><ul class="dp-nav-links"><li><a href="#main">Home</a></li></ul></nav></header>"""
+    tabs = '<nav class="dp-nav dp-nav--bottom" aria-label="Tabs"><ul class="dp-nav-links">' + "".join(
+        f'<li><a href="#main">{name}</a></li>' for name in ("Home", "Search", "Orders", "Account")) + "</ul></nav>"
+    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+    <title>Focus</title><script src="dist/js/head.js"></script><link rel="stylesheet" href="dist/depth-ui.css">
+    <link rel="stylesheet" href="dist/depth-ui-rendered.css"></head><body><a class="dp-skip" href="#main">Skip</a>{top if 'top' in bar else ''}
+    <div class="dp-wrap dp-sidebar-layout"><aside class="dp-sidebar dp-sidebar--sticky {sidebar}" aria-label="Sections">
+    <nav class="dp-sidebar-nav" aria-label="Sections"><ul class="dp-sidebar-list">{links}</ul></nav></aside>
+    <main id="main"><h1>Sample</h1>{fields}<div class="dp-table-scroll"><table class="dp-table dp-table--sticky"><thead><tr><th scope="col">Name</th>
+    <th scope="col">Action</th></tr></thead><tbody>{rows}</tbody></table></div>{fields}</main></div>{tabs if 'tabs' in bar else ''}
+    <script type="module">import * as dp from './dist/js/depth-ui.js'; dp.start();</script></body></html>"""
+
+
+FOCUS_WINDOWS = ((320, 640), (768, 800), (1280, 720))
+FOCUS_PAGES = [SHOP, "docs/toast.html", "docs/table.html", "docs/sidebar.html"]
+
+
+def focus(browser):
+    """No focused control is covered by the panel button, a bar, a sticky sidebar or a sticky table head.
+    --whole-walk walks every docs page too."""
+    fixtures = {f"focus fixture: {bar} {side or 'start'}": focus_fixture(bar, side)
+                for bar, side in (("top", ""), ("top", "dp-sidebar--end"), ("tabs", ""), ("top tabs", "dp-sidebar--end"))}
+    whole = "--whole-walk" in sys.argv
+    pages = [*fixtures, *(["index.html", "examples/coffee-shop/about.html", "examples/coffee-shop/menu.html", SHOP, *DOCS] if whole else FOCUS_PAGES)]
+    # 200% is the browser's own text size, which only Chrome can be told here
+    texts = ("", "150", "200") if ENGINE == "chrome" else ("", "150")
+    for path in pages:
+        for version in VERSIONS:
+            for width, height in FOCUS_WINDOWS:
+                for text in texts:
+                    if not whole and path not in fixtures and (text == "150" or version == "rendered"):
+                        continue
+                    html = fixtures.get(path)
+                    page = open_page(browser, "focus-fixture.html" if html else path, width, height, saved={"version": version, "text": "" if text == "200" else text},
+                                     reduced_motion="reduce", before=html and (lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html"))))
+                    if text == "200":
+                        page.context.new_cdp_session(page).send("Page.setFontSizes", {"fontSizes": {"standard": 32}})
+                    page.wait_for_timeout(400)
+                    for key in ("Tab", "Shift+Tab"):
+                        stops, covered = walk_focus(page, key)
+                        check(f"focus: {path} {version} {width}px {text or '100'}% {key}: nothing covered", stops and not covered,
+                              f"{len(covered)} of {stops}: {covered[:4]}")
+                    page.context.close()
+    tab_bar_clear(browser, focus_fixture("tabs", ""))
+    toast_clear(browser, focus_fixture("tabs", ""))
+
+
+def tab_bar_clear(browser, html):
+    """Halfway down a page with a tab bar, neither the panel button nor a toast lies over a tab. The window
+    starts too short for a stuck bar, so this also covers a window that only grows taller."""
+    for width, height in FOCUS_WINDOWS:
+        page = open_page(browser, "focus-fixture.html", width, 480, reduced_motion="reduce",
+                         before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+        page.wait_for_timeout(400)
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_timeout(200)
+        under = page.evaluate("""async () => {
+            const dp = await import('/dist/js/depth-ui.js');
+            dp.toast('Sample message');
+            scrollTo({ top: document.body.scrollHeight / 2, behavior: 'instant' });
+            await new Promise((done) => setTimeout(done, 300));
+            return [...document.querySelectorAll('.dp-nav--bottom a')].flatMap((tab) => {
+                const r = tab.getBoundingClientRect();
+                return [0.1, 0.5, 0.9].map((x) => document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2))
+                    .filter((hit) => !tab.contains(hit)).map((hit) => `${tab.textContent} under ${hit.className}`);
+            });
+        }""")
+        check(f"focus: {width}px: nothing floats over the tab bar", not under, under[:4])
+        page.context.close()
+
+
+def toast_clear(browser, html):
+    """An open toast does not cover what has focus, and leaves no scroll padding behind"""
+    page = open_page(browser, "focus-fixture.html", 320, 640, reduced_motion="reduce",
+                     before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+    page.wait_for_timeout(400)
+    # room past the last stop, so every one of them can be scrolled clear
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.querySelector('main').insertAdjacentHTML('beforeend', '<div style="block-size: 100vh"></div>');
+        dp.toast('A sample message');
+    }""")
+    page.wait_for_timeout(200)
+    stops, covered = walk_focus(page, "Tab")
+    check("focus: 320px: an open toast covers nothing you Tab to", stops and not covered, f"{len(covered)} of {stops}: {covered[:4]}")
+    page.context.close()
+
+    # On a short screen the tab bar isn't stuck, so a toast opened there moves up when the window gets taller.
+    # The panel button's own room would hide a miss, so it goes.
+    page = open_page(browser, "focus-fixture.html", 320, 480, reduced_motion="reduce",
+                     before=lambda p: p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+    page.wait_for_timeout(400)
+    page.evaluate("""async () => {
+        document.querySelectorAll('.dp-panel-button, .dp-panel').forEach((part) => part.remove());
+        const dp = await import('/dist/js/depth-ui.js');
+        dp.toast('A sample message');
+    }""")
+    page.wait_for_timeout(200)
+    page.set_viewport_size({"width": 320, "height": 800})
+    page.wait_for_timeout(200)
+    room, needed = page.evaluate("""() => [parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom),
+        innerHeight - document.querySelector('.dp-toasts').getBoundingClientRect().top]""")
+    check("focus: the page keeps room for a toast when the window gets taller", room >= needed, (room, needed))
+    page.context.close()
+
+    page = open_page(browser, "docs/toast.html")
+    page.wait_for_timeout(300)
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.querySelectorAll('.dp-panel-button, .dp-panel').forEach((part) => part.remove());
+        const read = () => getComputedStyle(document.documentElement).scrollPaddingBottom;
+        const next = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const before = read();
+        const item = dp.toast('Sample');
+        await next();
+        const open = read();
+        await dp.hide(item);
+        await next();
+        const closed = read();
+        dp.toast('Sample');
+        await next();
+        document.querySelector('.dp-toasts').remove(); // as a router that swaps the page does
+        await next();
+        return [before, open !== before, closed, read()];
+    }""")
+    check("focus: scroll padding is there only while a toast is", found == ["auto", True, "auto", "auto"], found)
+    page.context.close()
+
+
 def search_reference(browser):
     """The search finds public names, and the JavaScript reference never turns source text into markup"""
     page = open_page(browser, "docs/card.html")
@@ -4823,6 +5179,38 @@ def search_reference(browser):
             return pages.filter((p) => holds(`${p.title} ${p.group}`)).length + Math.min(headings.length, 30);
         }""", word)
         check(f"search: names push no page or heading out of '{word}'", listed == expected, (listed, expected))
+    listed = lambda typed: (box.fill(typed), page.evaluate("""[...document.querySelectorAll('dialog.doc-search li')].map((o) => ({
+        title: o.firstElementChild.textContent, context: o.querySelector('small').textContent, name: o.classList.contains('doc-search-name') }))"""))[1]
+    found = listed("button")
+    pages = next((i for i, entry in enumerate(found) if entry["name"]), 0)
+    check("search: the exact class comes right after the matching pages",
+          [entry["title"] for entry in found[:pages + 1]] == ["Button", "Button group", "Close button", "dp-button"], [e["title"] for e in found[:6]])
+    every = page.evaluate("async () => (await import('./search-index.js')).names.map(([name]) => name)")
+    for start in ("--", "data-", "dp-"):
+        found = [entry["title"] for entry in listed(start)]
+        check(f"search: '{start}' lists every name that starts so, and nothing else", found == [name for name in every if name.startswith(start)] and found, found[:5])
+    for typed, title in (("grid", "Stack, cluster, split, grid"), ("gallery", "List, table, gallery")):
+        found = listed(typed)
+        box.press("Enter")
+        page.wait_for_timeout(600)
+        at = page.evaluate("location.pathname.split('/').pop() + location.hash")
+        expected = {"grid": "layout.html#grid-title", "gallery": "list.html#gallery-title"}[typed]
+        check(f"search: '{typed}' opens the heading about it", at == expected and found[0]["title"] == title and typed in found[0]["context"].lower(), [at, found[:1]])
+        page.goto(BASE + "docs/card.html")
+        page.wait_for_timeout(300)
+        page.keyboard.press("Control+k")
+    for typed, title in (("forms", "Form"), ("components", "Button"), ("overlays", "Accessibility panel"), ("effects", "Depth levels"),
+                         ("btn", "Button"), ("modal", "Dialog"), ("popup", "Dialog"), ("dropdown", "Dropdown menu"), ("dark mode", "Themes"),
+                         ("navbar", "Navigation"), ("price", "List, table, gallery"), ("focus", "Motion")):
+        found = [entry["title"] for entry in listed(typed) if not entry["name"]]
+        check(f"search: '{typed}' finds {title}", title in found[:11], found[:6])
+    found = [entry["title"] for entry in listed("layout")]
+    check("search: 'layout' finds every layout page", {"Stack, cluster, split, grid", "Tiles", "Hero", "List, table, gallery", "Sidebar", "Table"} <= set(found), found[:12])
+    found = [entry["title"] for entry in listed("lay") if not entry["name"]]
+    check("search: a page's other words are found from their start: 'lay' is not in 'overlays'", "Tiles" in found and "Dialog" not in found, found[:12])
+    found = listed("say what's happening")
+    check("search: a group's name finds its pages and shows it", [e["title"] for e in found[:4]] == ["Toast", "Progress", "Spinner", "Loading"]
+          and all(e["context"] == "Say what's happening" for e in found[:4]), found[:4])
     box.fill("dp-card--side")
     shown = first.evaluate("(o) => [o.querySelector('code')?.textContent, o.querySelector('small')?.textContent]")
     check("search: a name reads as code and carries its description", shown[0] == "dp-card--side" and (shown[1] or "").startswith("The picture beside"), shown)
@@ -4854,6 +5242,139 @@ def search_reference(browser):
         page.context.close()
 
 
+def resize_handle(browser):
+    """Docs: the handle that resizes a preview, by mouse and keyboard, both ways of reading"""
+    read = """(id) => {
+        const example = document.querySelector(`[data-doc-example="${id}"]`);
+        const handle = example.querySelector('[role="separator"]');
+        const box = example.querySelector('[data-doc-preview]').getBoundingClientRect();
+        const grip = handle.getBoundingClientRect();
+        const at = (name) => Number(handle.getAttribute(name));
+        return { width: Math.round(box.width), room: example.clientWidth, now: at('aria-valuenow'), min: at('aria-valuemin'), max: at('aria-valuemax'),
+            text: handle.getAttribute('aria-valuetext'), readout: example.querySelector('[data-doc-readout]').textContent,
+            picked: [...example.querySelectorAll(`[name="doc-width-${id}"]:checked`)].map((input) => input.value),
+            edge: Math.round(grip.left + grip.width / 2 - (getComputedStyle(handle).direction === 'rtl' ? box.left : box.right)),
+            target: Math.round(Math.min(grip.width, grip.height)), over: document.documentElement.scrollWidth - innerWidth };
+    }"""
+
+    def agrees(found):
+        return (found["now"] == found["width"] and found["text"] == f"{found['width']} pixels" and f" {found['width']} px (" in found["readout"]
+                and abs(found["edge"]) <= 1 and found["target"] >= 24 and found["over"] <= 0)
+
+    for direction, wider, narrower, sign in (("ltr", "ArrowRight", "ArrowLeft", 1), ("rtl", "ArrowLeft", "ArrowRight", -1)):
+        page = open_page(browser, "docs/button.html", before=lambda p: p.add_init_script(
+            f"document.addEventListener('DOMContentLoaded', () => (document.documentElement.dir = '{direction}'))"))
+        page.wait_for_timeout(500)
+        example = page.locator("[data-doc-example]:has([data-doc-preview])").first
+        name = example.get_attribute("data-doc-example")
+        handle = example.locator('[role="separator"]')
+        found = lambda: (page.wait_for_timeout(100), page.evaluate(read, name))[1]
+        check(f"resize {direction}: the handle is named and focusable",
+              handle.count() == 1 and handle.get_attribute("aria-label").startswith("Width of the ") and handle.get_attribute("aria-orientation") == "vertical"
+              and handle.get_attribute("tabindex") == "0", handle.count())
+        if not handle.count():
+            page.context.close()
+            continue
+        full = found()
+        check(f"resize {direction}: it starts Full, on the end edge, as wide as the example",
+              agrees(full) and full["picked"] == ["full"] and full["width"] == full["max"] == full["room"], full)
+        handle.focus()
+        for key, expected in ((narrower, full["width"] - 16), (f"Shift+{narrower}", full["width"] - 80), (wider, full["width"] - 64),
+                              ("PageDown", full["width"] - 128), ("PageUp", full["width"] - 64), ("Home", full["min"])):
+            page.keyboard.press(key)
+            now = found()
+            check(f"resize {direction}: {key} sets the width, and every sign agrees", agrees(now) and now["width"] == expected and not now["picked"], (expected, now))
+        page.keyboard.press(narrower)
+        check(f"resize {direction}: no narrower than the narrowest", found()["width"] == full["min"] == 192, found())
+        page.keyboard.press("End")
+        now = found()
+        check(f"resize {direction}: End is Full again", agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], now)
+        example.locator('[value="phone"]').check(force=True)
+        now = found()
+        check(f"resize {direction}: a preset moves the handle with it", agrees(now) and now["width"] == 368 and now["picked"] == ["phone"], now)
+        handle.scroll_into_view_if_needed()
+        at = handle.bounding_box()
+        x, y = at["x"] + at["width"] / 2, at["y"] + at["height"] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.up()
+        check(f"resize {direction}: a click alone changes nothing", found()["picked"] == ["phone"], found())
+        for what, dx, dy in (("a few px sideways", 3, 0), ("a swipe mostly up or down", 30, 120)):
+            page.mouse.down()
+            page.mouse.move(x - dx * sign, y + dy, steps=10)
+            now = found()
+            check(f"resize {direction}: {what} resizes nothing", now["width"] == 368 and now["picked"] == ["phone"], now)
+            page.mouse.up()
+            page.mouse.move(x, y)
+        handle.evaluate("(handle) => handle.addEventListener('pointerdown', (event) => (handle.dataset.pointer = event.pointerId))")
+        page.mouse.down()
+        page.mouse.move(x - 100 * sign, y, steps=5)
+        handle.evaluate("(handle) => handle.dispatchEvent(new PointerEvent('pointercancel', { pointerId: Number(handle.dataset.pointer), bubbles: true }))")
+        now = found()
+        check(f"resize {direction}: a cancelled drag puts the box back", agrees(now) and now["width"] == 368 and now["picked"] == ["phone"], now)
+        page.mouse.up()
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x - 100 * sign, y + 40, steps=5)
+        now = found()
+        check(f"resize {direction}: a drag narrows the box, and the line follows live",
+              abs(now["width"] - 268) <= 1 and f" {now['width']} px (" in now["readout"] and not now["picked"], now)
+        check(f"resize {direction}: the handle's value waits for the drag to end", now["now"] == 368 and now["text"] == "368 pixels", now)
+        page.mouse.up()
+        now = found()
+        check(f"resize {direction}: letting go says the new width", agrees(now), now)
+        at = handle.bounding_box()
+        page.mouse.move(at["x"] + at["width"] / 2, y)
+        page.mouse.down()
+        # Past the edge but inside the window: Playwright's Firefox loses the mouse outside it
+        page.mouse.move(1270 if sign > 0 else 10, y, steps=5)
+        page.mouse.up()
+        now = found()
+        check(f"resize {direction}: a drag past the edge stops at Full", agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], now)
+        page.mouse.move(x - 100 * sign, y)
+        check(f"resize {direction}: after letting go the box stays put", found()["width"] == full["width"], found())
+        # A release the page never hears, as over another window: the next move has no button down, and ends the drag
+        at = handle.bounding_box()
+        edge = at["x"] + at["width"] / 2
+        page.mouse.move(edge, y)
+        page.mouse.down()
+        page.mouse.move(edge - 50 * sign, y, steps=5)
+        handle.evaluate("(handle) => handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: Number(handle.dataset.pointer), buttons: 0, clientX: 0, bubbles: true }))")
+        now = found()
+        check(f"resize {direction}: a move with no button down ends the drag", agrees(now) and abs(now["width"] - full["width"] + 50) <= 1, now)
+        page.mouse.up()
+        check(f"resize {direction}: the readout is not read out as it changes",
+              example.locator("[data-doc-readout]").evaluate("(line) => !line.closest('[aria-live], [role=status], [role=alert]')"))
+        # A width of one's own that a narrower window leaves no room beyond: End still means Full
+        handle.focus()
+        for _ in range(3):
+            page.keyboard.press(narrower)
+        own = found()["width"]
+        page.set_viewport_size({"width": 500, "height": 800})
+        page.wait_for_timeout(300)
+        page.keyboard.press("End")
+        page.set_viewport_size({"width": 1280, "height": 800})
+        page.wait_for_timeout(300)
+        now = found()
+        check(f"resize {direction}: End in a narrow window stays Full when it widens",
+              own < full["width"] and agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], (own, now))
+        page.context.close()
+    page = open_page(browser, "docs/button.html", 320, forced_colors="active")
+    page.wait_for_timeout(500)
+    example = page.locator("[data-doc-example]:has([data-doc-preview])").first
+    name = example.get_attribute("data-doc-example")
+    handles = example.locator('[role="separator"]')
+    check("resize: at 320px there is a handle", handles.count() == 1, handles.count())
+    if handles.count():
+        now = page.evaluate(read, name)
+        check("resize: at 320px the handle fits and there is no sideways scroll", agrees(now), now)
+        edge = handles.evaluate("(handle) => getComputedStyle(handle, '::before').borderInlineStartWidth")
+        check("resize: forced colors keep the grip", float(edge.removesuffix("px")) >= 4, edge)
+    page.context.close()
+    css = (ROOT / "docs" / "docs.css").read_text(encoding="utf-8")
+    check("resize: the browser's corner grip is gone", not re.search(r"^\s*resize\s*:", css, re.M))
+
+
 def make_sample_reference(files, mention="<main><p>dp:x</p></main>"):
     """The reference made from small sources, or the message that stops it"""
     sys.path.insert(0, str(ROOT / "tools"))
@@ -4878,7 +5399,7 @@ def reference(browser):
 /**
  * `dp-x` does it.
  * @param {string[]} [list=[]] - What to take.
- * @param {Options} [options]
+ * @param {Options} [options] - How.
  * @param {Power} $power - The state.
  * @returns {number} How many.
  * @throws {TypeError} When it is wrong.
@@ -4914,15 +5435,30 @@ export const b = 1;
         ("a @typedef with no name", documented % "@returns {void}" + "/** @typedef {string} */\n", "depth-ui.js", "@typedef {type} Name"),
         ("an export it can't read", "export default 1;\n", "depth-ui.js", "export function"),
         ("a list part it can't read", "export { a b } from './x.js';\n", "depth-ui.js", "name as other"),
+        ("a @param for no argument", documented % "@param {string} b - B.\n * @returns {void}", "takes no argument called b", "Take that @param out"),
+        ("an argument with no @param", "/** Does it.\n * @returns {void} */\nexport function a(b) {}\n", "a has no @param for argument 1", "@param {type} b - what it is"),
+        ("a taken-apart argument with no @param", "/** Does it.\n * @returns {void} */\nexport const a = ({ b, c = ',)' } = {}) => b;\n",
+         "a has no @param for argument 1", "@param {type} options - what it is"),
+        ("a second taken-apart argument with no @param", "/** Does it.\n * @param {object} first - F.\n * @returns {void} */\nexport function a({ x }, { y }) {}\n",
+         "a has no @param for argument 2", "@param {type} options - what it is"),
+        ("a taken-apart argument before a named one", "/** Does it.\n * @param {string} b - B.\n * @returns {void} */\nexport function a({ x }, b) {}\n",
+         "a has no @param for argument 1", "@param {type} options - what it is"),
+        ("@param tags out of order", "/** Does it.\n * @param {string} c - C.\n * @param {string} b - B.\n * @returns {void} */\nexport function a(b, c) {}\n",
+         "for each argument", "in this order: b, c"),
+        ("a @param with no type", documented % "@param a - A.", "depth-ui.js", "name - what it is"),
+        ("a @param with no text", documented % "@param {string} a", "depth-ui.js", "name - what it is"),
     )
     for what, source, names, advice in stops:
         said = make_sample_reference({"depth-ui.js": source})
         check(f"reference: {what} stops the build and says what to write", said.startswith("stopped") and names in said and advice in said, said)
+    quoted = 'interface DocumentEventMap {\n        /** Sent later. */\n        "dp:x": CustomEvent<null>;\n    }'
+    made = make_sample_reference({"depth-ui.js": documented % "@returns {void}", "events.d.ts": quoted})
+    check("reference: an event in double quotes is read", "Sent later." in made, made[:600])
     said = make_sample_reference({"depth-ui.js": documented % "@returns {void}"}, mention="<main></main>")
     check("reference: an event on no page and in no group stops the build", said.startswith("stopped") and "dp:x" in said, said)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, search_reference=search_reference, reference=reference)
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, search_reference=search_reference, reference=reference)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

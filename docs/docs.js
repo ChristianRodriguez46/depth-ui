@@ -513,16 +513,157 @@ function shuffle(box) {
     box.append(...children);
 }
 
-/** The line under the choices: what is showing, in a box how wide. */
+const rootFontPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+const boxWidthPx = (preview) => Math.round(preview.getBoundingClientRect().width);
+
+/* ---------- Box width: the presets and the handle at the preview's edge ---------- */
+const STEP_PX = 16; // one press of an arrow key
+const LEAP_PX = 64; // with Shift, or Page Up and Page Down
+const DRAG_START_PX = 6; // sideways before a press becomes a drag, so a swipe up or down resizes nothing
+
+/** The narrowest and widest a preview can be where it stands, in px. docs.css sets both limits. */
+function boxLimits(preview) {
+    const frame = preview.parentElement;
+    const cap = getComputedStyle(preview).maxInlineSize; // a length, or 100% of the frame
+    const widest = Math.round(Math.min(frame.clientWidth, cap.endsWith('px') ? parseFloat(cap) : Infinity));
+    const narrowest = parseFloat(getComputedStyle(frame).getPropertyValue('--doc-narrowest')) * rootFontPx();
+    return { narrowest: Math.min(widest, Math.round(narrowest)), widest };
+}
+
+/** The one place that sets a box's width, so the presets always say what the box is.
+    @param {string} preset - A key of WIDTHS, or '' for a width of the visitor's own. */
+function setBoxWidth(example, preset, size = WIDTHS[preset].size) {
+    example.preview.style.inlineSize = size;
+    for (const input of example.widthInputs) {
+        input.checked = input.value === preset;
+    }
+    describe(example);
+}
+
+/** Gives a box a width of its own, within its limits. All the way out is Full, which goes on following the page. */
+function resizeBox(example, px) {
+    const { narrowest, widest } = boxLimits(example.preview);
+    const width = Math.round(Math.min(widest, Math.max(narrowest, px)));
+    // At the widest it goes on: a box as wide as there is room for now still has to become Full
+    if (width === boxWidthPx(example.preview) && width < widest) {
+        return;
+    }
+    if (width === widest) {
+        setBoxWidth(example, 'full');
+    } else {
+        setBoxWidth(example, '', `${width}px`);
+    }
+}
+
+/** Puts a handle on the preview's end edge, for the mouse, touch, pen and keyboard. */
+function addResizeHandle(example, title) {
+    const { preview, id } = example;
+    const frame = document.createElement('div');
+    frame.className = 'doc-frame';
+    preview.before(frame);
+    preview.id ||= `doc-preview-${id}`;
+    const handle = document.createElement('div');
+    handle.className = 'doc-resize';
+    handle.tabIndex = 0;
+    handle.setAttribute('role', 'separator');
+    handle.setAttribute('aria-orientation', 'vertical');
+    handle.setAttribute('aria-label', `Width of the ${title} preview`);
+    handle.setAttribute('aria-controls', preview.id);
+    frame.append(preview, handle);
+
+    // Right to left, the end edge is on the left, so leftward is wider
+    const towardEnd = () => (getComputedStyle(frame).direction === 'rtl' ? -1 : 1);
+    let drag = null;
+    handle.addEventListener('pointerdown', (event) => {
+        if (!event.isPrimary || event.button !== 0) {
+            return;
+        }
+        event.preventDefault(); // no text selection while dragging
+        handle.focus({ preventScroll: true });
+        handle.setPointerCapture(event.pointerId);
+        drag = {
+            pointer: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            width: boxWidthPx(preview),
+            // What a cancelled drag puts back
+            preset: example.widthInputs.find((input) => input.checked)?.value ?? '',
+            size: preview.style.inlineSize
+        };
+    });
+    handle.addEventListener('pointermove', (event) => {
+        if (event.pointerId !== drag?.pointer) {
+            return;
+        }
+        if (!event.buttons) {
+            endDrag(); // the button was let go where the page couldn't hear it
+            return;
+        }
+        const sideways = event.clientX - drag.x;
+        example.isDragging ||= Math.abs(sideways) >= DRAG_START_PX && Math.abs(sideways) > Math.abs(event.clientY - drag.y);
+        if (example.isDragging) {
+            resizeBox(example, drag.width + sideways * towardEnd());
+        }
+    });
+    // The browser took the gesture over, to scroll the page for one
+    handle.addEventListener('pointercancel', (event) => {
+        if (event.pointerId === drag?.pointer && example.isDragging) {
+            setBoxWidth(example, drag.preset, drag.size);
+        }
+        endDrag();
+    });
+    handle.addEventListener('lostpointercapture', () => endDrag());
+    function endDrag() {
+        drag = null;
+        example.isDragging = false;
+        describe(example); // the handle's own values waited for this
+    }
+    handle.addEventListener('keydown', (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) {
+            return;
+        }
+        const width = boxWidthPx(preview);
+        const { narrowest, widest } = boxLimits(preview);
+        const step = (event.shiftKey ? LEAP_PX : STEP_PX) * towardEnd();
+        const asked = {
+            ArrowRight: width + step,
+            ArrowLeft: width - step,
+            PageUp: width + LEAP_PX,
+            PageDown: width - LEAP_PX,
+            Home: narrowest,
+            End: widest
+        }[event.key];
+        if (asked !== undefined) {
+            event.preventDefault();
+            resizeBox(example, asked);
+        }
+    });
+    example.handle = handle;
+    // The frame too: it sets the widest, even when the box has a width of its own
+    const observer = new ResizeObserver(() => describe(example));
+    observer.observe(frame);
+    observer.observe(preview);
+    describe(example); // a separator needs its value from the start, before the observer's first turn
+}
+
+/** Says the box's width in the line under the choices, and on the handle. While it is dragged only
+    the line follows: a screen reader may speak every change of the handle's value. */
 function describe(example) {
-    const { preview, readout, content, states } = example;
+    const { preview, handle, readout, content, states } = example;
     if (!readout) {
         return;
     }
-    const px = Math.round(preview.getBoundingClientRect().width);
-    const rem = (px / parseFloat(getComputedStyle(document.documentElement).fontSize)).toFixed(1);
+    const px = boxWidthPx(preview);
+    const rem = (px / rootFontPx()).toFixed(1);
     const box = `Box: ${px} px (${rem}rem) wide.`;
     readout.textContent = states.length ? `Content: ${LABELS[content]}. ${box}` : box;
+    if (handle && !example.isDragging) {
+        const { narrowest, widest } = boxLimits(preview);
+        handle.setAttribute('aria-valuemin', String(narrowest));
+        handle.setAttribute('aria-valuemax', String(widest));
+        handle.setAttribute('aria-valuenow', String(px));
+        handle.setAttribute('aria-valuetext', `${px} pixels`);
+    }
 }
 
 /* In a narrow box only the part's own row and Content stay out, so the example
@@ -538,7 +679,7 @@ function foldWhenNarrow(holder, id) {
         return;
     }
     const place = () => {
-        const narrow = holder.clientWidth < NARROW_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const narrow = holder.clientWidth < NARROW_REM * rootFontPx();
         if (narrow === (extras[0].parentElement === folded)) {
             return;
         }
@@ -648,10 +789,7 @@ for (const example of examples) {
                 preview.removeAttribute('dir');
             }
         } else if (target.name === `doc-width-${id}`) {
-            // A drag leaves its own width behind, so clear it before the preset applies.
-            // The radio says its own label, so nothing is announced here.
-            preview.style.width = '';
-            preview.style.inlineSize = WIDTHS[target.value].size;
+            setBoxWidth(example, target.value); // the radio says its own label, so nothing is announced
         }
         describe(example);
     });
@@ -662,13 +800,8 @@ for (const example of examples) {
 
     if (sizable) {
         preview.dataset.docSizable = '';
-        new ResizeObserver(() => {
-            // Dragging the corner writes a width of its own, so no preset stays picked
-            if (preview.style.width) {
-                holder.querySelectorAll(`[name="doc-width-${id}"]`).forEach((input) => (input.checked = false));
-            }
-            describe(example);
-        }).observe(preview);
+        example.widthInputs = [...holder.querySelectorAll(`[name="doc-width-${id}"]`)];
+        addResizeHandle(example, title);
     }
 }
 
@@ -733,6 +866,8 @@ addEventListener('load', () => {
 const MOST_OF_A_KIND = 30;
 /** A query written like a name asks for names first */
 const NAME_START = /^(dp-|dp\.|data-|--)/;
+/** Only the start that names share asks for the list of the names that begin so */
+const BARE_START = /^(--(dp-)?|data-(dp-)?|dp-)$/;
 
 /** Text as the search compares it: one case, and spaces and hyphens alike, so 'card-side' is 'card side'. */
 const normalize = (text) =>
@@ -744,7 +879,11 @@ const normalize = (text) =>
 /** An entry ready to compare. @param {string} found - The words it can be found by. */
 const makeEntry = (entry, found) => ({ ...entry, text: normalize(entry.title), words: normalize(found) });
 
-const pageEntries = searchIndex.map((page) => makeEntry({ title: page.title, context: page.group, address: page.file }, `${page.title} ${page.group}`));
+const pageEntries = searchIndex.map((page) => {
+    // Other words for the page, found but never shown. Each has a space before it, so ' com' finds only words that start with it
+    const also = ` ${normalize((page.also ?? []).join(' '))}`;
+    return makeEntry({ title: page.title, context: page.group, address: page.file, headings: page.headings, also }, `${page.title} ${page.group}`);
+});
 const headingEntries = searchIndex.flatMap((page) =>
     page.headings.map(([anchor, heading]) => makeEntry({ title: heading, context: page.title, address: `${page.file}#${anchor}` }, `${heading} ${page.title}`))
 );
@@ -754,8 +893,13 @@ const nameEntries = names.map(([name, description, address]) => {
     return makeEntry({ title: name, context: description, address, plain }, `${name} ${plain}`);
 });
 
-/** How well a page or heading answers, lower is better: its title starts with the query, holds it, or neither. */
-const rankTitle = (entry, query) => (entry.text.startsWith(query) ? 0 : entry.text.includes(query) ? 1 : 2);
+/** How well a page or heading answers, lower is better: its title starts with the query, or holds it,
+    or a page's other words do, or none of those. */
+function rankTitle(entry, query) {
+    if (entry.text.startsWith(query)) return 0;
+    if (entry.text.includes(query)) return 1;
+    return entry.also?.includes(` ${query}`) ? 2 : 3;
+}
 
 /** The same for a name. @param {string} typed - As typed, which tells --dp-bend from dp-bend. */
 function rankName(entry, typed, query) {
@@ -772,6 +916,13 @@ const saysEvery = (entry, terms) => {
     return terms.every((term) => words.includes(term));
 };
 
+/** A page found by one word of its title opens at the heading about that word, and says so:
+    'gallery' opens the Gallery heading of 'List, table, gallery'. */
+function openAtHeading(page, query) {
+    const [anchor, heading] = page.headings.find(([, text]) => normalize(text) === query) ?? [];
+    return anchor && page.text !== query ? { ...page, context: `${page.context}: ${heading}`, address: `${page.address}#${anchor}` } : page;
+}
+
 /**
  * The entries that hold every word typed, pages, headings and names each with
  * their own limit, so one kind never pushes another out. With nothing typed, the pages.
@@ -780,23 +931,33 @@ const saysEvery = (entry, terms) => {
 function findEntries(typed) {
     const raw = typed.trim().toLowerCase();
     const query = normalize(typed);
+    // All of them: with one kind in the list, there is nothing for a limit to keep in view
+    if (BARE_START.test(raw)) {
+        return nameEntries.filter((entry) => entry.title.startsWith(raw));
+    }
     if (!query) {
         return pageEntries;
     }
     const terms = query.split(' ');
     const findBest = (entries, rank) =>
         entries
-            .filter((entry) => terms.every((term) => entry.words.includes(term)))
+            .filter((entry) => terms.every((term) => entry.words.includes(term) || entry.also?.includes(` ${term}`)))
             .sort((a, b) => rank(a) - rank(b))
             .slice(0, MOST_OF_A_KIND);
-    const places = [pageEntries, headingEntries].flatMap((entries) => findBest(entries, (entry) => rankTitle(entry, query)));
+    const [pages, headings] = [pageEntries, headingEntries].map((entries) => findBest(entries, (entry) => rankTitle(entry, query)));
+    const places = [...pages.map((page) => openAtHeading(page, query)), ...headings];
     const found = findBest(nameEntries, (entry) => rankName(entry, raw, query));
     if (NAME_START.test(raw)) {
         return [...found, ...places];
     }
-    // 'card side' means the class, unless a page or heading really says both words
-    const meant = places.some((entry) => saysEvery(entry, terms)) ? [] : found.filter((entry) => entry.plain === query);
-    return [...meant, ...places, ...found.filter((entry) => !meant.includes(entry))];
+    const exact = found.filter((entry) => entry.plain === query);
+    const others = found.filter((entry) => entry.plain !== query);
+    // 'card side' means the class, unless a page or heading really says both words:
+    // then the class comes after the matching pages, before their headings
+    if (!places.some((entry) => saysEvery(entry, terms))) {
+        return [...exact, ...places, ...others];
+    }
+    return [...places.slice(0, pages.length), ...exact, ...places.slice(pages.length), ...others];
 }
 
 /** Goes to a result. On this page it also moves focus to the heading, so the next Tab starts there. */
