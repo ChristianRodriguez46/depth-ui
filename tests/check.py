@@ -2152,7 +2152,7 @@ def navbar(browser):
         return { bar: q('.dp-nav'), brand: q('.dp-nav-brand'), menu: q('.dp-nav-menu'), actions: q('.dp-nav-actions'), box: q('[data-doc-preview]') }; }"""
     wide = page.evaluate(boxes, "nav-center")
     middle = lambda r: r["x"] + r["width"] / 2
-    check("navbar: center has the name in the middle, menu before it, actions after", abs(middle(wide["brand"]) - middle(wide["bar"])) < 2 and wide["menu"]["right"] <= wide["brand"]["left"] < wide["actions"]["left"], wide)
+    check("navbar: center has the name in the middle, menu before it, actions after", abs(middle(wide["brand"]) - middle(wide["bar"])) < 2 and 0 < wide["menu"]["right"] <= wide["brand"]["left"] < wide["actions"]["left"], wide)
     page.evaluate("document.querySelector('[data-doc-example=nav-center] [data-doc-preview]').dir = 'rtl'")
     found = page.evaluate(boxes, "nav-center")
     check("navbar: center mirrors right to left", found["actions"]["right"] <= found["brand"]["left"] < found["menu"]["left"], found)
@@ -4712,12 +4712,23 @@ def resize_handle(browser):
         at = handle.bounding_box()
         page.mouse.move(at["x"] + at["width"] / 2, y)
         page.mouse.down()
-        page.mouse.move(x + 2000 * sign, y, steps=5)
+        # Past the edge but inside the window: Playwright's Firefox loses the mouse outside it
+        page.mouse.move(1270 if sign > 0 else 10, y, steps=5)
         page.mouse.up()
         now = found()
         check(f"resize {direction}: a drag past the edge stops at Full", agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], now)
         page.mouse.move(x - 100 * sign, y)
         check(f"resize {direction}: after letting go the box stays put", found()["width"] == full["width"], found())
+        # A release the page never hears, as over another window: the next move has no button down, and ends the drag
+        at = handle.bounding_box()
+        edge = at["x"] + at["width"] / 2
+        page.mouse.move(edge, y)
+        page.mouse.down()
+        page.mouse.move(edge - 50 * sign, y, steps=5)
+        handle.evaluate("(handle) => handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: Number(handle.dataset.pointer), buttons: 0, clientX: 0, bubbles: true }))")
+        now = found()
+        check(f"resize {direction}: a move with no button down ends the drag", agrees(now) and abs(now["width"] - full["width"] + 50) <= 1, now)
+        page.mouse.up()
         check(f"resize {direction}: the readout is not read out as it changes",
               example.locator("[data-doc-readout]").evaluate("(line) => !line.closest('[aria-live], [role=status], [role=alert]')"))
         # A width of one's own that a narrower window leaves no room beyond: End still means Full
