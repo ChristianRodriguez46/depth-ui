@@ -10,7 +10,7 @@ The order is simple: finish and refine the parts there are, then add more parts,
 flowchart TD
     v050["<b>0.5.0</b> · Released<br/>Sidebar, dropdown menu, data tables"]
     v060["<b>0.6.0</b> · Built, being tested<br/>Tiles, cards, depth levels, buttons, fields,<br/>contrast, focus, toasts, docs"]
-    v070["<b>0.7.0</b> · Everyday parts<br/>Tabs, tooltip, alert, chips, sliders, more cards"]
+    v070["<b>0.7.0</b> · Everyday parts and forms<br/>Tabs, tooltip, alert, chips, more cards,<br/>forms to copy, docs you can play with"]
     v080["<b>0.8.0</b> · Shape, light and motion<br/>Cutouts, corners, glass, materials"]
     v090["<b>0.9.0</b> · Themes and whole pages<br/>Four looks, builder, starter pages, framework guides"]
     v100["<b>1.0.0</b> · Stable<br/>Names frozen, nothing new"]
@@ -107,23 +107,64 @@ Done.
 - Pages grouped by what you want to do, and one JavaScript reference.
 - Search that also finds classes, attributes and `--dp-*` names.
 
-## 0.7.0: the rest of the everyday parts
+## 0.7.0: everyday parts, forms and docs
+
+Three stages, each tested as a whole before the next one starts. Forms have a stage of their own because they are the largest.
+
+### Stage 1: the rest of the everyday parts
 
 - **Navigation:** tabs, pagination, steps, a menu inside a menu that stays open while the pointer moves to it
 - **Overlays:** tooltip, popover, drawer, action sheet, all sharing one way to place and close themselves
 - **Feedback:** alert, banner, empty and error states, progress ring and meter
 - **Content:** chips, avatars and avatar stacks, list group, timeline, description list
-- **Forms:** search, slider, rating, date and time, file upload that shows the progress you give it, and more field looks (filled, underline, recessed, raised, pill)
-  - *Forms to copy:* payment, login, registration, contact, newsletter, booking and settings. The library gives the layout and the styling, and you decide what the form does. The payment form shows a note of its own: "This is an example layout, not connected to a payment provider."
-  - *A payment card number checker,* optional, for people who build their own form or a demo. A payment provider's own fields usually do this already. It runs only in the browser, in our own code, and is loaded on its own.
-    - It knows Visa, Mastercard, American Express and Discover by the first digits, from one small table that follows the official ranges, and names the type in plain text beside the field, read out once. No logos. A type it doesn't know shows nothing and stops nobody.
-    - It groups the digits while someone types or pastes, 4-6-5 for American Express, without moving the cursor. The form still gets plain digits.
-    - When someone leaves the field, it checks the length and the check digit, and says "Check the card number" in the usual field error. That's about typing: a number that passes may still not exist.
-    - The security code has four digits for American Express and three for the others.
-    - It never sends, saves or logs the number, and never puts it in an event: events say only the type, and whether the number is complete and passes. It is tested only with published test numbers, and gets a security read.
 - **Cards:** selectable, metric, product, profile, ticket, pricing
 - **Utilities:** an optional file with spacing, sizing, flex, grid, type, color and border classes. Pages that don't load it pay nothing.
 - **Tiles, an idea:** `dp-tiles--cols-2` for two columns, set once on the grid instead of `dp-tile--half` on every tile.
+
+### Stage 2: forms
+
+- **New fields:** search, slider, rating, date and time, file upload that shows the progress you give it, and more field looks (filled, underline, recessed, raised, pill).
+- **Form types,** layouts that any form can use:
+  - one page, step by step, and grouped sections
+  - beside a picture or a message, in one column on a phone
+  - on one line, for a newsletter, a search or filters
+  - one question at a time, which is the step form with one field in each step
+- **Forms to copy.** The library gives the layout and the styling, and you decide what the form does. Password recovery, code verification, feedback, filters and upload come after these:
+
+  | Form | Required | Optional |
+  |---|---|---|
+  | Payment | Name on the card, number, expiry date, security code, postal code | |
+  | Login | Email, password | Stay signed in |
+  | Registration | Name, email, password, agreeing to the terms | |
+  | Contact | Email, message | Name, phone |
+  | Newsletter | Email | |
+  | Booking | Date, time, number of people, name, email | Phone, notes |
+  | Settings | Name, email | Everything else |
+
+- **Required and optional.** An optional field says so in its label, and removing its `required` attribute is all it takes. Every mistake has its own plain message: empty or only spaces, the wrong format, too short or too long, nothing chosen, a date in the past, or an answer from the server. No message shows before someone has left the field or pressed the button, and it goes away once the field is right. With several mistakes, focus goes to the first.
+- **Step form.** One real form with a group of fields for each step.
+  - "Step 2 of 4" and "2 left" are written in words. On a phone, that line is all there is.
+  - Next checks only the step you're on. Back never loses anything. Finished steps open again, and later ones can't be skipped to.
+  - Focus moves to the heading of the new step, and Enter means next, never an early submit.
+  - The last step can list the answers with a link to change each one, but never the full card number or the security code.
+  - Without the script it's one long form that works.
+- **Sending, shown in the docs.** A small script for the docs only, not part of the library: it checks the fields, waits a second and shows how it ends, so you can see a wrong password, an email that's already used, a time that's gone, or no connection. Nothing is sent or stored. The code you copy has one marked place for your own request.
+- **Payment form.** It shows a note of its own: "This is an example layout, not connected to a payment provider." Its docs page has a tab for a payment that works and one for errors, with fake cards from a short list of published test numbers.
+- **A payment card number checker,** optional, for people who build their own form or a demo. A payment provider's own fields usually do this already. It runs only in the browser, in our own code, and is loaded on its own.
+  - It knows Visa, Mastercard, American Express and Discover by the first digits, from one small table that follows the official ranges, and names the type in plain text beside the field, read out once. No logos. A type it doesn't know shows nothing and stops nobody.
+  - It groups the digits while someone types or pastes, 4-6-5 for American Express, without moving the cursor. The form still gets plain digits.
+  - When someone leaves the field, it checks the length and the check digit, and says "Check the card number" in the usual field error. That's about typing: a number that passes may still not exist.
+  - The security code has four digits for American Express and three for the others.
+  - It never sends, saves or logs the number, and never puts it in an event: events say only the type, and whether the number is complete and passes. It is tested only with published test numbers, and gets a security read.
+
+### Stage 3: docs you can play with
+
+- **Every part page opens with the part itself,** live, with a few clear choices and a size you can drag. The code beside it changes along.
+- **Then a few real uses,** each with a short title and its code folded away.
+- **What you look up comes last:** classes and settings, states, keyboard, JavaScript and restyling. It's folded or on a second view, and search and direct links still find it.
+- **One page first,** tried in Basic and Rendered, on a phone and on a desktop. The rest follow once it works for a first visit and for looking something up.
+- **Forms get their own group in the menu:** fields, form layouts, step by step, forms to copy, the payment form, and checking and errors. Old links keep working.
+- **Still fast, and readable without the script.**
 
 ## 0.8.0: shape, light and motion
 
