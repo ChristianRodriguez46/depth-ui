@@ -13,7 +13,7 @@ export declare const isTheme: (value: string) => boolean;
 /**
  * Reads one setting from <html>.
  * @example dp.settings.get('theme') // 'orchard'
- * @param {string} name - A setting: 'theme', 'look', 'version', 'text', 'motion', 'contrast', 'links' or 'spacing'.
+ * @param {string} name - A setting: 'theme', 'look', 'version', 'text', 'motion', 'contrast', 'links', 'spacing' or 'toasts'.
  * @returns {string} Its value, or '' when nothing is set or there is no page.
  */
 export declare function get(name: string): string;
@@ -50,6 +50,10 @@ export type Choices = {
      * - 'wide' adds space between letters, words and lines.
      */
     spacing?: '' | 'wide';
+    /**
+     * - 'stay' keeps every toast until it is closed; 'timed' lets toasts close by themselves.
+     */
+    toasts?: '' | 'stay' | 'timed';
 };
 /**
  * The settings you can change, each with the values it takes. An empty string
@@ -63,6 +67,7 @@ export type Choices = {
  * @property {'' | 'more'} [contrast] - 'more' gives stronger contrast.
  * @property {'' | 'underline'} [links] - 'underline' underlines every text link.
  * @property {'' | 'wide'} [spacing] - 'wide' adds space between letters, words and lines.
+ * @property {'' | 'stay' | 'timed'} [toasts] - 'stay' keeps every toast until it is closed; 'timed' lets toasts close by themselves.
  */
 /**
  * Changes settings, saves them in this browser and tells the page.

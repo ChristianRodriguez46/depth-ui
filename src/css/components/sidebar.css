@@ -166,9 +166,14 @@
     position: sticky;
     inset-block-start: var(--dp-nav-space, var(--dp-space-3));
     align-self: start;
-    max-block-size: calc(100dvh - var(--dp-nav-space, var(--dp-space-3)) - var(--dp-space-3));
+    /* What it leaves free at the end of the window, above any tab bar */
+    --dp-sidebar-room: var(--dp-space-3);
+    max-block-size: calc(100dvh - var(--dp-nav-space, var(--dp-space-3)) - var(--dp-nav-tabs-space, 0px) - var(--dp-sidebar-room));
     overscroll-behavior: contain;
 }
+
+/* At the end side it stops above the panel button, so no link sits under it */
+.dp-sidebar--sticky.dp-sidebar--end { --dp-sidebar-room: var(--dp-panel-space, var(--dp-space-3)); }
 
 /* ---------- Compact: the rail, and a collapsed sidebar ---------- */
 .dp-sidebar:is(.dp-sidebar--rail, [data-dp-collapsed]) {

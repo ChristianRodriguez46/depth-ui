@@ -162,7 +162,9 @@
 .dp-table-scroll:has(> .dp-table--sticky) {
     max-block-size: var(--dp-table-height, 24rem);
     overflow: auto;
+    /* Room for a header of one or two lines; browsers without lh keep the first */
     scroll-padding-block-start: 3rem;
+    scroll-padding-block-start: calc(2lh + 2 * var(--dp-table-row-space, var(--dp-space-3)) + 6px); /* 6px: the focus ring */
 }
 
 .dp-table--sticky thead th {

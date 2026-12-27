@@ -39,8 +39,8 @@ const toggle = ([name, value, label]) =>
  */
 
 /**
- * Adds the accessibility panel: colors, light or dark, text size, motion,
- * contrast, underlined links and text spacing. Choices are saved.
+ * Adds the accessibility panel: colors, light or dark, text size, motion, how
+ * messages close, contrast, underlined links and text spacing. Choices are saved.
  * @example dp.addSettingsPanel({ themes: { fig: 'Fig', orchard: 'Orchard' } })
  * @param {PanelOptions} [options] - What the panel offers. Everything has a default.
  * @returns {HTMLElement | null} The panel, or null when it is already there or the browser has no popovers.
@@ -91,6 +91,15 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
             [
                 ['', 'Match my device'],
                 ['off', 'Stop motion']
+            ]
+        ],
+        // Neither is chosen until the page or the visitor says, as some messages are timed one by one
+        [
+            'toasts',
+            'Messages',
+            [
+                ['stay', 'Stay until closed'],
+                ['timed', 'Close by themselves']
             ]
         ]
     ].filter(Boolean);

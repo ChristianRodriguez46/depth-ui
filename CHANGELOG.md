@@ -6,6 +6,8 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### New
 
+New in 0.6.0: the settings panel has a Messages choice: toasts stay until closed, or close by themselves. It is saved, and `dp.settings` takes `toasts: 'stay'` or `'timed'`. `data-dp-toasts="stay"` also keeps a toast that asks for time with `timed: true`. Errors and toasts with a button always stay.
+
 Every kind of field has one structure: label, control, hint and count in any order, then the error line. `dp.start()` ties shown hints, units, counts and written errors to their controls, also where the page didn't. A `dp-field-hint` inside the label marks a question, such as "(optional)", and stays out of the form's summary. `--dp-field-fill`, `--dp-field-line` and `--dp-field-radius` change inputs, textareas, lists and input groups, and the first two a one-time code's boxes; chips and switches keep their look. Read only inputs have a double edge in a well.
 
 Depth levels: `data-dp-depth="0"` to `"5"` on any surface sets how far it sits from the page, from sunken to topmost: the side of a slab a pixel thicker at each level, with tone and shadow, and one light from the upper left. It works with every card option, leaves color blocks their own color and never changes the stacking order. `--dp-depth-lift` sets how far the shadows reach and `--dp-depth-shade` their color.
@@ -31,6 +33,10 @@ A plain card inside a deep card in the light look, or a spark card in the dark l
 In forced colors, pressed toggles, the password button, the chosen choice, the current page and the hovered menu item are marked in the text color instead of `Highlight`, which can be hard to see, as in Firefox.
 
 In Rendered, the sidebar is glass like the navigation bar. It was the same as in Basic.
+
+Moving by keyboard, the page now scrolls a focused control out from under what stays put: a sticky table header of up to two lines, a tab bar, the panel button and open toasts. On a narrow screen the button and toasts go above a tab bar, and a sticky sidebar ends above both. A toast or the button can still cover a control at the end of a page, where nothing is left to scroll, in a dialog or a box that scrolls by itself, or when toasts take more than half the window. A mouse click never scrolls the page to the spot focus moves to.
+
+`dp.hide()` on a list item, a table row or anything in a `dp-grid` or `dp-tiles` keeps focus there: the same control in the next one, else the previous one, else the heading above or the list itself. It sent focus to a spot after the whole list or table. Its `said` text is now read through the status line in these cases.
 
 A dropdown menu's button says `aria-expanded="false"` from `dp.start()` on, and `dp.refresh()` does the same for menus added later. It said nothing until the menu first opened.
 

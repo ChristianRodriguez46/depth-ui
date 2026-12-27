@@ -5,13 +5,29 @@ import { closeWhenLeft } from './popover.js';
 
 const IN_CONTENT = 'main, article, aside, dialog, .dp-card, .dp-hero'; // nav.css has the same list
 
+const isPageNav = (nav) => !nav.parentElement?.closest(IN_CONTENT);
+
 /**
  * The page's own bar: the first .dp-nav that isn't inside content such as a
  * card or an article. A bar in content is part of that content.
  * @returns {HTMLElement | null}
  */
-export const pageBar = () =>
-    /** @type {HTMLElement | null} */ ([...document.querySelectorAll('.dp-nav')].find((nav) => !nav.parentElement?.closest(IN_CONTENT)) ?? null);
+export const pageBar = () => /** @type {HTMLElement | null} */ ([...document.querySelectorAll('.dp-nav')].find(isPageNav) ?? null);
+
+/* Says how much of the window's end the page's own tab bar takes. nav.css
+   decides when the bar is stuck there and the figure counts. A bar that is not
+   stuck now has no true figure to give, so nav.css uses its own. */
+function measureTabBar(nav, style) {
+    const root = document.documentElement.style;
+    const name = '--dp-nav-tabs-measured';
+    if (!nav.offsetHeight) {
+        root.setProperty(name, '0px'); // a hidden bar takes nothing
+    } else if (style.position === 'sticky') {
+        root.setProperty(name, `calc(${(parseFloat(style.bottom) || 0) + nav.offsetHeight}px + 1rem)`);
+    } else {
+        root.removeProperty(name);
+    }
+}
 
 /**
  * Starts the navigation bar: closes the phone menu after a choice and marks the
@@ -38,13 +54,16 @@ export function startNav(nav = pageBar() ?? document.querySelector('.dp-nav')) {
     // How much of the window the bar covers, so nothing you jump to hides under it.
     // Only the page's own bar counts, as a bar inside the content doesn't cover anything.
     new ResizeObserver(() => {
+        const style = getComputedStyle(nav);
+        if (nav.classList.contains('dp-nav--bottom') && isPageNav(nav)) {
+            measureTabBar(nav, style);
+        }
         if (nav !== pageBar()) {
             return;
         }
         // Where the stuck bar ends (the gap above it plus its height), and room under
         // it that grows with the text. Safari lines up a focused field by its text,
         // not its edge, so the field's own padding has to fit in that room too.
-        const style = getComputedStyle(nav);
         const end = (parseFloat(style.top) || 0) + nav.offsetHeight;
         // A tab bar sits at the bottom, so it takes nothing from the top (nav.css makes its room)
         const coversTop = style.position === 'sticky' && !nav.classList.contains('dp-nav--bottom');
