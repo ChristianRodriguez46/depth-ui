@@ -469,6 +469,7 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
 }
 
 .doc-preview[data-doc-sizable] {
+    flex: none;
     overflow: auto;
     inline-size: 100%;
     min-inline-size: min(100%, var(--doc-narrowest));

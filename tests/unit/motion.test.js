@@ -251,9 +251,7 @@ test('hide closes a modal dialog inside the element, so the page stays usable, t
 });
 
 for (const [what, tree, item, after] of [
-    ['a list item', ['div', {}, ['ul', {}, ['li', { id: 'x' }, ['button']]]], 'x', 'ul'],
     ['a table cell', ['div', {}, ['table', {}, ['tbody', {}, ['tr', {}, ['td', { id: 'x' }, ['button']]]]]], 'x', 'table'],
-    ['a table row', ['div', {}, ['table', {}, ['tbody', {}, ['tr', { id: 'x' }, ['td', {}, ['button']]]]]], 'x', 'table'],
     ['a term in a wrapped list', ['div', {}, ['dl', {}, ['div', {}, ['dt', { id: 'x' }, ['button']]]]], 'x', 'dl']
 ]) {
     test(`hide puts the focus spot where a span is allowed, for ${what}`, async () => {
@@ -287,5 +285,75 @@ for (const said of ['<img src=x onerror=alert(1)>', 'javascript:alert(1)', '😀
         await hide(notice, { said: /** @type {any} */ (said) });
         assert.equal(document.activeElement.textContent, String(said ?? ''));
         assert.deepEqual(document.activeElement.innerHTMLWrites, []);
+    });
+}
+
+/* The focused element after the item marked x is hidden with its button focused */
+async function focusAfterHiding(tree) {
+    const root = build(document, tree);
+    document.body.replaceChildren(root);
+    const item = root.querySelector('#x');
+    (item.querySelector('#held') ?? item.querySelector('button')).focus();
+    await hide(item);
+    return { root, now: document.activeElement };
+}
+
+const row = (name, ...more) => ['li', { id: name }, ['button', { id: `${name}-edit` }], ['button', { id: `${name}-remove` }], ...more];
+
+for (const [what, tree, wanted] of [
+    ['the next item', ['ul', {}, row('a'), row('x'), row('c')], 'c-edit'],
+    ['the previous item when it was the last in the list', ['ul', {}, row('a'), row('x')], 'a-edit'],
+    ['past a hidden item', ['ul', {}, row('x'), ['li', { hidden: '' }, ['button']], row('c')], 'c-edit'],
+    [
+        'the next table row',
+        ['table', {}, ['tbody', {}, ['tr', { id: 'x' }, ['td', {}, ['button']]]], ['tbody', {}, ['tr', {}, ['td', {}, ['button', { id: 'n' }]]]]],
+        'n'
+    ],
+    ['the next card of a grid', ['div', { class: 'dp-grid' }, ['div', { id: 'x' }, ['button']], ['div', {}, ['a', { id: 'n', href: '#' }]]], 'n'],
+    ['a neighbor with nothing to press', ['ul', {}, ['li', { id: 'x' }, ['button']], ['li', { id: 'n' }]], 'n'],
+    ['the heading above the list after the last one', ['section', {}, ['h2', { id: 'n' }], ['ul', {}, row('x')]], 'n'],
+    ['the list itself with no heading', ['section', {}, ['ul', { id: 'n' }, row('x')]], 'n'],
+    ['no heading from outside the section', ['div', {}, ['h2'], ['section', {}, ['ul', { id: 'n' }, row('x')]]], 'n']
+]) {
+    test(`hide moves focus to ${what}`, async () => {
+        const { now } = await focusAfterHiding(tree);
+        assert.equal(now.id, wanted);
+    });
+}
+
+test('hide picks the same control in the next item', async () => {
+    const list = build(document, ['ul', {}, row('x'), row('b')]);
+    document.body.replaceChildren(list);
+    list.querySelector('#x-remove').focus();
+    await hide(list.querySelector('#x'));
+    assert.equal(document.activeElement.id, 'b-remove');
+});
+
+test('hide says where it went through the status line', async () => {
+    const list = build(document, ['ul', {}, row('x'), row('b')]);
+    document.body.replaceChildren(list);
+    list.querySelector('#x-edit').focus();
+    await hide(list.querySelector('#x'), { said: 'Item removed' });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert.equal(document.getElementById('dp-status').textContent, 'Item removed');
+});
+
+test('hide leaves focus alone in a list when it was outside the item', async () => {
+    const list = build(document, ['ul', {}, row('x'), row('b')]);
+    document.body.replaceChildren(list);
+    list.querySelector('#b-edit').focus();
+    await hide(list.querySelector('#x'));
+    assert.equal(document.activeElement.id, 'b-edit');
+});
+
+for (const show of ['show', 'showModal']) {
+    test(`hide leaves an item holding a dialog opened with ${show}() for the next one`, async () => {
+        const list = build(document, ['ul', {}, ['li', { id: 'x' }, ['button'], ['dialog', {}, ['button', { id: 'held' }]]], row('b')]);
+        document.body.replaceChildren(list);
+        const dialog = list.querySelector('dialog');
+        dialog[show]?.call(dialog);
+        list.querySelector('#held').focus();
+        await hide(list.querySelector('#x'));
+        assert.match(document.activeElement.id, /^b-/);
     });
 }

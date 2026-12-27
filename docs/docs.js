@@ -595,6 +595,10 @@ function addResizeHandle(example, title) {
         if (event.pointerId !== drag?.pointer) {
             return;
         }
+        if (!event.buttons) {
+            endDrag(); // the button was let go where the page couldn't hear it
+            return;
+        }
         const sideways = event.clientX - drag.x;
         example.isDragging ||= Math.abs(sideways) >= DRAG_START_PX && Math.abs(sideways) > Math.abs(event.clientY - drag.y);
         if (example.isDragging) {
@@ -639,6 +643,7 @@ function addResizeHandle(example, title) {
     const observer = new ResizeObserver(() => describe(example));
     observer.observe(frame);
     observer.observe(preview);
+    describe(example); // a separator needs its value from the start, before the observer's first turn
 }
 
 /** Says the box's width in the line under the choices, and on the handle. While it is dragged only

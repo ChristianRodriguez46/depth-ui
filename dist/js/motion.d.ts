@@ -20,15 +20,17 @@ export declare function settled(element: Element, options?: {
  * opened again; a modal dialog inside the element is closed too. While it
  * leaves it carries data-dp-leaving, for your CSS to move it out, and it is
  * inert, so nothing in it can be clicked or focused. Remove data-dp-leaving to
- * call it off. If focus was inside it, focus moves to a spot where the element
- * was, so the next Tab goes on from there. For an item or a row the spot is
- * after the list or table: to stay inside, focus the next item after await.
+ * call it off. If focus was inside it, focus moves on. From a list item, a
+ * table row or anything in a dp-tiles or dp-grid it goes to the same control in
+ * the next one, else the previous one, else to the heading over the list, else
+ * to the list itself. From anything else it goes to a spot where the element
+ * was, so the next Tab goes on from there. Focus elsewhere is left alone.
  * The element stays in the page: remove hidden to show it again.
  * @example await dp.hide(notice);
  * @example await dp.hide(notice, { said: 'Message dismissed' });
  * @param {HTMLElement} element - What to hide.
  * @param {object} [options] - All optional.
- * @param {string} [options.said] - What a screen reader says when focus lands on that spot. Nothing if left out. Always used as text, never as HTML.
+ * @param {string} [options.said] - What a screen reader hears when focus moves on. Nothing if left out. Always used as text, never as HTML.
  * @returns {Promise<void>} Settles once the element is hidden or closed, or the hiding is called off.
  * @throws {TypeError} When element is not an element.
  */
