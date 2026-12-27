@@ -3681,7 +3681,313 @@ def tiles(browser):
     check_controls(browser, "tiles", "docs/tiles.html", 7)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles)
+CARD_PICTURE = '<div class="dp-card-media"><img src="docs/img/sample-1.svg" width="640" height="480" alt=""></div>'
+CARD_WORDS = ('<h3 class="dp-card-title">Title</h3><p class="dp-card-text">Muted text</p><p class="dp-card-meta">$12.50</p>'
+              '<p class="dp-card-action"><a class="dp-link" href="#a">Link</a></p>')
+
+
+def cards_fixture(width, direction):
+    """One card of each kind in a box of the given width, and two rows whose feet should line up."""
+    def card(name, classes, html):
+        return f'<article id="{name}" class="dp-card {classes}">{html}</article>'
+
+    body = f'<div class="dp-card-body">{CARD_WORDS}</div>'
+    long_body = f'<div class="dp-card-body"><p class="dp-card-text">{"many sample words " * 30}{"unbroken" * 20}</p></div>'
+    foot = '<p class="dp-card-action dp-actions"><a class="dp-button" href="#a">Open</a><a class="dp-link" href="#b">Copy</a></p>'
+    row = lambda name, extra: f'<ul id="{name}" class="dp-cards">' + "".join(
+        f'<li><article class="dp-card {extra}"><h3 class="dp-card-title">T</h3><p class="dp-card-text">{words}</p>{foot}</article></li>'
+        for words in ("Short.", "Longer sample words. " * 12)) + "</ul>"
+    return f'<div id="box" dir="{direction}" style="inline-size:{width};margin:0 auto;display:grid;gap:1rem">' + "".join([
+        card("side", "dp-card--side", CARD_PICTURE + body),
+        card("end", "dp-card--side", body + CARD_PICTURE),
+        card("flush", "dp-card--side dp-card--flush", CARD_PICTURE + body),
+        card("tall", "dp-card--side", CARD_PICTURE + long_body),
+        card("bare", "dp-card--side", CARD_WORDS),
+        card("headed", "dp-card--side", '<div class="dp-card-head"><h3 class="dp-card-title">Head</h3></div>' + CARD_PICTURE + body + foot),
+        '<div style="inline-size:18rem;max-inline-size:100%">' + card("column", "dp-card--side", CARD_PICTURE + body) + "</div>",
+        card("cover", "dp-card--cover", CARD_PICTURE + body),
+        card("cover-long", "dp-card--cover dp-card--deep", CARD_PICTURE + long_body),
+        card("cover-loose", "dp-card--cover dp-card--flush", CARD_PICTURE + CARD_WORDS),
+        card("compact", "dp-card--compact", CARD_WORDS),
+        card("normal", "", CARD_WORDS),
+        card("roomy", "dp-card--roomy", CARD_WORDS),
+        card("tight", "dp-card--flush dp-card--compact", CARD_WORDS + card("inside", "dp-card--flush", CARD_WORDS)),
+        row("plain-row", ""), row("flush-row", "dp-card--flush"), row("body-row", "dp-card--roomy"),
+        card("two-feet", "", '<p class="dp-card-text">One</p><p class="dp-card-action">First</p><p class="dp-card-action">Second</p>')
+        .replace('<article id="two-feet"', '<article style="block-size:20rem" id="two-feet"'),
+    ]) + "</div>"
+
+
+CARD_BOXES = """() => {
+    const rtl = document.querySelector('#box').dir === 'rtl', box = document.querySelector('#box').getBoundingClientRect();
+    const rect = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width, height: r.height,
+        start: rtl ? box.right - r.right : r.left, end: rtl ? box.right - r.left : r.right }; };
+    const cards = {};
+    for (const id of ['side', 'end', 'flush', 'tall', 'headed', 'column', 'cover', 'cover-long', 'cover-loose']) {
+        const card = document.getElementById(id), media = card.querySelector('.dp-card-media'), body = card.querySelector('.dp-card-body') || card.querySelector('.dp-card-title');
+        cards[id] = { card: rect(card), media: rect(media), body: rect(body), picture: rect(media.querySelector('img')),
+            fit: getComputedStyle(media.querySelector('img')).objectFit };
+    }
+    const pad = (id) => parseFloat(getComputedStyle(document.querySelector(`#${id} > .dp-card-title`)).paddingInlineStart) || parseFloat(getComputedStyle(document.getElementById(id)).paddingInlineStart);
+    const feet = [...document.querySelectorAll('.dp-cards')].map((row) => [row.id, [...row.querySelectorAll('.dp-card-action')].map((foot) => {
+        const card = foot.closest('.dp-card'), box = card.getBoundingClientRect(); return [Math.round(box.bottom - foot.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).paddingBottom)), Math.round(box.top)]; })]);
+    const two = [...document.querySelectorAll('#two-feet > .dp-card-action')].map(rect);
+    const [title, words] = document.querySelectorAll('#bare > *');
+    const air = words.getBoundingClientRect().top - title.getBoundingClientRect().bottom;
+    const spills = [...document.querySelectorAll('#box .dp-card')].filter((card) => card.scrollWidth > card.clientWidth + 1).map((card) => card.id || card.textContent.slice(0, 20));
+    return { cards, feet: Object.fromEntries(feet), two, air, pads: ['compact', 'normal', 'roomy', 'tight', 'inside'].map(pad), spills };
+}"""
+
+
+# Things a card can hold that aren't its own parts, or that bring a box of their own
+CARD_CHILDREN = "".join([
+    '<p>Plain sample words.</p>',
+    '<ul class="dp-list"><li class="dp-list-item"><span class="dp-list-title">Sample row</span></li></ul>',
+    '<table class="dp-table"><tbody><tr><td>Sample</td><td>12</td></tr></tbody></table>',
+    '<div class="dp-field"><label class="dp-field-label">Label <input class="dp-input"></label></div>',
+    '<button type="button" class="dp-button">Sample</button>',
+    '<div class="dp-card"><p class="dp-card-text">Inner sample.</p></div>',
+    '<div class="dp-card-head"><h3 class="dp-card-title">Sample head</h3><span class="dp-badge">New</span></div>',
+    '<div class="dp-card-action dp-actions"><a class="dp-link" href="#a">One</a><a class="dp-link" href="#b">Two</a></div>',
+])
+# A picture of one loud color, so a screenshot tells where it shows
+LOUD_PICTURE = ('<div class="dp-card-media"><img src="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'4\' height=\'3\'%3E'
+                '%3Crect width=\'4\' height=\'3\' fill=\'%23f0f\'/%3E%3C/svg%3E" width="4" height="3" alt=""></div>')
+
+
+def cards_children(browser):
+    """Anything put straight into a flush, side or cover card keeps clear of the picture and the edges"""
+    for width in ("20rem", "40rem"):
+        page = open_page(browser, "index.html", 1100, saved={"version": "basic"}, reduced_motion="reduce")
+        cards = []
+        for kind in ("dp-card--flush", "dp-card--side", "dp-card--cover"):
+            for body in (False, True):
+                for picture_first in (True, False):
+                    words = f'<div class="dp-card-body">{CARD_CHILDREN}</div>' if body else CARD_CHILDREN
+                    inner = LOUD_PICTURE + words if picture_first else words + LOUD_PICTURE
+                    cards.append(f'<article class="dp-card {kind}" data-k="{kind} body={body} picture-first={picture_first}">{inner}</article>')
+        page.evaluate("([h, w]) => { document.body.innerHTML = `<div style='inline-size:${w};margin:16px;display:grid;gap:16px'>${h}</div>` }", ["".join(cards), width])
+        page.wait_for_timeout(500)
+        fails = page.evaluate("""() => {
+            const fails = [];
+            for (const card of document.querySelectorAll('[data-k]')) {
+                const c = card.getBoundingClientRect(), media = card.querySelector(':scope > .dp-card-media').getBoundingClientRect();
+                const flush = card.matches('.dp-card--flush'), cover = card.matches('.dp-card--cover'), side = card.matches('.dp-card--side');
+                const beside = side && media.width < c.width - 2;
+                const note = (what) => fails.push(`${card.dataset.k}: ${what}`);
+                if (side && (c.width > 500) !== beside) note(`beside is ${beside}`);
+                // A flush card's boxes run to its edges, so there it is the words that keep clear
+                const boxes = [];
+                if (flush) {
+                    const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+                    for (let text; (text = walker.nextNode());) {
+                        if (!text.textContent.trim() || text.parentElement.closest('table')) continue;
+                        const range = document.createRange();
+                        range.selectNodeContents(text);
+                        boxes.push([text.textContent.trim(), range.getBoundingClientRect(), 8]);
+                    }
+                } else {
+                    const pad = parseFloat(getComputedStyle(card).paddingInlineStart);
+                    for (const kid of card.querySelectorAll(':scope > :not(.dp-card-media)')) boxes.push([kid.className || kid.tagName, kid.getBoundingClientRect(), pad - 1]);
+                }
+                for (const [what, r, room] of boxes) {
+                    if (r.left < c.left + room || r.right > c.right - room || r.top < c.top + room || r.bottom > c.bottom - room) note(`${what} touches an edge`);
+                    if (!cover && !(r.right <= media.left - 4 || r.left >= media.right + 4 || r.bottom <= media.top - 4 || r.top >= media.bottom + 4)) note(`${what} touches the picture`);
+                    if (cover && r.top - c.top < 150) note(`${what} is up on the picture`);
+                }
+                const kids = [...card.querySelectorAll(':scope > :not(.dp-card-media), :scope > .dp-card-body > *')].filter((kid) => !kid.matches('.dp-card-body'));
+                for (let i = 1; i < kids.length; i++) {
+                    // A foot keeps its air inside itself, as padding
+                    if (kids[i].getBoundingClientRect().top + parseFloat(getComputedStyle(kids[i]).paddingTop) < kids[i - 1].getBoundingClientRect().bottom + 6) note(`no air before ${kids[i].className || kids[i].tagName}`);
+                }
+            }
+            return fails;
+        }""")
+        check(f"cards {width}: any child of a flush, side or cover card keeps clear of the picture and edges", not fails, fails[:8])
+        # On a cover card the words have the card's own surface behind them, all round
+        shown = []
+        for card in page.locator(".dp-card--cover").all():
+            shot = base64.b64encode(card.screenshot()).decode()
+            shown.append(card.evaluate("""async (card, shot) => {
+                const image = new Image();
+                image.src = 'data:image/png;base64,' + shot;
+                await image.decode();
+                const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d', { willReadFrequently: true });
+                canvas.drawImage(image, 0, 0);
+                const c = card.getBoundingClientRect(), tops = [...card.querySelectorAll(':scope > :not(.dp-card-media)')].map((kid) => kid.getBoundingClientRect().top);
+                const loud = (x, y) => { const [r, g, b] = canvas.getImageData(x, y, 1, 1).data; return r > 200 && g < 60 && b > 200; };
+                let found = 0;
+                // Down both margins and the middle, from just above the first word to the foot
+                for (const x of [6, Math.round(c.width / 2), Math.round(c.width) - 7]) {
+                    for (let y = Math.round(Math.min(...tops) - c.top) - 4; y < c.height - 30; y += 3) if (loud(x, y)) found += 1;
+                }
+                return [found, loud(Math.round(c.width / 2), 40)];
+            }""", shot))
+        check(f"cards {width}: a cover card shows its picture above the words and its surface behind them", shown and all(found == 0 and above for found, above in shown), shown)
+        check(f"cards {width}: no errors with any child", not page.problems, page.problems[:2])
+        page.context.close()
+
+
+def cards_extras(browser):
+    """A tilted side or cover card's words still rise, a loading one keeps its picture's place, and odd contents behave"""
+    words = f'<div class="dp-card-body">{CARD_WORDS}</div>'
+    kinds = ("dp-card--side", "dp-card--cover")
+    page = open_page(browser, "index.html", 1100, saved={"version": "rendered"}, reduced_motion="no-preference")
+    html = "".join(f'<ul class="dp-cards" style="--dp-card-lone-max:none;inline-size:{width}"><li><article id="{name}" class="dp-card {kind} dp-tilt">{CARD_PICTURE}{words}</article></li></ul>'
+                   for name, kind, width in (("beside", kinds[0], "40rem"), ("cover", kinds[1], "20rem")))
+    page.evaluate("(h) => { document.body.innerHTML = h }", html)
+    page.wait_for_timeout(500)
+    for name in ("beside", "cover"):
+        title = page.locator(f"#{name} .dp-card-title")
+        before = title.bounding_box()["width"]
+        page.locator(f"#{name} .dp-link").focus()
+        page.keyboard.press("Shift")
+        page.wait_for_timeout(800)
+        after = title.bounding_box()["width"]
+        keeps = page.evaluate("""(name) => { const card = document.getElementById(name), style = getComputedStyle(card);
+            return [style.overflow, style.transformStyle, getComputedStyle(card.querySelector('.dp-card-title')).transform.startsWith('matrix3d')]; }""", name)
+        # WebKit's boxes leave the perspective out, so only the other engines can measure the rise
+        check(f"cards: a tilted {name} card's words rise", keeps == ["visible", "preserve-3d", True] and (ENGINE == "webkit" or after > before * 1.01), (keeps, before, after))
+    page.context.close()
+
+    page = open_page(browser, "index.html", 1100, saved={"version": "basic"}, reduced_motion="reduce")
+    html = "".join(f'<div style="inline-size:{width}" data-dp-state="loading"><article class="dp-card {kind}">{CARD_PICTURE}{words}</article></div>'
+                   for width, kind in (("40rem", kinds[0]), ("20rem", kinds[0]), ("20rem", kinds[1])))
+    html += (f'<article id="bare" class="dp-card dp-card--cover">{CARD_WORDS}</article>'
+             f'<div style="inline-size:40rem"><article id="stretched" class="dp-card dp-card--side" style="block-size:30rem">{CARD_PICTURE}{CARD_WORDS}</article></div>'
+             f'<article id="pop" class="dp-card dp-card--side" popover>{CARD_PICTURE}<p class="dp-card-text">Short.</p></article>')
+    page.evaluate("(h) => { document.body.innerHTML = h }", html)
+    page.wait_for_timeout(500)
+    found = page.evaluate("""() => {
+        const rect = (el) => el.getBoundingClientRect();
+        const places = [...document.querySelectorAll('[data-dp-state] .dp-card-media')].map((media) => [rect(media).height, parseFloat(getComputedStyle(media, '::before').height)]);
+        const bare = document.getElementById('bare'), stretched = document.getElementById('stretched'), pop = document.getElementById('pop');
+        const closed = getComputedStyle(pop).display;
+        pop.showPopover();
+        return {
+            places, closed,
+            bare: rect(bare.firstElementChild).top - rect(bare).top,
+            foot: rect(stretched).bottom - rect(stretched.querySelector('.dp-card-action')).bottom,
+            pop: [rect(pop).width, rect(pop.querySelector('.dp-card-media')).width],
+        };
+    }""")
+    check("cards: a loading side or cover card keeps a place for its picture", len(found["places"]) == 3 and all(box > 100 and shape > 100 for box, shape in found["places"]), found["places"])
+    check("cards: a cover card without a picture keeps no blank space", found["bare"] < 40, found["bare"])
+    check("cards: the foot of a tall side card stays at the bottom", found["foot"] < 30, found["foot"])
+    check("cards: a side popover is closed until opened, then wide enough for the picture beside", found["closed"] == "none" and found["pop"][1] < found["pop"][0] / 2, (found["closed"], found["pop"]))
+    page.context.close()
+
+
+def cards_around(browser):
+    """What a card's layout must leave alone: closed popovers, narrow columns, menus and dialogs inside, and a foot's own size"""
+    page = open_page(browser, "index.html", 1200, 800, saved={"version": "basic"}, reduced_motion="reduce")
+    picture = '<div class="dp-card-media"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></div>'
+    page.evaluate("(h) => { document.body.innerHTML = h }", "".join(
+        f'<div class="dp-card {kind}" popover id="pop-{i}">{picture}<p>Words</p></div>' for i, kind in enumerate(("", "dp-card--side", "dp-card--cover", "dp-card--flush")))
+        + "".join(f'<div class="dp-card {kind}" style="inline-size: 50rem">{picture}<p>Words</p><p>More</p><dialog class="dp-dialog" id="dialog-{i}">Sample</dialog></div>' for i, kind in enumerate(("dp-card--side", "dp-card--cover")))
+        + f'<div id="narrow" style="display: flex; inline-size: 18rem">{f'<div style="flex: 1"><div class="dp-card dp-card--side">{picture}<p>Words</p></div></div>' * 2}</div>'
+        + '<div class="dp-card dp-card--flush"><p>Words</p><button class="dp-button dp-card-action" id="flush-foot">Go</button></div>'
+          '<div class="dp-card"><p>Words</p><button class="dp-button dp-card-action" id="plain-foot">Go</button></div>')
+    shown = page.evaluate("[...document.querySelectorAll('[popover]')].filter((card) => card.getBoundingClientRect().height).map((card) => card.id)")
+    check("cards: a closed popover card stays hidden in every layout", not shown, shown)
+    page.evaluate("document.getElementById('pop-2').showPopover()")
+    check("cards: a cover popover card shows once it opens", page.locator("#pop-2").is_visible())
+    page.evaluate("document.getElementById('pop-2').hidePopover()")
+    columns = page.evaluate("[...document.querySelectorAll('#narrow > div')].map((column) => column.getBoundingClientRect().width)")
+    check("cards: side cards share a narrow row evenly", abs(columns[0] - columns[1]) < 1 and sum(columns) < 290, columns)
+    for i, kind in enumerate(("side", "cover")):
+        off = page.evaluate("""(id) => { const dialog = document.getElementById(id); dialog.showModal(); const box = dialog.getBoundingClientRect(); dialog.close();
+            return [box.left + box.right - document.documentElement.clientWidth, box.top + box.bottom - innerHeight].map(Math.abs) }""", f"dialog-{i}")
+        check(f"cards: a dialog written in a {kind} card opens in the middle", max(off) < 2, off)
+    tops = [page.locator(f"#{name}-foot").evaluate("(foot) => getComputedStyle(foot).paddingBlockStart") for name in ("flush", "plain")]
+    check("cards: a button as the foot gets no extra height from the air above it in a flush card", tops[0] == tops[1], tops)
+    page.context.close()
+
+
+def cards(browser):
+    """Cards: a picture beside, above or behind by the card's own width, sizes, feet, and text on every surface"""
+    cards_around(browser)
+    for width, text, direction in (("50rem", "", "ltr"), ("50rem", "", "rtl"), ("20rem", "", "ltr"), ("20rem", "200%", "rtl")):
+        page = open_page(browser, "index.html", 1280, saved={"version": "basic"})
+        page.evaluate("([h, size]) => { document.documentElement.style.fontSize = size; document.body.innerHTML = h }", [cards_fixture(width, direction), text])
+        page.wait_for_timeout(500)
+        found = page.evaluate(CARD_BOXES)
+        at, name = found["cards"], f"cards {width} {direction}{' 200% text' if text else ''}"
+        near = lambda a, b: abs(a - b) < 1.5
+        check(f"{name}: nothing spills out of a card", not found["spills"], found["spills"])
+        check(f"{name}: a picture is cropped, never squashed", all(c["fit"] == "cover" and near(c["picture"]["width"], c["media"]["width"]) and near(c["picture"]["height"], c["media"]["height"]) for c in at.values()), at)
+        stacked = lambda c: near(c["media"]["width"], c["card"]["width"]) and c["body"]["top"] >= c["media"]["bottom"] - 1 and c["media"]["height"] > c["card"]["width"] * 0.7
+        check(f"{name}: a side card in a narrow column stacks", stacked(at["column"]), at["column"])
+        if width == "20rem":
+            check(f"{name}: every side card stacks in a narrow box", all(near(at[k]["media"]["width"], at[k]["card"]["width"]) for k in ("side", "end", "flush", "tall")), at)
+        else:
+            for key in ("side", "flush", "tall"):
+                c = at[key]
+                check(f"{name}: the {key} picture sits beside the words and meets the card's edges",
+                      near(c["media"]["start"], c["card"]["start"]) and near(c["media"]["top"], c["card"]["top"]) and near(c["media"]["bottom"], c["card"]["bottom"])
+                      and c["body"]["start"] > c["media"]["end"] - 1 and c["media"]["width"] < c["card"]["width"] / 2, c)
+            c = at["end"]
+            check(f"{name}: a picture written after the words sits at the end", near(c["media"]["end"], c["card"]["end"]) and c["body"]["end"] < c["media"]["start"] + 1 and near(c["media"]["top"], c["card"]["top"]), c)
+            c = at["headed"]
+            check(f"{name}: a head written before the picture joins the words beside it", near(c["media"]["top"], c["card"]["top"]) and c["body"]["start"] > c["media"]["end"] - 1, c)
+        for key in ("cover", "cover-long", "cover-loose"):
+            c = at[key]
+            check(f"{name}: {key} has the picture across the card, behind the words", all(near(c["media"][side], c["card"][side]) for side in ("top", "start", "end")) and c["media"]["bottom"] > c["body"]["top"], c)
+            check(f"{name}: {key} shows picture above the words", c["body"]["top"] - c["card"]["top"] >= 100, c)
+        for row, feet in found["feet"].items():
+            check(f"{name}: the feet of {row} stay at the bottom", all(abs(gap) <= 1 for gap, _ in feet), feet)
+        one, two = found["two"]
+        check(f"{name}: a second foot follows the first at the bottom", two["top"] - one["bottom"] < 20 and two["bottom"] > one["top"], found["two"])
+        check(f"{name}: a side card without a body keeps air between its words", found["air"] >= 7, found["air"])
+        compact, normal, roomy, tight, inside = found["pads"]
+        check(f"{name}: compact, normal and roomy pad more each time, and flush follows", compact < normal < roomy and tight == compact and inside == normal, found["pads"])
+        check(f"{name}: no errors", not page.problems, page.problems[:2])
+        page.context.close()
+    cards_children(browser)
+    cards_extras(browser)
+    cards_text(browser)
+    check_controls(browser, "cards", "docs/card.html", 5)
+
+
+def cards_text(browser):
+    """Title, text, numbers and links read on every surface and layout, in every theme, look and version"""
+    words = CARD_WORDS
+    html = "".join(
+        f'<div class="dp-card {surface}">{words}<div class="dp-card">{words}</div></div>'
+        f'<div class="dp-card dp-card--cover {surface}">{CARD_PICTURE}<div class="dp-card-body">{words}</div></div>'
+        f'<div class="dp-card dp-card--side {surface}">{CARD_PICTURE}<div class="dp-card-body">{words}</div></div>'
+        for surface in ("", "dp-card--deep", "dp-card--spark"))
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.wait_for_timeout(500)
+    found = page.evaluate("(html) => {" + COLOR_MATH + """
+        document.body.innerHTML = html;
+        const fails = new Set();
+        let measured = 0;
+        // The surface under a word: the first filled box around it, every color of it when it is a gradient
+        const under = (el) => {
+            for (let box = el; box; box = box.parentElement) {
+                // A cover card's words sit on its panel, which carries the card's surface
+                const style = getComputedStyle(box, box.matches('.dp-card--cover') ? '::after' : null);
+                if (style.backgroundImage.startsWith('linear-gradient')) return (style.backgroundImage.match(/(?:rgba?|oklab|oklch|color)\\([^)]*\\)/g) || []).map(rgba);
+                if (rgba(style.backgroundColor)[3] === 255) return [rgba(style.backgroundColor)];
+            }
+            return [];
+        };
+        eachSetting((version, name) => {
+            for (const word of document.querySelectorAll('.dp-card :is(.dp-card-title, .dp-card-text, .dp-card-meta, .dp-link)')) {
+                const surfaces = under(word);
+                measured += 1;
+                const low = Math.min(...surfaces.map((surface) => ratio(rgba(getComputedStyle(word).color), surface)));
+                if (!surfaces.length || low < 4.5) fails.add(`${name} on ${word.closest('.dp-card').className}: ${word.className} ${low.toFixed(2)}`);
+            }
+        });
+        return { measured, fails: [...fails] };
+    }""", html)
+    check("cards: text and numbers read on every surface, layout, theme, look and version", found["measured"] > 0 and not found["fails"], (found["measured"], found["fails"][:8]))
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
