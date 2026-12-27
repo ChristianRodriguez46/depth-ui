@@ -546,6 +546,14 @@
           "description": "A list item such as Page 3 of 12. It shows in a narrow box, where the other numbers don't."
         },
         {
+          "name": "dp-steps",
+          "description": "The steps of a task, in order. Use on an ol."
+        },
+        {
+          "name": "dp-steps-item",
+          "description": "One step. Give the current one aria-current step; those before it read as done."
+        },
+        {
           "name": "dp-badge",
           "description": "A short status, count or tag, sized from the text around it. Solid and neutral unless you add a tone or a style."
         },
@@ -955,7 +963,7 @@
     },
     {
       "name": "data-dp-state",
-      "description": "The state a region is in. The library sets it; you can set it too.",
+      "description": "The state a region or a step is in. The library sets it on regions; you can set it too.",
       "values": [
         {
           "name": "loading",
@@ -963,11 +971,15 @@
         },
         {
           "name": "error",
-          "description": "Shows the error message."
+          "description": "Shows the error message, or marks a step as wrong."
         },
         {
           "name": "sent",
           "description": "Shows that a form was sent."
+        },
+        {
+          "name": "done",
+          "description": "Marks a step as finished."
         }
       ]
     },

@@ -5,6 +5,7 @@
         "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready", "data-dp-shown", "data-dp-field-ready"],
         "tokens": [
             "--dp-button-size",
+            "--dp-steps-mark-size",
             "--dp-card-side-picture",
             "--dp-card-side-room",
             "--dp-card-text-inset",
@@ -232,6 +233,8 @@
         "dp-pagination-next": "The link to the page after this one.",
         "dp-pagination-gap": "Stands where page numbers are left out. Put words for screen readers inside, in a dp-hidden span.",
         "dp-pagination-status": "A list item such as Page 3 of 12. It shows in a narrow box, where the other numbers don't.",
+        "dp-steps": "The steps of a task, in order. Use on an ol.",
+        "dp-steps-item": "One step. Give the current one aria-current step; those before it read as done.",
         "dp-badge": "A short status, count or tag, sized from the text around it. Solid and neutral unless you add a tone or a style.",
         "dp-badge--ok": "A badge for something that went well or is open. Use with dp-badge.",
         "dp-badge--danger": "A badge for a problem or something urgent. Use with dp-badge.",
@@ -345,8 +348,13 @@
         "data-dp-wrong": { "description": "On a field: your own message for when the answer does not fit." },
         "data-dp-region": { "description": "The element that changes state: loading, error, empty or sent. Use it with dp.fill() or dp.showState()." },
         "data-dp-state": {
-            "description": "The state a region is in. The library sets it; you can set it too.",
-            "values": { "loading": "Shows skeletons while content arrives.", "error": "Shows the error message.", "sent": "Shows that a form was sent." }
+            "description": "The state a region or a step is in. The library sets it on regions; you can set it too.",
+            "values": {
+                "loading": "Shows skeletons while content arrives.",
+                "error": "Shows the error message, or marks a step as wrong.",
+                "sent": "Shows that a form was sent.",
+                "done": "Marks a step as finished."
+            }
         },
         "data-dp-when": {
             "description": "On a dp-state: which situation it shows for.",
@@ -468,6 +476,8 @@
         "--dp-skeleton-delay": "How long a load takes before skeletons show. Fast loads show none.",
         "--dp-skeleton-speed": "How long the light takes to cross a skeleton.",
         "--dp-breadcrumb-mark": "The mark between two places in a breadcrumb trail, as quoted text. A chevron unless you change it.",
+        "--dp-steps-done-label": "What a screen reader says before a finished step, as quoted text. Done unless you change it.",
+        "--dp-steps-error-label": "What a screen reader says before a step marked wrong, as quoted text. Problem unless you change it.",
         "--dp-badge-color": "The fill of a solid badge, and the tint and border of the other styles.",
         "--dp-badge-on": "The text on a solid badge.",
         "--dp-badge-text": "The text of a subtle or outline badge.",

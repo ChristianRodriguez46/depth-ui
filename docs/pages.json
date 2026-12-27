@@ -153,6 +153,12 @@
                     "title": "Pagination",
                     "also": ["components", "pager"],
                     "about": "Page links for a long list, down to previous, this page and next on a phone."
+                },
+                {
+                    "file": "steps.html",
+                    "title": "Steps",
+                    "also": ["components", "stepper", "wizard"],
+                    "about": "Where you are in a task with an order, with finished and wrong steps marked."
                 }
             ]
         },

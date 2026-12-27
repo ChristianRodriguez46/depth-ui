@@ -1581,6 +1581,8 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
   <nav class="dp-pagination" aria-label="Pages" style="container-type: normal"><ul class="dp-pagination-list"><li><a class="dp-pagination-previous" role="link" aria-disabled="true" data-edge>Previous</a></li>
     <li><a href="#a" aria-current="page">1</a></li><li><a href="#a">2</a></li><li><a href="#a" data-hover>3</a></li><li><span class="dp-pagination-gap"></span></li>
     <li><a href="#a" data-focus data-ring>9</a></li><li><a class="dp-pagination-next" href="#a" data-edge>Next</a></li></ul></nav>
+  <ol class="dp-steps" style="container-type: normal"><li class="dp-steps-item">Done step</li><li class="dp-steps-item" data-dp-state="error">Wrong step</li>
+    <li class="dp-steps-item" aria-current="step">This step</li><li class="dp-steps-item"><a href="#a">Linked step</a></li></ol>
   <div class="dp-menu" role="menu" style="position: static"><span class="dp-menu-label">Label</span><button class="dp-menu-item">Item <span class="dp-menu-key">Ctrl K</span></button>
     <button class="dp-menu-item" data-hover>Hovered <span class="dp-menu-key">Ctrl H</span></button><button class="dp-menu-item dp-menu-item--danger">Delete</button>
     <button class="dp-menu-item dp-menu-item--danger" data-hover>Delete hovered</button><button class="dp-menu-item" role="menuitemradio" aria-checked="true" data-focus data-ring>Chosen</button></div>
@@ -5886,7 +5888,68 @@ def pagination(browser):
     check_part_page(browser, "pagination")
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, pagination=pagination, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference)
+def steps(browser):
+    """Steps before the current one read as done, side by side with room and stacked when narrow"""
+    path = "docs/steps.html"
+    items = "".join(f'<li class="dp-steps-item" {state}>{words}</li>' for words, state in (
+        ("Cart", ""), ('<a href="#a">Address</a>', 'data-dp-state="error"'), ("Payment", 'aria-current="step"'),
+        ("Reviewwithoutanyspacesatallinthelabel", "")))
+    fixture = f'<div id="box" style="inline-size: WIDTH"><ol class="dp-steps" aria-label="Checkout">{items}</ol></div>'
+    measure = """() => {
+        const box = document.querySelector('#box').getBoundingClientRect();
+        const found = [...document.querySelectorAll('#box .dp-steps-item')].map((item) => {
+            const mark = getComputedStyle(item, '::before'), rect = item.getBoundingClientRect();
+            return { left: Math.round(rect.left), top: Math.round(rect.top), out: rect.left < box.left - 1 || rect.right > box.right + 1,
+                     mark: mark.content, border: mark.borderTopStyle + ' ' + mark.borderTopWidth, weight: getComputedStyle(item).fontWeight,
+                     line: getComputedStyle(item, '::after').borderTopStyle + ' ' + getComputedStyle(item, '::after').borderInlineStartStyle };
+        });
+        return { items: found, scroll: document.documentElement.scrollWidth - innerWidth };
+    }"""
+    for width, rtl in (("20rem", False), ("20rem", True), ("60rem", False), ("60rem", True)):
+        page = show_fixture(browser, path, fixture.replace("WIDTH", width), rtl=rtl)
+        name = f"steps {width}{' rtl' if rtl else ''}"
+        found = page.evaluate(measure)
+        steps_found = found["items"]
+        check(f"{name}: nothing leaves the box", not any(step["out"] for step in steps_found) and found["scroll"] <= 0, found)
+        if width == "20rem":
+            check(f"{name}: stacked", len({step["left"] for step in steps_found}) == 1 and len({step["top"] for step in steps_found}) == 4, steps_found)
+        else:
+            lefts = [step["left"] for step in steps_found]
+            check(f"{name}: side by side in reading order", len({step["top"] for step in steps_found}) == 1 and lefts == sorted(lefts, reverse=rtl), steps_found)
+        page.context.close()
+
+    page = show_fixture(browser, path, fixture.replace("WIDTH", "60rem"))
+    steps_found = page.evaluate(measure)["items"]
+    marks = [step["mark"] for step in steps_found]
+    check("steps: marks say done, wrong, current number and coming number, with words for the first two",
+          "\u2713" in marks[0] and "Done:" in marks[0] and "!" in marks[1] and "Problem:" in marks[1] and "3" not in marks[0] and "counter" in marks[2] and "counter" in marks[3], marks)
+    check("steps: only the current step is bold", [step["weight"] for step in steps_found] == ["400", "400", "700", "400"], steps_found)
+    check("steps: the line is solid after a done step and dashed after others, with none after the last",
+          [step["line"].split()[0] for step in steps_found] == ["solid", "solid", "dashed", "none"], steps_found)
+    spoken = page.locator("#box ol").aria_snapshot()
+    check("steps: screen readers hear Done and Problem, and no bare numbers",
+          "Done:" in spoken and "Problem:" in spoken and spoken.count("- listitem") == 4 and not re.search(r"listitem: .?[34]\b", spoken), spoken)
+    page.evaluate("document.querySelector('#box ol').style.setProperty('--dp-steps-done-label', \"'Fait : '\")")
+    check("steps: the words are yours to change", "Fait" in page.evaluate(measure)["items"][0]["mark"])
+    page.evaluate("document.querySelector('#box li:last-child').dataset.dpState = 'done'")
+    check("steps: a step can be marked done by hand", "\u2713" in page.evaluate(measure)["items"][3]["mark"])
+    page.context.close()
+
+    page = show_fixture(browser, path, fixture.replace("WIDTH", "60rem"), forced_colors="active")
+    if page.evaluate("matchMedia('(forced-colors: active)').matches"):
+        borders = [step["border"] for step in page.evaluate(measure)["items"]]
+        check("steps forced colors: the current step has a thicker ring", borders[2] == "solid 4px" and set(borders[:2] + borders[3:]) == {"solid 2px"}, borders)
+    page.context.close()
+
+    for version in ("basic", "rendered"):
+        page = show_fixture(browser, path, fixture.replace("WIDTH", "auto"), 320, saved={"version": version, "text": "150"})
+        found = page.evaluate(measure)
+        check(f"steps 320px at 150% text, {version}: stacked and never scrolls", not any(step["out"] for step in found["items"]) and found["scroll"] <= 0, found)
+        page.context.close()
+    check_part_page(browser, "steps")
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, pagination=pagination, steps=steps, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

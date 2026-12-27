@@ -370,6 +370,14 @@
       "description": "The mark between two places in a breadcrumb trail, as quoted text. A chevron unless you change it."
     },
     {
+      "name": "--dp-steps-done-label",
+      "description": "What a screen reader says before a finished step, as quoted text. Done unless you change it."
+    },
+    {
+      "name": "--dp-steps-error-label",
+      "description": "What a screen reader says before a step marked wrong, as quoted text. Problem unless you change it."
+    },
+    {
       "name": "--dp-badge-color",
       "description": "The fill of a solid badge, and the tint and border of the other styles."
     },
