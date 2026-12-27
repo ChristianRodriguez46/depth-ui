@@ -5862,6 +5862,36 @@ def check_part_page(browser, part):
                 page.context.close()
 
 
+def show_uses(browser, path, part, uses, width, version, rtl=False):
+    """Every listed use of a part on one page, or in an open dialog, and what of it spills, clips or can't be read"""
+    body = "".join(f'<section data-use="{name}" aria-label="{name}">{markup}</section>' for name, markup in uses.items() if name != "dialog")
+    if "dialog" in uses:
+        body += f'<dialog class="dp-dialog" data-use="dialog" aria-label="In a dialog">{uses["dialog"]}</dialog>'
+    page = show_fixture(browser, path, f'<main class="dp-stack" style="padding: 8px">{body}</main>', width, saved={"version": version}, rtl=rtl)
+    page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.refresh(document.querySelector('main')))")
+    for place in ["page", "dialog"] if "dialog" in uses else ["page"]:
+        if place == "dialog":
+            page.evaluate("document.querySelector('dialog').showModal()")
+            page.wait_for_timeout(100)
+        name = f"{part} uses{' in a dialog' if place == 'dialog' else ''}, {width}px {version}{' rtl' if rtl else ''}"
+        spilled = page.evaluate("""([part, inDialog]) => [...document.querySelectorAll(`.dp-${part}`)]
+            .filter((one) => !!one.closest('dialog') === inDialog).flatMap((one) => {
+                const use = one.closest('[data-use]'), box = use.getBoundingClientRect(), own = one.getBoundingClientRect();
+                const outside = (rect, around) => rect.width && (rect.left < around.left - 1 || rect.right > around.right + 1);
+                // The words are measured, not scrollWidth: a step's line reaches past its item on purpose
+                const words = (item) => { const range = document.createRange(); range.selectNodeContents(item); return range.getBoundingClientRect(); };
+                const bad = [...one.querySelectorAll('a, li, p')].filter((item) => !item.closest('.dp-tabs-list')
+                    && (outside(item.getBoundingClientRect(), own) || outside(words(item), item.getBoundingClientRect())));
+                const wrong = outside(own, box) || own.width < 200 || use.scrollWidth > use.clientWidth + 1 || bad.length;
+                return wrong ? [[use.dataset.use, Math.round(own.width), bad.map((item) => item.textContent.trim())]] : [];
+            })""", [part, place == "dialog"])
+        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        check(f"{name}: nothing spills or is cut off", not spilled and over <= 0 and not page.problems, (spilled, over, page.problems[:2]))
+        found = Axe().run(page, options={"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag22aa"]}}).response["violations"]
+        check(f"axe: {name}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+    return page
+
+
 def pagination(browser):
     """Page links keep previous, this page, next and the status in a narrow box, and everything else in a wide one"""
     path = "docs/pagination.html"
@@ -5924,7 +5954,32 @@ def pagination(browser):
         found = page.evaluate(measure)
         check(f"pagination 320px at 150% text, {version}: narrow and never scrolls", found["shown"] == narrow and found["out"] == 0 and found["scroll"] <= 0, found)
         page.context.close()
+    pagination_uses(browser, path, nav)
     check_part_page(browser, "pagination")
+
+
+def pagination_uses(browser, path, nav):
+    """Under a table, a list and a grid: two copies and more on one page, each reached with Tab"""
+    under = lambda above: f'<div class="dp-stack">{above}{nav}</div>'
+    uses = {
+        "table": under('<div class="dp-table-scroll"><table class="dp-table"><thead><tr><th scope="col">Order</th><th scope="col">Item</th></tr></thead>'
+                       '<tbody><tr><td>A-104</td><td>Sample mug</td></tr></tbody></table></div>'),
+        "list": under('<ul class="dp-list"><li class="dp-list-item"><div class="dp-list-text"><p class="dp-list-title">Sample result</p></div></li></ul>'),
+        "grid": under('<div class="dp-grid"><div class="dp-card">Sample card</div><div class="dp-card">Another card</div></div>'),
+    }
+    tab_key = "Alt+Tab" if ENGINE == "webkit" else "Tab"  # its plain Tab passes over links
+    for version in ("basic", "rendered"):
+        for width in (320, 1280):
+            page = show_uses(browser, path, "pagination", uses, width, version)
+            for use in uses:
+                links = page.locator(f"[data-use={use}] .dp-pagination a:visible")
+                links.first.focus()
+                reached = [links.first.evaluate("(link) => link === document.activeElement")]
+                for index in range(1, links.count()):
+                    page.keyboard.press(tab_key)
+                    reached.append(links.nth(index).evaluate("(link) => link === document.activeElement"))
+                check(f"pagination under a {use}, {width}px {version}: Tab reaches every link shown, in order", all(reached), reached)
+            page.context.close()
 
 
 def steps(browser):
@@ -5985,7 +6040,63 @@ def steps(browser):
         found = page.evaluate(measure)
         check(f"steps 320px at 150% text, {version}: stacked and never scrolls", not any(step["out"] for step in found["items"]) and found["scroll"] <= 0, found)
         page.context.close()
+    steps_uses(browser, path)
     check_part_page(browser, "steps")
+
+
+def steps_uses(browser, path):
+    """Above a form, in cards and in a dialog, two copies and more on one page, each link reached"""
+    steps_list = ('<ol class="dp-steps" aria-label="Checkout"><li class="dp-steps-item"><a href="#cart">Cart</a></li>'
+                  '<li class="dp-steps-item" aria-current="step">Delivery address</li><li class="dp-steps-item">Payment</li></ol>')
+    form = '<form class="dp-form" action="#"><div class="dp-field"><label class="dp-field-label">Street <input class="dp-input"></label></div></form>'
+    uses = {
+        "form": f'<div class="dp-stack">{steps_list}{form}</div>',
+        "card": f'<div class="dp-card">{steps_list}{form}</div>',
+        "color cards": f'<div class="dp-card dp-card--deep">{steps_list}</div><div class="dp-card dp-card--spark">{steps_list}</div>',
+        "dialog": f"{steps_list}{form}",
+    }
+    for version in ("basic", "rendered"):
+        for width, rtl in ((320, False), (320, True), (1280, False)):
+            page = show_uses(browser, path, "steps", uses, width, version, rtl)
+            link = page.locator("dialog .dp-steps a")
+            link.focus()
+            check(f"steps in a dialog, {width}px {version}{' rtl' if rtl else ''}: the link takes focus at full size",
+                  link.evaluate("(a) => a === document.activeElement && a.offsetWidth >= 24 && a.offsetHeight >= 24"))
+            page.context.close()
+
+
+def tabs_uses(browser, path):
+    """On a page, in cards and in a dialog: each set answers the keyboard on its own"""
+    def tab_set(prefix):
+        names = ["Order", "Delivery", "Returns and refunds"]
+        links = "".join(f'<a class="dp-tabs-tab" href="#{prefix}{index}">{name}</a>' for index, name in enumerate(names))
+        panels = "".join(f'<div class="dp-tabs-panel" id="{prefix}{index}"><p>Sample words about {name.lower()}.</p></div>' for index, name in enumerate(names))
+        return f'<div class="dp-tabs"><div class="dp-tabs-list" aria-label="About {prefix}">{links}</div>{panels}</div>'
+
+    uses = {
+        "page": tab_set("page"),
+        "card": f'<div class="dp-card">{tab_set("card")}</div>',
+        "color cards": f'<div class="dp-card dp-card--deep">{tab_set("deep")}</div><div class="dp-card dp-card--spark">{tab_set("spark")}</div>',
+        "dialog": tab_set("dialog"),
+    }
+    chosen = "[...document.querySelectorAll('.dp-tabs')].map((set) => set.querySelector('[aria-selected=true]')?.textContent)"
+    for version in ("basic", "rendered"):
+        for width, rtl in ((320, False), (320, True), (1280, False)):
+            page = show_uses(browser, path, "tabs", uses, width, version, rtl)  # leaves the dialog open
+            page.locator("dialog [role=tab]").first.focus()
+            page.keyboard.press("End")
+            page.keyboard.press("Tab")
+            found = page.evaluate(chosen), page.evaluate("document.activeElement.id")
+            name = f"tabs uses, {width}px {version}{' rtl' if rtl else ''}"
+            check(f"{name}: the dialog's set answers alone, and Tab goes into its panel",
+                  found == (["Order"] * 4 + ["Returns and refunds"], "dialog2"), found)
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(100)
+            page.locator("[data-use=card] [role=tab]").first.focus()
+            page.keyboard.press("ArrowLeft" if rtl else "ArrowRight")
+            found = page.evaluate(chosen)
+            check(f"{name}: two sets on a page stay apart", found == ["Order", "Delivery", "Order", "Order", "Returns and refunds"], found)
+            page.context.close()
 
 
 def tabs(browser):
@@ -6098,6 +6209,7 @@ def tabs(browser):
         bars = page.evaluate("[...document.querySelectorAll('#box .dp-tabs-tab')].slice(0, 2).map((tab) => getComputedStyle(tab).borderBottomColor)")
         check("tabs forced colors: only the chosen tab has a bar that shows", bars[0] != bars[1], bars)
     page.context.close()
+    tabs_uses(browser, path)
     check_part_page(browser, "tabs")
 
 
