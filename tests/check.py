@@ -4689,12 +4689,10 @@ def depth(browser):
 
 # The fixed and sticky things on the page, found once for each walk
 FIND_STUCK = """() => { window.__stuck = [...document.querySelectorAll('body *')].filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position)) }"""
-# What lies over the focused element: null when nothing does. The bars at the top
-# and the end take up to 80px each. An element taller than what they leave has to
-# show one end with its focus ring, or fill all of it: no other place would show
-# more. In Firefox an end will do for any tall element, because Firefox leaves
-# the page where it is while a line of the element shows.
-FOCUS_COVERED = """async (firefox) => {
+# What lies over the focused element: null when nothing does. The page's scroll
+# padding leaves room between the bars. An element taller than that has to show
+# one end with its focus ring, or fill the room, as WebKit centers a tall one.
+FOCUS_COVERED = """async () => {
     // WebKit scrolls to the focused element a frame later
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const at = document.activeElement;
@@ -4713,9 +4711,10 @@ FOCUS_COVERED = """async (firefox) => {
     }
     if (shown.right - shown.left < 1 || shown.bottom - shown.top < 1) return found('its own scroll box');
     const others = window.__stuck.filter((over) => !over.contains(seen) && !seen.contains(over));
-    const tooTall = box.height > innerHeight - 160;
-    if (tooTall && box.top < 80 && box.bottom > innerHeight - 80) return null;
-    if (tooTall || (firefox && box.height > 96)) {
+    const padding = getComputedStyle(document.documentElement);
+    const start = parseFloat(padding.scrollPaddingTop) || 0, end = innerHeight - (parseFloat(padding.scrollPaddingBottom) || 0);
+    if (box.height > end - start) {
+        if (box.top <= start && box.bottom >= end) return null;
         const middle = (Math.max(shown.left, 0) + Math.min(shown.right, innerWidth)) / 2;
         const clear = (from, to) => {
             for (let y = from; y < to; y++) {
@@ -4760,7 +4759,7 @@ def walk_focus(page, key):
             break
         if state == "new":
             stops += 1
-            found = page.evaluate(FOCUS_COVERED, ENGINE == "firefox")
+            found = page.evaluate(FOCUS_COVERED)
             if found:
                 covered.append(found)
     return stops, covered
@@ -4783,7 +4782,7 @@ def focus_fixture(bar, sidebar):
     <link rel="stylesheet" href="dist/depth-ui-rendered.css"></head><body><a class="dp-skip" href="#main">Skip</a>{top if 'top' in bar else ''}
     <div class="dp-wrap dp-sidebar-layout"><aside class="dp-sidebar dp-sidebar--sticky {sidebar}" aria-label="Sections">
     <nav class="dp-sidebar-nav" aria-label="Sections"><ul class="dp-sidebar-list">{links}</ul></nav></aside>
-    <main id="main"><h1>Sample</h1>{fields}<div class="dp-table-scroll"><table class="dp-table dp-table--sticky"><thead><tr><th scope="col">Name</th>
+    <main id="main"><h1>Sample</h1>{fields}<div class="dp-table-scroll" tabindex="0" role="region" aria-label="Items"><table class="dp-table dp-table--sticky"><thead><tr><th scope="col">Name</th>
     <th scope="col">Action</th></tr></thead><tbody>{rows}</tbody></table></div>{fields}</main></div>{tabs if 'tabs' in bar else ''}
     <script type="module">import * as dp from './dist/js/depth-ui.js'; dp.start();</script></body></html>"""
 
@@ -4818,8 +4817,58 @@ def focus(browser):
                         check(f"focus: {path} {version} {width}px {text or '100'}% {key}: nothing covered", stops and not covered,
                               f"{len(covered)} of {stops}: {covered[:4]}")
                     page.context.close()
+    tab_reveals(browser, focus_fixture("top", ""))
     tab_bar_clear(browser, focus_fixture("tabs", ""))
     toast_clear(browser, focus_fixture("tabs", ""))
+
+
+def tab_reveals(browser, html):
+    """Tab brings a control that shows only in part wholly into view, also in Firefox, which leaves it there; a click
+    never scrolls. Every browser stands in for Firefox: it says it is one, and its own scroll to the focus is stopped."""
+    page = open_page(browser, "focus-fixture.html", 768, 800, reduced_motion="reduce", before=lambda p: (
+        p.add_init_script("CSS.supports = () => true"),
+        p.route("**/focus-fixture.html", lambda route: route.fulfill(body=html, content_type="text/html"))))
+    page.wait_for_timeout(400)
+    page.evaluate(FIND_STUCK)
+    page.evaluate("""() => {
+        // puts the first one at the bar, or the last one at the window's end, with this much of it showing
+        window.place = (selector, at, shows) => {
+            document.activeElement.blur();
+            window.next = [...document.querySelectorAll(selector)].at(at === 'bar' ? 0 : -1);
+            const box = next.getBoundingClientRect(), bar = document.querySelector('.dp-nav').getBoundingClientRect().bottom;
+            scrollBy({ top: at === 'bar' ? box.bottom - bar - shows : box.top - innerHeight + shows, behavior: 'instant' });
+        };
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Tab') { event.preventDefault(); next.focus({ preventScroll: true }); }
+        });
+    }""")
+    for selector in ("main .dp-button", "main .dp-input", "main p a", ".dp-table-scroll"):
+        for at in ("bar", "end"):
+            for shows in (0, 10):
+                page.evaluate("(where) => place(...where)", [selector, at, shows])
+                if at == "bar":
+                    page.evaluate("next.focus({ preventScroll: true })")
+                    check(f"focus: the check itself sees {selector} with {shows}px showing", page.evaluate(FOCUS_COVERED))
+                    page.evaluate("next.blur()")
+                else:
+                    room = page.evaluate("Math.round(innerHeight - next.getBoundingClientRect().top)")
+                    check(f"focus: {selector} starts with {shows}px showing at the end", abs(room - shows) < 2, room)
+                page.keyboard.press("Tab")
+                found = page.evaluate(FOCUS_COVERED)
+                inside = page.evaluate("() => { const box = next.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; }")
+                check(f"focus: Tab brings {selector} with {shows}px showing at the {at} into view", not found and inside, found)
+    # A click on what still shows of it, and Tab inside what stays put, leave the page where it is
+    page.evaluate("place('main .dp-button', 'bar', 20)")
+    before = page.evaluate("scrollY")
+    box = page.evaluate("() => { const box = next.getBoundingClientRect(); return [box.left + 20, box.bottom - 6]; }")
+    page.mouse.click(*box)
+    page.wait_for_timeout(100)
+    check("focus: a click on a partly covered button never scrolls", page.evaluate("[document.activeElement === next || document.activeElement === document.body, scrollY]") == [True, before])
+    page.evaluate("document.activeElement.blur(); next = document.querySelector('.dp-nav a')")
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(100)
+    check("focus: Tab inside the bar never scrolls", page.evaluate("[document.activeElement === next, scrollY]") == [True, before])
+    page.context.close()
 
 
 def tab_bar_clear(browser, html):
