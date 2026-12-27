@@ -11,11 +11,9 @@ flowchart TD
     v050["<b>0.5.0</b> · Released<br/>Sidebar, dropdown menu, data tables"]
     subgraph v060["0.6.0 · Now: refine the parts there are"]
         direction TB
-        tiles["<b>Done</b><br/>Tiles, readable nested cards"]
-        cards["<b>In progress</b><br/>Cards"]
-        depth["<b>Next</b><br/>Depth levels"]
-        rest["<b>Then</b><br/>Buttons, fields, contrast,<br/>focus, toasts, docs"]
-        tiles --> cards --> depth --> rest
+        surfaces["<b>Done</b><br/>Tiles, cards, depth levels,<br/>readable nested cards"]
+        rest["<b>Next</b><br/>Buttons, fields, contrast,<br/>focus, toasts, docs"]
+        surfaces --> rest
     end
     v070["<b>0.7.0</b> · Everyday parts<br/>Tabs, tooltip, alert, chips, sliders, more cards"]
     v080["<b>0.8.0</b> · Shape, light and motion<br/>Cutouts, corners, glass, materials"]
@@ -26,8 +24,8 @@ flowchart TD
     classDef done fill:#1f6f4a,stroke:#1f6f4a,color:#ffffff
     classDef now fill:#8a4b00,stroke:#8a4b00,color:#ffffff
     classDef later fill:#3d4b63,stroke:#3d4b63,color:#ffffff
-    class v050,tiles done
-    class cards now
+    class v050,surfaces done
+    class rest now
     class depth,rest,v070,v080,v090,v100 later
 ```
 
@@ -87,12 +85,12 @@ These come before any new part. They were split from the everyday parts, which a
 | Tiles | Done, in `development` |
 | Plain card inside a deep card | Done, in `development` |
 | High contrast marks, glass sidebar in Rendered | Done, in `development` |
-| Cards | In progress |
-| Depth levels | Next |
-| Buttons, fields, contrast, focus, toasts, docs | After depth levels |
+| Cards | Done, in `development` |
+| Depth levels | Done, in `development` |
+| Buttons, fields, contrast, focus, toasts, docs | Next |
 
 - **Tiles (done).** A tall tile sits next to two or three short ones, and no card is stretched to fill a gap. The order on the page stays the reading order; tighter packing is something you ask for. An honest gap beats a stretched card.
-- **Cards.** Clear places for a head, body, foot and picture. Size, shape, surface and depth are set separately.
+- **Cards (done).** Clear places for a head, body, foot and picture, with the picture above, beside or behind the words. Size, shape, surface and depth are set separately.
 - **Buttons.** As wide as the text or as wide as the space, and icons that line up.
 - **Fields.** One structure for the label, input, hint and error, so every later field look works with every field.
 - **Contrast.** Text and numbers stay readable on every surface: raised, sunken, deep, spark and glass, light and dark, measured on what the browser really draws.
@@ -101,7 +99,7 @@ These come before any new part. They were split from the everyday parts, which a
 
 ### Depth levels
 
-One scale for how far a surface sits from the page: sunken, flat, raised, floating. It covers surface tone, edge and shadow, with one light from the upper left. It is separate from the stacking order, which has its own names since 0.4.0. It's written as one attribute with a value, `data-dp-depth="0"` to `"5"`.
+Done. One scale for how far a surface sits from the page: sunken, flat, raised, lifted, floating, topmost. Height shows as a slab: its shaded side says most in light, its tone in dark. It covers surface tone, edge and shadow, with one light from the upper left. It is separate from the stacking order, which has its own names since 0.4.0. It's written as one attribute with a value, `data-dp-depth="0"` to `"5"`.
 
 ### Docs
 
