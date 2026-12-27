@@ -5899,8 +5899,31 @@ DESCRIPTION_LIST = """<main id="box">
   <div style="display: flex"><dl class="dp-description-list" data-in-row><dt>Term</dt><dd>Value</dd></dl></div></main>"""
 
 
+# Boxes that size to their content, where the list must not be wider than a phone
+DESCRIPTION_LIST_SHRUNK = {name: f'<main id="box">{box}</main>'.replace("LIST", '<dl class="dp-description-list"><dt>Email</dt><dd>sample.person@example.com</dd></dl>')
+    for name, box in {"a centered column": '<div style="display: flex; flex-direction: column; align-items: center">LIST</div>',
+                      "an inline block": '<div style="display: inline-block">LIST</div>',
+                      "a grid aligned to the start": '<div style="display: grid; justify-items: start">LIST</div>',
+                      "a table cell": '<table class="dp-table"><tbody><tr><td>LIST</td></tr></tbody></table>'}.items()}
+
+# A long action beside a term, in groups and in plain pairs
+DESCRIPTION_LIST_ACTION = """<main id="box" style="inline-size: 14rem"><dl class="dp-description-list"><div><dt>Delivery</dt><dd>Sample street 1</dd>
+    <dd class="dp-description-list-action"><a href="#a">Change the delivery address</a></dd></div></dl>
+  <dl class="dp-description-list"><dt>Delivery</dt><dd>Sample street 1</dd>
+    <dd class="dp-description-list-action"><a href="#a">Change the delivery address</a></dd></dl></main>"""
+
+
 def description_list(browser):
     """Description lists: terms beside or above their values, the row's action, long words, right to left and the listed uses"""
+    for box, body in DESCRIPTION_LIST_SHRUNK.items():
+        page = part_page(browser, body, 320)
+        check(f"description list in {box} at 320: fits the window", page.evaluate(FITS))
+        page.context.close()
+    page = part_page(browser, DESCRIPTION_LIST_ACTION, 320)
+    terms = page.evaluate("[...document.querySelectorAll('#box dt')].map((term) => [term.offsetWidth, term.scrollWidth])")
+    check("description list at 320: a long action leaves its term room", all(width >= 80 and words <= width for width, words in terms), terms)
+    check("description list at 320: a long action stays inside", page.evaluate(FITS))
+    page.context.close()
     check_uses(browser, "description list", DESCRIPTION_LIST_USES, ".dp-description-list")
     check_uses(browser, "description list in a dialog", DESCRIPTION_LIST_USES, ".dp-description-list", dialog="facts")
     boxes = """(list) => [...document.querySelectorAll(list + ' :is(dt, dd)')].map((el) => el.getBoundingClientRect().toJSON())"""

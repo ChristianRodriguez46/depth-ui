@@ -4164,7 +4164,7 @@ textarea.dp-input {
    Terms sit beside their values with room, and above them in a narrow box. */
 .dp-description-list {
     container: dp-description-list / inline-size;
-    contain-intrinsic-inline-size: 30rem; /* or it would be nothing wide in a row that sizes to its content */
+    contain-intrinsic-inline-size: 16rem; /* or it would be nothing wide where it sizes to its content; fits a phone */
     min-inline-size: 0;
     margin-block: 0;
     padding: 0;
@@ -4173,7 +4173,7 @@ textarea.dp-input {
     &,
     & > div {
         display: grid;
-        grid-template-columns: minmax(0, var(--dp-description-list-term-width, 12rem)) minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, var(--dp-description-list-term-width, 12rem)) minmax(0, 1fr) fit-content(40%); /* a long action wraps */
         row-gap: var(--dp-space-2);
         align-content: start;
         align-items: baseline;
@@ -4219,7 +4219,7 @@ textarea.dp-input {
 
 @container dp-description-list (max-width: 30rem) {
     .dp-description-list > div {
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) fit-content(50%);
         row-gap: var(--dp-space-1);
     }
 
