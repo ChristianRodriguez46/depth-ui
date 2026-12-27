@@ -137,6 +137,7 @@ def add_tag(entry, tag, value, objects, file):
 def read_signature(code):
     """The arguments a function takes, from the code that follows its name: the name
     of each, or None for one that is taken apart, such as { send, sent }."""
+    # It can't read a regular expression in a default value that holds a quote, bracket or comma
     # Brackets and commas inside strings and comments are not the signature's
     code = re.sub(r"('(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"|`(?:\\.|[^`\\])*`)|/\*.*?\*/|//[^\n]*",
                   lambda match: "0" if match[1] else " ", code, flags=re.S)
@@ -161,14 +162,16 @@ def check_arguments(taken, described, shown, file):
     is part of the argument before the dot.
     """
     given = [name for name in described if "." not in name]
-    # An argument taken apart has no name of its own, so the @param in its place names it
-    wanted = [name or (given[i] if i < len(given) else "options") for i, name in enumerate(taken)]
+    # An argument taken apart has no name of its own: a @param that names no other argument names it
+    spare = (name for name in given if name not in taken)
+    wanted = [name or next(spare, None) for name in taken]
     if extra := [name for name in described if name.split(".")[0] not in wanted]:
         raise ReferenceSourceError(f"src/js/{file}: {shown} takes no argument called {extra[0]}. "
                                    "Take that @param out, or give it the argument's name.")
-    if missing := [name for name in wanted if name not in given]:
-        raise ReferenceSourceError(f"src/js/{file}: {shown} has an argument with no @param. "
-                                   f"Write @param {{type}} {missing[0]} - what it is.")
+    if missing := [(place, name) for place, name in enumerate(wanted, 1) if name not in given]:
+        place, name = missing[0]
+        raise ReferenceSourceError(f"src/js/{file}: {shown} has no @param for argument {place}. "
+                                   f"Write @param {{type}} {name or 'options'} - what it is.")
     if given != wanted:
         raise ReferenceSourceError(f"src/js/{file}: write one @param of {shown} for each argument, in this order: {', '.join(wanted)}.")
 

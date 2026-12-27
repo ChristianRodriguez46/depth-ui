@@ -275,6 +275,7 @@ def write_docs_nav():
             "file": name,
             "title": page["title"],
             "group": page["group"],
+            **({"also": page["also"]} if "also" in page else {}),
             "headings": [[anchor, heading] for _, anchor, heading in headings],
         })
     write_search_index(docs, index, find_names({name: readings[name] for name in order}))

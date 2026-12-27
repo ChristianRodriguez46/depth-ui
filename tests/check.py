@@ -4585,6 +4585,13 @@ def search_reference(browser):
         page.goto(BASE + "docs/card.html")
         page.wait_for_timeout(300)
         page.keyboard.press("Control+k")
+    for typed, title in (("forms", "Form"), ("components", "Button"), ("overlays", "Accessibility panel"), ("effects", "Depth levels"),
+                         ("btn", "Button"), ("modal", "Dialog"), ("popup", "Dialog"), ("dropdown", "Dropdown menu"), ("dark mode", "Themes"),
+                         ("navbar", "Navigation"), ("price", "List, table, gallery"), ("focus", "Motion")):
+        found = [entry["title"] for entry in listed(typed) if not entry["name"]]
+        check(f"search: '{typed}' finds {title}", title in found[:11], found[:6])
+    found = [entry["title"] for entry in listed("layout")]
+    check("search: 'layout' finds every layout page", {"Stack, cluster, split, grid", "Tiles", "Hero", "List, table, gallery", "Sidebar", "Table"} <= set(found), found[:12])
     found = listed("say what's happening")
     check("search: a group's name finds its pages and shows it", [e["title"] for e in found[:4]] == ["Toast", "Progress", "Spinner", "Loading"]
           and all(e["context"] == "Say what's happening" for e in found[:4]), found[:4])
@@ -4676,27 +4683,66 @@ def resize_handle(browser):
         page.mouse.down()
         page.mouse.up()
         check(f"resize {direction}: a click alone changes nothing", found()["picked"] == ["phone"], found())
+        for what, dx, dy in (("a few px sideways", 3, 0), ("a swipe mostly up or down", 30, 120)):
+            page.mouse.down()
+            page.mouse.move(x - dx * sign, y + dy, steps=10)
+            now = found()
+            check(f"resize {direction}: {what} resizes nothing", now["width"] == 368 and now["picked"] == ["phone"], now)
+            page.mouse.up()
+            page.mouse.move(x, y)
+        handle.evaluate("(handle) => handle.addEventListener('pointerdown', (event) => (handle.dataset.pointer = event.pointerId))")
+        page.mouse.down()
+        page.mouse.move(x - 100 * sign, y, steps=5)
+        handle.evaluate("(handle) => handle.dispatchEvent(new PointerEvent('pointercancel', { pointerId: Number(handle.dataset.pointer), bubbles: true }))")
+        now = found()
+        check(f"resize {direction}: a cancelled drag puts the box back", agrees(now) and now["width"] == 368 and now["picked"] == ["phone"], now)
+        page.mouse.up()
+        page.mouse.move(x, y)
         page.mouse.down()
         page.mouse.move(x - 100 * sign, y + 40, steps=5)
         now = found()
-        check(f"resize {direction}: a drag narrows the box, live", agrees(now) and abs(now["width"] - 268) <= 1 and not now["picked"], now)
+        check(f"resize {direction}: a drag narrows the box, and the line follows live",
+              abs(now["width"] - 268) <= 1 and f" {now['width']} px (" in now["readout"] and not now["picked"], now)
+        check(f"resize {direction}: the handle's value waits for the drag to end", now["now"] == 368 and now["text"] == "368 pixels", now)
+        page.mouse.up()
+        now = found()
+        check(f"resize {direction}: letting go says the new width", agrees(now), now)
+        at = handle.bounding_box()
+        page.mouse.move(at["x"] + at["width"] / 2, y)
+        page.mouse.down()
         page.mouse.move(x + 2000 * sign, y, steps=5)
+        page.mouse.up()
         now = found()
         check(f"resize {direction}: a drag past the edge stops at Full", agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], now)
-        page.mouse.up()
         page.mouse.move(x - 100 * sign, y)
         check(f"resize {direction}: after letting go the box stays put", found()["width"] == full["width"], found())
         check(f"resize {direction}: the readout is not read out as it changes",
               example.locator("[data-doc-readout]").evaluate("(line) => !line.closest('[aria-live], [role=status], [role=alert]')"))
+        # A width of one's own that a narrower window leaves no room beyond: End still means Full
+        handle.focus()
+        for _ in range(3):
+            page.keyboard.press(narrower)
+        own = found()["width"]
+        page.set_viewport_size({"width": 500, "height": 800})
+        page.wait_for_timeout(300)
+        page.keyboard.press("End")
+        page.set_viewport_size({"width": 1280, "height": 800})
+        page.wait_for_timeout(300)
+        now = found()
+        check(f"resize {direction}: End in a narrow window stays Full when it widens",
+              own < full["width"] and agrees(now) and now["width"] == full["width"] and now["picked"] == ["full"], (own, now))
         page.context.close()
     page = open_page(browser, "docs/button.html", 320, forced_colors="active")
     page.wait_for_timeout(500)
     example = page.locator("[data-doc-example]:has([data-doc-preview])").first
     name = example.get_attribute("data-doc-example")
-    now = page.evaluate(read, name)
-    check("resize: at 320px the handle fits and there is no sideways scroll", agrees(now), now)
-    edge = example.locator('[role="separator"]').evaluate("(handle) => getComputedStyle(handle, '::before').borderInlineStartWidth")
-    check("resize: forced colors keep the grip", float(edge.removesuffix("px")) >= 4, edge)
+    handles = example.locator('[role="separator"]')
+    check("resize: at 320px there is a handle", handles.count() == 1, handles.count())
+    if handles.count():
+        now = page.evaluate(read, name)
+        check("resize: at 320px the handle fits and there is no sideways scroll", agrees(now), now)
+        edge = handles.evaluate("(handle) => getComputedStyle(handle, '::before').borderInlineStartWidth")
+        check("resize: forced colors keep the grip", float(edge.removesuffix("px")) >= 4, edge)
     page.context.close()
     css = (ROOT / "docs" / "docs.css").read_text(encoding="utf-8")
     check("resize: the browser's corner grip is gone", not re.search(r"^\s*resize\s*:", css, re.M))
@@ -4763,9 +4809,13 @@ export const b = 1;
         ("an export it can't read", "export default 1;\n", "depth-ui.js", "export function"),
         ("a list part it can't read", "export { a b } from './x.js';\n", "depth-ui.js", "name as other"),
         ("a @param for no argument", documented % "@param {string} b - B.\n * @returns {void}", "takes no argument called b", "Take that @param out"),
-        ("an argument with no @param", "/** Does it.\n * @returns {void} */\nexport function a(b) {}\n", "a has an argument with no @param", "@param {type} b - what it is"),
+        ("an argument with no @param", "/** Does it.\n * @returns {void} */\nexport function a(b) {}\n", "a has no @param for argument 1", "@param {type} b - what it is"),
         ("a taken-apart argument with no @param", "/** Does it.\n * @returns {void} */\nexport const a = ({ b, c = ',)' } = {}) => b;\n",
-         "a has an argument with no @param", "@param {type} options - what it is"),
+         "a has no @param for argument 1", "@param {type} options - what it is"),
+        ("a second taken-apart argument with no @param", "/** Does it.\n * @param {object} first - F.\n * @returns {void} */\nexport function a({ x }, { y }) {}\n",
+         "a has no @param for argument 2", "@param {type} options - what it is"),
+        ("a taken-apart argument before a named one", "/** Does it.\n * @param {string} b - B.\n * @returns {void} */\nexport function a({ x }, b) {}\n",
+         "a has no @param for argument 1", "@param {type} options - what it is"),
         ("@param tags out of order", "/** Does it.\n * @param {string} c - C.\n * @param {string} b - B.\n * @returns {void} */\nexport function a(b, c) {}\n",
          "for each argument", "in this order: b, c"),
         ("a @param with no type", documented % "@param a - A.", "depth-ui.js", "name - what it is"),
