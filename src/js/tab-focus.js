@@ -1,31 +1,49 @@
 /* Firefox leaves the page where it is while one line of the focused control
-   shows, so a bar can go on covering the rest of it. Other browsers bring all
-   of it into view, between the page's scroll padding (base.css). After the Tab
-   key this does the same in Firefox. A mouse click never scrolls. */
+   shows, so a bar or the edge of a scrolling box can go on hiding the rest.
+   Other browsers bring all of it into view, inside the page's scroll padding
+   (base.css). After the Tab key this does the same in Firefox. A mouse click
+   never scrolls. */
 
-/* What stays put on the screen lies in that padding itself, so scrolling
-   wouldn't help and the page would jump. A sticky box that scrolls, such as a
-   sidebar, does bring its own links into view. */
-function staysPut(element) {
-    const { position, overflowY } = getComputedStyle(element);
-    return position === 'fixed' || (position === 'sticky' && overflowY === 'visible');
-}
-
-function showFocused(before) {
-    const focused = document.activeElement;
-    if (!focused || focused === before) {
-        return;
-    }
-    for (let part = focused; part; part = part.parentElement) {
-        if (staysPut(part)) {
-            return;
+/**
+ * Scrolls an element into view when only a part of it shows. What stays put on
+ * the window, such as a sticky sidebar, isn't covered by the bars: there only
+ * its own scrolling box may move, never the page.
+ * @param {Element} element
+ */
+function showAllOf(element) {
+    const box = element.getBoundingClientRect();
+    const isCutBy = ({ top, right, bottom, left }) => box.top < top - 1 || box.right > right + 1 || box.bottom > bottom + 1 || box.left < left - 1;
+    let isCut = false;
+    let staysPut = false;
+    for (let part = element; part && part !== document.body; part = part.parentElement) {
+        const { position, overflowY } = getComputedStyle(part);
+        if (part !== element && overflowY !== 'visible') {
+            isCut ||= isCutBy(part.getBoundingClientRect());
+            staysPut = false; // what is sticky in here sticks to this box
+        }
+        staysPut ||= position === 'sticky' || position === 'fixed';
+        if (position === 'fixed') {
+            break;
         }
     }
-    focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (!staysPut) {
+        const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(document.documentElement);
+        const top = parseFloat(scrollPaddingTop) || 0;
+        const bottom = innerHeight - (parseFloat(scrollPaddingBottom) || 0);
+        isCut ||= isCutBy({ top, right: innerWidth, bottom, left: 0 });
+    }
+    if (isCut) {
+        const { scrollX, scrollY } = window;
+        element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (staysPut) {
+            scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
+        }
+    }
 }
 
 /**
- * Starts bringing what the Tab key reaches wholly into view, in Firefox only.
+ * Starts showing all of what the Tab key reaches, in Firefox only: a second
+ * scroll in the others would cut their own short.
  * @returns {void}
  */
 export function startTabFocus() {
@@ -33,9 +51,16 @@ export function startTabFocus() {
         return;
     }
     document.addEventListener('keydown', ({ key }) => {
-        if (key === 'Tab') {
-            const before = document.activeElement;
-            requestAnimationFrame(() => showFocused(before)); // the browser moves focus after this event
+        if (key !== 'Tab') {
+            return;
         }
+        const before = document.activeElement;
+        // the browser moves focus after this event
+        requestAnimationFrame(() => {
+            const focused = document.activeElement;
+            if (focused && focused !== before && focused !== document.body) {
+                showAllOf(focused);
+            }
+        });
     });
 }

@@ -4710,6 +4710,8 @@ FOCUS_COVERED = """async () => {
         shown.top = Math.max(shown.top, o.top); shown.bottom = Math.min(shown.bottom, o.bottom);
     }
     if (shown.right - shown.left < 1 || shown.bottom - shown.top < 1) return found('its own scroll box');
+    const cut = (from, to) => box.bottom - box.top <= to - from && (shown.top < from - 1 || shown.bottom > to + 1);
+    if (cut(0, innerHeight)) return found('the edge of the window');
     const others = window.__stuck.filter((over) => !over.contains(seen) && !seen.contains(over));
     const padding = getComputedStyle(document.documentElement);
     const start = parseFloat(padding.scrollPaddingTop) || 0, end = innerHeight - (parseFloat(padding.scrollPaddingBottom) || 0);
@@ -4857,6 +4859,43 @@ def tab_reveals(browser, html):
                 found = page.evaluate(FOCUS_COVERED)
                 inside = page.evaluate("() => { const box = next.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; }")
                 check(f"focus: Tab brings {selector} with {shows}px showing at the {at} into view", not found and inside, found)
+    # In a box of its own that scrolls, only that box moves: here a sticky sidebar and a dialog
+    page.evaluate("""() => {
+        document.body.insertAdjacentHTML('beforeend', `<dialog class="dp-dialog"><div class="dp-dialog-body" style="max-block-size: 200px; overflow-y: auto">
+            <p style="block-size: 400px"></p><button type="button">In a dialog</button><p style="block-size: 400px"></p></div></dialog>`);
+        // puts it at the end of its box, with this much of it showing
+        window.placeIn = (element, box, shows) => {
+            document.activeElement.blur();
+            window.next = element;
+            box.scrollBy({ top: element.getBoundingClientRect().top - box.getBoundingClientRect().bottom + shows, behavior: 'instant' });
+        };
+        window.look = () => { const a = next.getBoundingClientRect(), b = next.closest('.dp-sidebar, .dp-dialog-body').getBoundingClientRect();
+            return [a.top >= b.top - 1 && a.bottom <= b.bottom + 1, Math.round(scrollY)]; };
+        scrollTo({ top: 700, behavior: 'instant' });
+    }""")
+    for shows in (0, 10):
+        page.evaluate("(shows) => placeIn(document.querySelectorAll('.dp-sidebar-link')[15], document.querySelector('.dp-sidebar'), shows)", shows)
+        page.keyboard.press("Tab")
+        page.wait_for_timeout(100)
+        check(f"focus: Tab brings a sidebar link with {shows}px showing into view, and the page stays", page.evaluate("look()") == [True, 700], page.evaluate("look()"))
+    # wholly in view in its box, but low on the window, where the page keeps its room for the panel button
+    page.evaluate("""() => { document.activeElement.blur(); const end = document.querySelector('.dp-sidebar').getBoundingClientRect().bottom;
+        window.next = [...document.querySelectorAll('.dp-sidebar-link')].findLast((link) => link.getBoundingClientRect().bottom <= end); }""")
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(100)
+    check("focus: Tab to a sidebar link that shows already moves nothing", page.evaluate("look()") == [True, 700], page.evaluate("look()"))
+    page.evaluate("document.querySelector('.dp-dialog').showModal()")
+    for shows in (0, 10):
+        page.evaluate("(shows) => placeIn(document.querySelector('.dp-dialog button'), document.querySelector('.dp-dialog-body'), shows)", shows)
+        page.keyboard.press("Tab")
+        page.wait_for_timeout(100)
+        check(f"focus: Tab brings a button with {shows}px showing in a dialog into view, and the page stays", page.evaluate("look()") == [True, 700], page.evaluate("look()"))
+    page.evaluate("document.querySelector('.dp-dialog').close()")
+    # A sticky head sticks to its table, so its buttons do go under the bar
+    page.evaluate("""() => { document.querySelector('.dp-table th').innerHTML = '<button type="button" id="sort">Name</button>'; place('#sort', 'bar', 10); }""")
+    page.keyboard.press("Tab")
+    found = page.evaluate(FOCUS_COVERED)
+    check("focus: Tab brings a button in a sticky table head out from under the bar", not found, found)
     # A click on what still shows of it, and Tab inside what stays put, leave the page where it is
     page.evaluate("place('main .dp-button', 'bar', 20)")
     before = page.evaluate("scrollY")
