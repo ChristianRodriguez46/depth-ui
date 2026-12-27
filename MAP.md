@@ -23,6 +23,9 @@ Where everything is.
 | The sidebar's collapse button | `src/js/sidebar.js` (the rest of the sidebar is CSS) |
 | Table sorting and stacking | `src/js/table.js`, `src/css/components/list.css` |
 | Dropdown menus | `src/css/components/menu.css`, `src/js/menu.js`, `docs/menu.html` |
+| Alerts and banners; the tones they share with toasts | `src/css/components/alert.css`, `src/css/components/tone.css` (`src/js/dialog.js` closes one), `docs/alert.html` |
+| Empty and error messages | `src/css/components/state.css`, `docs/states.html` |
+| Progress bar and ring, meter | `src/css/components/progress.css`, `src/css/components/meter.css`, `docs/progress-ring.html`, `docs/meter.html` |
 | Accessibility panel, saved choices | `src/js/panel.js`, `src/js/settings.js` (`dp.settings` is `src/js/settings-api.js`), `src/js/head.js` |
 | The version number in the scripts | `src/js/version.js` (written by `tools/build.py`) |
 | Fonts and their license | `src/fonts/` |

@@ -2,6 +2,22 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+New in 0.7.0: `dp-alert`, a message that is part of the page, with an optional title, actions and close button, in the toast's `--ok` and `--danger` tones. `dp-alert--banner` runs it across the page.
+
+New in 0.7.0: `dp-progress--ring` draws a `progress` element as a ring, filled by `--dp-progress-percent` and sized by `--dp-progress-size`, with `dp-progress-dial` for words in the middle.
+
+New in 0.7.0: `dp-meter` styles the `meter` element, with its `dp-meter-label` row and `--dp-meter-height`. Good, middling and poor values differ by pattern as well as color.
+
+Empty and error messages (`dp-state`) have their own docs page.
+
+### Fixes
+
+A long word, such as a search term, wraps inside a `dp-state` message instead of spilling out of a narrow box.
+
 ## 0.6.0 (2026-12-27)
 
 ### What looks or works differently
