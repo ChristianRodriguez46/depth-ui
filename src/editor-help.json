@@ -24,6 +24,7 @@
             "--dp-depth-shadow-default",
             "--dp-depth-shadow-tint",
             "--dp-depth-side",
+            "--dp-depth-side-strong",
             "--dp-depth-thick",
             "--dp-depth-tone",
             "--dp-card-edge",

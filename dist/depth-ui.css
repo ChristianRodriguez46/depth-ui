@@ -4082,6 +4082,7 @@ dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: no
        the dark look, where the page is close to it. */
     --dp-depth-shadow-tint: color-mix(in oklab, var(--dp-deep), #000 85%);
     --dp-depth-side: color-mix(in oklab, var(--dp-depth-fill), var(--dp-depth-shadow-tint) 35%);
+    --dp-depth-side-strong: color-mix(in oklab, var(--dp-depth-fill), #000 60%);
     --dp-depth-ring: color-mix(in srgb, var(--dp-ink) 14%, transparent);
     --dp-depth-drop: calc(var(--dp-depth-height) * 0.125rem * var(--dp-depth-lift, 1) * var(--dp-depth-reach, 1));
 
@@ -4108,6 +4109,7 @@ dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: no
             --dp-depth-peak: light-dark(#fff, color-mix(in oklab, var(--dp-ground), #fff 15%));
             --dp-depth-lit: light-dark(#fff, color-mix(in srgb, #fff 14%, transparent));
             --dp-depth-side: light-dark(color-mix(in oklab, var(--dp-depth-fill), var(--dp-depth-shadow-tint) 35%), color-mix(in oklab, var(--dp-depth-fill), var(--dp-depth-shadow-tint) 55%));
+            --dp-depth-side-strong: light-dark(color-mix(in oklab, var(--dp-depth-fill), #000 60%), color-mix(in oklab, var(--dp-depth-fill), #fff 45%));
             --dp-depth-shadow-default: light-dark(color-mix(in srgb, var(--dp-deep) 28%, transparent), color-mix(in srgb, #000 70%, transparent));
         }
     }
@@ -4141,24 +4143,24 @@ dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: no
         --dp-depth-side: var(--dp-depth-ring);
         background: var(--dp-depth-block-tone, transparent);
 
-        /* What floats over other content has to cover it */
-        &:where([popover], dialog, .dp-toast, .dp-nav, .dp-panel-button) { background: var(--dp-depth-fill); }
+        /* What lies over other content, or over a picture, has to cover it */
+        &:where([popover], dialog, .dp-toast, .dp-nav, .dp-panel-button, .dp-card--cover) { background: var(--dp-depth-fill); }
     }
 
     &:where([data-dp-depth="2"]) {
-        --dp-depth-rise: 30%;
+        --dp-depth-rise: 40%;
         --dp-depth-thick: 1px;
         --dp-depth-height: 1.5;
     }
 
     &:where([data-dp-depth="3"]) {
-        --dp-depth-rise: 55%;
+        --dp-depth-rise: 62%;
         --dp-depth-thick: 2px;
         --dp-depth-height: 4;
     }
 
     &:where([data-dp-depth="4"]) {
-        --dp-depth-rise: 78%;
+        --dp-depth-rise: 82%;
         --dp-depth-thick: 3px;
         --dp-depth-height: 8;
     }
@@ -4179,26 +4181,28 @@ dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: no
 
     /* Sticky heads paint the surface under them, so they take its tone. A table
        is matched only where nothing else can lie between: straight in the box,
-       or in the body of its card or dialog. Anywhere else keeps its own head. */
+       or in the body of its card or dialog. Anywhere else, and in a flat box, it keeps its own head. */
     & > .dp-panel-head { background: inherit; }
 
-    & > .dp-table-scroll > .dp-table--sticky,
-    & > :where(.dp-card-body, .dp-dialog-body) > .dp-table-scroll > .dp-table--sticky,
-    &:where(.dp-table-scroll) > .dp-table--sticky { --dp-table-head-fill: var(--dp-depth-fill); }
+    &:where(:not([data-dp-depth="1"])) {
+        & > .dp-table-scroll > .dp-table--sticky,
+        & > :where(.dp-card-body, .dp-dialog-body) > .dp-table-scroll > .dp-table--sticky,
+        &:where(.dp-table-scroll) > .dp-table--sticky { --dp-table-head-fill: var(--dp-depth-fill); }
+    }
 
     /* Stronger contrast, from the panel or the device: a full line inside the
        edge, and a side that stands out from the face and the page. CSS can't name a selector once, so the device's
        rule repeats the panel's and base.css's. */
     /* jscpd:ignore-start */
     [data-dp-contrast="more"] & {
-        --dp-depth-side: light-dark(color-mix(in oklab, var(--dp-depth-fill), #000 60%), color-mix(in oklab, var(--dp-depth-fill), #fff 45%));
+        --dp-depth-side: var(--dp-depth-side-strong);
         --dp-depth-ring: var(--dp-line);
         --dp-depth-line: 1px;
     }
 
     @media (prefers-contrast: more) {
         :root:not([data-dp-contrast]) & {
-            --dp-depth-side: light-dark(color-mix(in oklab, var(--dp-depth-fill), #000 60%), color-mix(in oklab, var(--dp-depth-fill), #fff 45%));
+            --dp-depth-side: var(--dp-depth-side-strong);
             --dp-depth-ring: var(--dp-line);
             --dp-depth-line: 1px;
         }

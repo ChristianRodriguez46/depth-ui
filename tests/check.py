@@ -4167,10 +4167,27 @@ DEPTH_LOOK = """(id) => { const s = getComputedStyle(document.getElementById(id)
              shadow: s.boxShadow, z: s.zIndex, shown: s.display !== 'none' }; }"""
 
 
+def depth_edges(browser):
+    """Flat words never lie on a bare picture, and browsers without light-dark() keep every edge"""
+    page = open_page(browser, "index.html", reduced_motion="reduce")
+    page.evaluate("""() => { document.body.innerHTML = '<div class="dp-card dp-card--cover" data-dp-depth="1" id="cover"><div class="dp-card-media"></div><p>Words</p></div>'; }""")
+    fill = page.evaluate("getComputedStyle(document.getElementById('cover'), '::after').backgroundColor")
+    check("depth: a flat cover card keeps the panel behind its words", fill != "rgba(0, 0, 0, 0)", fill)
+    page.context.close()
+    old = (ROOT / "dist" / "depth-ui.css").read_text(encoding="utf-8").replace("light-dark(#fff, #000)", "not-a-function(#fff, #000)").replace("light-dark(", "not-a-function(")
+    page = open_page(browser, "index.html", saved={"contrast": "more"}, reduced_motion="reduce",
+                     before=lambda p: p.route("**/dist/depth-ui.css*", lambda route: route.fulfill(body=old, content_type="text/css")))
+    page.evaluate("""() => { document.documentElement.dataset.dpContrast = 'more'; document.body.innerHTML = [0, 1, 2, 3, 4, 5].map((n) => `<div class="dp-card" data-dp-depth="${n}">${n}</div>`).join(''); }""")
+    bare = page.evaluate("[...document.querySelectorAll('[data-dp-depth]')].filter((el) => getComputedStyle(el).boxShadow === 'none').map((el) => el.dataset.dpDepth)")
+    check("depth: every level has its edge without light-dark(), with more contrast", not bare, bare)
+    page.context.close()
+
+
 def depth(browser):
     """data-dp-depth: six levels that read, on any surface, without opening, hiding or stacking anything"""
     depth_contrast(browser)
     depth_drawn(browser)
+    depth_edges(browser)
     for version in ("basic", "rendered"):
         page = open_page(browser, "docs/depth.html", saved={"version": version}, reduced_motion="reduce")
         page.wait_for_timeout(500)
