@@ -2,6 +2,7 @@
 
     python tools/build.py            needs Python 3.9 or later, nothing else
     python tools/build.py --zip      also makes release/depth-ui-<version>.zip
+    python tools/build.py --unmentioned   also lists the names no docs page mentions
 
 Joins the style files into two and copies the scripts and fonts as they are.
 It writes the editor help files from src/editor-help.json. The type files
@@ -20,9 +21,10 @@ import shutil
 import sys
 from pathlib import Path
 
-from names import own_page, place_names
-from open_tags import VOID, OpenTags
-from reference import ReferenceSourceError, make_reference
+from jsdoc import ReferenceSourceError
+from names import find_fallback_page, place_names
+from page_reader import PageReader
+from reference import make_reference
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, DIST = ROOT / "src", ROOT / "dist"
@@ -115,45 +117,6 @@ def stamp_versions():
 
 REPOSITORY = "https://github.com/ChristianRodriguez46/depth-ui"
 REFERENCE_PAGE = "javascript.html"  # made from the comments in src/js, not kept by hand
-
-
-class Headings(OpenTags):
-    """Collects a docs page's h2 and h3 as (level, id, text), for the On this page list and the search.
-
-    Headings inside a preview or a loading region belong to the sample, not to
-    the docs. A heading without an id gets the id of the one before it, so a
-    search result still lands in the right section.
-    """
-
-    SAMPLES = ("data-doc-preview", "data-dp-region")
-
-    def __init__(self, text):
-        super().__init__()
-        self.found = []  # self.open keeps whether each tag starts or sits in sample content
-        self.anchor = ""
-        self.heading = None  # [level, id, text parts] while inside one
-        self.feed(text)
-
-    def handle_starttag(self, tag, attrs):
-        if tag in VOID:
-            return
-        attrs = dict(attrs)
-        skipped = (self.open and self.open[-1][1]) or any(name in attrs for name in self.SAMPLES)
-        self.open_tag(tag, skipped)
-        if tag in ("h2", "h3") and not skipped and any(name == "main" for name, _ in self.open):
-            self.anchor = attrs.get("id") or self.anchor
-            self.heading = [int(tag[1]), self.anchor, []]
-
-    def handle_endtag(self, tag):
-        if self.heading and tag == f"h{self.heading[0]}":
-            level, anchor, parts = self.heading
-            self.found.append((level, anchor, " ".join("".join(parts).split())))
-            self.heading = None
-        super().handle_endtag(tag)
-
-    def handle_data(self, data):
-        if self.heading:
-            self.heading[2].append(data)
 
 
 def write_docs_nav():
@@ -277,38 +240,44 @@ def write_docs_nav():
         return new
 
     pages = [{"kicker": group["name"], "group": group["name"], **page} for group in groups for page in group["pages"]]
-    texts = {page["file"]: (docs / page["file"]).read_text(encoding="utf-8") for page in pages if page["file"] != REFERENCE_PAGE}
-    texts[REFERENCE_PAGE] = make_reference_page({page["file"]: page["title"] for page in pages}, texts)
-    written = {}
-    index = []
-    for i, entry in enumerate(pages):
-        name = entry["file"]
-        text = texts[name]
+    order = [page["file"] for page in pages]
+
+    def add_shell(name, text):
+        """The page with its top bar, sidebar, kicker, Previous/Next links and, on the overview, the list."""
+        i = order.index(name)
         text, found = re.subn(r'<header class="dp-nav">.*?</header>', lambda _: top_bar(name), text, count=1, flags=re.S)
         if not found:
             sys.exit(f'docs/{name} has no <header class="dp-nav"> for the top bar')
         # The version and light or dark switches are in the top bar; the bar on the page keeps the example colors
         text = re.sub(r"<fieldset><legend>(?:Version|Light or dark)</legend>.*?</fieldset>", "", text)
         text = fill(text, name, '<nav class="doc-side" aria-label="All pages">', "</nav>", side(name))
-        text = fill(text, name, '<p class="doc-head-kicker">', "</p>", html.escape(entry["kicker"]))
+        text = fill(text, name, '<p class="doc-head-kicker">', "</p>", html.escape(pages[i]["kicker"]))
         pager = pager_link("prev", "Previous", pages[i - 1]) if i else ""
         if i + 1 < len(pages):
             pager += pager_link("next", "Next", pages[i + 1])
         text = fill(text, name, '<nav class="doc-pager" aria-label="Previous and next page">', "</nav>", pager)
         if name == "index.html":
             text = fill(text, name, "<!-- overview:begin -->", "<!-- overview:end -->", overview)
-        headings = Headings(text).found
-        text = add_lists(text, name, headings)
-        written[name] = text
+        return text
+
+    written = {name: add_shell(name, (docs / name).read_text(encoding="utf-8")) for name in order if name != REFERENCE_PAGE}
+    readings = {name: PageReader(text) for name, text in written.items()}
+    # The reference comes last: its event links are read from the other pages
+    reference = make_reference_page({page["file"]: page["title"] for page in pages}, readings)
+    written[REFERENCE_PAGE] = add_shell(REFERENCE_PAGE, reference)
+    readings[REFERENCE_PAGE] = PageReader(written[REFERENCE_PAGE])
+    index = []
+    for page in pages:
+        name = page["file"]
+        headings = readings[name].headings
+        update(docs / name, add_lists(written[name], name, headings))
         index.append({
             "file": name,
-            "title": entry["title"],
-            "group": entry["group"],
+            "title": page["title"],
+            "group": page["group"],
             "headings": [[anchor, heading] for _, anchor, heading in headings],
         })
-    for name, text in written.items():
-        update(docs / name, text)
-    write_search_index(docs, index, find_names(written))
+    write_search_index(docs, index, find_names({name: readings[name] for name in order}))
 
 
 def make_reference_page(titles, pages):
@@ -323,16 +292,22 @@ def make_reference_page(titles, pages):
 def find_names(pages):
     """Every public name of editor-help.json as [name, description, address], for the search.
 
-    A name no page mentions is warned about, and leads to its part's page or the overview.
+    A name no page mentions is counted in a warning, and leads to the page of its part or topic.
     """
     help_ = json.loads((SRC / "editor-help.json").read_text(encoding="utf-8"))
     described = {**help_["classes"], **{name: entry["description"] for name, entry in help_["attributes"].items()}, **help_["tokens"]}
     internal = {name for names in help_["internal"].values() for name in names}
     public = {name: text for name, text in described.items() if name not in internal}
     places = place_names(public, pages)
-    if unplaced := [name for name in public if name not in places]:
-        print(f"warning: no docs page mentions {', '.join(unplaced)}")
-    return [[name, text, places.get(name) or own_page(name, pages)] for name, text in public.items()]
+    unplaced = [name for name in public if name not in places]
+    if "--unmentioned" in sys.argv:
+        print("\n".join(unplaced))
+    elif unplaced:
+        print(f"warning: {len(unplaced)} names are on no docs page; python tools/build.py --unmentioned lists them")
+    try:
+        return [[name, text, places.get(name) or find_fallback_page(name, pages)] for name, text in public.items()]
+    except ValueError as error:
+        sys.exit(str(error))
 
 
 def write_search_index(docs, pages, names):

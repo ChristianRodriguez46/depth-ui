@@ -1,144 +1,35 @@
 """Writes docs/javascript.html: every public export of src/js/depth-ui.js, from its
-JSDoc, and every event in src/js/events.d.ts.
+JSDoc, the types they name, and every event in src/js/events.d.ts.
 
 The page around the lists is tools/javascript.html, which holds the introduction.
-Everything from the source is escaped, so it shows as text. A public export with
-no description stops the build.
+tools/jsdoc.py reads the source. Everything from it is escaped, so it shows as text.
 """
 import html
 import re
 
-from names import NAME, place_names
+from jsdoc import ENTRY, ReferenceSourceError, join_lines, list_exports, read_events, read_export, read_typedefs
+from names import place_names
+from page_reader import NAME
 
-ENTRY = "depth-ui.js"
-# A JSDoc block right before a declaration; it can't run past the end of another block
-BLOCK = r"/\*\*((?:(?!\*/).)*)\*/\s*"
-# An event no docs page mentions is explained on the page given here
-EVENT_PAGES = {"dp:settings": "panel.html"}
-
-
-class ReferenceSourceError(Exception):
-    """The source has something the reference can't show. The message says what to change."""
+# An event no docs page mentions is explained under this group of the reference
+EVENT_SECTIONS = {"dp:settings": "settings"}
 
 
-def list_exports(source, file, prefix=""):
-    """The public names a module gives out, as (name shown, file it is declared in, name there), in source order."""
-    found = []
-    for line in re.findall(r"^export\b.*", source(file), re.M):
-        if match := re.match(r"export \* as (\w+) from '\./([\w/-]+\.js)'", line):
-            found += list_exports(source, match[2], f"{prefix}{match[1]}.")
-        elif match := re.match(r"export \{([^}]*)\} from '\./([\w/-]+\.js)'", line):
-            found += [(prefix + name.strip(), match[2], name.strip()) for name in match[1].split(",")]
-        elif match := re.match(r"export (?:async )?(?:function|const) (\w+)", line):
-            found.append((prefix + match[1], file, match[1]))
-        else:
-            raise ReferenceSourceError(f"src/js/{file}: the JavaScript reference can't read this export: {line}")
-    return found
+def render_code(text):
+    """Names and code read left to right, also on a right-to-left page."""
+    return f'<code dir="ltr">{html.escape(text)}</code>'
 
 
-def split_type(text):
-    """Splits "{type} rest" into the type and the rest; braces inside the type are counted."""
-    if not text.startswith("{"):
-        return "", text
-    depth = 0
-    for i, char in enumerate(text):
-        depth += {"{": 1, "}": -1}.get(char, 0)
-        if not depth:
-            return re.sub(r"import\('[^']*'\)\.", "", text[1:i]), text[i + 1:].strip()
-    return "", text
-
-
-def join_lines(text):
-    return " ".join(text.split())
-
-
-def read_block(block):
-    """One JSDoc block as its description and a list of (tag, text)."""
-    parts = [["", []]]
-    for line in (re.sub(r"^\s*\* ?", "", line) for line in block.strip().split("\n")):
-        if match := re.match(r"@(\w+) ?(.*)", line):
-            parts.append([match[1], [match[2]]])
-        else:
-            parts[-1][1].append(line)
-    description, *tags = [(tag, "\n".join(lines).strip()) for tag, lines in parts]
-    return description[1], tags
-
-
-def read_argument(text):
-    """A @param or @property as {name, type, optional, about}."""
-    kind, rest = split_type(text)
-    name, about = re.match(r"(\[[^\]]*\]|[\w.]+)\s*(?:- )?(.*)", rest, re.S).groups()
-    return {"name": name.strip("[]").split("=")[0], "type": kind, "optional": name.startswith("["), "about": join_lines(about)}
-
-
-def read_typedefs(sources):
-    """The object types declared with @typedef, as {name: [its properties]}."""
-    typedefs = {}
-    for text in sources:
-        for block in re.findall(BLOCK, text, re.S):
-            tags = read_block(block)[1]
-            names = [split_type(value)[1].split()[0] for tag, value in tags if tag == "typedef"]
-            properties = [read_argument(value) for tag, value in tags if tag == "property"]
-            if names and properties:
-                typedefs[names[0]] = properties
-    return typedefs
-
-
-def list_properties(argument, typedefs):
-    """The rows under an options object: what its @typedef says it takes."""
-    return [{**part, "name": f"{argument['name']}.{part['name']}"}
-            for word in re.findall(r"\w+", argument["type"]) for part in typedefs.get(word, [])]
-
-
-def add_tag(entry, tag, value, typedefs):
-    """Puts what one JSDoc tag says into the entry. Tags the page doesn't show are passed over."""
-    if tag == "param":
-        argument = read_argument(value)
-        entry["arguments"] += [argument, *list_properties(argument, typedefs)]
-    elif tag == "returns":
-        kind, about = split_type(value)
-        entry["type"] = "" if kind == "void" else kind
-        entry["returns"] = "Nothing." if kind == "void" else join_lines(about)
-    elif tag == "throws":
-        entry["throws"].append(split_type(value))
-    elif tag == "type":
-        entry["type"] = split_type(value)[0]
-    elif tag == "example":
-        entry["examples"].append(value)
-
-
-def read_export(source, shown, file, name, typedefs):
-    """Everything the page says about one export."""
-    match = re.search(BLOCK + rf"export (?:async )?(function|const) {name}\b", source(file), re.S)
-    description, tags = read_block(match[1]) if match else ("", [])
-    if not description:
-        raise ReferenceSourceError(f"src/js/{file}: {name} is exported by {ENTRY} and has no description. Add a /** comment */ above it.")
-    entry = {"name": shown, "description": description, "arguments": [], "returns": "Nothing.", "type": "", "throws": [], "examples": [],
-             # An arrow function is declared as a const, so its tags tell
-             "is_function": match[2] == "function" or any(tag in ("param", "returns") for tag, _ in tags)}
-    for tag, value in tags:
-        add_tag(entry, tag, value, typedefs)
-    return entry
-
-
-def read_events(text):
-    """The events of events.d.ts, as {name, on, about}."""
-    events = []
-    for interface, members in re.findall(r"interface (\w+) \{(.*?)\n    \}", text, re.S):
-        on = "an element" if interface == "GlobalEventHandlersEventMap" else "document"
-        for about, name in re.findall(BLOCK + r"'(dp:[\w-]+)'", members, re.S):
-            events.append({"name": name, "on": on, "about": join_lines(read_block(about)[0])})
-    listed = set(re.findall(r"'(dp:[\w-]+)': ", text))
-    if missing := listed - {event["name"] for event in events if event["about"]}:
-        raise ReferenceSourceError(f"src/js/events.d.ts: give each event a /** description */: {sorted(missing)}")
-    return events
+def render_name(text):
+    """The text of a heading that is a name, kept left to right."""
+    return f'<span dir="ltr">{html.escape(text)}</span>'
 
 
 def render_text(text):
     """Source text as HTML: escaped, with the library's own names set as code."""
     pieces = re.split(rf"(\bdp\.[\w.]+\w(?:\([^()]*\))?|\b[a-z]\w*\(\)|{NAME.pattern})", text)
     # The split puts what matched at the odd places
-    return "".join(f"<code>{html.escape(piece)}</code>" if i % 2 else html.escape(piece) for i, piece in enumerate(pieces))
+    return "".join(render_code(piece) if i % 2 else html.escape(piece) for i, piece in enumerate(pieces))
 
 
 def group_lines(description):
@@ -179,7 +70,7 @@ def render_signature(entry):
 def render_code_block(code, label):
     return (f'<div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span>'
             f'<button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div>'
-            f'<pre tabindex="0" role="region" aria-label="{html.escape(label)}" data-doc-code><code>{html.escape(code)}</code></pre></div>')
+            f'<pre dir="ltr" tabindex="0" role="region" aria-label="{html.escape(label)}" data-doc-code><code>{html.escape(code)}</code></pre></div>')
 
 
 def make_anchor(name):
@@ -188,10 +79,10 @@ def make_anchor(name):
 
 def render_argument(argument):
     # A long name such as options.isEmpty may wrap after its dot, not inside a word
-    name = html.escape(argument["name"]).replace(".", ".<wbr>")
+    name = render_code(argument["name"]).replace(".", ".<wbr>")
     optional = ", optional" if argument["optional"] else ""
-    return (f'<tr><th scope="row"><code>{name}</code></th>'
-            f'<td data-label="Type"><code>{html.escape(argument["type"])}</code>{optional}</td>'
+    return (f'<tr><th scope="row">{name}</th>'
+            f'<td data-label="Type">{render_code(argument["type"])}{optional}</td>'
             f'<td data-label="What it is">{render_text(argument["about"])}</td></tr>')
 
 
@@ -205,7 +96,7 @@ def render_arguments(name, arguments):
 
 def render_fact(label, kind, about=""):
     """A line such as "Returns: boolean" with its explanation."""
-    code = f"<code>{html.escape(kind)}</code> " if kind else ""
+    code = f"{render_code(kind)} " if kind else ""
     return f'<p class="doc-prose"><strong>{label}:</strong> {code}{render_text(about)}</p>'
 
 
@@ -215,40 +106,73 @@ def render_export(entry):
     throws = "".join(render_fact("Throws", kind, join_lines(about)) for kind, about in entry["throws"])
     example = render_code_block("\n".join(entry["examples"]), f"Example of dp.{name}") if entry["examples"] else ""
     return (f'<section class="doc-api" aria-labelledby="{heading}">'
-            f'<h3 id="{heading}">dp.{html.escape(name)}{"()" if entry["is_function"] else ""}</h3>'
-            f'<p class="doc-api-signature"><code>{html.escape(render_signature(entry))}</code></p>'
+            f'<h3 id="{heading}">{render_name(f"dp.{name}" + ("()" if entry["is_function"] else ""))}</h3>'
+            f'<p class="doc-api-signature">{render_code(render_signature(entry))}</p>'
             f'{render_description(entry["description"])}{render_arguments(name, entry["arguments"])}{result}{throws}{example}</section>')
 
 
 def render_group(group, entries):
     """One h2 with its index and exports: the plain names, or a namespace such as dp.settings."""
     title = f"dp.{group}" if group else "Functions and values"
-    links = "".join(f'<li><a href="#{make_anchor(e["name"])}"><code>dp.{html.escape(e["name"])}</code></a></li>' for e in entries)
-    return (f'<h2 id="{make_anchor(group or "exports")}">{html.escape(title)}</h2><ul class="doc-api-index">{links}</ul>'
+    links = "".join(f'<li><a href="#{make_anchor(e["name"])}">{render_code("dp." + e["name"])}</a></li>' for e in entries)
+    return (f'<h2 id="{make_anchor(group or "exports")}">{render_name(title) if group else title}</h2><ul class="doc-api-index">{links}</ul>'
             + "".join(map(render_export, entries)))
 
 
-def render_exports(entries):
+def group_entries(entries):
+    """The exports by namespace, the plain names first, with what every page needs at their head."""
     groups = {}
-    # start and refresh are what every page needs, so they lead
     for entry in sorted(entries, key=lambda entry: entry["name"] not in ("start", "refresh")):
         groups.setdefault(entry["name"].rpartition(".")[0], []).append(entry)
-    # The plain names come before the namespaces
-    return "".join(render_group(*item) for item in sorted(groups.items(), key=lambda item: bool(item[0])))
+    return dict(sorted(groups.items(), key=lambda item: bool(item[0])))
 
 
-def render_events(events, titles, pages):
+def list_used_types(entries, named):
+    """The named types the exports show, and those these are made of, by name."""
+    texts = [entry["type"] for entry in entries] + [a["type"] for entry in entries for a in entry["arguments"]]
+    used = {}
+    while texts:
+        for word in re.findall(r"\w+", texts.pop()):
+            if word in named and word not in used:
+                used[word] = named[word]
+                texts.append(named[word]["definition"])
+    return dict(sorted(used.items()))
+
+
+def render_type(name, kind):
+    # An object's braces say nothing to a reader; its description does
+    holds = "" if kind["definition"].startswith("{") else render_fact("Holds", kind["definition"])
+    return (f'<section class="doc-api" aria-labelledby="type-{name}"><h3 id="type-{name}">{render_name(name)}</h3>'
+            f'{render_description(kind["about"])}{holds}</section>')
+
+
+def render_types(types):
+    if not types:
+        return ""
+    return '<h2 id="types">Types</h2>' + "".join(render_type(*item) for item in types.items())
+
+
+def link_event(name, places, titles, groups):
+    """The address and the words of the link to where an event's part is explained."""
+    if address := places.get(name):
+        return address, titles[address.split("#")[0]]
+    group = EVENT_SECTIONS.get(name)
+    if group not in groups:
+        raise ReferenceSourceError(f"the event {name} is on no docs page: mention it where its part is explained, "
+                                   "or give it a group of the reference in EVENT_SECTIONS of tools/reference.py")
+    return f"#{make_anchor(group)}", f"dp.{group}"
+
+
+def render_events(events, titles, pages, groups):
     places = place_names([event["name"] for event in events], pages)
     out = '<h2 id="events">Events</h2>'
     for event in events:
         name, heading = event["name"], f"event-{make_anchor(event['name'])}"
-        address = places.get(name) or EVENT_PAGES.get(name)
-        if not address:
-            raise ReferenceSourceError(f"the event {name} is on no docs page: mention it where its part is explained, or add it to EVENT_PAGES in tools/reference.py")
-        out += (f'<section class="doc-api" aria-labelledby="{heading}"><h3 id="{heading}">{html.escape(name)}</h3>'
+        address, words = link_event(name, places, titles, groups)
+        out += (f'<section class="doc-api" aria-labelledby="{heading}"><h3 id="{heading}">{render_name(name)}</h3>'
                 f'<p class="doc-prose">{render_text(event["about"])}</p>'
                 f'<p class="doc-prose"><strong>Sent on</strong> {render_text(event["on"])}. <strong>Part:</strong> '
-                f'<a href="{html.escape(address)}">{html.escape(titles[address.split("#")[0]])}</a></p></section>')
+                f'<a href="{html.escape(address)}">{html.escape(words)}</a></p></section>')
     return out
 
 
@@ -256,13 +180,16 @@ def make_reference(source, template, titles, pages):
     """The reference page as HTML, before the build adds the docs shell.
 
     source(file) reads a file of src/js, template is tools/javascript.html, and
-    titles and pages are each docs page's title and HTML, to link each event to
-    its part.
+    titles and pages are each docs page's title and PageReader, to link each
+    event to its part.
     """
     exports = list_exports(source, ENTRY)
-    typedefs = read_typedefs(source(file) for file in dict.fromkeys(file for _, file, _ in exports))
-    body = (render_exports([read_export(source, *export, typedefs) for export in exports])
-            + render_events(read_events(source("events.d.ts")), titles, pages))
+    objects, named = read_typedefs(source, dict.fromkeys(file for _, file, _ in exports))
+    entries = [read_export(source, *export, objects) for export in exports]
+    groups = group_entries(entries)
+    body = ("".join(render_group(*item) for item in groups.items())
+            + render_types(list_used_types(entries, named))
+            + render_events(read_events(source("events.d.ts")), titles, pages, groups))
     page, found = re.subn(r"<!-- reference -->", lambda _: body, template)
     if found != 1:
         raise ReferenceSourceError("tools/javascript.html needs one <!-- reference --> where the lists go")

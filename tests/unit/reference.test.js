@@ -14,10 +14,12 @@ const listPublicNames = () =>
 
 test('every public export is on the JavaScript reference page, with a description', () => {
     for (const name of listPublicNames()) {
-        const heading = `id="${name.replace('.', '-')}">dp.${name}`;
+        const heading = `id="${name.replace('.', '-')}"><span dir="ltr">dp.${name}`;
         const at = reference.indexOf(heading);
         assert.ok(at >= 0, `dp.${name} is missing`);
-        assert.match(reference.slice(at, reference.indexOf('</section>', at)), /<p class="doc-prose">[^<]/, `dp.${name} has no description`);
+        // The description comes right after the signature, before the first "Returns:" or "Value:" line
+        const description = /<\/code><\/p>(<p class="doc-prose">(?!<strong>|<\/p>)|<ul class="doc-prose">)/;
+        assert.match(reference.slice(at, reference.indexOf('</section>', at)), description, `dp.${name} has no description`);
     }
 });
 
@@ -25,7 +27,7 @@ test('every dp: event in events.d.ts is on the JavaScript reference page, with a
     const events = [...read('src/js/events.d.ts').matchAll(/'(dp:[\w-]+)':/g)].map(([, name]) => name);
     assert.ok(events.length >= 2, 'the events were found');
     for (const name of events) {
-        assert.match(reference, new RegExp(`>${name}</h3>(?:(?!</section>)[\\s\\S])*<a href="[\\w-]+\\.html`), name);
+        assert.match(reference, new RegExp(`>${name}</span></h3>(?:(?!</section>)[\\s\\S])*<a href="(?:#|[\\w-]+\\.html)`), name);
     }
 });
 
