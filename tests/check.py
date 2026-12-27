@@ -5859,6 +5859,38 @@ FITS = """() => document.documentElement.scrollWidth <= innerWidth &&
     [...document.querySelectorAll('#box *')].every((el) => el.closest('.dp-hidden') || el.getBoundingClientRect().right <= document.getElementById('box').getBoundingClientRect().right + 0.5)"""
 
 
+def check_uses(browser, name, body, part, start=False, dialog=None):
+    """A part in the places it's listed for (parts-by-use), at both widths: nothing sticks out or is cut off,
+    Tab reaches what's in it, and axe passes. dialog is the id of one to open."""
+    cut_off = """(part) => [...document.querySelectorAll(part)].filter((el) => el.checkVisibility() &&
+        (el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().width < 20)).map((el) => el.outerHTML.slice(0, 80))"""
+    for width in (1280, 320):
+        page = part_page(browser, body, width, start=start)
+        if dialog:
+            page.evaluate("(id) => document.getElementById(id).showModal()", dialog)
+        check(f"{name} uses at {width}: nothing sticks out", page.evaluate(FITS))
+        check(f"{name} uses at {width}: every one has its room", not page.evaluate(cut_off, part), page.evaluate(cut_off, part))
+        stops = page.locator(f"{'dialog[open]' if dialog else '#box'} :is(a[href], button, input):visible")
+        missed = []
+        for stop in stops.all():
+            stop.focus()
+            if not stop.evaluate("(el) => el === document.activeElement && el.getBoundingClientRect().right <= innerWidth + 0.5"):
+                missed.append(stop.evaluate("(el) => el.outerHTML.slice(0, 80)"))
+        check(f"{name} uses at {width}: what's in it takes focus, in view", not missed, missed)
+        check_axe(page, f"{name} uses at {width}")
+        page.context.close()
+
+
+DESCRIPTION_LIST_USES = """<main id="box">
+  <dl class="dp-description-list"><div><dt>Order</dt><dd>Sample order on a page</dd>
+    <dd class="dp-description-list-action"><a href="#a">Change</a></dd></div></dl>
+  <div class="dp-card"><h2 class="dp-card-title">In a card</h2>
+    <dl class="dp-description-list"><dt>Email</dt><dd>sample.person@example.com</dd></dl></div>
+  <dialog class="dp-dialog" id="facts" aria-label="In a dialog"><div class="dp-dialog-body">
+    <dl class="dp-description-list"><div><dt>Table</dt><dd>Sample window table</dd>
+      <dd class="dp-description-list-action"><a href="#a">Move</a></dd></div></dl></div></dialog></main>"""
+
+
 DESCRIPTION_LIST = """<main id="box">
   <dl class="dp-description-list" data-grouped><div><dt>Items</dt><dd>Sample bread</dd><dd>Sample roll</dd>
     <dd class="dp-description-list-action"><a href="#a">Change</a></dd></div>
@@ -5868,7 +5900,9 @@ DESCRIPTION_LIST = """<main id="box">
 
 
 def description_list(browser):
-    """Description lists: terms beside or above their values, the row's action, long words and right to left"""
+    """Description lists: terms beside or above their values, the row's action, long words, right to left and the listed uses"""
+    check_uses(browser, "description list", DESCRIPTION_LIST_USES, ".dp-description-list")
+    check_uses(browser, "description list in a dialog", DESCRIPTION_LIST_USES, ".dp-description-list", dialog="facts")
     boxes = """(list) => [...document.querySelectorAll(list + ' :is(dt, dd)')].map((el) => el.getBoundingClientRect().toJSON())"""
     for width, direction in ((1280, "ltr"), (320, "ltr"), (1280, "rtl"), (320, "rtl")):
         page = part_page(browser, DESCRIPTION_LIST, width)
@@ -5915,8 +5949,16 @@ TIMELINE_PARTS = """() => [...document.querySelector('.dp-timeline').children].m
 })"""
 
 
+TIMELINE_USES = """<main id="box">
+  <ol class="dp-timeline"><li class="dp-timeline-item"><time datetime="2030-01-01">Jan 1</time><p>On a page, with <a href="#a">a link</a></p></li>
+    <li class="dp-timeline-item"><time datetime="2030-01-02">Jan 2</time><p>Sample ready</p></li></ol>
+  <div class="dp-card"><h2 class="dp-card-title">In a card</h2>
+    <ol class="dp-timeline"><li class="dp-timeline-item dp-timeline-item--ok"><time datetime="2030-01-03">Jan 3</time><p>Sample paid</p></li></ol></div></main>"""
+
+
 def timeline(browser):
-    """Timelines: the dot or mark, a line as tall as its item, the current and coming items, and right to left"""
+    """Timelines: the dot or mark, a line as tall as its item, the current and coming items, right to left and the listed uses"""
+    check_uses(browser, "timeline", TIMELINE_USES, ".dp-timeline")
     for width, direction in ((1280, "ltr"), (320, "ltr"), (320, "rtl")):
         page = part_page(browser, TIMELINE, width)
         page.evaluate("(d) => document.documentElement.dir = d", direction)
@@ -5952,8 +5994,24 @@ def avatar_fixture():
       <ul class="dp-avatars" aria-label="Sample team">{stacked}<li><span class="dp-avatar" data-more><span aria-hidden="true">+3</span><span class="dp-hidden">and 3 more</span></span></li></ul></main>"""
 
 
+def avatar_uses():
+    person = '<span class="dp-avatar" aria-hidden="true">SP</span> Sample Person'
+    stack = ('<ul class="dp-avatars" aria-label="Sample team"><li><a class="dp-avatar" href="#a"><span aria-hidden="true">AE</span>'
+             '<span class="dp-hidden">Ada Example</span></a></li><li><span class="dp-avatar"><span aria-hidden="true">+2</span>'
+             '<span class="dp-hidden">and 2 more</span></span></li></ul>')
+    return f"""<header class="dp-nav"><a class="dp-nav-brand" href="#a">Sample shop</a>
+        <a class="dp-avatar" href="#a"><span aria-hidden="true">SP</span><span class="dp-hidden">Your account</span></a></header>
+      <main id="box">
+      <ul class="dp-list"><li class="dp-list-item"><h2 class="dp-list-title">{person}</h2><p class="dp-list-text">In a list row</p></li></ul>
+      <article><div class="dp-cluster">{person}</div><p>A sample comment.</p></article>
+      <div class="dp-card"><h2 class="dp-card-title">In a card</h2>{stack}</div>
+      <table class="dp-table"><caption>In a table cell</caption><thead><tr><th scope="col">Person</th><th scope="col">Team</th></tr></thead>
+        <tbody><tr><th scope="row">{person}</th><td data-label="Team">{stack}</td></tr></tbody></table></main>"""
+
+
 def avatar(browser):
-    """Avatars: size from text or setting, pictures over initials, the stack's wrapping, names and right to left"""
+    """Avatars: size from text or setting, pictures over initials, the stack's wrapping, names, right to left and the listed uses"""
+    check_uses(browser, "avatar", avatar_uses(), ".dp-avatar, .dp-avatars")
     # width, height and initials, each as a multiple of the text size around the avatar
     size = """(s) => { const a = document.querySelector(s), text = parseFloat(getComputedStyle(a.parentElement).fontSize);
         return [a.offsetWidth, a.offsetHeight, parseFloat(getComputedStyle(a).fontSize)].map((px) => Math.round(px / text * 10) / 10); }"""
@@ -5998,9 +6056,31 @@ def chip_fixture():
       <p><a class="dp-chip" href="#a">Go</a> <span class="dp-chip" data-long>a_very_long_tag_without_any_space_in_it_that_has_to_break_somewhere_in_a_narrow_box_or_stick_out</span></p></main>"""
 
 
+def chip_uses():
+    def chips(label, *words):
+        items = "".join(f'<li class="dp-chip">{word} <button type="button" class="dp-close dp-close--small" data-dp-dismiss="" '
+                        f'aria-label="Remove {word}" hidden></button></li>' for word in words)
+        return f'<ul class="dp-chips" aria-label="{label}">{items}</ul>'
+    return f"""<main id="box">
+      <div class="dp-cluster"><span>Filtered by</span>{chips("Filters", "Vegan", "Under 10 dollars")}</div>
+      <div class="dp-card"><h2 class="dp-card-title">In a card</h2>{chips("Made with", "Wheat", "Rye")}</div>
+      <table class="dp-table"><caption>In a table cell</caption><thead><tr><th scope="col">Sample item</th><th scope="col">Tags</th></tr></thead>
+        <tbody><tr><th scope="row">Sample loaf</th><td data-label="Tags">{chips("Tags", "New", "Seeded")}</td></tr></tbody></table>
+      <form action="#sent"><div class="dp-field"><label for="who">Add a recipient</label>{chips("Recipients", "Ada Example", "Noor Testcase")}
+        <input id="who" name="who"></div></form></main>"""
+
+
 def chip(browser):
-    """Chips: wrapping, targets, removing one with the focus moving on, right to left and what a script-less page shows"""
+    """Chips: wrapping, targets, removing one with the focus moving on, right to left, a script-less page and the listed uses"""
     focused = "document.activeElement.getAttribute('aria-label') || document.activeElement.textContent.trim()"
+    check_uses(browser, "chip", chip_uses(), ".dp-chip, .dp-chips", start=True)
+    page = part_page(browser, chip_uses(), 320, start=True)
+    for word, after in (("Vegan", "Under 10 dollars"), ("New", "Seeded"), ("Ada Example", "Noor Testcase")):
+        page.get_by_role("button", name=f"Remove {word}").press("Enter")
+        page.get_by_role("button", name=f"Remove {word}").wait_for(state="hidden")
+        check(f"chip uses: after {word}, focus goes to the next chip of the same row", page.evaluate(focused) == f"Remove {after}", page.evaluate(focused))
+    check("chip uses: removing a field's value doesn't send the form", not page.url.endswith("#sent"), page.url)
+    page.context.close()
     page = part_page(browser, chip_fixture(), 320)
     check("chip: without the script no remove button shows", page.locator(".dp-close:visible").count() == 0)
     page.context.close()
