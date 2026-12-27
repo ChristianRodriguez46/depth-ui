@@ -313,7 +313,12 @@ for (const [what, tree, wanted] of [
     ['the next chip of a row', ['div', { class: 'dp-chips' }, ['span', { id: 'x' }, ['button']], ['span', {}, ['button', { id: 'n' }]]], 'n'],
     [
         "the next chip's remove button, not its link",
-        ['ul', { class: 'dp-chips' }, ['li', { id: 'x' }, ['button', { 'data-dp-dismiss': '' }]], ['li', {}, ['a', { href: '#' }], ['button', { id: 'n', 'data-dp-dismiss': '' }]]],
+        [
+            'ul',
+            { class: 'dp-chips' },
+            ['li', { id: 'x' }, ['button', { 'data-dp-dismiss': '' }]],
+            ['li', {}, ['a', { href: '#' }], ['button', { id: 'n', 'data-dp-dismiss': '' }]]
+        ],
         'n'
     ],
     [
