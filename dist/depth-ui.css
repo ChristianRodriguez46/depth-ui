@@ -1987,7 +1987,7 @@
 
     /* Read only has a double edge and disabled a dashed one, both in a well.
        Their edge keeps the theme's line color, whatever --dp-field-line is. */
-    &[readonly] {
+    &[readonly]:where(:not(:disabled)) {
         --dp-field-paint: var(--dp-sunken);
         border-color: var(--dp-line);
         border-style: double;
@@ -2004,7 +2004,7 @@
 
 /* The same two states for an input group. Each :has() has a rule of its own, so
    a browser without it drops only that rule. */
-.dp-input-group:has(> .dp-input[readonly]) {
+.dp-input-group:has(> .dp-input[readonly]:where(:not(:disabled))) {
     --dp-field-paint: var(--dp-sunken);
     border-color: var(--dp-line);
     border-style: double;

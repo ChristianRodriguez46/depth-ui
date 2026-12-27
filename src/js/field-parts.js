@@ -30,7 +30,7 @@ export const findControls = (field) =>
 /** @param {Element} element @param {Element} field @returns {boolean} Is it in a popover or dialog of this field? */
 function isAside(element, field) {
     const aside = element.closest(ASIDES);
-    return Boolean(aside) && findField(aside) === field;
+    return Boolean(aside) && aside !== field && findField(aside) === field;
 }
 
 /**
@@ -98,6 +98,10 @@ function isShown(part, field) {
         if (node.hidden || getComputedStyle(node).display === 'none') {
             return false;
         }
+    }
+    // Hidden by itself, not along with the whole field
+    if (getComputedStyle(part).visibility === 'hidden' && getComputedStyle(field).visibility !== 'hidden') {
+        return false;
     }
     return Boolean(part.textContent.trim());
 }

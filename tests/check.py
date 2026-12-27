@@ -379,8 +379,8 @@ OLD_FORM = """<form class="dp-form" action="#">
 # Every attribute of the form, and where its controls and words sit
 OLD_FORM_LOOK = """() => { const form = document.querySelector('[data-doc-preview] form');
     return [...form.querySelectorAll('*')].map((e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect(), o = form.getBoundingClientRect();
-        return [e.localName, [...e.attributes].map((a) => `${a.name}=${a.value}`).sort().join(' '), Math.round(r.x - o.x), Math.round(r.y - o.y),
-                Math.round(r.width), s.borderTopStyle, s.borderTopWidth, s.borderTopColor, s.backgroundColor]; }); }"""
+        const place = e.getClientRects().length ? [r.x - o.x, r.y - o.y, r.width].map(Math.round).join() : 'no box'; // a hidden one has no place to compare
+        return [e.localName, [...e.attributes].map((a) => `${a.name}=${a.value}`).sort().join(' '), place, s.display, s.borderTopStyle, s.borderTopWidth, s.borderTopColor, s.backgroundColor]; }); }"""
 
 # Both states at once, and a theme whose fields have no edge of their own
 STATE_EDGES = """() => { const at = document.querySelector('[data-doc-preview]');
@@ -388,9 +388,10 @@ STATE_EDGES = """() => { const at = document.querySelector('[data-doc-preview]')
       <input class="dp-input" id="e-open"><input class="dp-input" id="e-readonly" readonly><input class="dp-input" id="e-disabled" disabled>
       <input class="dp-input" id="e-both" readonly disabled>
       <div class="dp-input-group" id="e-group"><input class="dp-input" readonly disabled></div>
+      <div class="dp-input-group" id="e-group-disabled"><input class="dp-input" disabled></div>
       <div class="dp-one-time-code" id="e-code"><input class="dp-one-time-code-input" maxlength="4" disabled></div></div>`;
     const style = (id) => getComputedStyle(document.getElementById(id));
-    return { edges: ['e-both', 'e-group'].map((id) => style(id).borderTopStyle),
+    return { edges: ['e-both', 'e-disabled', 'e-group', 'e-group-disabled'].map((id) => `${style(id).borderTopStyle} ${style(id).borderTopWidth}`),
              colors: ['e-open', 'e-readonly', 'e-disabled', 'e-group'].map((id) => style(id).borderTopColor),
              code: style('e-code').getPropertyValue('--dp-code-line') }; }"""
 
@@ -407,10 +408,34 @@ def field_keeps_old_forms(browser):
     columns = page.evaluate("getComputedStyle(document.getElementById('old-row')).gridTemplateColumns.split(' ').length")
     check("fields: a field that is also a form row keeps its columns", columns > 1, columns)
     found = page.evaluate(STATE_EDGES)
-    check("fields: read only and disabled at once looks disabled", found["edges"] == ["dashed", "dashed"], found["edges"])
+    check("fields: read only and disabled at once looks disabled", found["edges"][0] == found["edges"][1] and found["edges"][2] == found["edges"][3] and "dashed" in found["edges"][0], found["edges"])
     open_edge, *state_edges = found["colors"]
     check("fields: the states keep an edge when the field's own line is clear",
           open_edge == "rgba(0, 0, 0, 0)" and "rgba(0, 0, 0, 0)" not in state_edges and "transparent" not in found["code"], found)
+    page.context.close()
+
+
+def field_ties_what_shows(browser):
+    """Only words a visitor can see are tied, as soon as they show, and a field in a popover keeps one error line"""
+    page = open_page(browser, "docs/form.html", reduced_motion="reduce")
+    page.evaluate("""async () => {
+        document.querySelector('[data-doc-preview]').innerHTML = `
+            <div class="dp-field"><label for="s-taken">Email</label><input class="dp-input" id="s-taken">
+              <p class="dp-field-error" style="visibility: hidden">That address is taken</p></div>
+            <div class="dp-field"><label for="s-late">Name</label><input class="dp-input" id="s-late"><p class="dp-field-hint" id="s-hint" hidden>As on your card</p></div>
+            <form data-dp-form><div class="dp-field" popover id="s-field"><label for="s-empty">City</label><input class="dp-input" id="s-empty" required></div><button>Send</button></form>`;
+        document.getElementById('s-late').addEventListener('input', (event) => { document.getElementById('s-hint').hidden = !event.target.value; });
+        (await import('../dist/js/depth-ui.js')).refresh(document.querySelector('[data-doc-preview]'));
+    }""")
+    described = "(id) => document.getElementById(id).getAttribute('aria-describedby')"
+    check("fields: an error that can't be seen isn't read out", page.evaluate(described, "s-taken") is None, page.evaluate(described, "s-taken"))
+    page.fill("#s-late", "A")
+    shown = page.evaluate(described, "s-late")
+    page.fill("#s-late", "")
+    check("fields: a hint the page shows while typing is tied at once, and let go once it hides", shown == "s-hint" and page.evaluate(described, "s-late") is None, shown)
+    page.evaluate("""() => { document.getElementById('s-field').showPopover(); const form = document.querySelector('[data-doc-preview] form'); for (let n = 0; n < 3; n += 1) form.requestSubmit(); }""")
+    lines = page.locator("#s-field .dp-field-error").count()
+    check("fields: a field that is a popover gets one error line, however often it is sent", lines == 1, lines)
     page.context.close()
 
 
@@ -526,6 +551,7 @@ def forms(browser):
     page.context.close()
     field_structure(browser)
     field_keeps_old_forms(browser)
+    field_ties_what_shows(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)

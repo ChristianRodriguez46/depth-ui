@@ -179,10 +179,6 @@ export function enhanceForm(
         if (field && findOwn(field, '.dp-field-error')[0]?.textContent) {
             check(target);
         }
-        // the page's own listeners have run by now, so what they showed gets tied
-        if (field) {
-            describeField(field);
-        }
         if (element.dataset.dpState !== 'invalid') {
             return;
         }

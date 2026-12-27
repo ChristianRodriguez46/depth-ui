@@ -158,7 +158,10 @@ function countFromInput(event) {
 function handleInput(event) {
     cleanCode(event);
     countFromInput(event);
-    // what was hidden or empty may be showing now
+}
+
+/** @param {Event} event Ties the words the page's own listeners just showed, and unties those they hid. */
+function describeFromInput(event) {
     const field = findField(/** @type {Element} */ (event.target));
     if (field) {
         describeField(field);
@@ -192,6 +195,7 @@ export function startFields(part) {
         listening.add(document);
         document.addEventListener('click', toggleFromClick);
         document.addEventListener('input', handleInput, true); // capture: a code is clean before the form checks it
+        document.addEventListener('input', describeFromInput); // no capture: after the page's own listeners
         document.addEventListener('submit', hideOnSubmit, true);
         document.addEventListener('reset', resetFields, true);
         document.documentElement.setAttribute('data-dp-field-ready', ''); // the password buttons show from here on
