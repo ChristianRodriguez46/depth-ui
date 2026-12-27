@@ -2588,7 +2588,8 @@ textarea.dp-input {
         & .dp-link { --dp-last-line: 100%; inline-size: 7rem; min-block-size: var(--dp-target); }
         & .dp-link::after { inset: calc(50% - 0.5lh) auto auto 0; }
         & .dp-field-label { inline-size: 8rem; }
-        & .dp-button { background: none; border-color: transparent; &:where(:not(.dp-button--icon)) { min-inline-size: 8.5rem; } }
+        & .dp-button { background: none; border-color: transparent; }
+        & .dp-button:where(:not(.dp-button--icon)) { min-inline-size: 8.5rem; }
         & .dp-nav-links a { min-inline-size: 5.5rem; margin-inline: var(--dp-space-1); }
         & .dp-choice { min-inline-size: 6rem; min-block-size: var(--dp-target); border-radius: var(--dp-radius-button); }
         & .dp-card-media { background: none; }
