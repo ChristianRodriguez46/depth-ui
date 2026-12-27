@@ -34,7 +34,7 @@
                 &:not([data-dp-contrast]) [data-dp-theme] { --dp-glass: var(--dp-raised); }
             }
 
-            & textarea.dp-input { border-radius: var(--dp-radius); }
+            & textarea.dp-input { border-radius: var(--dp-field-radius, var(--dp-radius)); }
 
             /* One color flows into another behind the page. A fixed layer,
                because background-attachment repaints the page on every scroll. */
