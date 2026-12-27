@@ -161,7 +161,7 @@ def write_docs_nav():
             for page in group["pages"]
         )
         + "</ul>"
-        for group in groups[1:]  # the Start pages are the page you are on and its neighbors
+        for group in groups[1:]  # the first group is the page you are on and its neighbors
     )
     def pager_link(side_name, label, page):
         return f'<a class="doc-pager-{side_name}" href="{page["file"]}"><span>{label}</span> {html.escape(page["title"])}</a>'
@@ -177,12 +177,12 @@ def write_docs_nav():
             if any(page["file"] == current for page in playground["pages"]):
                 section = playground["pages"][0]["file"]
         links += [("themes.html", "Themes"), ("https://christianrodriguez46.github.io/", "Portfolio")]
-        group_names = [group["name"] for group in groups]
+        listed_below = {group["name"] for group in groups} | {page["title"] for group in groups for page in group["pages"]}
 
         def link(address, title):
             mark = f' aria-current="{"page" if current == address else "true"}"' if address == section else ""
-            # The phone sheet lists the page groups below, so docs.css leaves out a top link with a group's name
-            repeats = " data-doc-repeats" if title in group_names else ""
+            # The phone sheet lists the groups and pages below, so docs.css leaves out a top link with one of their names
+            repeats = " data-doc-repeats" if title in listed_below else ""
             return f'                <li{repeats}><a href="{address}"{mark}>{title}</a></li>'
 
         def switch(setting, label, options):

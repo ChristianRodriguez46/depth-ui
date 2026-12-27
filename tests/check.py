@@ -1005,6 +1005,18 @@ def docs_usability(browser):
         section = "Themes" if entry["file"] == "themes.html" else "Docs"
         check(f"docs: kicker, pager and top bar follow the page list: {entry['file']}", found == [entry["kicker"], links, [section]], found)
         page.context.close()
+    # Every page stands under one heading, in the sidebar, the phone sheet and on the overview
+    headings = ["Get started", "Lay out a page", "Show content", "Let people act", "Fill in a form", "Move around the site",
+                "Say what's happening", "Show something on top", "Change the look", "Look something up"]
+    listed = sorted(entry["file"] for entry in pages)
+    check("docs: every page is in exactly one group", listed == sorted(path.name for path in (ROOT / "docs").glob("*.html") if path.name not in nav["unlisted"]), listed)
+    for width, side in ((1280, ".doc-side"), (375, ".doc-menu-pages")):
+        page = open_page(browser, "docs/index.html", width)
+        shown = page.evaluate("(side) => [...document.querySelectorAll(`${side} .doc-side-group`)].map((name) => [name.textContent, [...name.nextElementSibling.querySelectorAll('a')].map((a) => a.getAttribute('href'))])", side)
+        check(f"docs: the page list at {width}px names the groups in order", [name for name, _ in shown] == headings and sorted(file for _, files in shown for file in files) == listed, shown)
+        overview = page.evaluate("[document.getElementById('components').textContent, [...document.querySelectorAll('.doc-group-title')].map((h) => h.textContent)]")
+        check(f"docs: the overview lists the same groups at {width}px", overview == ["Every page, by what you want to do", headings[1:]], overview)
+        page.context.close()
     # A bar inside the page keeps its glass in the bar; a static bar let it cover the first screen
     page = open_page(browser, "docs/navigation.html", 1600, saved={"version": "rendered"}, color_scheme="dark")
     page.wait_for_timeout(500)
@@ -1101,7 +1113,7 @@ def docs_usability(browser):
     page.locator("body > .dp-nav .dp-nav-toggle").click()
     menu = page.locator("body > .dp-nav .dp-nav-menu")
     shown = [line.strip() for line in menu.inner_text().splitlines()]
-    check("docs: the phone menu names no page group twice and keeps Portfolio", shown[:4] == ["Close", "Docs", "Examples", "Portfolio"] and shown.count("Components") == 1, shown)
+    check("docs: the phone menu names no page group twice and keeps Portfolio", shown[:4] == ["Close", "Docs", "Examples", "Portfolio"] and shown.count("Themes") == 1 and shown.count("Show content") == 1, shown)
     page.context.close()
     page = open_page(browser, "docs/card.html")
     page.wait_for_timeout(500)
