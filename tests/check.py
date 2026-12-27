@@ -5923,7 +5923,7 @@ def alert(browser):
     page.locator('[data-case="card"]').wait_for(state="hidden")
     check("alert: closing one leaves the other copies", page.locator('[data-case="page"]').is_visible() and page.locator('[data-case="form"]').is_visible())
     page.keyboard.press("Tab")
-    check("alert: the next Tab goes on to what follows it", page.evaluate("document.activeElement.textContent") == "See form hours")
+    check("alert: the next Tab goes on to what follows it", page.evaluate("document.activeElement.closest('[data-case]')?.dataset.case") == "form")  # WebKit's Tab passes links by
     page.get_by_role("button", name="Open").click()
     page.get_by_role("button", name="Dismiss dialog").focus()
     page.keyboard.press("Enter")
