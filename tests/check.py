@@ -4522,7 +4522,131 @@ def depth(browser):
         page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth)
+def search_reference(browser):
+    """The search finds public names, and the JavaScript reference never turns source text into markup"""
+    page = open_page(browser, "docs/card.html")
+    page.wait_for_timeout(300)
+    page.keyboard.press("Control+k")
+    box = page.locator("dialog.doc-search input")
+    first = page.locator('dialog.doc-search [role="option"]').first
+    for typed, expected in (("dp-card--side", "dp-card--side"), ("card side", "dp-card--side"), ("--dp-gap", "--dp-gap"),
+                            ("data-dp-depth", "data-dp-depth"), ("DP-CARD--SIDE", "dp-card--side"), ("button", "Button"),
+                            ("card-side", "dp-card--side"), ("  card   side ", "dp-card--side"), ("--dp-bend", "--dp-bend"),
+                            ("card", "Card"), ("table", "Table"), ("menu", "Dropdown menu"), ("toast", "Toast"), ("grid", "Stack, cluster, split, grid")):
+        box.fill(typed)
+        title = first.locator("span, code").first.inner_text() if first.count() else ""
+        check(f"search: '{typed}' finds {expected} first", title == expected, title)
+    # Names never push a page or heading out: every heading that holds the word is listed
+    for word in ("table", "card"):
+        box.fill(word)
+        listed = page.locator("dialog.doc-search li:not(.doc-search-name)").count()
+        expected = page.evaluate("""async (word) => {
+            const { default: pages } = await import('./search-index.js');
+            const holds = (text) => text.toLowerCase().replace(/[\\s-]+/g, ' ').includes(word);
+            const headings = pages.flatMap((p) => p.headings.filter(([, h]) => holds(`${h} ${p.title}`)));
+            return pages.filter((p) => holds(`${p.title} ${p.group}`)).length + Math.min(headings.length, 30);
+        }""", word)
+        check(f"search: names push no page or heading out of '{word}'", listed == expected, (listed, expected))
+    box.fill("dp-card--side")
+    shown = first.evaluate("(o) => [o.querySelector('code')?.textContent, o.querySelector('small')?.textContent]")
+    check("search: a name reads as code and carries its description", shown[0] == "dp-card--side" and (shown[1] or "").startswith("The picture beside"), shown)
+    found = Axe().run(page).response["violations"]
+    check("search: axe finds nothing among name results", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(600)
+    at = page.evaluate("location.pathname.split('/').pop() + location.hash")
+    check("search: a name leads to the section that documents it", at == "card.html#slots", at)
+    page.context.close()
+
+    # A name or a description with markup in it shows as text
+    hostile = "<img src=x onerror=alert(1)>"
+    body = f"export default [];\nexport const names = {json.dumps([['dp-' + hostile, hostile, 'card.html']])};\n"
+    page = open_page(browser, "docs/card.html", before=lambda p: p.route("**/search-index.js", lambda r: r.fulfill(body=body, content_type="text/javascript")))
+    page.wait_for_timeout(300)
+    page.keyboard.press("Control+k")
+    page.keyboard.type("img")
+    shown = page.locator("dialog.doc-search [role=option]")
+    check("search: a name and description are never markup",
+          shown.count() == 1 and hostile in shown.inner_text() and page.locator("dialog.doc-search img").count() == 0, shown.count())
+    page.context.close()
+
+    for width, text in ((320, ""), (320, "150"), (1280, "")):
+        page = open_page(browser, "docs/javascript.html", width, 700, saved={"text": text})
+        page.wait_for_timeout(300)
+        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        check(f"reference: no sideways scroll or errors at {width}px {text}", over <= 0 and not page.problems, [over, page.problems[:2]])
+        page.context.close()
+
+
+def make_sample_reference(files, mention="<main><p>dp:x</p></main>"):
+    """The reference made from small sources, or the message that stops it"""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import jsdoc
+    import page_reader
+    import reference as generator
+    sources = {"events.d.ts": "interface DocumentEventMap {\n        /** Sent <b>now</b>. */\n        'dp:x': CustomEvent<null>;\n    }", **files}
+    try:
+        return generator.make_reference(sources.get, "<!-- reference -->", {"a.html": "A<i>"}, {"a.html": page_reader.PageReader(mention)})
+    except jsdoc.ReferenceSourceError as error:
+        return f"stopped: {error}"
+
+
+def reference(browser):
+    """What the JavaScript reference says, from small sources, and each thing that stops the build. No browser needed."""
+    made = make_sample_reference({
+        "depth-ui.js": "export {\n    a,\n    b as c\n} from './x.js';\n",
+        "x.js": """/** @typedef {object} Options
+ * @property {number} [size] - How big.
+ */
+/** @typedef {'on' | 'off'} Power */
+/**
+ * `dp-x` does it.
+ * @param {string[]} [list=[]] - What to take.
+ * @param {Options} [options]
+ * @param {Power} $power - The state.
+ * @returns {number} How many.
+ * @throws {TypeError} When it is wrong.
+ * @example a()
+ * @example a([], { size: 2 })
+ */
+export function a(list, options, $power) {}
+/** A number.
+ * @type {number} */
+export const b = 1;
+""",
+    })
+    text = re.sub(r"<[^>]+>", " ", made)
+    text = " ".join(text.split())
+    for what, said in (("an argument with a default", "list string[] , optional What to take."), ("an option", "options. size number , optional How big."),
+                       ("a name with $", "$power Power The state."), ("what it returns", "Returns: number How many."),
+                       ("what it throws", "Throws: TypeError When it is wrong."), ("each example", "a() a([], { size: 2 })"),
+                       ("a renamed export", "dp.c A number. Value: number"), ("a named type", "Power Holds: &#x27;on&#x27; | &#x27;off&#x27;"),
+                       ("the signature", "dp.a([list], [options], $power)")):
+        check(f"reference: it says {what}", said in text, text[:600])
+    hostile = make_sample_reference({"depth-ui.js": "/** Says <img src=x> & more.\n * @param {Array<b>} [list] - A <script>.\n * @returns {void}\n"
+                                                    " * @example a('</code>')\n */\nexport function a(list) {}\n"})
+    check("reference: strings from the source are never markup",
+          not re.search(r"<(img|script|b|i)\b", hostile) and "&lt;img" in hostile and "&lt;/code&gt;" in hostile, hostile)
+    documented = "/** Does it.\n * %s\n */\nexport function a() {}\n"
+    stops = (
+        ("an export with no description", "export function bare() {}\n", "bare", "no description"),
+        ("an unknown tag", documented % "@return {number} One.", "depth-ui.js", "@return."),
+        ("a function with no @returns", documented % "@example a()", "a has no @returns", "@returns {void}"),
+        ("an arrow with no @returns", "/** Does it. */\nexport const a = () => 1;\n", "a has no @returns", "@returns {void}"),
+        ("a value with no @type", "/** One. */\nexport const a = 1;\n", "a has no @type", "@type {type}"),
+        ("a @param with no name", documented % "@param {string} The words.", "depth-ui.js", "name - what it is"),
+        ("a @typedef with no name", documented % "@returns {void}" + "/** @typedef {string} */\n", "depth-ui.js", "@typedef {type} Name"),
+        ("an export it can't read", "export default 1;\n", "depth-ui.js", "export function"),
+        ("a list part it can't read", "export { a b } from './x.js';\n", "depth-ui.js", "name as other"),
+    )
+    for what, source, names, advice in stops:
+        said = make_sample_reference({"depth-ui.js": source})
+        check(f"reference: {what} stops the build and says what to write", said.startswith("stopped") and names in said and advice in said, said)
+    said = make_sample_reference({"depth-ui.js": documented % "@returns {void}"}, mention="<main></main>")
+    check("reference: an event on no page and in no group stops the build", said.startswith("stopped") and "dp:x" in said, said)
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, search_reference=search_reference, reference=reference)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
