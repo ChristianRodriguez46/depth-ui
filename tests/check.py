@@ -5879,7 +5879,13 @@ def show_uses(browser, path, part, uses, width, version, rtl=False):
                 const use = one.closest('[data-use]'), box = use.getBoundingClientRect(), own = one.getBoundingClientRect();
                 const outside = (rect, around) => rect.width && (rect.left < around.left - 1 || rect.right > around.right + 1);
                 // The words are measured, not scrollWidth: a step's line reaches past its item on purpose
-                const words = (item) => { const range = document.createRange(); range.selectNodeContents(item); return range.getBoundingClientRect(); };
+                const words = (item) => {
+                    const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT), range = document.createRange(), rects = [];
+                    while (walker.nextNode()) {
+                        if (!walker.currentNode.parentElement.closest('.dp-hidden')) { range.selectNodeContents(walker.currentNode); rects.push(...range.getClientRects()); }
+                    }
+                    return { width: rects.length, left: Math.min(...rects.map((rect) => rect.left)), right: Math.max(...rects.map((rect) => rect.right)) };
+                };
                 const bad = [...one.querySelectorAll('a, li, p')].filter((item) => !item.closest('.dp-tabs-list')
                     && (outside(item.getBoundingClientRect(), own) || outside(words(item), item.getBoundingClientRect())));
                 const wrong = outside(own, box) || own.width < 200 || use.scrollWidth > use.clientWidth + 1 || bad.length;
