@@ -96,6 +96,13 @@ def open_page(browser, path, width=1280, height=800, saved=None, expect_errors=F
     return page
 
 
+# A page that is a playground shows one example and closed folds. This opens all of it, for the checks that read a whole page.
+SHOW_ALL = """() => {
+    document.querySelectorAll('[data-doc-topic]').forEach((topic) => (topic.hidden = false));
+    document.querySelectorAll('.doc-lookup').forEach((fold) => (fold.open = true));
+}"""
+
+
 def layout(browser):
     """Every page in both versions, light and dark, at three widths"""
     nav = json.loads((ROOT / "docs" / "pages.json").read_text(encoding="utf-8"))
@@ -110,6 +117,7 @@ def layout(browser):
                     saved = {"version": version, "text": text, "contrast": contrast}
                     page = open_page(browser, path, width, saved=saved, color_scheme=look, reduced_motion="reduce")
                     page.wait_for_timeout(450)
+                    page.evaluate(SHOW_ALL)
                     over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
                     check(f"no sideways scroll: {name}", over <= 0, f"{over}px")
                     check(f"no errors: {name}", not page.problems, page.problems[:2])
@@ -892,6 +900,8 @@ PART_SECTIONS = ["Quick reference", "Examples", "Versions", "Sizes", "States", "
 ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "JavaScript", "Restyle it"}
 # A part page is one the page list gives an "about" line. These have one and are no part.
 NOT_PART_PAGES = {"javascript.html"}
+# A page that is a playground: its examples come first, one at a time, and what you look up is folded
+PLAYGROUND_PAGES = {"tiles.html"}
 
 
 def docs_sections(browser, groups):
@@ -907,7 +917,8 @@ def docs_sections(browser, groups):
             const all = [...document.querySelectorAll('[id]')].map((e) => e.id);
             return { ids: all, twice: headings.map((h) => h.id).filter((id) => id && all.filter((one) => one === id).length > 1),
                      titles: headings.filter((h) => h.localName === 'h2').map((h) => h.textContent.trim().replace('\u2019', "'")),
-                     empty: headings.filter((h) => h.localName === 'h2' && (!h.nextElementSibling || h.nextElementSibling.matches('h2, .doc-pager'))).map((h) => h.textContent),
+                     empty: headings.filter((h) => h.localName === 'h2').filter((h) => { const next = (h.closest('summary, .doc-stage-head') ?? h).nextElementSibling;
+                         return !next || next.matches('h2, .doc-pager') || !(next.matches('[data-doc-topics]') ? next.querySelector('[data-doc-topic]') : next.textContent.trim()); }).map((h) => h.textContent),
                      links: [...document.querySelectorAll('a[href*="#"]')].filter(outside)
                          .map((a) => new URL(a.getAttribute('href'), location.href))
                          .filter((url) => url.origin === location.origin && url.hash.length > 1)
@@ -920,8 +931,10 @@ def docs_sections(browser, groups):
         check(f"docs sections: no section is empty: {name}", not found["empty"], found["empty"])
         if name in parts:
             listed = [title for title in found["titles"] if title in PART_SECTIONS]
-            ordered = sorted(set(listed), key=PART_SECTIONS.index)
-            check(f"docs sections: a part page has the listed sections once, in order: {name}", listed == ordered and ALWAYS_THERE <= set(listed), found["titles"])
+            play = name in PLAYGROUND_PAGES
+            ordered = sorted(set(listed), key=lambda title: (play and title != "Examples", PART_SECTIONS.index(title)))
+            needed = ALWAYS_THERE - {"JavaScript"} if play else ALWAYS_THERE
+            check(f"docs sections: a part page has the listed sections once, in order: {name}", listed == ordered and needed <= set(listed), found["titles"])
     lost = []
     for source, target, anchor in links:
         path = next((known for known in ids if target.endswith(f"/{known}")), None)
@@ -2798,6 +2811,9 @@ def check_controls(browser, name, path, count):
     check(f"{name} docs: the examples have their controls", len(groups) == count, groups)
     for group in groups:
         example = group.removeprefix("doc-play-").rsplit("-", 1)[0]
+        pick = page.locator(f'.doc-picker [value="{example}"]')
+        if pick.count():  # a page that shows one example at a time
+            pick.check(force=True)
         code = page.locator(f'[data-doc-example="{example}"] [data-doc-code]')
         before = code.inner_text()
         page.locator(f'input[name="{group}"]').nth(1).check(force=True)
@@ -4590,7 +4606,7 @@ def tiles(browser):
 
 
 def tiles_page(browser):
-    """The size examples on the tiles page: the code in the file is the preview's, and each grid has the columns its text promises"""
+    """The tiles page: the code in the file is the preview's, each size example has the columns its text promises, and one example shows at a time"""
     for width, half, thirds in ((380, 1, 1), (820, 2, 2), (1440, 2, 3)):
         page = open_page(browser, "docs/tiles.html", width)
         page.wait_for_timeout(300)
@@ -4600,16 +4616,82 @@ def tiles_page(browser):
             const examples = (root) => [...root.querySelectorAll('[data-doc-example]')];
             const code = (example) => example.querySelector('[data-doc-code]').textContent.trim();
             const shown = new Map(examples(document).map((example) => [example.dataset.docExample, code(example)]));
-            return {
-                differ: examples(file).filter((example) => shown.get(example.dataset.docExample) !== code(example)).map((example) => example.dataset.docExample),
-                columns: Object.fromEntries(examples(document).filter((example) => example.dataset.docExample.startsWith('rows-'))
-                    .map((example) => [example.dataset.docExample, new Set([...example.querySelectorAll('.dp-tiles > *')].map((tile) => Math.round(tile.getBoundingClientRect().left))).size])),
-            };
+            const columns = {};
+            for (const example of examples(document).filter((one) => one.dataset.docExample.startsWith('rows-'))) {
+                document.querySelector(`.doc-picker [value="${example.dataset.docExample}"]`).click(); // only the chosen one shows
+                const lefts = [...example.querySelectorAll('.dp-tiles > *')].map((tile) => Math.round(tile.getBoundingClientRect().left));
+                columns[example.dataset.docExample] = new Set(lefts).size;
+            }
+            return { columns, differ: examples(file).map((example) => example.dataset.docExample).filter((name, i) => shown.get(name) !== code(examples(file)[i])) };
         }""")
         page.context.close()
         check(f"tiles page: the code in the file is the preview's, {width}px", not found["differ"], found["differ"])
         expected = {name: thirds if name == "rows-thirds" else half for name in found["columns"]}
         check(f"tiles page: each size example has its columns, {width}px", len(expected) == 6 and found["columns"] == expected, found["columns"])
+
+
+    page = open_page(browser, "docs/tiles.html", 1280)
+    page.wait_for_timeout(300)
+    names = page.evaluate("[...document.querySelectorAll('[data-doc-topic]')].map((topic) => topic.dataset.docExample)")
+    showing = "[...document.querySelectorAll('[data-doc-topic]')].filter((topic) => topic.checkVisibility()).map((topic) => topic.dataset.docExample)"
+    check("tiles page: one example shows at first, the first one", page.evaluate(showing) == names[:1] and len(names) == 10, page.evaluate(showing))
+    page.locator(".doc-picker input").first.focus()
+    page.keyboard.press("ArrowRight")
+    found = [page.evaluate(showing), page.evaluate("location.hash"), page.evaluate("document.querySelector('.doc-picker input:checked').value")]
+    check("tiles page: an arrow key opens the next example and puts it in the address", found == [["rows-2"], "#rows-2-title", "rows-2"], found)
+    page.locator('.doc-rail a[href="#restyle"]').click()
+    page.wait_for_timeout(300)
+    folds = "[...document.querySelectorAll('.doc-lookup[open] h2')].map((h) => h.id)"
+    check("tiles page: a link to a folded section opens it", page.evaluate(folds) == ["restyle"], page.evaluate(folds))
+    page.evaluate("document.querySelector('.doc-lookup[open]').open = false")
+    page.locator('.doc-rail a[href="#restyle"]').click()
+    check("tiles page: the same link opens it again after it was closed", page.evaluate(folds) == ["restyle"], page.evaluate(folds))
+    page.keyboard.press("Control+k")
+    page.keyboard.type("tighter packing")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(300)
+    found = [page.evaluate(showing), page.evaluate("document.activeElement.id")]
+    check("tiles page: the search opens the example it found", found == [["dense"], "dense-title"], found)
+    page.evaluate("document.querySelector('.doc-lookup[open]').open = false")
+    page.go_back()
+    page.wait_for_timeout(300)
+    check("tiles page: Back opens the section it goes back to", page.evaluate(folds) == ["restyle"], page.evaluate(folds))
+    page.context.close()
+
+    page = open_page(browser, "docs/tiles.html", 1280)
+    page.wait_for_timeout(300)
+    page.evaluate("location.hash = 'stacked-title'")
+    page.wait_for_timeout(300)
+    page.go_back()
+    page.wait_for_timeout(300)
+    check("tiles page: Back to the page as it opened shows the first example", page.evaluate(showing) == names[:1], page.evaluate(showing))
+    page.context.close()
+
+    # An address lands on its place, whether the page opens with it or it is typed later. #javascript and #versions are from the older page.
+    for anchor, expected in (("stacked-title", ["stacked"]), ("versions", ["natural"]), ("javascript", ["mix"]), ("restyle", ["mix"])):
+        for way in ("opened", "typed"):
+            page = open_page(browser, f"docs/tiles.html{'#' + anchor if way == 'opened' else ''}", 1280)
+            page.wait_for_timeout(500)
+            if way == "typed":
+                page.evaluate("(anchor) => { location.hash = anchor }", anchor)
+                page.wait_for_timeout(500)
+            found = [page.evaluate(showing), page.evaluate("(anchor) => document.getElementById(anchor).getBoundingClientRect().top", anchor), page.evaluate("scrollY")]
+            check(f"tiles page: #{anchor} shows its place, {way}", found[0] == expected and 0 <= found[1] < 800 and found[2] > 0, found)
+            page.context.close()
+
+    page = open_page(browser, "docs/tiles.html#stacked-title", 390)
+    page.wait_for_timeout(500)
+    found = page.evaluate("""() => {
+        const [row, chosen] = ['.doc-picker .dp-choices', '.doc-picker .dp-choice:has(:checked)'].map((at) => document.querySelector(at).getBoundingClientRect());
+        return { inside: chosen.left >= row.left && chosen.right <= row.right, sideways: document.documentElement.scrollWidth - innerWidth };
+    }""")
+    check("tiles page: on a phone the row of choices moves to the chosen one, and the page doesn't", found == {"inside": True, "sideways": 0}, found)
+    page.context.close()
+
+    page = open_page(browser, "docs/tiles.html", 1280, java_script_enabled=False)
+    found = [page.locator("[data-doc-topic]:visible").count(), page.locator(".doc-lookup > summary:visible").count(), page.locator(".doc-picker").count()]
+    check("tiles page: without a script every example shows, and the folds still open", found == [10, 6, 0], found)
+    page.context.close()
 
 
 CARD_PICTURE = '<div class="dp-card-media"><img src="docs/img/sample-1.svg" width="640" height="480" alt=""></div>'
