@@ -24,7 +24,7 @@
 /* A tile stretches to its row's height unless the grid is --natural. One tall
    tile makes its whole grid natural, every row of it, since CSS can't pick out
    only the neighbors: then only tall tiles and --fill tiles stretch. */
-.dp-tiles:is(.dp-tiles--natural, :has(> :is(.dp-tile--tall, .dp-tile--taller))) { align-items: start; }
+.dp-tiles:is(.dp-tiles--natural, :has(> :is(.dp-tile--rows-2, .dp-tile--rows-3))) { align-items: start; }
 
 /* Fills gaps with later tiles, so what you see can leave the page's order */
 .dp-tiles--dense { grid-auto-flow: row dense; }
@@ -33,9 +33,9 @@
     .dp-tiles > * { grid-column: span 3; }
     .dp-tiles > .dp-tile--wide,
     .dp-tiles > .dp-tile--full { grid-column: 1 / -1; }
-    .dp-tiles > .dp-tile--tall { grid-row: span 2; }
-    .dp-tiles > .dp-tile--taller { grid-row: span 3; }
-    .dp-tiles > :is(.dp-tile--tall, .dp-tile--taller, .dp-tile--fill) { align-self: stretch; }
+    .dp-tiles > .dp-tile--rows-2 { grid-row: span 2; }
+    .dp-tiles > .dp-tile--rows-3 { grid-row: span 3; }
+    .dp-tiles > :is(.dp-tile--rows-2, .dp-tile--rows-3, .dp-tile--fill) { align-self: stretch; }
     .dp-tiles > .dp-tile--fit { align-self: start; } /* after the stretch, so --fit wins */
 }
 
