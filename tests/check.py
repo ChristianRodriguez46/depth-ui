@@ -1235,7 +1235,7 @@ def docs_shell(browser, files):
     page = open_page(browser, "docs/card.html", 1280, 700, reduced_motion="reduce")
     page.wait_for_timeout(400)
     marked = lambda: page.evaluate("[...document.querySelectorAll('.doc-rail a[aria-current=location]')].map((a) => a.getAttribute('href'))")
-    check("rail: the first section is marked at the top", marked() == ["#examples"], marked())
+    check("rail: the first section is marked at the top", marked() == ["#slots"], marked())
     for anchor in ("#any-column", "#access"):
         page.locator(f'.doc-rail a[href="{anchor}"]').focus()
         page.keyboard.press("Enter")
