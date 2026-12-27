@@ -1,0 +1,153 @@
+/* The tabs' roles, keyboard, address and history on the small fake page. What
+   the browser does itself (find in page, scrolling) is left to the tabs part of
+   tests/check.py. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { build, fakePage } from './dom.js';
+import { startTabs } from '../../src/js/tabs.js';
+
+const tab = (name, ...more) => ['a', { class: 'dp-tabs-tab', href: `#${name}`, ...more[0] }, name];
+const panel = (name, ...content) => ['div', { class: 'dp-tabs-panel', id: name }, ...content];
+
+let page;
+let events;
+let written;
+
+/** A fresh page with one set of tabs, started. The listeners are added once, so every test shares the page's events. */
+function makeTabs(names = ['hours', 'menu', 'map'], { hash = '', extra = [] } = {}) {
+    if (!page) {
+        page = fakePage();
+        events = new EventTarget();
+        globalThis.addEventListener = events.addEventListener.bind(events);
+    }
+    written = [];
+    globalThis.location = { hash };
+    globalThis.history = {
+        state: null,
+        pushState: (_state, _title, address) => written.push(['push', address]),
+        replaceState: (_state, _title, address) => written.push(['replace', address])
+    };
+    const set = build(page, [
+        'div',
+        { class: 'dp-tabs' },
+        ['div', { class: 'dp-tabs-list' }, ...names.map((name) => tab(name))],
+        ...names.map((name) => panel(name, name)),
+        ...extra
+    ]);
+    page.body.replaceChildren(set);
+    for (const part of [set, ...set.descendants()]) {
+        part.scrollIntoView = () => {};
+    }
+    startTabs(set);
+    return { set, tabs: set.querySelectorAll('.dp-tabs-tab'), panels: set.querySelectorAll('.dp-tabs-panel') };
+}
+
+function send(target, type, fields = {}) {
+    const event = new Event(type, { cancelable: true });
+    Object.defineProperty(event, 'target', { value: target });
+    Object.assign(event, { button: 0 }, fields);
+    page.dispatchEvent(event);
+    return event;
+}
+
+const chosen = (tabs) => tabs.map((one) => one.getAttribute('aria-selected')).indexOf('true');
+const shown = (panels) => panels.filter((one) => !one.hasAttribute('hidden')).map((one) => one.id);
+
+test('the links and sections get the tab roles, one tab stop and one panel shown', () => {
+    const { set, tabs, panels } = makeTabs();
+    assert.equal(set.querySelector('.dp-tabs-list').getAttribute('role'), 'tablist');
+    assert.deepEqual(
+        tabs.map((one) => [one.getAttribute('role'), one.getAttribute('tabindex'), one.getAttribute('aria-controls')]),
+        [
+            ['tab', '0', 'hours'],
+            ['tab', '-1', 'menu'],
+            ['tab', '-1', 'map']
+        ]
+    );
+    assert.deepEqual(
+        panels.map((one) => [one.getAttribute('role'), one.getAttribute('aria-labelledby')]),
+        tabs.map((one) => ['tabpanel', one.id])
+    );
+    assert.equal(panels[0].getAttribute('tabindex'), '0', 'nothing inside takes focus, so the panel does');
+    assert.deepEqual(shown(panels), ['hours']);
+});
+
+test('arrows, Home and End move and go round, and replace the address', () => {
+    const { tabs, panels } = makeTabs();
+    const press = (key) => send(tabs[chosen(tabs)], 'keydown', { key });
+    const seen = ['ArrowLeft', 'ArrowRight', 'End', 'Home', 'ArrowRight'].map((key) => (press(key), chosen(tabs)));
+    assert.deepEqual(seen, [2, 0, 2, 0, 1]);
+    assert.deepEqual(shown(panels), ['menu']);
+    assert.equal(page.activeElement, tabs[1]);
+    assert.ok(written.every(([how]) => how === 'replace'));
+    assert.equal(press('ArrowDown').defaultPrevented, false, 'Down still scrolls the page');
+});
+
+test('right to left, the arrows go the other way', () => {
+    const { tabs } = makeTabs();
+    const style = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = () => ({ direction: 'rtl' });
+    send(tabs[0], 'keydown', { key: 'ArrowLeft' });
+    globalThis.getComputedStyle = style;
+    assert.equal(chosen(tabs), 1);
+});
+
+test('a click chooses a tab and adds to Back; a click that opens a new window is left alone', () => {
+    const { tabs, panels } = makeTabs();
+    assert.equal(send(tabs[2], 'click', { ctrlKey: true }).defaultPrevented, false);
+    assert.equal(chosen(tabs), 0);
+    assert.equal(send(tabs[2], 'click').defaultPrevented, true);
+    send(tabs[2], 'click');
+    assert.deepEqual(written, [['push', '#map']], 'choosing the chosen tab adds nothing');
+    assert.deepEqual(shown(panels), ['map']);
+});
+
+test('the address opens a tab, also by something inside its panel', () => {
+    const inside = makeTabs(['hours', 'menu'], { hash: '#menu' });
+    assert.equal(chosen(inside.tabs), 1);
+    const deep = makeTabs(['hours', 'menu'], { extra: [panel('more', ['p', { id: 'vegan' }, 'Vegan'])] });
+    deep.set.querySelector('.dp-tabs-list').append(build(page, tab('more')));
+    startTabs(deep.set);
+    location.hash = '#vegan';
+    events.dispatchEvent(new Event('hashchange'));
+    assert.deepEqual(shown(deep.panels), ['more']);
+    location.hash = '';
+    events.dispatchEvent(new Event('popstate'));
+    assert.deepEqual(shown(deep.panels), ['hours'], 'Back to before a tab was chosen');
+});
+
+test('find in page opens the panel it found', () => {
+    const { panels } = makeTabs();
+    send(panels[2], 'beforematch');
+    assert.deepEqual(shown(panels), ['map']);
+});
+
+test('setting up again picks up a new tab and keeps the chosen one', () => {
+    const { set, tabs } = makeTabs();
+    send(tabs[1], 'click');
+    set.querySelector('.dp-tabs-list').append(build(page, tab('news')));
+    const news = build(page, panel('news', 'news'));
+    set.append(news);
+    startTabs(set);
+    assert.equal(chosen(set.querySelectorAll('.dp-tabs-tab')), 1);
+    assert.equal(news.hasAttribute('hidden'), true);
+});
+
+test('a nested set keeps its own tabs', () => {
+    const nested = ['div', { class: 'dp-tabs' }, ['div', { class: 'dp-tabs-list' }, tab('a'), tab('b')], panel('a'), panel('b')];
+    const { set, tabs } = makeTabs(['hours', 'menu'], { extra: [] });
+    set.querySelector('.dp-tabs-panel').append(build(page, nested));
+    startTabs(set);
+    assert.equal(set.querySelectorAll('.dp-tabs-tab').filter((one) => one.getAttribute('role') === 'tab').length, 2);
+    assert.equal(chosen(tabs), 0);
+});
+
+test('links with no section, a bad address and empty sets change nothing', () => {
+    for (const hash of ['#%E0%A4%A', '#<img onerror=1>', '#']) {
+        assert.equal(chosen(makeTabs(['hours', 'menu'], { hash }).tabs), 0, hash);
+    }
+    const lost = build(page, ['div', { class: 'dp-tabs' }, ['div', { class: 'dp-tabs-list' }, tab('nowhere'), ['a', { class: 'dp-tabs-tab', href: '/shop' }]]]);
+    page.body.replaceChildren(lost);
+    startTabs(lost);
+    assert.equal(lost.querySelector('.dp-tabs-list').getAttribute('role'), null);
+});

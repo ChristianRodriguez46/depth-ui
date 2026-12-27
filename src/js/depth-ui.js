@@ -10,6 +10,7 @@
 import { startSettings } from './settings.js';
 import { startStatus } from './status.js';
 import { startNav } from './nav.js';
+import { startTabs } from './tabs.js';
 import { startMenu, markMenuButton } from './menu.js';
 import { startRendered, refreshRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
@@ -43,6 +44,9 @@ let started = false;
 function setUp(part) {
     const all = (selector) => [...(part instanceof Element && part.matches(selector) ? [part] : []), ...part.querySelectorAll(selector)];
     all('.dp-nav').forEach((nav) => startNav(nav));
+    // A tab added to a set that was already there is picked up with its set
+    const around = part instanceof Element ? part.parentElement?.closest('.dp-tabs') : null;
+    [...(around ? [around] : []), ...all('.dp-tabs')].forEach(startTabs);
     all('form[data-dp-form]').forEach(startForm);
     all('.dp-object').forEach(watchPicture);
     all('[data-dp-dismiss]').forEach(revealDismiss);
@@ -54,7 +58,7 @@ function setUp(part) {
 
 /**
  * Starts everything on the page once: saved settings, the status line for
- * screen readers, the navigation, forms with data-dp-form, 3D objects, the
+ * screen readers, the navigation, tabs, forms with data-dp-form, 3D objects, the
  * accessibility panel and Rendered. Calling it again does nothing; use
  * refresh() for content that comes later.
  * @example dp.start()
@@ -83,7 +87,7 @@ export function start(options = {}) {
 }
 
 /**
- * Sets up Depth UI in content added after start(): navigation, menu buttons,
+ * Sets up Depth UI in content added after start(): navigation, tabs, menu buttons,
  * forms with data-dp-form, fields, tables, data-dp-dismiss buttons, 3D objects
  * and the Rendered effects. Safe to call as often as you like: what is set up already is left as it is. Call it once the
  * content is on the page; effects skip content that is not. It also stops

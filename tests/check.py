@@ -1583,6 +1583,8 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
     <li><a href="#a" data-focus data-ring>9</a></li><li><a class="dp-pagination-next" href="#a" data-edge>Next</a></li></ul></nav>
   <ol class="dp-steps" style="container-type: normal"><li class="dp-steps-item">Done step</li><li class="dp-steps-item" data-dp-state="error">Wrong step</li>
     <li class="dp-steps-item" aria-current="step">This step</li><li class="dp-steps-item"><a href="#a">Linked step</a></li></ol>
+  <div class="dp-tabs"><div class="dp-tabs-list" style="flex-wrap: wrap"><a class="dp-tabs-tab" href="#a" aria-selected="true">Chosen</a><a class="dp-tabs-tab" href="#a">Other</a>
+    <a class="dp-tabs-tab" href="#a" data-hover>Hovered</a><a class="dp-tabs-tab" href="#a" data-focus data-ring>Focused</a></div></div>
   <div class="dp-menu" role="menu" style="position: static"><span class="dp-menu-label">Label</span><button class="dp-menu-item">Item <span class="dp-menu-key">Ctrl K</span></button>
     <button class="dp-menu-item" data-hover>Hovered <span class="dp-menu-key">Ctrl H</span></button><button class="dp-menu-item dp-menu-item--danger">Delete</button>
     <button class="dp-menu-item dp-menu-item--danger" data-hover>Delete hovered</button><button class="dp-menu-item" role="menuitemradio" aria-checked="true" data-focus data-ring>Chosen</button></div>
@@ -5949,7 +5951,120 @@ def steps(browser):
     check_part_page(browser, "steps")
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, pagination=pagination, steps=steps, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference)
+def tabs(browser):
+    """Links and sections become tabs: keyboard, one panel, the address, Back, and a long row that scrolls in itself"""
+    path = "docs/tabs.html"
+    names = ["Hours", "Menu", "Find us", "Deliveries", "Gift cards", "Private events", "Reviews", "Questions and answers"]
+
+    def markup(extra=""):
+        links = "".join(f'<a class="dp-tabs-tab" href="#t{i}">{name}</a>' for i, name in enumerate(names))
+        panels = "".join(f'<section class="dp-tabs-panel{extra}" id="t{i}"><h3>{name}</h3><p>Words about <span id="in{i}">{name}</span></p></section>' for i, name in enumerate(names))
+        return f'<div class="dp-tabs"><div class="dp-tabs-list" aria-label="Shop">{links}</div>{panels}</div>'
+
+    state = """() => {
+        const row = document.querySelector('#box .dp-tabs-list').getBoundingClientRect();
+        const chosen = document.querySelector('#box [aria-selected="true"]');
+        const tab = chosen?.getBoundingClientRect();
+        const panels = [...document.querySelectorAll('#box .dp-tabs-panel')];
+        return {
+            chosen: chosen?.textContent, focused: document.activeElement.textContent, hash: location.hash,
+            open: panels.filter((panel) => !panel.hidden).map((panel) => panel.id),
+            painted: panels.filter((panel) => panel.hidden && getComputedStyle(panel).clipPath === 'none' && panel.getBoundingClientRect().height > 2).length,
+            inView: !!tab && tab.left >= row.left - 1 && tab.right <= row.right + 1,
+            scroll: document.documentElement.scrollWidth - innerWidth,
+        };
+    }"""
+
+    def show(width="20rem", fixture=None, started=True, rtl=False, **options):
+        page = show_fixture(browser, path, f'<div id="box" style="inline-size: {width}">{fixture or markup()}</div>', rtl=rtl, **options)
+        if started:
+            page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.refresh(document.querySelector('#box')))")
+        return page
+
+    page = show(started=False)
+    found = page.evaluate(state)
+    check("tabs without a script: every section shows and the links stay links",
+          len(found["open"]) == len(names) and found["chosen"] is None and page.locator("#box a[href='#t1']").count() == 1 and found["scroll"] <= 0, found)
+    page.context.close()
+
+    for rtl in (False, True):
+        page = show(rtl=rtl)
+        name = f"tabs{' rtl' if rtl else ''}"
+        forward, back = ("ArrowLeft", "ArrowRight") if rtl else ("ArrowRight", "ArrowLeft")
+        page.locator("#box [role=tab]").first.focus()
+        seen = []
+        for key in (back, forward, "End", "Home", forward):
+            page.keyboard.press(key)
+            found = page.evaluate(state)
+            seen.append((found["chosen"], found["focused"] == found["chosen"], found["open"], found["inView"], found["scroll"] <= 0))
+        want = [(names[i], True, [f"t{i}"], True, True) for i in (len(names) - 1, 0, len(names) - 1, 0, 1)]
+        check(f"{name}: arrows, Home and End choose, focus and keep the tab whole in view, one panel open", seen == want, seen)
+        page.context.close()
+
+    page = show()
+    page.locator("#box [role=tab]").first.focus()
+    stops = page.evaluate("[...document.querySelectorAll('#box [role=tab]')].filter((tab) => tab.tabIndex === 0).length")
+    page.keyboard.press("Tab")
+    check("tabs: one stop for Tab, then into the panel", stops == 1 and page.evaluate("document.activeElement.id") == "t0", stops)
+    page.locator("#box [role=tab]", has_text="Find us").click()
+    page.locator("#box [role=tab]", has_text="Menu").click()
+    page.go_back()
+    page.wait_for_timeout(100)
+    found = page.evaluate(state)
+    check("tabs: Back returns to the tab before", found["chosen"] == "Find us" and found["hash"] == "#t2" and found["open"] == ["t2"], found)
+    page.go_back()
+    page.wait_for_timeout(100)
+    found = page.evaluate(state)
+    check("tabs: Back past the first choice shows the first tab again", found["chosen"] == "Hours" and found["hash"] == "", found)
+    page.evaluate("location.hash = 'in5'")
+    page.wait_for_timeout(100)
+    found = page.evaluate(state)
+    check("tabs: a link into a hidden panel opens it", found["chosen"] == names[5] and found["open"] == ["t5"] and found["inView"], found)
+    spoken = page.locator("#box .dp-tabs").aria_snapshot()
+    check("tabs: screen readers get a named tab list, the selected tab and its panel",
+          'tablist "Shop"' in spoken and f'tab "{names[5]}" [selected]' in spoken and f'tabpanel "{names[5]}"' in spoken, spoken)
+    page.context.close()
+
+    page = show(started=False)
+    page.evaluate("location.hash = 't3'")
+    page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.refresh(document.querySelector('#box')))")
+    check("tabs: the address opens its tab on setup", page.evaluate(state)["chosen"] == names[3])
+    page.evaluate("""() => {
+        const set = document.querySelector('#box .dp-tabs');
+        set.querySelector('.dp-tabs-list').insertAdjacentHTML('beforeend', '<a class="dp-tabs-tab" href="#new">New</a>');
+        set.insertAdjacentHTML('beforeend', '<section class="dp-tabs-panel" id="new"><h3>New</h3></section>');
+        return import('/dist/js/depth-ui.js').then((dp) => dp.refresh(set.querySelector('.dp-tabs-list')));
+    }""")
+    page.locator("#box [role=tab]", has_text="New").click()
+    check("tabs: one added later works after refresh", page.evaluate(state)["open"] == ["new"])
+    if page.evaluate("'onbeforematch' in document"):
+        page.evaluate("document.querySelector('#in6').dispatchEvent(new Event('beforematch', { bubbles: true }))")
+        check("tabs: find in page opens the panel it found", page.evaluate(state)["chosen"] == names[6])
+    page.context.close()
+
+    for version in ("basic", "rendered"):
+        page = show(fixture=markup(" dp-card"), saved={"version": version})
+        found = page.evaluate(state)
+        check(f"tabs {version}: a hidden panel that is a card paints nothing", found["painted"] == 0 and found["open"] == ["t0"], found)
+        page.context.close()
+
+    wide = f'<div style="display: flex"><div style="flex: 1; min-inline-size: 0">{markup()}</div></div><div style="display: grid">{markup().replace("#t", "#u").replace("id=\"t", "id=\"u").replace("id=\"in", "id=\"other")}</div>'
+    page = show("100%", fixture=wide, window=320)
+    sizes = page.evaluate("[...document.querySelectorAll('#box .dp-tabs-list')].map((row) => [row.scrollWidth > row.clientWidth, row.getBoundingClientRect().right <= innerWidth + 1])")
+    check("tabs: many of them scroll in their row, in a flex and a grid box too", sizes == [[True, True]] * 2 and page.evaluate(state)["scroll"] <= 0, sizes)
+    heights = page.evaluate("[...document.querySelectorAll('#box .dp-tabs-tab')].filter((tab) => tab.offsetHeight < 43.5).length")
+    check("tabs: every tab is at least 44px high", heights == 0, heights)
+    page.context.close()
+
+    page = show("60rem", forced_colors="active")
+    if page.evaluate("matchMedia('(forced-colors: active)').matches"):
+        bars = page.evaluate("[...document.querySelectorAll('#box .dp-tabs-tab')].slice(0, 2).map((tab) => getComputedStyle(tab).borderBottomColor)")
+        check("tabs forced colors: only the chosen tab has a bar that shows", bars[0] != bars[1], bars)
+    page.context.close()
+    check_part_page(browser, "tabs")
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, pagination=pagination, steps=steps, tabs=tabs, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

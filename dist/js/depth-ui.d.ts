@@ -13,7 +13,7 @@ export type Setting = keyof Choices;
 export type DpEventName = import('./events.js').DpEventName;
 /**
  * Starts everything on the page once: saved settings, the status line for
- * screen readers, the navigation, forms with data-dp-form, 3D objects, the
+ * screen readers, the navigation, tabs, forms with data-dp-form, 3D objects, the
  * accessibility panel and Rendered. Calling it again does nothing; use
  * refresh() for content that comes later.
  * @example dp.start()
@@ -27,7 +27,7 @@ export declare function start(options?: {
     panel?: false | import('./panel.js').PanelOptions;
 }): void;
 /**
- * Sets up Depth UI in content added after start(): navigation, menu buttons,
+ * Sets up Depth UI in content added after start(): navigation, tabs, menu buttons,
  * forms with data-dp-form, fields, tables, data-dp-dismiss buttons, 3D objects
  * and the Rendered effects. Safe to call as often as you like: what is set up already is left as it is. Call it once the
  * content is on the page; effects skip content that is not. It also stops

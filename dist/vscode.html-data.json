@@ -554,6 +554,26 @@
           "description": "One step. Give the current one aria-current step; those before it read as done."
         },
         {
+          "name": "dp-tabs",
+          "description": "Tabs made from links and sections. dp.start() turns them into tabs."
+        },
+        {
+          "name": "dp-tabs--fill",
+          "description": "Tabs of equal width that fill the row."
+        },
+        {
+          "name": "dp-tabs-list",
+          "description": "The row of links inside dp-tabs. Give it an aria-label."
+        },
+        {
+          "name": "dp-tabs-tab",
+          "description": "A link to one dp-tabs-panel by its id."
+        },
+        {
+          "name": "dp-tabs-panel",
+          "description": "One section of dp-tabs. Every one shows without a script."
+        },
+        {
           "name": "dp-badge",
           "description": "A short status, count or tag, sized from the text around it. Solid and neutral unless you add a tone or a style."
         },

@@ -159,6 +159,12 @@
                     "title": "Steps",
                     "also": ["components", "stepper", "wizard"],
                     "about": "Where you are in a task with an order, with finished and wrong steps marked."
+                },
+                {
+                    "file": "tabs.html",
+                    "title": "Tabs",
+                    "also": ["components", "tab panel"],
+                    "about": "Sections behind a row of tabs, which all show as plain sections without a script."
                 }
             ]
         },
