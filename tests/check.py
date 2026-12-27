@@ -337,12 +337,177 @@ def pictures(browser):
     page.context.close()
 
 
+# One of each state, in a themed preview: on the page's own surface, a deep card and a spark card
+FIELD_STATES = """<div class="dp-form">
+<div class="dp-field"><label class="dp-field-label" for="t-bare">Bare <span class="dp-field-hint">(optional)</span></label>
+  <input class="dp-input" id="t-bare" value="a"><p class="dp-field-hint">Untied hint</p></div>
+<div class="dp-field"><input class="dp-input" id="t-readonly" aria-label="a" value="a" readonly></div>
+<div class="dp-field"><input class="dp-input" id="t-disabled" aria-label="a" value="a" disabled></div>
+<div class="dp-field"><div class="dp-input-group" id="t-group-off"><input class="dp-input" aria-label="a" value="a" disabled><span class="dp-input-group-text">kg</span></div></div>
+<div class="dp-field"><input class="dp-input" id="t-wrong" aria-label="a" aria-invalid="true"></div>
+<div class="dp-field"><textarea class="dp-input" id="t-area" aria-label="a"></textarea></div>
+<div class="dp-field"><select class="dp-input" id="t-list" aria-label="a"><option>a</option></select></div>
+<div class="dp-field"><div class="dp-input-group" id="t-group"><input class="dp-input" aria-label="a"><button type="button" class="dp-button dp-button--small">Go</button></div></div>
+<div class="dp-field"><div class="dp-one-time-code" id="t-code"><input class="dp-one-time-code-input" aria-label="a" maxlength="4"></div></div>
+<div class="dp-field"><div class="dp-choices"><label class="dp-choice"><input type="checkbox"><span id="t-chip">a</span></label>
+  <label class="dp-choice"><input type="checkbox" aria-invalid="true"><span id="t-chip-wrong">a</span></label></div></div>
+<div class="dp-field"><label class="dp-switch">a<input type="checkbox" role="switch" id="t-switch" aria-invalid="true"></label></div>
+</div>"""
+
+FIELD_LOOK = """() => {
+    const look = (id) => { const s = getComputedStyle(document.getElementById(id));
+        return { edge: s.borderTopStyle, width: s.borderTopWidth, color: s.borderTopColor, fill: s.backgroundColor, radius: s.borderTopLeftRadius,
+                 ring: s.outlineStyle, shadow: s.boxShadow, code: [s.getPropertyValue('--dp-code-line'), s.getPropertyValue('--dp-code-fill')].join('|') }; };
+    return Object.fromEntries([...document.querySelectorAll('[id^=t-]')].map((element) => [element.id, look(element.id)]));
+}"""
+
+
+# A form as written for 0.5.0: everything it shows is tied by hand, and it has what a page may hold besides
+OLD_FORM = """<form class="dp-form" action="#">
+<div class="dp-field dp-form-row" id="old-row"><label class="dp-field-label" for="old-first">First <!--a comment--></label>
+  <input class="dp-input" id="old-first" required></div>
+<div class="dp-field"><label class="dp-field-label" for="old-mail">Email</label>
+  <input class="dp-input" id="old-mail" type="email" required aria-describedby="old-mail-hint">
+  <p class="dp-field-hint" id="old-mail-hint">Only for this order.</p>
+  <p class="dp-field-hint" style="display: none">Shown to members.</p>
+  <p class="dp-field-error" hidden>That address is taken.</p></div>
+<div class="dp-field"><label><input type="checkbox" name="terms" required> Terms</label>
+  <label><input type="checkbox" name="news" checked> News</label></div>
+<div class="dp-actions"><button class="dp-button" type="submit">Send</button></div>
+</form>"""
+
+# Every attribute of the form, and where its controls and words sit
+OLD_FORM_LOOK = """() => { const form = document.querySelector('[data-doc-preview] form');
+    return [...form.querySelectorAll('*')].map((e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect(), o = form.getBoundingClientRect();
+        const place = e.getClientRects().length ? [r.x - o.x, r.y - o.y, r.width].map(Math.round).join() : 'no box'; // a hidden one has no place to compare
+        return [e.localName, [...e.attributes].map((a) => `${a.name}=${a.value}`).sort().join(' '), place, s.display, s.borderTopStyle, s.borderTopWidth, s.borderTopColor, s.backgroundColor]; }); }"""
+
+# Both states at once, and a theme whose fields have no edge of their own
+STATE_EDGES = """() => { const at = document.querySelector('[data-doc-preview]');
+    at.innerHTML = `<div style="--dp-field-fill: #eee; --dp-field-line: transparent">
+      <input class="dp-input" id="e-open"><input class="dp-input" id="e-readonly" readonly><input class="dp-input" id="e-disabled" disabled>
+      <input class="dp-input" id="e-both" readonly disabled>
+      <div class="dp-input-group" id="e-group"><input class="dp-input" readonly disabled></div>
+      <div class="dp-input-group" id="e-group-disabled"><input class="dp-input" disabled></div>
+      <div class="dp-one-time-code" id="e-code"><input class="dp-one-time-code-input" maxlength="4" disabled></div></div>`;
+    const style = (id) => getComputedStyle(document.getElementById(id));
+    return { edges: ['e-both', 'e-disabled', 'e-group', 'e-group-disabled'].map((id) => `${style(id).borderTopStyle} ${style(id).borderTopWidth}`),
+             colors: ['e-open', 'e-readonly', 'e-disabled', 'e-group'].map((id) => style(id).borderTopColor),
+             code: style('e-code').getPropertyValue('--dp-code-line') }; }"""
+
+
+def field_keeps_old_forms(browser):
+    """A form written for 0.5.0 stays as it was, and the two states keep their edges"""
+    page = open_page(browser, "docs/form.html", reduced_motion="reduce")
+    page.evaluate("(html) => { document.querySelector('[data-doc-preview]').innerHTML = html; }", OLD_FORM)
+    before = page.evaluate(OLD_FORM_LOOK)
+    page.evaluate("async () => (await import('../dist/js/depth-ui.js')).refresh(document.querySelector('[data-doc-preview]'))")
+    after = page.evaluate(OLD_FORM_LOOK)
+    changed = [pair for pair in zip(before, after) if pair[0] != pair[1]]
+    check("fields: an older form keeps its attributes and its look, with hidden words left untied", len(before) == len(after) and not changed, changed[:3])
+    columns = page.evaluate("getComputedStyle(document.getElementById('old-row')).gridTemplateColumns.split(' ').length")
+    check("fields: a field that is also a form row keeps its columns", columns > 1, columns)
+    found = page.evaluate(STATE_EDGES)
+    check("fields: read only and disabled at once looks disabled", found["edges"][0] == found["edges"][1] and found["edges"][2] == found["edges"][3] and "dashed" in found["edges"][0], found["edges"])
+    open_edge, *state_edges = found["colors"]
+    check("fields: the states keep an edge when the field's own line is clear",
+          open_edge == "rgba(0, 0, 0, 0)" and "rgba(0, 0, 0, 0)" not in state_edges and "transparent" not in found["code"], found)
+    page.context.close()
+
+
+def field_ties_what_shows(browser):
+    """Only words a visitor can see are tied, as soon as they show, and a field in a popover keeps one error line"""
+    page = open_page(browser, "docs/form.html", reduced_motion="reduce")
+    page.evaluate("""async () => {
+        document.querySelector('[data-doc-preview]').innerHTML = `
+            <div class="dp-field"><label for="s-taken">Email</label><input class="dp-input" id="s-taken">
+              <p class="dp-field-error" style="visibility: hidden">That address is taken</p></div>
+            <div class="dp-field"><label for="s-late">Name</label><input class="dp-input" id="s-late"><p class="dp-field-hint" id="s-hint" hidden>As on your card</p></div>
+            <form data-dp-form><div class="dp-field" popover id="s-field"><label for="s-empty">City</label><input class="dp-input" id="s-empty" required></div><button>Send</button></form>`;
+        document.getElementById('s-late').addEventListener('input', (event) => { document.getElementById('s-hint').hidden = !event.target.value; });
+        (await import('../dist/js/depth-ui.js')).refresh(document.querySelector('[data-doc-preview]'));
+    }""")
+    described = "(id) => document.getElementById(id).getAttribute('aria-describedby')"
+    check("fields: an error that can't be seen isn't read out", page.evaluate(described, "s-taken") is None, page.evaluate(described, "s-taken"))
+    page.fill("#s-late", "A")
+    shown = page.evaluate(described, "s-late")
+    page.fill("#s-late", "")
+    check("fields: a hint the page shows while typing is tied at once, and let go once it hides", shown == "s-hint" and page.evaluate(described, "s-late") is None, shown)
+    page.evaluate("""() => { document.getElementById('s-field').showPopover(); const form = document.querySelector('[data-doc-preview] form'); for (let n = 0; n < 3; n += 1) form.requestSubmit(); }""")
+    lines = page.locator("#s-field .dp-field-error").count()
+    check("fields: a field that is a popover gets one error line, however often it is sent", lines == 1, lines)
+    page.context.close()
+
+
+def field_structure(browser):
+    """Every kind of field: what is tied to it, how each state shows and what the --dp-field- settings reach"""
+    put = "([html, card]) => { const at = document.querySelector('[data-doc-preview]'); at.innerHTML = card ? `<div class=\"dp-card ${card}\">${html}</div>` : html; }"
+    for card in ("", "dp-card--deep", "dp-card--spark"):
+        name = card or "the page"
+        page = open_page(browser, "docs/form.html", reduced_motion="reduce")
+        page.evaluate(put, [FIELD_STATES, card])
+        page.evaluate("async () => { const dp = await import('../dist/js/depth-ui.js'); dp.refresh(document.querySelector('[data-doc-preview]')); }")
+        tied = page.evaluate("""() => (document.getElementById('t-bare').getAttribute('aria-describedby') || '').split(' ')
+            .filter(Boolean).map((id) => document.getElementById(id).textContent)""")
+        check(f"fields: a hint nobody tied is tied, the label's own mark isn't, on {name}", tied == ["Untied hint"], tied)
+        found = page.evaluate(FIELD_LOOK)
+        edges = [found[one]["edge"] for one in ("t-bare", "t-readonly", "t-disabled", "t-group-off")]
+        check(f"fields: editable, read only and disabled have their own edge, on {name}", edges == ["solid", "double", "dashed", "dashed"], edges)
+        check(f"fields: a wrong chip differs from a right one, on {name}", found["t-chip-wrong"]["shadow"] != found["t-chip"]["shadow"], found["t-chip-wrong"])
+        check(f"fields: a wrong switch gets a ring, on {name}", found["t-switch"]["ring"] == "solid", found["t-switch"])
+        if card:
+            fill = found["t-group-off"]["fill"]
+            check(f"fields: a disabled group keeps the card's color, on {name}", fill == "rgba(0, 0, 0, 0)", fill)
+        page.context.close()
+
+    for version in VERSIONS:
+        page = open_page(browser, "docs/form.html", saved={"version": version}, reduced_motion="reduce")
+        page.evaluate(put, [FIELD_STATES, ""])
+        before = page.evaluate(FIELD_LOOK)
+        page.evaluate("document.documentElement.setAttribute('style', '--dp-field-fill: rgb(1, 2, 3); --dp-field-line: rgb(4, 5, 6); --dp-field-radius: 7px')")
+        page.wait_for_timeout(300)
+        after = page.evaluate(FIELD_LOOK)
+        boxes = {one: (after[one]["fill"], after[one]["color"], after[one]["radius"]) for one in ("t-bare", "t-area", "t-list", "t-group")}
+        check(f"fields: the settings reach every box, {version}", all(box == ("rgb(1, 2, 3)", "rgb(4, 5, 6)", "7px") for box in boxes.values()), boxes)
+        check(f"fields: the settings reach the code boxes, {version}", after["t-code"]["code"] == "rgb(4, 5, 6)|rgb(1, 2, 3)", after["t-code"]["code"])
+        check(f"fields: the settings leave states and chips alone, {version}",
+              after["t-disabled"]["fill"] == before["t-disabled"]["fill"] and after["t-chip"] == before["t-chip"], (after["t-disabled"], after["t-chip"]))
+        page.context.close()
+
+    if ENGINE == "chrome":  # WebKit has no forced colors
+        page = open_page(browser, "docs/form.html", forced_colors="active", reduced_motion="reduce")
+        page.evaluate(put, [FIELD_STATES, ""])
+        found = page.evaluate(FIELD_LOOK)
+        widths = [found[one]["width"] for one in ("t-wrong", "t-chip-wrong")]
+        check("fields: in forced colors a wrong box has a thicker edge", widths == ["3px", "3px"] and found["t-bare"]["width"] != "3px", (widths, found["t-bare"]["width"]))
+        page.context.close()
+
+    for name, width, direction in (("320px", 320, "ltr"), ("right to left", 375, "rtl"), ("wide", 1280, "ltr")):
+        page = open_page(browser, "docs/form.html", width, saved={"text": "150"} if width == 320 else None, reduced_motion="reduce")
+        page.evaluate(f"document.documentElement.dir = '{direction}'")
+        # Every example with its errors showing
+        for button in page.locator(".doc-preview [type=submit]").all()[:2]:
+            button.click()
+        out = page.evaluate("""[...document.querySelectorAll('.doc-preview .dp-field > *')].filter((part) => { if (!part.getClientRects().length) return false;
+            const outer = part.parentElement.getBoundingClientRect(), box = part.getBoundingClientRect();
+            return box.left < outer.left - 1 || box.right > outer.right + 1; }).map((part) => part.outerHTML.slice(0, 80))""")
+        check(f"fields: every part stays in its field, {name}", not out, out[:3])
+        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        check(f"fields: no sideways scroll with every kind, {name}", over <= 0, over)
+        last = page.evaluate("[...document.querySelectorAll('.doc-preview .dp-field:has(> .dp-field-error:not(:empty))')].map((f) => f.lastElementChild.className)")
+        check(f"fields: the error is last in its field, {name}", len(last) >= 3 and set(last) == {"dp-field-error"}, last)
+        found = Axe().run(page).response["violations"]
+        check(f"axe: every kind of field, with problems, {name}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+        page.context.close()
+
+
 def forms(browser):
     # Fields, choices and errors on a deep or spark card take the card's colors and stay readable
     page = open_page(browser, SHOP, reduced_motion="reduce")
     fails = page.evaluate("() => {" + COLOR_MATH + """
         const controls = '<input class="dp-input" value="a" placeholder="b"><textarea class="dp-input">a</textarea><select class="dp-input"><option>a</option></select>'
             + '<input class="dp-input" value="a" disabled><input class="dp-input" value="a" aria-invalid="true">'
+            + '<input class="dp-input" value="a" readonly>'
             + ['', 'checked', 'disabled', 'checked disabled'].map((state) => `<label class="dp-choice"><input type="checkbox" ${state}><span>a</span></label>`).join('')
             + '<p class="dp-field-error">a</p>';
         const holder = document.createElement('div');
@@ -384,6 +549,9 @@ def forms(browser):
     }""")
     check("form: fields, choices and errors on deep and spark cards are readable", not fails, (len(fails), fails[:6]))
     page.context.close()
+    field_structure(browser)
+    field_keeps_old_forms(browser)
+    field_ties_what_shows(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)

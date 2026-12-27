@@ -6,6 +6,8 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### New
 
+Every kind of field has one structure: label, control, hint and count in any order, then the error line. `dp.start()` ties shown hints, units, counts and written errors to their controls, also where the page didn't. A `dp-field-hint` inside the label marks a question, such as "(optional)", and stays out of the form's summary. `--dp-field-fill`, `--dp-field-line` and `--dp-field-radius` change inputs, textareas, lists and input groups, and the first two a one-time code's boxes; chips and switches keep their look. Read only inputs have a double edge in a well.
+
 Depth levels: `data-dp-depth="0"` to `"5"` on any surface sets how far it sits from the page, from sunken to topmost: the side of a slab a pixel thicker at each level, with tone and shadow, and one light from the upper left. It works with every card option, leaves color blocks their own color and never changes the stacking order. `--dp-depth-lift` sets how far the shadows reach and `--dp-depth-shade` their color.
 
 Tiles can be tall: `dp-tile--tall` and `dp-tile--taller` sit beside two or three short ones, which keep their own height; one tall tile stops every row of its grid stretching. `dp-tiles--natural` does that without a tall tile, `dp-tile--fill` stretches one tile, `dp-tiles--dense` packs gaps (and can leave the page's order), and `--dp-tiles-row-gap` and `--dp-tiles-column-gap` set the two spaces apart.
@@ -15,6 +17,12 @@ Cards can set a picture beside their words (`dp-card--side`), which moves above 
 `dp-button--icon` makes an icon-only button a square. The docs show how the layout classes set a button's width: as wide as its words, as wide as its space, or two the same width.
 
 ### Fixes
+
+A choice chip or a switch with a wrong answer is marked, not only the line under it. A disabled input has a dashed edge on every surface, as groups and chips had. A disabled input group on a deep or spark card keeps the card's color, where its value was hard to read. In forced colors a wrong input has a thicker edge; it looked like a right one.
+
+On a small screen with large text, a date input no longer pushes its field past the box around it.
+
+Two controls in one field share one error line, which the second no longer clears, and a field inside another keeps its own. Pressing Enter in the only wrong field reads its error.
 
 In a flush card the foot stays at the bottom, and a compact flush card's text is compact too. A second `dp-card-action` sits under the first instead of halfway up the card.
 
