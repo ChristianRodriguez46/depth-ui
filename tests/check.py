@@ -5869,6 +5869,14 @@ ALERT_FIXTURE = """<div class="dp-card" style="width: 20rem"><div class="dp-aler
 <div style="width: 20rem"><div class="dp-alert dp-alert--banner" data-case="narrow"><p class="dp-alert-text">Words</p><div class="dp-actions"><a class="dp-link" href="#a">Go</a></div></div></div>
 <div class="dp-card dp-card--deep"><div class="dp-alert" data-case="deep"><p class="dp-alert-text">On a deep card</p></div></div>"""
 
+# Boxes that take their width from what they hold, which a banner can't give by its words
+BANNER_BOXES = {
+    "a centered column": "display: flex; flex-direction: column; align-items: center",
+    "a row": "display: flex",
+    "a grid": "display: grid; grid-template-columns: 1fr",
+    "an inline box": "display: inline-block",
+}
+
 ALERT_SHAPES = """() => {
     const at = (name) => document.querySelector(`[data-case="${name}"]`);
     const box = (el) => el.getBoundingClientRect();
@@ -5877,6 +5885,7 @@ ALERT_SHAPES = """() => {
     const outer = at('outer'), title = outer.querySelector('.dp-alert-title'), close = outer.querySelector('.dp-close');
     return {
         icons: [shown('outer'), shown('inner')],
+        cut: [title, at('inner').querySelector('.dp-alert-text')].map((el) => el.scrollWidth - el.clientWidth),
         spills: [...document.querySelectorAll('.dp-alert, .dp-alert *')].filter((el) => box(el).right > box(el.closest('.dp-alert').parentElement).right + 1).length,
         level: Math.abs((box(close).top + box(close).height / 2) - (box(title).top + parseFloat(getComputedStyle(title).lineHeight) / 2)),
         target: [box(close).width, box(close).height],
@@ -5917,6 +5926,14 @@ def alert(browser):
         check(f"alert, {width}px: nothing spills in a dialog", found == [0, []], found)
         page.context.close()
 
+    # Up to 272px wide the inline box is left out: nothing tells it how much room there is
+    for width, boxes in ((272, list(BANNER_BOXES)[:3]), (1280, list(BANNER_BOXES))):
+        page = place_uses(browser, "docs/alert.html", "".join(f'<div style="{BANNER_BOXES[box]}">{sample_alert(box, "dp-alert--banner")}</div>' for box in boxes), width)
+        widths = page.evaluate("[...document.querySelectorAll('.dp-alert')].map((el) => el.offsetWidth)")
+        found = find_spills(page, ".dp-alert, .dp-alert *")
+        check(f"alert, {width}px: a banner keeps a readable width in {', '.join(boxes)}", min(widths) >= 200 and found == [0, []], [widths, found])
+        page.context.close()
+
     page = place_uses(browser, "docs/alert.html", ALERT_USES, 1280)
     page.get_by_role("button", name="Dismiss card").focus()
     page.keyboard.press("Enter")
@@ -5943,7 +5960,7 @@ def alert(browser):
         page.evaluate("([html, dir]) => { document.body.innerHTML = html; document.documentElement.dir = dir; }", [ALERT_FIXTURE, direction])
         found = page.evaluate(ALERT_SHAPES)
         check(f"alert, {direction}: the ring shows by the alert's own tone, not one around it", found["icons"] == [True, False], found)
-        check(f"alert, {direction}: a long word stays inside a 20rem box", found["spills"] == 0, found)
+        check(f"alert, {direction}: a long word stays inside a 20rem box", found["spills"] == 0 and max(found["cut"]) <= 0, found)
         check(f"alert, {direction}: the close button sits level with the first line, 44px", found["level"] <= 2 and min(found["target"]) >= 44, found)
         check(f"alert, {direction}: on a deep card it takes the card's color", found["deep"], found)
         if direction == "ltr":
