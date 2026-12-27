@@ -4592,6 +4592,8 @@ def search_reference(browser):
         check(f"search: '{typed}' finds {title}", title in found[:11], found[:6])
     found = [entry["title"] for entry in listed("layout")]
     check("search: 'layout' finds every layout page", {"Stack, cluster, split, grid", "Tiles", "Hero", "List, table, gallery", "Sidebar", "Table"} <= set(found), found[:12])
+    found = [entry["title"] for entry in listed("lay") if not entry["name"]]
+    check("search: a page's other words are found from their start: 'lay' is not in 'overlays'", "Tiles" in found and "Dialog" not in found, found[:12])
     found = listed("say what's happening")
     check("search: a group's name finds its pages and shows it", [e["title"] for e in found[:4]] == ["Toast", "Progress", "Spinner", "Loading"]
           and all(e["context"] == "Say what's happening" for e in found[:4]), found[:4])

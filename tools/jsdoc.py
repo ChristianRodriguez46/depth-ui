@@ -137,7 +137,8 @@ def add_tag(entry, tag, value, objects, file):
 def read_signature(code):
     """The arguments a function takes, from the code that follows its name: the name
     of each, or None for one that is taken apart, such as { send, sent }."""
-    # It can't read a regular expression in a default value that holds a quote, bracket or comma
+    # It can't read a default value with a regular expression that holds a quote, bracket or comma,
+    # or with one template string inside another
     # Brackets and commas inside strings and comments are not the signature's
     code = re.sub(r"('(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"|`(?:\\.|[^`\\])*`)|/\*.*?\*/|//[^\n]*",
                   lambda match: "0" if match[1] else " ", code, flags=re.S)

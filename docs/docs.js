@@ -875,8 +875,9 @@ const normalize = (text) =>
 const makeEntry = (entry, found) => ({ ...entry, text: normalize(entry.title), words: normalize(found) });
 
 const pageEntries = searchIndex.map((page) => {
-    const also = normalize((page.also ?? []).join(' ')); // other words for the page, found but never shown
-    return makeEntry({ title: page.title, context: page.group, address: page.file, headings: page.headings, also }, `${page.title} ${page.group} ${also}`);
+    // Other words for the page, found but never shown. Each has a space before it, so ' com' finds only words that start with it
+    const also = ` ${normalize((page.also ?? []).join(' '))}`;
+    return makeEntry({ title: page.title, context: page.group, address: page.file, headings: page.headings, also }, `${page.title} ${page.group}`);
 });
 const headingEntries = searchIndex.flatMap((page) =>
     page.headings.map(([anchor, heading]) => makeEntry({ title: heading, context: page.title, address: `${page.file}#${anchor}` }, `${heading} ${page.title}`))
@@ -892,7 +893,7 @@ const nameEntries = names.map(([name, description, address]) => {
 function rankTitle(entry, query) {
     if (entry.text.startsWith(query)) return 0;
     if (entry.text.includes(query)) return 1;
-    return entry.also?.includes(query) ? 2 : 3;
+    return entry.also?.includes(` ${query}`) ? 2 : 3;
 }
 
 /** The same for a name. @param {string} typed - As typed, which tells --dp-bend from dp-bend. */
@@ -935,7 +936,7 @@ function findEntries(typed) {
     const terms = query.split(' ');
     const findBest = (entries, rank) =>
         entries
-            .filter((entry) => terms.every((term) => entry.words.includes(term)))
+            .filter((entry) => terms.every((term) => entry.words.includes(term) || entry.also?.includes(` ${term}`)))
             .sort((a, b) => rank(a) - rank(b))
             .slice(0, MOST_OF_A_KIND);
     const [pages, headings] = [pageEntries, headingEntries].map((entries) => findBest(entries, (entry) => rankTitle(entry, query)));
