@@ -1374,7 +1374,12 @@
 /* The header covers the rows under it, so it takes the color of the card it is on */
 .dp-card .dp-table--sticky { --dp-table-head-fill: var(--dp-raised); }
 :where(.dp-card) .dp-card .dp-table--sticky { --dp-table-head-fill: var(--dp-sunken); }
-:is(.dp-card--deep, .dp-card--spark) .dp-table--sticky { --dp-table-head-fill: var(--dp-card-tone); }
+:is(.dp-card--deep, .dp-card--spark) .dp-table--sticky {
+    --dp-table-head-fill: var(--dp-card-tone);
+
+    /* The words that go with it: a themed box there can still have the card's */
+    & thead th { color: var(--dp-ink); }
+}
 
 /* In a narrow box each row reads as a small record: its heading, then each
    value under its data-label. The sort buttons stay, in a row of their own. */
