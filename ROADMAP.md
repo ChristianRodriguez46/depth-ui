@@ -26,7 +26,7 @@ flowchart TD
     classDef later fill:#3d4b63,stroke:#3d4b63,color:#ffffff
     class v050,surfaces done
     class rest now
-    class depth,rest,v070,v080,v090,v100 later
+    class v070,v080,v090,v100 later
 ```
 
 Green is done, brown is being built, blue-gray is still to come.
