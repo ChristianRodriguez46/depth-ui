@@ -748,6 +748,38 @@
         {
           "name": "dp-description-list-action",
           "description": "A dd with a link or button for its row, at the end of it. Use inside dp-description-list."
+        },
+        {
+          "name": "dp-timeline",
+          "description": "Events in order, on an ol: each item has a mark and a line to the next."
+        },
+        {
+          "name": "dp-timeline-item",
+          "description": "One event in a dp-timeline. Put a time element and any content in it."
+        },
+        {
+          "name": "dp-timeline-item--ok",
+          "description": "A timeline item for something that went well. Use with dp-timeline-item."
+        },
+        {
+          "name": "dp-timeline-item--danger",
+          "description": "A timeline item for a problem. Use with dp-timeline-item."
+        },
+        {
+          "name": "dp-timeline-item--spark",
+          "description": "A timeline item in the bright accent color of the theme. Use with dp-timeline-item."
+        },
+        {
+          "name": "dp-timeline-item--deep",
+          "description": "A timeline item in the dark, deep color of the theme. Use with dp-timeline-item."
+        },
+        {
+          "name": "dp-timeline-title",
+          "description": "A short heading for a timeline item."
+        },
+        {
+          "name": "dp-timeline-mark",
+          "description": "An icon or a character in place of a timeline item's dot."
         }
       ]
     },
@@ -1062,6 +1094,10 @@
     {
       "name": "data-dp-collapsed",
       "description": "On a dp-sidebar: shows icons only. The collapse button sets it; you can set it too."
+    },
+    {
+      "name": "data-dp-coming",
+      "description": "On a dp-timeline-item that hasn't happened yet: a hollow, dashed mark and a dashed line."
     }
   ]
 }

@@ -93,7 +93,11 @@
             "--dp-dialog-away",
             "--dp-menu-surface",
             "--dp-menu-danger",
-            "--dp-menu-across"
+            "--dp-menu-across",
+            "--dp-timeline-fill",
+            "--dp-timeline-on",
+            "--dp-timeline-rim",
+            "--dp-timeline-line"
         ]
     },
     "classes": {
@@ -282,7 +286,15 @@
         "dp-menu-line": "A line between groups of menu items. Use an hr.",
         "dp-menu-key": "A keyboard shortcut shown at the end of a menu item. Use a kbd.",
         "dp-description-list": "A dl of terms and values: side by side with room, stacked when narrow.",
-        "dp-description-list-action": "A dd with a link or button for its row, at the end of it. Use inside dp-description-list."
+        "dp-description-list-action": "A dd with a link or button for its row, at the end of it. Use inside dp-description-list.",
+        "dp-timeline": "Events in order, on an ol: each item has a mark and a line to the next.",
+        "dp-timeline-item": "One event in a dp-timeline. Put a time element and any content in it.",
+        "dp-timeline-item--ok": "A timeline item for something that went well. Use with dp-timeline-item.",
+        "dp-timeline-item--danger": "A timeline item for a problem. Use with dp-timeline-item.",
+        "dp-timeline-item--spark": "A timeline item in the bright accent color of the theme. Use with dp-timeline-item.",
+        "dp-timeline-item--deep": "A timeline item in the dark, deep color of the theme. Use with dp-timeline-item.",
+        "dp-timeline-title": "A short heading for a timeline item.",
+        "dp-timeline-mark": "An icon or a character in place of a timeline item's dot."
     },
     "attributes": {
         "data-dp-depth": {
@@ -369,7 +381,8 @@
         "data-dp-code-length": { "description": "On a dp-one-time-code-input: how many digits it takes. The script sets it from maxlength." },
         "data-dp-over": { "description": "Set by the script on a dp-field-count when the text is longer than maxlength." },
         "data-dp-sidebar-toggle": { "description": "On a button inside a dp-sidebar: collapses it to icons and expands it again." },
-        "data-dp-collapsed": { "description": "On a dp-sidebar: shows icons only. The collapse button sets it; you can set it too." }
+        "data-dp-collapsed": { "description": "On a dp-sidebar: shows icons only. The collapse button sets it; you can set it too." },
+        "data-dp-coming": { "description": "On a dp-timeline-item that hasn't happened yet: a hollow, dashed mark and a dashed line." }
     },
     "tokens": {
         "--dp-table-row-space": "Space above and below the text of a table row.",
@@ -482,6 +495,7 @@
         "--dp-sidebar-width": "How wide a sidebar is when expanded. 16rem unless you change it.",
         "--dp-menu-in": "How long a dropdown menu takes to open.",
         "--dp-menu-out": "How long a dropdown menu takes to close.",
-        "--dp-description-list-term-width": "How wide the column of terms is beside the values. 12rem unless you change it."
+        "--dp-description-list-term-width": "How wide the column of terms is beside the values. 12rem unless you change it.",
+        "--dp-timeline-mark-size": "The width and height of a timeline's marks. 1.5rem unless you change it."
     }
 }

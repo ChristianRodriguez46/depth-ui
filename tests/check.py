@@ -1596,7 +1596,12 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
   <div class="dp-state"><h3 class="dp-state-title">Nothing yet</h3><p class="dp-state-text">State words</p></div>
   <p class="dp-form-status">Status</p><div data-dp-state="error"><p class="dp-form-status">Not sent</p></div><div data-dp-state="sent"><p class="dp-form-status">Sent</p></div>
   {DRAWN_FIELDS}
-  <dl class="dp-description-list"><div><dt>Term</dt><dd>Value with <a href="#a">a link</a></dd></div></dl>"""
+  <dl class="dp-description-list"><div><dt>Term</dt><dd>Value with <a href="#a">a link</a></dd></div></dl>
+  <ol class="dp-timeline"><li class="dp-timeline-item"><span class="dp-timeline-mark" data-edge>1</span><time datetime="2030-01-01">Jan 1</time><p>Words</p></li>
+    <li class="dp-timeline-item dp-timeline-item--ok"><span class="dp-timeline-mark" data-edge>2</span></li><li class="dp-timeline-item dp-timeline-item--danger"><span class="dp-timeline-mark" data-edge>3</span></li>
+    <li class="dp-timeline-item dp-timeline-item--spark"><span class="dp-timeline-mark" data-edge>4</span></li><li class="dp-timeline-item dp-timeline-item--deep"><span class="dp-timeline-mark" data-edge>5</span></li>
+    <li class="dp-timeline-item" aria-current="step"><span class="dp-timeline-mark">6</span><p class="dp-timeline-title">Now</p></li>
+    <li class="dp-timeline-item" data-dp-coming><span class="dp-timeline-mark" data-edge>7</span><time datetime="2030-01-02">Jan 2</time></li></ol>"""
 
 
 # What fills its own background with its card's color, and the badges on it
@@ -5848,7 +5853,50 @@ def description_list(browser):
         page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, description_list=description_list)
+TIMELINE = """<main id="box"><ol class="dp-timeline">
+    <li class="dp-timeline-item"><time datetime="2030-01-01">Jan 1</time><p>A long note. """ + "Sample words that wrap. " * 30 + """</p></li>
+    <li class="dp-timeline-item" aria-current="step"><span class="dp-timeline-mark" aria-hidden="true">2</span><time datetime="2030-01-02">Jan 2</time>
+      <p>one_very_long_word_without_any_space_in_it_that_has_to_break_somewhere_in_a_narrow_box</p>
+      <ol class="dp-timeline"><li class="dp-timeline-item"><p>Inside</p></li></ol></li>
+    <li class="dp-timeline-item" data-dp-coming><time datetime="2030-01-03">Jan 3</time><p>Coming: the end</p></li>
+  </ol></main>"""
+
+# What each outer item draws: its dot, its line and where its words start
+TIMELINE_PARTS = """() => [...document.querySelector('.dp-timeline').children].map((item) => {
+    const dot = getComputedStyle(item, '::before'), line = getComputedStyle(item, '::after'), box = item.getBoundingClientRect();
+    const words = item.querySelector('p').getBoundingClientRect(), mark = item.querySelector(':scope > .dp-timeline-mark');
+    return { dot: dot.content !== 'none' && [parseFloat(dot.width), dot.borderTopStyle], mark: Boolean(mark),
+        line: line.content !== 'none' && [parseFloat(line.height), line.borderInlineStartStyle], height: box.height,
+        indent: document.documentElement.dir === 'rtl' ? box.right - words.right : words.left - box.left,
+        outline: getComputedStyle(mark || item, mark ? null : '::before').outlineStyle };
+})"""
+
+
+def timeline(browser):
+    """Timelines: the dot or mark, a line as tall as its item, the current and coming items, and right to left"""
+    for width, direction in ((1280, "ltr"), (320, "ltr"), (320, "rtl")):
+        page = part_page(browser, TIMELINE, width)
+        page.evaluate("(d) => document.documentElement.dir = d", direction)
+        name = f"timeline at {width} {direction}"
+        first, current, coming = page.evaluate(TIMELINE_PARTS)
+        check(f"{name}: an item gets a 12px dot, and a mark takes its place", first["dot"] == [12, "solid"] and current["mark"] and not current["dot"], (first, current))
+        check(f"{name}: the line runs the height of its item, and the last item has none",
+              all(item["line"] and item["height"] - item["line"][0] < 40 for item in (first, current)) and not coming["line"], (first, current, coming))
+        check(f"{name}: words start beside the marks, on the start side", all(30 <= item["indent"] <= 40 for item in (first, current, coming)), [i["indent"] for i in (first, current, coming)])
+        check(f"{name}: the current item has a ring", current["outline"] == "solid" and first["outline"] == "none", (current["outline"], first["outline"]))
+        check(f"{name}: a coming item is hollow and dashed, as is the line up to it",
+              coming["dot"][1] == "dashed" and current["line"][1] == "dashed" and first["line"][1] == "solid", (coming, current["line"]))
+        check(f"{name}: nothing sticks out", page.evaluate(FITS))
+        check_axe(page, name)
+        page.evaluate("document.querySelector('.dp-timeline').lastElementChild.hidden = true")
+        check(f"{name}: no line leads to a hidden item", page.evaluate(TIMELINE_PARTS)[1]["line"] is False)
+        page.evaluate("document.querySelectorAll('.dp-timeline-item > :not(.dp-timeline-mark)').forEach((words) => words.remove())")
+        check(f"{name}: empty items keep their marks apart", all(item["height"] >= 40 for item in page.evaluate(
+            "[...document.querySelectorAll('.dp-timeline > :not([hidden])')].map((item) => ({ height: item.offsetHeight }))")))
+        page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, description_list=description_list, timeline=timeline)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

@@ -84,6 +84,12 @@
                     "title": "Description list",
                     "also": ["components"],
                     "about": "Terms and values, side by side with room and stacked when narrow."
+                },
+                {
+                    "file": "timeline.html",
+                    "title": "Timeline",
+                    "also": ["components"],
+                    "about": "Events in order, each with a mark and a line to the next."
                 }
             ]
         },
