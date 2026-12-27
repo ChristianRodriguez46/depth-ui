@@ -195,7 +195,7 @@
         "dp-input": "A text input, textarea or select with Depth UI's look.",
         "dp-choices": "A group of dp-choice options, such as radio buttons.",
         "dp-choice": "One radio button or checkbox with its text.",
-        "dp-switch": "An on and off switch. Put it on a checkbox.",
+        "dp-switch": "An on and off switch. Put it on the label around a checkbox.",
         "dp-state": "A message that replaces a region while it is empty, loading or has an error.",
         "dp-state-title": "The title of a dp-state.",
         "dp-state-text": "The text of a dp-state.",
@@ -334,7 +334,7 @@
             "values": { "empty": "There is nothing to show.", "error": "Something went wrong." }
         },
         "data-dp-retry": { "description": "On a button inside the error state: runs the loading again." },
-        "data-dp-reset": { "description": "On a button: puts the form back to empty." },
+        "data-dp-reset": { "description": "On the accessibility panel's 'Reset everything' button. The panel adds it." },
         "data-dp-content": { "description": "Marks where the content goes inside a region, so the skeletons can match it." },
         "data-dp-lines": {
             "description": "How many text lines a skeleton shows for this slot.",

@@ -890,8 +890,6 @@ PART_SECTIONS = ["Quick reference", "Examples", "Versions", "Sizes", "States", "
 ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "JavaScript", "Restyle it"}
 # A part page is one the page list gives an "about" line. These have one and are no part.
 NOT_PART_PAGES = {"javascript.html"}
-# Part pages that don't have these sections yet. Delete this list once they do.
-PAGES_WITHOUT_SECTIONS_YET = {"card.html", "toast.html", "panel.html", "motion.html", "depth.html", "themes.html", "object.html"}
 
 
 def docs_sections(browser, groups):
@@ -918,7 +916,7 @@ def docs_sections(browser, groups):
         links += [(path, target, anchor) for target, anchor in found["links"]]
         check(f"docs sections: no heading id is used twice: {name}", not found["twice"], found["twice"])
         check(f"docs sections: no section is empty: {name}", not found["empty"], found["empty"])
-        if name in parts and name not in PAGES_WITHOUT_SECTIONS_YET:
+        if name in parts:
             listed = [title for title in found["titles"] if title in PART_SECTIONS]
             ordered = sorted(set(listed), key=PART_SECTIONS.index)
             check(f"docs sections: a part page has the listed sections once, in order: {name}", listed == ordered and ALWAYS_THERE <= set(listed), found["titles"])

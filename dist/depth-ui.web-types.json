@@ -160,7 +160,7 @@
         },
         {
           "name": "data-dp-reset",
-          "description": "On a button: puts the form back to empty.",
+          "description": "On the accessibility panel's 'Reset everything' button. The panel adds it.",
           "value": {
             "kind": "plain",
             "type": "string"
@@ -736,7 +736,7 @@
         },
         {
           "name": "dp-switch",
-          "description": "An on and off switch. Put it on a checkbox."
+          "description": "An on and off switch. Put it on the label around a checkbox."
         },
         {
           "name": "dp-state",
