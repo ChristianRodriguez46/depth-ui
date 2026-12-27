@@ -4,6 +4,8 @@
         "classes": [],
         "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready", "data-dp-shown", "data-dp-field-ready"],
         "tokens": [
+            "--dp-card-side-picture",
+            "--dp-card-side-room",
             "--dp-card-well",
             "--dp-card-edge",
             "--dp-card-inset",

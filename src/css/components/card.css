@@ -77,6 +77,7 @@
 
     &:not(:popover-open) { display: none; }
 }
+
 .dp-card-text { color: var(--dp-muted); }
 
 .dp-card-meta {
@@ -135,76 +136,68 @@
     & > .dp-card-media:last-child { margin-block-end: 0; }
 }
 
-/* Flush, side and cover cards have no gap between rows, so the picture can meet
-   the edge; the words still need air between them. The foot keeps its auto
-   margin, and takes the air as padding. */
+/* Flush and cover cards have no gap between rows, so the picture can meet the
+   edge; the words still need air between them. The foot keeps its auto margin,
+   and takes the air as padding. */
 .dp-card--flush > :not(.dp-card-media) + :not(.dp-card-media, .dp-card-action),
-:is(.dp-card--side, .dp-card--cover) > :not(.dp-card-media) ~ :not(.dp-card-media, .dp-card-action) {
+.dp-card--cover > :not(.dp-card-media) ~ :not(.dp-card-media, .dp-card-action) {
     margin-block-start: var(--dp-space-2);
 }
 
 .dp-card--flush > :not(.dp-card-media) + .dp-card-action,
-:is(.dp-card--side, .dp-card--cover) > :not(.dp-card-media) ~ .dp-card-action { padding-block-start: var(--dp-space-4); }
+.dp-card--cover > :not(.dp-card-media) ~ .dp-card-action { padding-block-start: var(--dp-space-4); }
 
-/* The picture beside the words while the card is wide enough, above them when
-   it isn't: it reads the card's width, not the screen's. A picture written last
-   sits at the end. Every other part goes in one column, in the page's order.
-   Rows 1 to 40 hold the words, row 41 takes the spare height, and the feet at
-   the end of a card sit under it. A box that answers to its own width can't
-   take its width from its content, so it keeps at least this much, as in
-   hero.css. */
+/* An ordinary card while it is narrow. Once the card itself is wide enough, its
+   first picture sits at the start, or at the end when it is written last, from
+   edge to edge, and every other part makes room for it. A box that answers to
+   its own width can't take its width from its content, so it keeps at least
+   this much, as in hero.css. */
 .dp-card--side {
     container: dp-card-side / inline-size;
-    display: grid;
-    grid-template: repeat(40, auto) 1fr / minmax(0, min(50%, var(--dp-card-side-width, 12rem) - var(--dp-card-edge))) minmax(0, 1fr);
-    gap: 0 var(--dp-card-edge);
     min-inline-size: min(100%, 20rem);
 
     &.dp-wrap { min-inline-size: 0; } /* as in hero.css */
 
-    &:has(> .dp-card-media:last-child) { grid-template-columns: minmax(0, 1fr) minmax(0, min(50%, var(--dp-card-side-width, 12rem) - var(--dp-card-edge))); }
-
     /* A popover is as wide as its words, which would always stack it */
     &[popover] { inline-size: min(32rem, 100% - 2 * var(--dp-space-4)); }
 
-    & > * { grid-column: 1 / -1; }
-
-    & > .dp-card-media {
-        justify-self: stretch;
-
-        & img { position: absolute; inset: 0; }
+    &:has(> .dp-card-media:not(:only-child)) {
+        --dp-card-side-picture: min(50cqi, var(--dp-card-side-width, 12rem));
+        --dp-card-side-room: var(--dp-card-side-picture) 0px;
+        min-block-size: calc(var(--dp-card-side-width, 12rem) * 0.75); /* beside a word or two */
     }
 
-    & > * + .dp-card-media { margin-block-start: var(--dp-space-3); }
-    & > .dp-card-media:last-child:not(:only-child) { grid-row: 44; }
-    & > .dp-card-action:is(:has(+ .dp-card-action:last-child), :has(+ .dp-card-action + .dp-card-media:last-child)) { grid-row: 42; }
-    & > .dp-card-action:is(:last-child, :has(+ .dp-card-media:last-child)) { grid-row: 43; }
+    &:has(> .dp-card-media:last-child:not(.dp-card-media ~ *)) { --dp-card-side-room: 0px var(--dp-card-side-picture); }
+
+    /* Said in full, or WebKit takes the picture's height from the narrower text */
+    & > .dp-card-media { inline-size: calc(100% + 2 * var(--dp-card-edge)); }
 }
 
 @container dp-card-side (min-width: 26rem) {
-    .dp-card--side > :not(.dp-card-media),
-    .dp-card--side > .dp-card-media ~ .dp-card-media { grid-column: 2; }
+    /* The limit is for parts as wide as their box, such as tables and fields */
+    .dp-card--side:has(> .dp-card-media:not(:only-child)) > * {
+        max-inline-size: calc(100% - var(--dp-card-side-picture));
+        margin-inline: var(--dp-card-side-room);
+    }
 
     .dp-card--side > .dp-card-media:not(:only-child, .dp-card-media ~ *) {
-        grid-area: 1 / 1 / 45 / 2;
-        align-self: stretch;
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: var(--dp-card-side-picture);
+        max-inline-size: none;
         aspect-ratio: auto;
-        min-block-size: calc(var(--dp-card-side-width, 12rem) * 0.75);
-        margin: calc(-1 * var(--dp-card-edge));
-        margin-inline-end: 0;
+        margin: 0;
         border-radius: 0;
         border-start-start-radius: inherit;
         border-end-start-radius: inherit;
-    }
 
-    .dp-card--side:has(> .dp-card-media:last-child) > :not(.dp-card-media) { grid-column: 1; }
-
-    .dp-card--side > .dp-card-media:last-child:not(:only-child, .dp-card-media ~ *) {
-        grid-area: 1 / 2 / 45 / 3;
-        margin-inline: 0 calc(-1 * var(--dp-card-edge));
-        border-radius: 0;
-        border-start-end-radius: inherit;
-        border-end-end-radius: inherit;
+        &:last-child {
+            inset-inline: auto 0;
+            border-radius: 0;
+            border-start-end-radius: inherit;
+            border-end-end-radius: inherit;
+        }
     }
 
     /* A flush card pads only its first and last part: here the words beside the
