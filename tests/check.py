@@ -4738,6 +4738,18 @@ def cards_children(browser):
         page.context.close()
 
 
+# Waits until the title of a focused card has risen all the way, for ten seconds at most. A fixed wait is
+# too short when a busy machine draws no frames: the rise only starts with the next frame.
+RISEN = """async (name) => {
+    const card = document.getElementById(name), title = card.querySelector('.dp-card-title');
+    const risen = () => getComputedStyle(title).transform.startsWith('matrix3d') && !title.getAnimations().length;
+    const end = performance.now() + 10000;
+    while (!risen() && performance.now() < end) await new Promise((done) => setTimeout(done, 50));
+    const { overflow, transformStyle: style } = getComputedStyle(card);
+    return { overflow, style, focus: card.matches(':has(:focus-visible)'), risen: risen() };
+}"""
+
+
 def cards_extras(browser):
     """A tilted side or cover card's words still rise, a loading one keeps its picture's place, and odd contents behave"""
     words = f'<div class="dp-card-body">{CARD_WORDS}</div>'
@@ -4752,12 +4764,11 @@ def cards_extras(browser):
         before = title.bounding_box()["width"]
         page.locator(f"#{name} .dp-link").focus()
         page.keyboard.press("Shift")
-        page.wait_for_timeout(800)
+        found = page.evaluate(RISEN, name)
         after = title.bounding_box()["width"]
-        keeps = page.evaluate("""(name) => { const card = document.getElementById(name), style = getComputedStyle(card);
-            return [style.overflow, style.transformStyle, getComputedStyle(card.querySelector('.dp-card-title')).transform.startsWith('matrix3d')]; }""", name)
         # WebKit's boxes leave the perspective out, so only the other engines can measure the rise
-        check(f"cards: a tilted {name} card's words rise", keeps == ["visible", "preserve-3d", True] and (ENGINE == "webkit" or after > before * 1.01), (keeps, before, after))
+        check(f"cards: a tilted {name} card's words rise", found == {"overflow": "visible", "style": "preserve-3d", "focus": True, "risen": True}
+              and (ENGINE == "webkit" or after > before * 1.01), (found, before, after))
     page.context.close()
 
     page = open_page(browser, "index.html", 1100, saved={"version": "basic"}, reduced_motion="reduce")
