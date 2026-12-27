@@ -1491,6 +1491,9 @@ DRAWN_BUSY = "".join(
     f'<button class="dp-button{kind}" {state} data-dp-busy data-spin>Saving</button>'
     for kind, state in (("", ""), (" dp-button--plain", ""), ("", 'aria-pressed="true"'), ("", 'aria-pressed="false"'))
     for state in (state, f'{state} aria-disabled="true"', f"{state} disabled"))
+# The same in the bar, its wide menu and its sheet, where the bar picks the fill
+DRAWN_BAR_BUSY = "".join(f'<button class="dp-button{kind}" data-dp-busy data-spin {state}>Saving</button>'
+                         for kind in ("", " dp-button--plain") for state in ("", "disabled"))
 DRAWN_BADGES = "".join(f'<span class="dp-badge {tone} {style}">{(tone or "neutral")[-3:]} 12</span>'
                        for tone in ("", "dp-badge--ok", "dp-badge--danger", "dp-badge--spark", "dp-badge--deep")
                        for style in ("", "dp-badge--subtle", "dp-badge--outline"))
@@ -1508,8 +1511,8 @@ DRAWN_FIELDS = """<div class="dp-field"><label class="dp-field-label">Label <spa
     <label class="dp-choice"><input type="radio" data-hover><span data-edge>Hovered</span></label>
     <label class="dp-choice"><input type="radio" aria-invalid="true"><span data-edge>Wrong</span></label>
     <label class="dp-choice"><input type="checkbox" data-focus><span data-ring>Focused</span></label></div>
-  <label class="dp-switch">Switch off<input type="checkbox" role="switch" data-edge></label>
-  <label class="dp-switch">Switch on<input type="checkbox" role="switch" checked data-edge></label>
+  <label class="dp-switch">Switch off<input type="checkbox" role="switch" data-edge data-knob></label>
+  <label class="dp-switch">Switch on<input type="checkbox" role="switch" checked data-edge data-knob></label>
   <label class="dp-switch">Switch focused<input type="checkbox" role="switch" data-focus data-ring></label>"""
 DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text">Muted words with <a href="#a">a link</a> and <a href="#a" data-hover>a hovered one</a></p>
   <p>Plain words <span class="dp-sample">Sample</span></p><p class="dp-card-meta">$12.50</p>
@@ -1549,9 +1552,30 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
   {DRAWN_FIELDS}"""
 
 
-def drawn_fixture():
-    """The kit on the page, on each surface, at each depth level and nested; the
-    page's own color comes first and last, where the color wash is at its ends"""
+# Parts that paint a fill of their own, in a themed box inside a color block,
+# which must keep the theme's fill
+DRAWN_THEMED = """<div data-dp-theme="harbor"><div class="dp-state"><p class="dp-state-text">State words</p></div>
+  <p class="dp-form-status">Status</p><div class="dp-hero-note"><p class="dp-hero-note-text">Note words</p></div>
+  <button class="dp-panel-button" style="position: relative; inset: auto" aria-label="Accessibility"></button>
+  <div class="dp-card"><p class="dp-card-text">Card words</p></div></div>"""
+
+
+def drawn_glass(tone, behind):
+    """The glass parts of a color block over the hardest backdrop for its words"""
+    return f"""<div data-surface="glass in {tone}" class="dp-card dp-card--{tone}"><div data-hard style="background: {behind}; padding: 1rem">
+      <header class="dp-nav"><a class="dp-nav-brand" href="#a">Brand</a><div class="dp-nav-menu"><ul class="dp-nav-links"><li><a href="#a">Link</a></li>
+        <li><a href="#a" aria-current="page" data-pill="{tone}">Current</a></li></ul></div></header>
+      <div class="dp-hero-note"><p class="dp-hero-note-title">Note</p><p class="dp-hero-note-text">Note words with <a href="#a">a link</a></p></div>
+      <button class="dp-panel-button" style="position: relative; inset: auto" aria-label="Accessibility" data-edge></button></div></div>"""
+
+
+DRAWN_GLASS = drawn_glass("deep", "#fff") + drawn_glass("spark", "#000")
+
+
+def drawn_fixtures():
+    """The kit on the page, on each surface and nested, then at each depth level:
+    two pages, because Chrome leaves parts of one very tall screenshot unpainted.
+    The page's own color comes first and last, where the color wash is at its ends."""
     words = """<h3 class="dp-card-title">Nested</h3><p class="dp-card-text">Muted <a href="#a">link</a></p><p class="dp-field-error">Wrong</p>
         <input class="dp-input" placeholder="Nested" data-edge><button class="dp-button dp-button--plain" data-edge>Plain</button><span class="dp-badge dp-badge--subtle">9</span>"""
     def surface(name, attributes, inner=DRAWN_KIT):
@@ -1561,19 +1585,34 @@ def drawn_fixture():
     for tone in ("deep", "spark"):
         surfaces.append(surface(tone, f'class="dp-card dp-card--{tone}"'))
         surfaces.append(surface(f"card in {tone}", f'class="dp-card dp-card--{tone}"', f'<div class="dp-card">{DRAWN_KIT}</div>'))
+    nested = f'<p class="dp-card-text">Muted <a href="#a">link</a></p><p class="dp-actions">{DRAWN_BUTTONS}</p>{DRAWN_FIELDS}'
+    for tone, other in (("deep", "spark"), ("spark", "deep")):
+        surfaces.append(surface(f"themed box in {tone}", f'class="dp-card dp-card--{tone}"', DRAWN_THEMED))
+        surfaces.append(surface(f"{tone} in {other}", f'class="dp-card dp-card--{other}"',
+                                f'<div class="dp-card dp-card--{tone}" data-dp-depth="0">{nested}</div>'))
+    # The bar's working buttons in its wide menu and beside it, then in its sheet
+    bar = (f'<header class="dp-nav"><div class="dp-nav-menu">{DRAWN_BAR_BUSY}</div>'
+           f'<div class="dp-nav-actions">{DRAWN_BAR_BUSY}</div></header>')
+    for name, attributes in (("bar", ""), ("bar in deep", 'class="dp-card dp-card--deep"'), ("bar in spark", 'class="dp-card dp-card--spark"')):
+        surfaces.append(surface(name, f"data-bar {attributes}", bar))
+    sheet = ('<header class="dp-nav"><div class="dp-nav-menu" popover>'
+             f'{DRAWN_BAR_BUSY}<a class="dp-button" href="#a">Order</a></div></header>')
+    surfaces.append(surface("sheet", "data-sheet", sheet))
+    surfaces.append(DRAWN_GLASS)
+    flat, surfaces = surfaces, []
     for level in range(6):
         for tone in ("", " dp-card--deep", " dp-card--spark"):
             surfaces.append(surface(f"depth {level}{tone.replace(' dp-card--', ' ')}", f'class="dp-card{tone}" data-dp-depth="{level}"',
                                     f'{DRAWN_KIT if level in (0, 5) else words}<div class="dp-card">{words}</div>'))
     surfaces.append(surface("box at depth 0 in depth 5", 'data-dp-depth="5"', f'<div data-dp-depth="0" style="padding: 1rem">{words}</div>'))
-    surfaces.append(surface("page", "", DRAWN_FIELDS + words))
-    return "".join(surfaces)
+    end = surface("page", "", DRAWN_FIELDS + words)
+    return "".join(flat + [end]), "".join([surface("page", "")] + surfaces + [end])
 
 
 # Reads a screenshot taken with the words see-through: for each piece of text the
 # worst pixel behind it, for each edge and focus ring the pixels it touches.
 DRAWN_MEASURE = "async ([data, unread]) => {" + READ_SCREENSHOT + COLOR_MATH + """
-    const found = new Map(), counted = { text: 0, edge: 0, ring: 0 };
+    const found = new Map(), counted = { text: 0, edge: 0, ring: 0, knob: 0 };
     const pixel = (x, y) => [...context.getImageData(Math.round(x), Math.round(y), 1, 1).data.slice(0, 3)];
     const record = (kind, el, value, need) => {
         counted[kind] += 1;
@@ -1590,7 +1629,8 @@ DRAWN_MEASURE = "async ([data, unread]) => {" + READ_SCREENSHOT + COLOR_MATH + "
     const readText = (el, color, boxes) => {
         const style = getComputedStyle(el);
         const ink = rgba(color);
-        if (exempt(el) || !ink[3] || !el.checkVisibility({ visibilityProperty: true })) return;
+        // A working button hides its own label; any other words with no color are a fault
+        if (exempt(el) || el.closest('[data-dp-busy]') || !el.checkVisibility({ visibilityProperty: true })) return;
         ink[3] *= opacity(el);
         const size = parseFloat(style.fontSize);
         const need = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
@@ -1651,6 +1691,19 @@ DRAWN_MEASURE = "async ([data, unread]) => {" + READ_SCREENSHOT + COLOR_MATH + "
         }
         record('edge', el, worst, 3);
     }
+    // A switch's knob stands out from its track, read where the knob sits when turned the other way
+    for (const el of document.querySelectorAll('[data-knob]')) {
+        const box = el.getBoundingClientRect(), y = box.top + box.height / 2;
+        const [start, end] = [pixel(box.left + box.height / 2, y), pixel(box.right - box.height / 2, y)];
+        record('knob', el, ratio(start, end), 3);
+    }
+    // The current page's pill stands out from glass that is toned like its card
+    const toned = document.documentElement.dataset.dpLook === 'dark' || 'dpContrast' in document.documentElement.dataset;
+    for (const el of document.querySelectorAll('[data-pill="spark"]')) {
+        if (!toned || document.documentElement.dataset.dpVersion !== 'rendered') continue;
+        const box = el.getBoundingClientRect(), x = box.left + box.width / 2;
+        record('edge', el, ratio(pixel(x, box.top + 2), pixel(x, box.top - 3)), 3);
+    }
     // A working button's ring stands out from the button: read at its top, against its middle
     for (const el of document.querySelectorAll('[data-spin]')) {
         const box = el.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
@@ -1681,66 +1734,104 @@ DRAWN_WIDTH = 2800  # seven columns, which keeps the page short enough for one s
 DRAWN_UNSEEN = """*, *::before, *::after, ::placeholder { -webkit-text-fill-color: transparent !important; text-shadow: none !important;
     text-decoration-color: transparent !important; caret-color: transparent !important; }
 body { columns: 7; column-gap: 24px; padding: 24px; }
+[data-bar] :is(.dp-nav, .dp-nav-menu, .dp-nav-actions) { display: grid; gap: 16px; }
+/* The sheet where it would lie in the page: opened for real, it would dim everything else */
+[data-sheet] .dp-nav-menu[popover] { display: grid !important; position: static !important; }
+[data-hard] { display: grid; gap: 16px; }
+/* The shine at its strongest over all of the glass */
+[data-hard] :is(.dp-nav, .dp-hero-note, .dp-panel-button)::before {
+    background: linear-gradient(var(--dp-glass-shine, transparent), var(--dp-glass-shine, transparent)), var(--dp-glass) !important; }
 [data-surface], [data-surface] .dp-card { display: grid; gap: 16px; }
 [data-surface] { break-inside: avoid; margin-block-end: 24px; }
 [data-surface] .dp-actions { row-gap: 24px; }"""
 
 
 def steady_screenshot(page, tries=5):
-    """A screenshot that two takes in a row agree on: Chrome now and then hands
-    back a very tall one with parts not yet painted"""
-    last = page.screenshot()
+    """A screenshot, as base64, that two takes in a row agree on: Chrome now and
+    then hands back a very tall one with parts not yet painted"""
+    if ENGINE != "chrome":
+        def take():
+            return base64.b64encode(page.screenshot()).decode()
+    else:
+        session = page.context.new_cdp_session(page)
+
+        def take():  # the same pixels as page.screenshot(), far sooner
+            return session.send("Page.captureScreenshot", {"format": "png", "optimizeForSpeed": True})["data"]
+    last = take()
     for _ in range(tries):
-        last, before = page.screenshot(), last
+        last, before = take(), last
         if last == before:
             break
     return last
 
 
-def drawn_contrast(browser):
-    """Text, edges and focus rings as the browser draws them: every part on every surface, in every theme and look"""
+def drawn_page(browser, body, reduced_transparency=False):
+    """The drawn fixture with :hover and :focus-visible turned into attributes"""
     def fixture(page):
         def with_states(route):
             css = (ROOT / "dist" / route.request.url.rsplit("/", 1)[1]).read_text(encoding="utf-8")
-            route.fulfill(content_type="text/css", body=css.replace(":hover", "[data-hover]").replace(":focus-visible", "[data-focus]"))
+            css = css.replace(":hover", "[data-hover]").replace(":focus-visible", "[data-focus]")
+            if reduced_transparency:  # Playwright cannot ask for it, so the rules are made to apply
+                css = css.replace("(prefers-reduced-transparency: reduce)", "all")
+            route.fulfill(content_type="text/css", body=css)
         page.route("**/dist/depth-ui*.css", with_states)
         page.route("**/drawn-fixture.html", lambda route: route.fulfill(content_type="text/html", body=
             '<!DOCTYPE html><html lang="en" data-dp-theme="fig"><link rel="stylesheet" href="dist/depth-ui.css">'
-            f'<link rel="stylesheet" href="dist/depth-ui-rendered.css"><style>{DRAWN_UNSEEN}</style><body>{drawn_fixture()}'))
-    page = open_page(browser, "drawn-fixture.html", DRAWN_WIDTH, 1000, before=fixture, reduced_motion="reduce")
-    fails, palettes, counted = [], {}, {}
+            f'<link rel="stylesheet" href="dist/depth-ui-rendered.css"><style>{DRAWN_UNSEEN}</style><body>{body}'))
+    return open_page(browser, "drawn-fixture.html", DRAWN_WIDTH, 1000, before=fixture, reduced_motion="reduce")
+
+
+def measure_drawn(page, theme, look, version, more):
+    """One setting: what fell short, how many of each kind were read, and two of the colors on screen"""
+    palette, height = page.evaluate("""async ([theme, look, version, more]) => {
+        const root = document.documentElement;
+        Object.assign(root.dataset, { dpTheme: theme, dpLook: look, dpVersion: version });
+        if (more) root.dataset.dpContrast = 'more'; else delete root.dataset.dpContrast;
+        const card = document.querySelector('.dp-card--deep');
+        root.scrollHeight;              // lays the page out, which asks for the theme's fonts
+        await document.fonts.ready;     // so nothing moves between the picture and the measuring
+        return [`${getComputedStyle(document.body).backgroundColor} ${getComputedStyle(card).backgroundColor}`, root.scrollHeight];
+    }""", [theme, look, version, more])
+    assert height <= 16384, f"the drawn fixture is {height}px tall, past what one screenshot can hold"
+    page.set_viewport_size({"width": DRAWN_WIDTH, "height": height})
+    page.evaluate("new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(() => document.fonts.ready.then(drawn))))")
     # WebKit's box for a select is its own light gray whatever the page asks, and
     # it draws the words there itself, so they cannot be made see-through
     unread = "select" if ENGINE == "webkit" else ""
-    if unread:
+    found = page.evaluate(DRAWN_MEASURE, [steady_screenshot(page), unread])
+    return found["fails"], found["counted"], palette
+
+
+def drawn_contrast(browser):
+    """Text, edges and focus rings as the browser draws them: every part on every surface, in every theme and look"""
+    if ENGINE == "webkit":
         note("contrast: webkit draws a select's box and words itself, so its words are not measured")
     settings = [(theme, look, version, more) for theme in ("fig", "orchard", "harbor") for look in ("light", "dark")
                 for version in ("basic", "rendered") for more in (False, True)]
-    for theme, look, version, more in settings:
-        name = f"{theme} {look} {version}{' more contrast' if more else ''}"
-        palette, height = page.evaluate("""async ([theme, look, version, more]) => {
-            const root = document.documentElement;
-            Object.assign(root.dataset, { dpTheme: theme, dpLook: look, dpVersion: version });
-            if (more) root.dataset.dpContrast = 'more'; else delete root.dataset.dpContrast;
-            const style = getComputedStyle(document.body);
-            root.scrollHeight;              // lays the page out, which asks for the theme's fonts
-            await document.fonts.ready;     // so nothing moves between the picture and the measuring
-            return [`${style.backgroundColor} ${getComputedStyle(document.querySelector('.dp-card--deep')).backgroundColor}`, root.scrollHeight];
-        }""", [theme, look, version, more])
-        if not more:
-            palettes[theme, look] = palette
-        assert height <= 16384, f"the drawn fixture is {height}px tall, past what one screenshot can hold"
-        page.set_viewport_size({"width": DRAWN_WIDTH, "height": height})
-        page.evaluate("new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(() => document.fonts.ready.then(drawn))))")
-        found = page.evaluate(DRAWN_MEASURE, [base64.b64encode(steady_screenshot(page)).decode(), unread])
-        counted = found["counted"]
-        fails += [(f"{name}: {what}", value, need) for what, value, need in found["fails"]]
-    check("contrast: the drawn fixture really changes with theme and look", len(set(palettes.values())) == 6, palettes)
-    fails.sort(key=lambda fail: fail[1] / fail[2])
-    check(f"contrast: drawn text, edges and focus rings pass on every surface, in {len(settings)} settings",
-          counted and min(counted.values()) > 50 and not fails,
-          (len(fails), counted, [f"{what} {value:.2f} < {need}" for what, value, need in fails[:12]]))
-    page.context.close()
+    # The fewest of each kind a setting has to read for its result to mean anything
+    flat, depths = drawn_fixtures()
+    for name, body, chosen, least, solid in (
+            ("flat and nested surfaces", flat, settings, {"text": 500, "edge": 150, "ring": 150, "knob": 20}, False),
+            ("depth levels", depths, settings, {"text": 500, "edge": 150, "ring": 100, "knob": 10}, False),
+            ("glass with reduced transparency", DRAWN_GLASS, [s for s in settings if s[2] == "rendered" and not s[3]],
+             {"text": 8, "edge": 2}, True)):
+        page = drawn_page(browser, body, reduced_transparency=solid)
+        fails, palettes, thin = [], {}, {}
+        for theme, look, version, more in chosen:
+            setting = f"{theme} {look} {version}{' more contrast' if more else ''}"
+            short, counted, palette = measure_drawn(page, theme, look, version, more)
+            if not more:  # the device's own black and white are the same in every theme
+                palettes[theme, look] = palette
+            if any(counted[kind] < count for kind, count in least.items()):
+                thin[setting] = counted
+            fails += [(f"{setting}: {what}", value, need) for what, value, need in short]
+        check(f"contrast: {name}: the drawn fixture really changes with theme and look",
+              len(set(palettes.values())) == len(palettes), palettes)
+        fails.sort(key=lambda fail: fail[1] / fail[2])
+        check(f"contrast: {name}: drawn text, edges and focus rings pass, in {len(chosen)} settings",
+              not thin and not fails,
+              (len(fails), thin, [f"{what} {value:.2f} < {need}" for what, value, need in fails[:12]]))
+        page.context.close()
 
 
 def contrast(browser):
@@ -2702,7 +2793,6 @@ def layouts(browser):
                 page.context.close()
 
 
-# Draws a screenshot, given as base64 in `data`, on a canvas, to read its pixels
 # The colors along the middle of a screenshot: at these fractions of the bar's width
 SAMPLE = "async ([data, at]) => {" + READ_SCREENSHOT + """
     return at.map((x) => [...context.getImageData(Math.floor(x * (image.width - 1)), Math.floor(image.height / 2), 1, 1).data].slice(0, 3));
