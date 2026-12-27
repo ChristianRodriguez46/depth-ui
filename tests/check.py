@@ -22,6 +22,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 SHOP = "examples/coffee-shop/index.html"
 DOCS = [f"docs/{p.name}" for p in sorted((ROOT / "docs").glob("*.html"))]
+checked = []   # the name of every check that ran
 failures = []
 
 
@@ -73,6 +74,7 @@ def note(name, detail=""):
 
 
 def check(name, passed, detail=""):
+    checked.append(name)
     if not passed:
         failures.append(name)
     if not passed or "-v" in sys.argv:
@@ -4846,7 +4848,7 @@ FOCUS_PAGES = [SHOP, "docs/toast.html", "docs/table.html", "docs/sidebar.html"]
 
 def focus(browser):
     """No focused control is covered by the panel button, a bar, a sticky sidebar or a sticky table head.
-    --whole-walk walks every docs page too."""
+    --window walks at some of the widths only, and --whole-walk walks every docs page too."""
     fixtures = {f"focus fixture: {bar} {side or 'start'}": focus_fixture(bar, side)
                 for bar, side in (("top", ""), ("top", "dp-sidebar--end"), ("tabs", ""), ("top tabs", "dp-sidebar--end"))}
     whole = "--whole-walk" in sys.argv
@@ -4855,7 +4857,7 @@ def focus(browser):
     texts = ("", "150", "200") if ENGINE == "chrome" else ("", "150")
     for path in pages:
         for version in VERSIONS:
-            for width, height in FOCUS_WINDOWS:
+            for width, height in (window for window in FOCUS_WINDOWS if window[0] in WIDTHS):
                 for text in texts:
                     if not whole and path not in fixtures and (text == "150" or version == "rendered"):
                         continue
@@ -4870,6 +4872,10 @@ def focus(browser):
                         check(f"focus: {path} {version} {width}px {text or '100'}% {key}: nothing covered", stops and not covered,
                               f"{len(covered)} of {stops}: {covered[:4]}")
                     page.context.close()
+
+
+def focus_moves(browser):
+    """The same in a long dialog, beside a tab bar and with an open toast, and Tab brings what is half hidden into view"""
     dialog_fields(browser, focus_fixture("top", ""))
     tab_reveals(browser, focus_fixture("top", ""))
     tab_bar_clear(browser, focus_fixture("tabs", ""))
@@ -5371,32 +5377,36 @@ export const b = 1;
     check("reference: an event on no page and in no group stops the build", said.startswith("stopped") and "dp:x" in said, said)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, search_reference=search_reference, reference=reference)
-# python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--skip=part,...]
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference)
+# python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
-# part to one version, and --skip runs every part but those named: CI uses
-# both to run the parts side by side.
+# part to one version, --window the focus part to one width, and --skip runs
+# every part but those named: CI uses them to run the parts side by side.
 def option(name, default):
     return next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{name}=")), default)
 
 
 ENGINE = option("browser", "chrome")
 VERSIONS = option("version", "basic,rendered").split(",")
+KNOWN_WIDTHS = [str(width) for width, _ in FOCUS_WINDOWS]
+asked_widths = option("window", ",".join(KNOWN_WIDTHS)).split(",")
 asked = [a for a in sys.argv[1:] if not a.startswith("-")]
 skipped = [name for name in option("skip", "").split(",") if name]
 # A typo must not quietly skip a part
 wrong = [name for name in asked + skipped if name not in PARTS] + [v for v in VERSIONS if v not in ("basic", "rendered")]
+wrong += [width for width in asked_widths if width not in KNOWN_WIDTHS]
 wrong += [] if ENGINE in ("chrome", "firefox", "webkit") else [ENGINE]
 if wrong:
-    sys.exit(f"Unknown part, version or browser: {', '.join(wrong)}")
+    sys.exit(f"Unknown part, version, window or browser: {', '.join(wrong)}")
+WIDTHS = [int(width) for width in asked_widths]
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome") if ENGINE == "chrome" else getattr(p, ENGINE).launch()
     for part_name, part in PARTS.items():
         if (not asked or part_name in asked) and part_name not in skipped:
-            print(f"-- {part_name} ({ENGINE})")
+            print(f"-- {part_name} ({ENGINE})", flush=True)  # so a log shows how long each part takes
             part(browser)
     browser.close()
 
-print(f"\n{len(failures)} failed" if failures else "\nAll checks passed")
+print(f"\n{len(failures)} of {len(checked)} checks failed" if failures else f"\nAll {len(checked)} checks passed")
 sys.exit(bool(failures))
