@@ -1607,7 +1607,10 @@ DRAWN_THEMED = """<div data-dp-theme="harbor" style="color: var(--dp-ink); backg
   <p class="dp-actions"><button class="dp-button">Filled</button><button class="dp-button dp-button--plain" data-edge>Plain</button></p>
   <input class="dp-input" placeholder="Field words" data-edge><label class="dp-choice"><input type="checkbox" checked><span data-edge>Chosen</span></label>
   <label class="dp-switch">Switch on<input type="checkbox" role="switch" checked data-edge data-knob></label>
-  <div class="dp-card dp-card--deep"><button class="dp-button">Filled in deep</button><input class="dp-input" placeholder="Field in deep" data-edge></div></div>"""
+  <input class="dp-input" placeholder="Wrong words" aria-invalid="true" data-edge>
+  <div class="dp-card dp-card--deep"><button class="dp-button">Filled in deep</button><input class="dp-input" placeholder="Field in deep" data-edge></div></div>
+  <div data-dp-theme="harbor"><button class="dp-button">No ground</button><input class="dp-input" placeholder="No ground either">
+  <label class="dp-choice"><input type="checkbox"><span>Not chosen, no ground</span></label></div>"""
 
 
 def drawn_glass(tone, behind):
@@ -1645,9 +1648,12 @@ def drawn_fixtures():
            f'<div class="dp-nav-actions">{DRAWN_BAR_BUSY}</div></header>')
     for name, attributes in (("bar", ""), ("bar in deep", 'class="dp-card dp-card--deep"'), ("bar in spark", 'class="dp-card dp-card--spark"')):
         surfaces.append(surface(name, f"data-bar {attributes}", bar))
-    sheet = ('<header class="dp-nav"><div class="dp-nav-menu" popover>'
-             f'{DRAWN_BAR_BUSY}<a class="dp-button" href="#a">Order</a></div></header>')
-    surfaces.append(surface("sheet", "data-sheet", sheet))
+    def sheet(current):
+        return ('<header class="dp-nav"><div class="dp-nav-menu" popover data-open><ul class="dp-nav-links"><li><a href="#a">Link</a></li>'
+                f'<li><a href="#a" aria-current="page" {current}>Current</a></li></ul>{DRAWN_BAR_BUSY}<a class="dp-button" href="#a">Order</a></div></header>')
+    surfaces.append(surface("sheet", "data-sheet", sheet("")))
+    for tone in ("deep", "spark"):
+        surfaces.append(surface(f"sheet in {tone}", f'data-sheet class="dp-card dp-card--{tone}"', sheet("data-edge")))
     surfaces.append(DRAWN_GLASS)
     flat, surfaces = surfaces, []
     for level in range(6):
@@ -1786,7 +1792,7 @@ DRAWN_UNSEEN = """*, *::before, *::after, ::placeholder { -webkit-text-fill-colo
 body { columns: 7; column-gap: 24px; padding: 24px; }
 [data-bar] :is(.dp-nav, .dp-nav-menu, .dp-nav-actions) { display: grid; gap: 16px; }
 /* The sheet where it would lie in the page: opened for real, it would dim everything else */
-[data-sheet] .dp-nav-menu[popover] { display: grid !important; position: static !important; }
+[data-sheet] .dp-nav-menu[popover] { position: static !important; }
 [data-hard] { display: grid; gap: 16px; }
 /* The shine at its strongest over all of the glass */
 [data-hard] :is(.dp-nav, .dp-hero-note, .dp-panel-button)::before {
@@ -1815,11 +1821,11 @@ def steady_screenshot(page, tries=5):
 
 
 def drawn_page(browser, body, reduced_transparency=False):
-    """The drawn fixture with :hover and :focus-visible turned into attributes"""
+    """The drawn fixture with :hover, :focus-visible and :popover-open turned into attributes"""
     def fixture(page):
         def with_states(route):
             css = (ROOT / "dist" / route.request.url.rsplit("/", 1)[1]).read_text(encoding="utf-8")
-            css = css.replace(":hover", "[data-hover]").replace(":focus-visible", "[data-focus]")
+            css = css.replace(":hover", "[data-hover]").replace(":focus-visible", "[data-focus]").replace(":popover-open", "[data-open]")
             if reduced_transparency:  # Playwright cannot ask for it, so the rules are made to apply
                 css = css.replace("(prefers-reduced-transparency: reduce)", "all")
             route.fulfill(content_type="text/css", body=css)

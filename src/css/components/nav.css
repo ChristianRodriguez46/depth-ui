@@ -160,6 +160,12 @@
             &::backdrop { background: rgb(0 0 0 / 0.5); }
             & :focus-visible { outline-color: var(--dp-link); }
 
+            /* In a spark card the sheet has the mark's own color, so this turns them round */
+            .dp-card--spark & a[aria-current] {
+                color: var(--dp-card-tone);
+                background: var(--dp-ink);
+            }
+
             & .dp-button {
                 color: var(--dp-on-action);
                 background: var(--dp-action);
