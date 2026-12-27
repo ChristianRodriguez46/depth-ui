@@ -91,12 +91,14 @@ function findNeighbors(item) {
 }
 
 /* The same control in the neighbor, such as its Remove button, else its first
-   one, else the neighbor itself */
+   one, else the neighbor itself. From a dismiss button it is the neighbor's,
+   or the next Enter could follow a link. */
 function focusNeighbor(item, held, how) {
     const place = findTabStops(item).indexOf(held);
     return findNeighbors(item).some((near) => {
         const stops = findTabStops(near);
-        const wanted = held === item ? [] : [stops[place], ...stops];
+        const dismiss = held.hasAttribute('data-dp-dismiss') && stops.find((stop) => stop.hasAttribute('data-dp-dismiss'));
+        const wanted = held === item ? [] : [dismiss, stops[place], ...stops];
         return wanted.some((stop) => stop && takeFocus(stop, how)) || lendFocus(near, how);
     });
 }
@@ -116,11 +118,35 @@ function findHeading(box) {
     return null;
 }
 
+/* After a field's last chip: the input it was chosen with */
+function focusFieldControl(item, how) {
+    const row = item.parentNode;
+    const field = row.classList.contains('dp-chips') && row.closest('.dp-field');
+    return Boolean(field) && [...field.querySelectorAll('input, select, textarea')].some((control) => !row.contains(control) && takeFocus(control, how));
+}
+
+/* Whether box still has anything to show without gone */
+const holdsMore = (box, gone) =>
+    [...box.childNodes].some(
+        (node) =>
+            node !== gone &&
+            (node.nodeType === 1 ? !node.hidden && !node.hasAttribute('data-dp-leaving') : node.nodeType === 3 && node.textContent.trim() !== '')
+    );
+
 /* After the last of a set: the heading over the list, table or grid, else the box itself */
 function focusBox(item, how) {
-    const box = item.localName === 'tr' ? item.closest('table') : item.parentNode;
+    let box = item.localName === 'tr' ? item.closest('table') : item.parentNode;
     const heading = findHeading(box);
-    return (heading && lendFocus(heading, how)) || lendFocus(box, how);
+    if (heading && lendFocus(heading, how)) {
+        return true;
+    }
+    // a row of chips left empty is 0px high, so what holds it takes the focus
+    if (box.classList.contains('dp-chips')) {
+        for (let gone = item; box !== box.ownerDocument.body && !holdsMore(box, gone); box = box.parentNode) {
+            gone = box;
+        }
+    }
+    return lendFocus(box, how);
 }
 
 /**
@@ -133,7 +159,7 @@ function focusBox(item, how) {
  * @returns {void}
  */
 export function moveFocusOn(element, held, said, how) {
-    if (isOneOfSet(element) && (focusNeighbor(element, held, how) || focusBox(element, how))) {
+    if (isOneOfSet(element) && (focusNeighbor(element, held, how) || focusFieldControl(element, how) || focusBox(element, how))) {
         if (said) {
             announce(String(said));
         }

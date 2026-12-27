@@ -28,6 +28,14 @@ function toggleDialog(button, event) {
     }
 }
 
+/* A chip's name: its words, without the button's and without what screen readers skip */
+function readName(node) {
+    if (node.nodeType !== 1) {
+        return node.textContent;
+    }
+    return node.matches('button, [aria-hidden="true"]') ? '' : [...node.childNodes].map(readName).join('');
+}
+
 function dismiss(button, event) {
     const id = button.getAttribute('data-dp-dismiss');
     const target = id ? button.ownerDocument.getElementById(id) : button.closest('.dp-alert, .dp-chip');
@@ -36,12 +44,16 @@ function dismiss(button, event) {
         return;
     }
     event.preventDefault();
+    // Safari doesn't focus a clicked button, and a chip's removal is announced as focus moves on
+    if (event.detail && target.matches('.dp-chip')) {
+        button.focus({ preventScroll: true });
+    }
     if (target.hidden || target.hasAttribute('data-dp-leaving')) {
         return;
     }
     if (target.dispatchEvent(new CustomEvent('dp:dismiss', { bubbles: true, cancelable: true }))) {
         // a chip is one of several, so its own words say which went
-        hide(target, { said: target.matches('.dp-chip') ? `${target.textContent.trim()} removed` : 'Message dismissed' });
+        hide(target, { said: target.matches('.dp-chip') ? `${readName(target).replace(/\s+/g, ' ').trim()} removed` : 'Message dismissed' });
     }
 }
 

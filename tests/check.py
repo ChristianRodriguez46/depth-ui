@@ -6120,6 +6120,13 @@ def chip(browser):
         check(f"{name}: preventDefault on dp:dismiss keeps a chip", page.locator('[data-word="Cake"]').is_visible())
         check(f"{name}: no errors", not page.problems, page.problems[:2])
         page.context.close()
+    page = part_page(browser, chip_fixture(), 800, start=True)
+    page.get_by_role("button", name="Remove Apple").click()
+    page.locator('[data-word="Apple"]').wait_for(state="hidden")
+    page.wait_for_timeout(300)  # the status line gets its text a moment later
+    said = page.evaluate("document.getElementById('dp-status').textContent")
+    check("chip: a mouse click announces the removal too", said == "Apple removed", said)
+    page.context.close()
 
 
 PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip)

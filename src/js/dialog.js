@@ -44,6 +44,10 @@ function dismiss(button, event) {
         return;
     }
     event.preventDefault();
+    // Safari doesn't focus a clicked button, and a chip's removal is announced as focus moves on
+    if (event.detail && target.matches('.dp-chip')) {
+        button.focus({ preventScroll: true });
+    }
     if (target.hidden || target.hasAttribute('data-dp-leaving')) {
         return;
     }
