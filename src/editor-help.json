@@ -5,6 +5,7 @@
         "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready", "data-dp-shown", "data-dp-field-ready"],
         "tokens": [
             "--dp-card-well",
+            "--dp-card-edge",
             "--dp-card-inset",
             "--dp-choice-fill",
             "--dp-code-box",
@@ -86,7 +87,7 @@
         "dp-card--deep": "A card in the dark, deep color of the theme. Use with dp-card.",
         "dp-card--compact": "A tighter card, with less padding. Handy in sidebars and lists. Use with dp-card.",
         "dp-card--roomy": "A card with more padding, for one that matters. Use with dp-card.",
-        "dp-card--side": "The picture beside dp-card-body while the card is wide enough, above it when it is not. Use with dp-card.",
+        "dp-card--side": "The picture beside the card's words while the card is wide enough, above them when it is not. Use with dp-card.",
         "dp-card--cover": "The picture fills the card and the words sit on the card's color over its lower part. Use with dp-card.",
         "dp-card-body": "The words of a card, kept together. It takes the spare height, so the foot stays down.",
         "dp-card--flush": "A card with no padding, so a picture or a table fills it edge to edge. Use with dp-card.",

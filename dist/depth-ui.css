@@ -773,14 +773,15 @@
 /* Card. Parts: -head, -media, -body, -title, -text, -meta and -action, the
    foot. Every part is optional; leave out what you don't have. Padding comes
    from --dp-card-pad (default --dp-space-5); the picture bleeds by the same
-   amount. */
+   amount. --dp-card-edge is that padding, for the rules that need it. */
 .dp-card {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--dp-space-2);
     min-inline-size: 0;
-    padding: var(--dp-card-pad, var(--dp-space-5));
+    --dp-card-edge: var(--dp-card-pad, var(--dp-space-5));
+    padding: var(--dp-card-edge);
     --dp-card-inset: initial; /* a size is the card's own, not handed to the cards inside */
     color: var(--dp-ink);
     background: var(--dp-raised);
@@ -791,7 +792,7 @@
     position: relative;
     aspect-ratio: 4 / 3;
     margin-block: 0 var(--dp-space-3);
-    margin-inline: calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+    margin-inline: calc(-1 * var(--dp-card-edge));
     overflow: hidden;
     background: var(--dp-sunken);
 
@@ -803,18 +804,18 @@
 
     /* The picture reaches the card's edge on the sides it touches */
     &:first-child {
-        margin-block-start: calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+        margin-block-start: calc(-1 * var(--dp-card-edge));
         border-start-start-radius: var(--dp-radius-l);
         border-start-end-radius: var(--dp-radius-l);
     }
 
     &:last-child {
-        margin-block: 0 calc(-1 * var(--dp-card-pad, var(--dp-space-5)));
+        margin-block: 0 calc(-1 * var(--dp-card-edge));
         border-end-start-radius: var(--dp-radius-l);
         border-end-end-radius: var(--dp-radius-l);
     }
 
-    &:only-child { margin-block: calc(-1 * var(--dp-card-pad, var(--dp-space-5))); }
+    &:only-child { margin-block: calc(-1 * var(--dp-card-edge)); }
 }
 
 .dp-card-media--contain img {
@@ -855,8 +856,9 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Keeps the words together and takes the spare height. A tilted card's parts
-   still rise from inside it, since it passes the card's 3D on. */
+/* Keeps the words together and takes the spare height. It passes a tilted
+   card's 3D on, so the parts in it still rise. A flush card clips, which keeps
+   its parts flat. */
 .dp-card-body {
     display: flex;
     flex: 1 1 auto;
@@ -891,97 +893,142 @@
 .dp-card--roomy { --dp-card-inset: var(--dp-space-6); }
 
 /* No padding: the picture and text run to the edge, and the text keeps its own
-   side padding */
-.dp-card--flush {
+   side padding. A cover card's picture runs to the edges already, so it keeps
+   its padding. */
+.dp-card--flush:where(:not(.dp-card--cover)) {
     --dp-card-pad: 0px;
+}
+
+.dp-card--flush {
     gap: 0;
     overflow: hidden;
 
-    & > :not(.dp-card-media) { padding-inline: var(--dp-card-inset, var(--dp-space-5)); }
-    & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-card-inset, var(--dp-space-5)); }
-    & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-card-inset, var(--dp-space-5)); }
-    & > .dp-card-media { margin-block-end: var(--dp-space-3); }
-    /* The foot keeps its auto margin here, and takes the air as padding */
-    & > :not(.dp-card-media) + .dp-card-action { padding-block-start: var(--dp-space-4); }
-    & > .dp-card-media:last-child { margin-block-end: 0; }
+    &:where(:not(.dp-card--cover)) {
+        & > :not(.dp-card-media) { padding-inline: var(--dp-card-inset, var(--dp-space-5)); }
+        & > :not(.dp-card-media):first-child { padding-block-start: var(--dp-card-inset, var(--dp-space-5)); }
+        & > :not(.dp-card-media):last-child { padding-block-end: var(--dp-card-inset, var(--dp-space-5)); }
+        & > .dp-card-media { margin-block-end: var(--dp-space-3); }
+        & > .dp-card-media:last-child { margin-block-end: 0; }
+    }
 }
 
-/* A flush or side card has no gap between rows, so the picture meets the edge;
-   the text still needs air between its lines */
-:where(.dp-card--flush, .dp-card--side) > :where(:not(.dp-card-media)) + :where(:not(.dp-card-media, .dp-card-action)) {
+/* Flush, side and cover cards have no gap between rows, so the picture can meet
+   the edge; the words still need air between them. The foot keeps its auto
+   margin, and takes the air as padding. */
+.dp-card--flush > :not(.dp-card-media) + :not(.dp-card-media, .dp-card-action),
+:is(.dp-card--side, .dp-card--cover) > :not(.dp-card-media) ~ :not(.dp-card-media, .dp-card-action) {
     margin-block-start: var(--dp-space-2);
 }
 
-/* The picture beside the words while the card is wide enough, above them when
-   it isn't: it reads the card's width, not the screen's. A picture written
-   after the body sits at the end. Other parts take a row of their own. The
-   card keeps its side padding only, so the picture meets its top and bottom,
-   and the words bring their own. */
-.dp-card--side {
-    flex-flow: row wrap;
-    gap: 0 calc(2 * var(--dp-card-pad, var(--dp-space-5)));
-    padding-block: 0;
-    overflow: clip; /* the card's corners shape the picture, beside or above */
+.dp-card--flush > :not(.dp-card-media) + .dp-card-action,
+:is(.dp-card--side, .dp-card--cover) > :not(.dp-card-media) ~ .dp-card-action { padding-block-start: var(--dp-space-4); }
 
-    & > * { flex: 1 0 100%; min-inline-size: 0; }
+/* The picture beside the words while the card is wide enough, above them when
+   it isn't: it reads the card's width, not the screen's. A picture written last
+   sits at the end. Every other part goes in one column, in the page's order.
+   Rows 1 to 40 hold the words, row 41 takes the spare height, and the feet at
+   the end of a card sit under it. A box that answers to its own width can't
+   take its width from its content, so it keeps at least this much, as in
+   hero.css. */
+.dp-card--side {
+    container: dp-card-side / inline-size;
+    display: grid;
+    grid-template: repeat(40, auto) 1fr / minmax(0, min(50%, var(--dp-card-side-width, 12rem) - var(--dp-card-edge))) minmax(0, 1fr);
+    gap: 0 var(--dp-card-edge);
+    min-inline-size: min(100%, 20rem);
+
+    &.dp-wrap { min-inline-size: 0; } /* as in hero.css */
+
+    &:has(> .dp-card-media:last-child) { grid-template-columns: minmax(0, 1fr) minmax(0, min(50%, var(--dp-card-side-width, 12rem) - var(--dp-card-edge))); }
+
+    /* A popover is as wide as its words, which would always stack it */
+    &[popover] { inline-size: min(32rem, 100% - 2 * var(--dp-space-4)); }
+
+    & > * { grid-column: 1 / -1; }
 
     & > .dp-card-media {
-        flex: 1 1 var(--dp-card-side-width, 12rem);
-        margin-block: 0;
-        border-radius: 0;
+        justify-self: stretch;
 
-        /* Fills the height the words give it, cropped and never squashed */
         & img { position: absolute; inset: 0; }
     }
 
-    & > :not(.dp-card-body) + .dp-card-media { margin-block-start: var(--dp-space-3); }
-
-    & > .dp-card-body {
-        flex: 999 1 0;
-        min-inline-size: min(100%, 14rem);
-        padding-block: var(--dp-card-pad, var(--dp-space-5));
-    }
-
-    /* :where, so a flush card's own padding wins */
-    & > :where(:not(.dp-card-media):first-child) { padding-block-start: var(--dp-card-pad, var(--dp-space-5)); }
-    & > :where(:not(.dp-card-media):last-child) { padding-block-end: var(--dp-card-pad, var(--dp-space-5)); }
+    & > * + .dp-card-media { margin-block-start: var(--dp-space-3); }
+    & > .dp-card-media:last-child:not(:only-child) { grid-row: 44; }
+    & > .dp-card-action:is(:has(+ .dp-card-action:last-child), :has(+ .dp-card-action + .dp-card-media:last-child)) { grid-row: 42; }
+    & > .dp-card-action:is(:last-child, :has(+ .dp-card-media:last-child)) { grid-row: 43; }
 }
 
-.dp-card--side.dp-card--flush > .dp-card-body { padding-block: var(--dp-card-inset, var(--dp-space-5)); }
+@container dp-card-side (min-width: 26rem) {
+    .dp-card--side > :not(.dp-card-media),
+    .dp-card--side > .dp-card-media ~ .dp-card-media { grid-column: 2; }
 
-/* The picture fills the card, and the words sit on the card's own surface over
-   its lower part, so they read the same on any picture */
-.dp-card--cover {
-    justify-content: flex-end;
+    .dp-card--side > .dp-card-media:not(:only-child, .dp-card-media ~ *) {
+        grid-area: 1 / 1 / 45 / 2;
+        align-self: stretch;
+        aspect-ratio: auto;
+        min-block-size: calc(var(--dp-card-side-width, 12rem) * 0.75);
+        margin: calc(-1 * var(--dp-card-edge));
+        margin-inline-end: 0;
+        border-radius: 0;
+        border-start-start-radius: inherit;
+        border-end-start-radius: inherit;
+    }
+
+    .dp-card--side:has(> .dp-card-media:last-child) > :not(.dp-card-media) { grid-column: 1; }
+
+    .dp-card--side > .dp-card-media:last-child:not(:only-child, .dp-card-media ~ *) {
+        grid-area: 1 / 2 / 45 / 3;
+        margin-inline: 0 calc(-1 * var(--dp-card-edge));
+        border-radius: 0;
+        border-start-end-radius: inherit;
+        border-end-end-radius: inherit;
+    }
+
+    /* A flush card pads only its first and last part: here the words beside the
+       picture reach the top and bottom too */
+    .dp-card--side.dp-card--flush > .dp-card-media:first-child + * { padding-block-start: var(--dp-card-inset, var(--dp-space-5)); }
+    .dp-card--side.dp-card--flush > :has(+ .dp-card-media:last-child) { padding-block-end: var(--dp-card-inset, var(--dp-space-5)); }
+}
+
+/* The picture fills the card, and the words sit over its lower part on a panel
+   of the card's own surface, so they read the same on any picture. The panel is
+   drawn behind the words, which keep the card's padding and their own. A card
+   without a picture, or without words, is an ordinary card. */
+.dp-card--cover:has(> .dp-card-media):has(> :not(.dp-card-media)) {
+    display: grid;
+    grid-template: minmax(var(--dp-card-cover-picture-size, 10rem), 1fr) / minmax(0, 1fr);
     gap: 0;
-    padding: var(--dp-card-cover-picture-size, 10rem) 0 0;
-    overflow: clip;
-    isolation: isolate;
+    z-index: 0; /* keeps the picture and panel above the card's own color; isolation would flatten a tilt */
 
     & > .dp-card-media {
         position: absolute;
-        inset: 0;
+        inset: 0 0 var(--dp-radius-l); /* stops under the panel, so none of it shows at the rounded corners */
         z-index: -1;
         aspect-ratio: auto;
         margin: 0;
         border-radius: 0;
+        border-start-start-radius: inherit;
+        border-start-end-radius: inherit;
 
         & img { position: absolute; inset: 0; }
     }
 
-    & > :is(.dp-card-head, .dp-card-body, .dp-card-title, .dp-card-text, .dp-card-meta, .dp-card-action) {
-        flex: none;
-        margin-block: 0;
-        padding: var(--dp-space-1) max(var(--dp-space-4), var(--dp-card-pad, var(--dp-space-5)));
-        background: inherit;
+    &::before {
+        content: "";
+        grid-row: 1;
     }
 
-    /* The first and last of the words get the card's padding */
-    & > :not(.dp-card-media):first-child,
-    & > .dp-card-media:first-child + * { padding-block-start: max(var(--dp-space-4), var(--dp-card-pad, var(--dp-space-5))); }
-
-    & > :not(.dp-card-media):last-child,
-    & > :has(+ .dp-card-media:last-child) { padding-block-end: max(var(--dp-space-4), var(--dp-card-pad, var(--dp-space-5))); }
+    /* Positioned, so it takes no cell: from under the picture's row to the card's end */
+    &::after {
+        content: "";
+        position: absolute;
+        grid-row: 2 / auto;
+        inset: calc(-1 * var(--dp-card-edge)) 0 0;
+        z-index: -1;
+        background: inherit;
+        border-end-start-radius: inherit;
+        border-end-end-radius: inherit;
+    }
 }
 
 /* Flat color blocks */

@@ -147,7 +147,7 @@
         },
         {
           "name": "dp-card--side",
-          "description": "The picture beside dp-card-body while the card is wide enough, above it when it is not. Use with dp-card."
+          "description": "The picture beside the card's words while the card is wide enough, above them when it is not. Use with dp-card."
         },
         {
           "name": "dp-card--cover",
