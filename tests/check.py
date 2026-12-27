@@ -5922,6 +5922,8 @@ def description_list(browser):
         check(f"{name}: the action is at the end of its row's first line", at_end and action["top"] < line["bottom"], (line, action))
         if width == 320:
             check(f"{name}: a group's values are as wide as the list", first["width"] >= 319, first["width"])
+            plain = page.evaluate(boxes, "[data-plain]")[1]
+            check(f"{name}: a plain value is as wide as the list", plain["width"] >= 319, plain["width"])
         check(f"{name}: a long word breaks and nothing sticks out", page.evaluate(FITS))
         in_row = page.evaluate("document.querySelector('[data-in-row]').getBoundingClientRect().width")
         check(f"{name}: still has a width in a row that sizes to its content", in_row >= 200, in_row)

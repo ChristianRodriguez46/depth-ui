@@ -4218,7 +4218,6 @@ textarea.dp-input {
 .dp-description-list:has(> div) { border-block-start: 1px solid var(--dp-hair); }
 
 @container dp-description-list (max-width: 30rem) {
-    .dp-description-list,
     .dp-description-list > div {
         grid-template-columns: minmax(0, 1fr) auto;
         row-gap: var(--dp-space-1);
@@ -4227,12 +4226,13 @@ textarea.dp-input {
     .dp-description-list > dt,
     .dp-description-list > div > dt { padding-inline-end: 0; }
 
-    .dp-description-list > dd { grid-column: 1; }
+    /* A query can't restyle the list it asks about, so plain pairs span the
+       term and value columns, and leave the last one to an action */
+    .dp-description-list > :is(dt, dd:not(.dp-description-list-action)) { grid-column: 1 / 3; }
 
     /* A group's action sits beside its term, so its values have the whole width */
     .dp-description-list > div > dd { grid-column: 1 / -1; }
 
-    .dp-description-list > .dp-description-list-action,
     .dp-description-list > div > .dp-description-list-action { grid-column: 2; }
 
     /* Plain pairs have no line between them, so a gap tells them apart */
