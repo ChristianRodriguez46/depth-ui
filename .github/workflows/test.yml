@@ -27,7 +27,7 @@ name: test
 on:
   pull_request:
   push:
-    branches: [main, testing, development]
+    branches: [main, testing, development, 'check/**']
 permissions:
   contents: read
 concurrency:
