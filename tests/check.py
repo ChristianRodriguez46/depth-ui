@@ -3878,8 +3878,35 @@ def cards_extras(browser):
     page.context.close()
 
 
+def cards_around(browser):
+    """What a card's layout must leave alone: closed popovers, menus and dialogs inside, and a foot's own size"""
+    page = open_page(browser, "index.html", 1200, 800, saved={"version": "basic"}, reduced_motion="reduce")
+    picture = '<div class="dp-card-media"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></div>'
+    page.evaluate("(h) => { document.body.innerHTML = h }", "".join(
+        f'<div class="dp-card {kind}" popover id="pop-{i}">{picture}<p>Words</p></div>' for i, kind in enumerate(("", "dp-card--side", "dp-card--cover", "dp-card--flush")))
+        + f'<div id="fit" style="display: inline-block"><div class="dp-card dp-card--side">{picture}<p>Words</p></div></div>'
+        + "".join(f'<div class="dp-card {kind}" style="inline-size: 50rem">{picture}<p>Words</p><p>More</p><dialog class="dp-dialog" id="dialog-{i}">Sample</dialog></div>' for i, kind in enumerate(("dp-card--side", "dp-card--cover")))
+        + '<div class="dp-card dp-card--flush"><p>Words</p><button class="dp-button dp-card-action" id="flush-foot">Go</button></div>'
+          '<div class="dp-card"><p>Words</p><button class="dp-button dp-card-action" id="plain-foot">Go</button></div>')
+    shown = page.evaluate("[...document.querySelectorAll('[popover]')].filter((card) => card.getBoundingClientRect().height).map((card) => card.id)")
+    check("cards: a closed popover card stays hidden in every layout", not shown, shown)
+    page.evaluate("document.getElementById('pop-2').showPopover()")
+    check("cards: a cover popover card shows once it opens", page.locator("#pop-2").is_visible())
+    page.evaluate("document.getElementById('pop-2').hidePopover()")
+    width = page.locator("#fit .dp-card").bounding_box()["width"]
+    check("cards: a side card in a parent that fits its content keeps a card's width", width >= 320, width)
+    for i, kind in enumerate(("side", "cover")):
+        off = page.evaluate("""(id) => { const dialog = document.getElementById(id); dialog.showModal(); const box = dialog.getBoundingClientRect(); dialog.close();
+            return [box.left + box.right - document.documentElement.clientWidth, box.top + box.bottom - innerHeight].map(Math.abs) }""", f"dialog-{i}")
+        check(f"cards: a dialog written in a {kind} card opens in the middle", max(off) < 2, off)
+    tops = [page.locator(f"#{name}-foot").evaluate("(foot) => getComputedStyle(foot).paddingBlockStart") for name in ("flush", "plain")]
+    check("cards: a button as the foot gets no extra height from the air above it in a flush card", tops[0] == tops[1], tops)
+    page.context.close()
+
+
 def cards(browser):
     """Cards: a picture beside, above or behind by the card's own width, sizes, feet, and text on every surface"""
+    cards_around(browser)
     for width, text, direction in (("50rem", "", "ltr"), ("50rem", "", "rtl"), ("20rem", "", "ltr"), ("20rem", "200%", "rtl")):
         page = open_page(browser, "index.html", 1280, saved={"version": "basic"})
         page.evaluate("([h, size]) => { document.documentElement.style.fontSize = size; document.body.innerHTML = h }", [cards_fixture(width, direction), text])

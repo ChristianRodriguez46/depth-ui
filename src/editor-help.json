@@ -6,6 +6,7 @@
         "tokens": [
             "--dp-card-side-picture",
             "--dp-card-side-room",
+            "--dp-card-text-inset",
             "--dp-card-well",
             "--dp-card-edge",
             "--dp-card-inset",
