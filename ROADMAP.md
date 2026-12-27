@@ -1,8 +1,61 @@
 # Roadmap
 
-What's built, what's next, and in what order. Updated 24 December 2026, after 0.5.0.
+What's built, what's next, and in what order. Updated 26 December 2026, partway through 0.6.0.
 
 The order is simple: finish and refine the parts there are, then add more parts, then give them more looks. A variant of a part that isn't solid yet only copies its problems. Each step ends in a small release, so the site and the CDN links keep working. Version numbers below are the plan, not a promise.
+
+## The plan at a glance
+
+```mermaid
+flowchart TD
+    v050["<b>0.5.0</b> · Released<br/>Sidebar, dropdown menu, data tables"]
+    subgraph v060["0.6.0 · Now: refine the parts there are"]
+        direction TB
+        tiles["<b>Done</b><br/>Tiles, readable nested cards"]
+        cards["<b>In progress</b><br/>Cards"]
+        depth["<b>Next</b><br/>Depth levels"]
+        rest["<b>Then</b><br/>Buttons, fields, contrast,<br/>focus, toasts, docs"]
+        tiles --> cards --> depth --> rest
+    end
+    v070["<b>0.7.0</b> · Everyday parts<br/>Tabs, tooltip, alert, chips, sliders, more cards"]
+    v080["<b>0.8.0</b> · Shape, light and motion<br/>Cutouts, corners, glass, materials"]
+    v090["<b>0.9.0</b> · Themes and whole pages<br/>Four looks, builder, starter pages, framework guides"]
+    v100["<b>1.0.0</b> · Stable<br/>Names frozen, nothing new"]
+    v050 --> v060 --> v070 --> v080 --> v090 --> v100
+
+    classDef done fill:#1f6f4a,stroke:#1f6f4a,color:#ffffff
+    classDef now fill:#8a4b00,stroke:#8a4b00,color:#ffffff
+    classDef later fill:#3d4b63,stroke:#3d4b63,color:#ffffff
+    class v050,tiles done
+    class cards now
+    class depth,rest,v070,v080,v090,v100 later
+```
+
+Green is done, brown is being built, blue-gray is still to come.
+
+## How the library fits together
+
+```mermaid
+flowchart TD
+    html["<b>Your HTML</b><br/>dp- classes, in any order"]
+    basic["<b>Basic</b><br/>Flat and light. Works on its own"]
+    rendered["<b>Rendered</b>, optional<br/>Adds glass, depth and 3D objects"]
+    theme["<b>Theme</b>, optional<br/>Your colors, fonts and spacing"]
+    script["<b>Scripts</b>, optional<br/>Menus, forms, loading, settings panel"]
+    page["<b>Your page</b>"]
+    html --> basic
+    basic --> page
+    basic --> rendered
+    rendered --> page
+    rendered -. "browser can't draw it" .-> basic
+    theme --> basic
+    script --> page
+
+    classDef need fill:#1f5f8b,stroke:#1f5f8b,color:#ffffff
+    classDef extra fill:#5b4a8a,stroke:#5b4a8a,color:#ffffff
+    class html,basic,page need
+    class rendered,theme,script extra
+```
 
 ## Where it stands (0.5.0)
 
@@ -25,14 +78,21 @@ The order is simple: finish and refine the parts there are, then add more parts,
 - **Dropdown menu**, by keyboard, with checkbox and radio choices.
 - **Data tables.** Numbers line up under their headers, a table can fit its content or fill its space, row and column spacing are set apart, with stripes, hover, a sticky header, sorting and a stacked layout for narrow boxes.
 
-## 0.6.0: refine the parts there are, then the rest of the everyday parts
+## 0.6.0: refine the parts there are
 
-First the refinements that didn't fit in 0.5.0, then the new parts.
+These come before any new part. They were split from the everyday parts, which are now 0.7.0, so the fixes don't wait for everything else.
 
-### Refine the parts there are
+| Part | State |
+|---|---|
+| Tiles | Done, in `development` |
+| Plain card inside a deep card | Done, in `development` |
+| High contrast marks, glass sidebar in Rendered | Done, in `development` |
+| Cards | In progress |
+| Depth levels | Next |
+| Buttons, fields, contrast, focus, toasts, docs | After depth levels |
 
-- **Tiles.** A tall tile next to two or three short ones, with no card stretched to fill a gap. The order on the page stays the reading order; tighter packing is something you ask for. An honest gap beats a stretched card.
-- **Cards.** Clear places for a head, body, foot and picture. Size, shape, surface and depth are set separately. A plain card inside a deep card gets readable text again.
+- **Tiles (done).** A tall tile sits next to two or three short ones, and no card is stretched to fill a gap. The order on the page stays the reading order; tighter packing is something you ask for. An honest gap beats a stretched card.
+- **Cards.** Clear places for a head, body, foot and picture. Size, shape, surface and depth are set separately.
 - **Buttons.** As wide as the text or as wide as the space, and icons that line up.
 - **Fields.** One structure for the label, input, hint and error, so every later field look works with every field.
 - **Contrast.** Text and numbers stay readable on every surface: raised, sunken, deep, spark and glass, light and dark, measured on what the browser really draws.
@@ -41,7 +101,7 @@ First the refinements that didn't fit in 0.5.0, then the new parts.
 
 ### Depth levels
 
-One scale for how far a surface sits from the page: sunken, flat, raised, floating. It covers surface tone, edge and shadow, with one light from the upper left. It is separate from the stacking order, which has its own names since 0.4.0. How it's written in HTML is still to decide (see below).
+One scale for how far a surface sits from the page: sunken, flat, raised, floating. It covers surface tone, edge and shadow, with one light from the upper left. It is separate from the stacking order, which has its own names since 0.4.0. It's written as one attribute with a value, `data-dp-depth="0"` to `"5"`.
 
 ### Docs
 
@@ -50,7 +110,7 @@ One scale for how far a surface sits from the page: sunken, flat, raised, floati
 - Pages grouped by what you want to do, and one JavaScript reference.
 - Search that also finds classes, attributes and `--dp-*` names.
 
-### The rest of the everyday parts
+## 0.7.0: the rest of the everyday parts
 
 - **Navigation:** tabs, pagination, steps, a menu inside a menu that stays open while the pointer moves to it
 - **Overlays:** tooltip, popover, drawer, action sheet, all sharing one way to place and close themselves
@@ -60,7 +120,7 @@ One scale for how far a surface sits from the page: sunken, flat, raised, floati
 - **Cards:** selectable, metric, product, profile, ticket, pricing
 - **Utilities:** an optional file with spacing, sizing, flex, grid, type, color and border classes. Pages that don't load it pay nothing.
 
-## 0.7.0: shape, light and motion
+## 0.8.0: shape, light and motion
 
 This is what should make a page recognizable as Depth UI.
 
@@ -71,7 +131,7 @@ This is what should make a page recognizable as Depth UI.
 - **Motion.** A small set to choose from: fade, slide, spring, fold, flip, and growing out of the button that was pressed. Each can be interrupted, and each has a still version.
 - **Effects.** Folds and hills, grain, glow and reveal, drawn in the browser in the theme's colors.
 
-## 0.8.0: themes, a builder and whole pages
+## 0.9.0: themes, a builder and whole pages
 
 - **Themes from one color,** light and dark, that check their own contrast. More font pairs, each font credited to its source.
 - **Looks.** Presets that change type, shape, surface and motion, not only the color. Start with four that are far apart: Swiss, neo-brutalist, soft clay and hardware. Each loads separately, and nothing is forced on a page.
@@ -97,7 +157,6 @@ No new features. Every public name is frozen and documented, and an upgrade guid
 
 | Question | Suggestion |
 |---|---|
-| Depth levels: `data-dp-depth="0"` to `"5"`, or `dp-elevation-0` to `-3` classes? | The attribute, which was the plan: one name with a value, like the other settings |
 | How many looks belong in the library? | Four, loaded separately. The others stay ideas until those are good |
 | Are cutouts CSS only, or a small script? | CSS where the browser has it, with a normal corner everywhere else. A script only if that isn't enough |
 
