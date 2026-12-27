@@ -11,6 +11,13 @@
             --dp-radius: 1.25rem;
             --dp-radius-l: 1.75rem;
             --dp-radius-button: 999px;
+            --dp-depth-reach: 1.5; /* data-dp-depth casts deeper shadows */
+
+            /* The bar isn't colored here, so data-dp-depth gives it the tones of what is around it */
+            & .dp-nav:not(.dp-nav--plain) {
+                --dp-depth-block: inherit;
+                --dp-depth-block-peak: inherit;
+            }
 
             &,
             & [data-dp-theme] {

@@ -8,6 +8,25 @@
             "--dp-card-side-room",
             "--dp-card-text-inset",
             "--dp-card-well",
+            "--dp-depth-block",
+            "--dp-depth-block-peak",
+            "--dp-depth-block-tone",
+            "--dp-depth-drop",
+            "--dp-depth-fill",
+            "--dp-depth-floor",
+            "--dp-depth-height",
+            "--dp-depth-line",
+            "--dp-depth-lit",
+            "--dp-depth-peak",
+            "--dp-depth-reach",
+            "--dp-depth-ring",
+            "--dp-depth-rise",
+            "--dp-depth-shadow-default",
+            "--dp-depth-shadow-tint",
+            "--dp-depth-side",
+            "--dp-depth-side-strong",
+            "--dp-depth-thick",
+            "--dp-depth-tone",
             "--dp-card-edge",
             "--dp-card-inset",
             "--dp-choice-fill",
@@ -240,6 +259,17 @@
         "dp-menu-key": "A keyboard shortcut shown at the end of a menu item. Use a kbd."
     },
     "attributes": {
+        "data-dp-depth": {
+            "description": "How far a surface sits from the page: its tone, edge and shadow. It never changes the stacking order.",
+            "values": {
+                "0": "Sunken: below the page, like a tray.",
+                "1": "Flat: level with the page.",
+                "2": "Raised: just off the page.",
+                "3": "Lifted: picked up.",
+                "4": "Floating: well above the page, such as a menu.",
+                "5": "Topmost: such as a dialog."
+            }
+        },
         "data-dp-leaving": { "description": "Set by dp.hide() while a part leaves, so your CSS can move it out. Gone once it is hidden." },
         "data-dp-toasts": {
             "description": "Put it on the html element to let toasts close by themselves. Errors and toasts with a button still stay.",
@@ -319,6 +349,8 @@
         "--dp-table-head-fill": "The color behind a sticky table header. The color of the page or card unless you change it.",
         "--dp-table-stripe": "The tint of every other row of a dp-table--stripes table.",
         "--dp-table-hover": "The tint of the row under the pointer in a dp-table--hover table.",
+        "--dp-depth-lift": "How far the shadows of data-dp-depth reach, as a number. Default 1; 0 takes them away.",
+        "--dp-depth-shade": "The color of the shadows data-dp-depth casts.",
         "--dp-gap": "Space between the children of a dp-stack, dp-cluster, dp-split or dp-grid. Not inherited.",
         "--dp-align": "How the children of a layout line up across it, such as start, center or stretch. Not inherited.",
         "--dp-justify": "How a dp-stack or dp-cluster shares spare room, such as center or space-between. Not inherited.",

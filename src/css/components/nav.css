@@ -30,6 +30,18 @@
     @media (max-height: 32rem) { position: relative; inset-block-start: 0; }
 }
 
+/* The colored bar keeps its color at every level of data-dp-depth. What is
+   inside it, such as a menu, has its own surface and starts over. */
+.dp-nav:not(.dp-nav--plain) {
+    --dp-depth-block: var(--dp-deep);
+    --dp-depth-block-peak: var(--dp-deep);
+}
+
+:where(.dp-nav:not(.dp-nav--plain)) > * {
+    --dp-depth-block: initial;
+    --dp-depth-block-peak: initial;
+}
+
 .dp-nav-brand {
     /* Takes the room the menu leaves and wraps its words in it, but never gets
        narrower than its longest word, so it can't run into the links */

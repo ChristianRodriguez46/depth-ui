@@ -12,6 +12,7 @@ Where everything is.
 | A component's styles | `src/css/components/<name>.css` |
 | Tiles of different sizes | `src/css/components/tiles.css`, `docs/tiles.html` |
 | Layout classes, such as `dp-stack` and `dp-grid` | `src/css/utilities/layout.css` |
+| Depth levels, `data-dp-depth` | `src/css/utilities/depth.css`, `docs/depth.html` |
 | Everything Rendered adds | `src/css/rendered.css`, `src/js/rendered.js`, `src/js/effects/` |
 | The names a page imports (`import * as dp`) | `src/js/depth-ui.js` |
 | Skeletons and loading states | `src/css/components/skeleton.css`, `src/js/loading.js`, `src/js/skeletons.js` |

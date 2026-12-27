@@ -18,7 +18,7 @@
          { "label": "Tone", "on": ".dp-badge", "set": "class",
            "options": [["Neutral", ""], ["Ok", "dp-badge--ok"], ["Danger", "dp-badge--danger"]] },
          { "label": "Depth", "on": ".dp-card", "set": "data-dp-depth",
-           "options": [["Flat", ""], ["Raised", "2"]], "more": true },
+           "options": [["Not set", ""], ["Raised", "2"]], "more": true },
          { "label": "Mark", "on": ".dp-breadcrumb", "set": "--dp-breadcrumb-mark",
            "options": [["Chevron", ""], ["Slash", "'/'"], ["Dot", "'•'"]] }
      ] }
