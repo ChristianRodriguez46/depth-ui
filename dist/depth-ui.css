@@ -4409,12 +4409,13 @@ textarea.dp-input {
     & > span { unicode-bidi: plaintext; }
 
     /* Over the initials. Sized by limits, not by width and height: given those,
-       the browser draws its missing-picture icon on a broken one */
+       the browser draws its missing-picture icon on a broken one. It reaches
+       past the edge, which cuts off the frame Firefox draws in a broken one. */
     & > img {
         position: absolute;
-        inset: 0;
-        min-inline-size: 100%;
-        max-inline-size: 100%;
+        inset: -2px;
+        min-inline-size: calc(100% + 4px);
+        max-inline-size: calc(100% + 4px);
         aspect-ratio: 1;
         object-fit: cover;
     }
@@ -4429,7 +4430,7 @@ textarea.dp-input {
    follows the picture's own shape, up to the avatar's */
 @supports (-webkit-hyphens: none) {
     .dp-avatar > img {
-        max-block-size: 100%;
+        max-block-size: calc(100% + 4px);
         aspect-ratio: auto;
     }
 }

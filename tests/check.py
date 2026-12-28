@@ -5960,8 +5960,9 @@ def check_axe(page, name):
 
 
 # Whether anything is wider than the window, or sticks out of the box with id "box"
+# An avatar's picture reaches past the avatar, which cuts it off: the avatar itself is what is measured
 FITS = """() => document.documentElement.scrollWidth <= innerWidth &&
-    [...document.querySelectorAll('#box *')].every((el) => el.closest('.dp-hidden') || el.getBoundingClientRect().right <= document.getElementById('box').getBoundingClientRect().right + 0.5)"""
+    [...document.querySelectorAll('#box *')].every((el) => el.closest('.dp-hidden, .dp-avatar > img') || el.getBoundingClientRect().right <= document.getElementById('box').getBoundingClientRect().right + 0.5)"""
 
 
 def check_uses(browser, name, body, part, start=False, dialog=None):
