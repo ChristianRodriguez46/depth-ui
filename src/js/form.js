@@ -74,17 +74,18 @@ const isWrong = (control) => control.willValidate && !control.validity.valid;
 /** @param {Control} control @returns {boolean} A radio button or checkbox. */
 const isChoice = (control) => control.type === 'radio' || control.type === 'checkbox';
 
-/** A panel of tabs that isn't shown now. */
-const HIDDEN_PANEL = '.dp-tabs-panel[hidden]';
-
 /**
- * Can the control take focus, once the tabs around it are open? Opening them
- * opens no fold and shows no other hidden part.
+ * Asks the tabs to open the panel a control is hidden in, as find in page does,
+ * then says whether the control can take focus.
  * @param {Control} control
  * @returns {boolean}
  */
-const canTakeFocus = (control) =>
-    control.closest(HIDDEN_PANEL) ? !control.closest('details:not([open]), [hidden]:not(.dp-tabs-panel)') : (control.checkVisibility?.() ?? true);
+function reveal(control) {
+    if (control.closest('.dp-tabs-panel[hidden]')) {
+        control.dispatchEvent(new Event('beforematch', { bubbles: true }));
+    }
+    return control.checkVisibility?.() ?? true;
+}
 
 /** @param {HTMLElement} field @returns {HTMLElement} The field's one message line, made as its last part if it has none. */
 function findErrorLine(field) {
@@ -222,11 +223,8 @@ export function enhanceForm(
                 announce(status.textContent);
             }
             // A field in a closed fold can't take focus: go to the first one that can, opening its tab
-            const first = wrong.find(canTakeFocus) ?? wrong[0];
-            // Only the tabs around that one open, as find in page would open them
-            if (first.closest(HIDDEN_PANEL)) {
-                first.dispatchEvent(new Event('beforematch', { bubbles: true }));
-            }
+            const first = wrong.find(reveal) ?? wrong[0];
+            reveal(first); // if none can, the search ended on another one's tab
             // Focus that doesn't move is not read again, so a lone problem is spoken here
             if (asked.count === 1 && document.activeElement === first) {
                 announce(problem(first));

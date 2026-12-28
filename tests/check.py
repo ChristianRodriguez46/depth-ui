@@ -6306,10 +6306,12 @@ def tabs_event(browser, path):
 
 
 def tabs_form_folds(browser, path):
-    """Only the tab of the field chosen for focus opens, also when folds keep fields out of reach"""
+    """Only the tab of the field chosen for focus ends up open, also when some fields are out of reach"""
     folded = lambda name: f'<details><summary>More</summary><input class="dp-input" name="{name}" aria-label="{name}" required></details>'
-    for last, want in ((folded("c"), ["Two", ""]), ('<input class="dp-input" name="c" aria-label="c" required>', ["Three", "c"])):
-        panels = ("Sample words", folded("b"), last)
+    plain = '<input class="dp-input" name="c" aria-label="c" required>'
+    unseen = f'<div style="display: none">{plain}</div>'
+    for middle, last, want in ((folded("b"), folded("c"), ["Two", ""]), (folded("b"), plain, ["Three", "c"]), (unseen, plain, ["Three", "c"])):
+        panels = ("Sample words", middle, last)
         fixture = ('<form data-dp-form action="#"><div class="dp-tabs"><div class="dp-tabs-list" aria-label="Booking">'
                    '<a class="dp-tabs-tab" href="#p0">One</a><a class="dp-tabs-tab" href="#p1">Two</a><a class="dp-tabs-tab" href="#p2">Three</a></div>'
                    + "".join(f'<div class="dp-tabs-panel" id="p{at}">{words}</div>' for at, words in enumerate(panels))
@@ -6318,7 +6320,7 @@ def tabs_form_folds(browser, path):
         page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.refresh(document.querySelector('form')))")
         page.locator("button").click()
         found = page.evaluate("[document.querySelector('[aria-selected=true]').textContent, document.activeElement.name || '']")
-        check(f"tabs: with fields in closed folds, a form opens tab {want[0]}", found == want, found)
+        check(f"tabs: with a field {'out of sight' if middle == unseen else 'in a closed fold'}, a form opens tab {want[0]}", found == want, found)
         page.context.close()
 
 
