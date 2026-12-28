@@ -1,7 +1,14 @@
 /* Tabs: a row of links to sections. Slots: -list, -tab and -panel. Without a
    script every section shows and the links jump to them; dp.start() turns
    them into tabs. A long row scrolls sideways inside itself. */
-.dp-tabs { min-inline-size: 0; }
+/* A column that may shrink to nothing, so a long row can't widen the box around
+   the tabs, also one that takes its width from what is in it */
+.dp-tabs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    min-inline-size: 0;
+}
 
 .dp-tabs-list {
     display: flex;

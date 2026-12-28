@@ -6269,6 +6269,9 @@ def tabs(browser):
         check("tabs forced colors: only the chosen tab has a bar that shows", bars[0] != bars[1], bars)
     page.context.close()
     tabs_uses(browser, path)
+    long_row = "".join(f'<a class="dp-tabs-tab" href="#IDt{at}">{name}</a>' for at, name in enumerate(names))
+    long_panels = "".join(f'<div class="dp-tabs-panel" id="IDt{at}"><p>{name}</p></div>' for at, name in enumerate(names))
+    check_boxes(browser, path, "tabs", f'<div class="dp-tabs"><div class="dp-tabs-list" aria-label="Shop">{long_row}</div>{long_panels}</div>')
     tabs_form(browser, path)
     check_part_page(browser, "tabs")
 
