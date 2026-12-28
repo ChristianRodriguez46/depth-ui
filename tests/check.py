@@ -81,7 +81,7 @@ def check(name, passed, detail=""):
         print(f"{'ok  ' if passed else 'FAIL'}  {name}  {detail}")
 
 
-def open_page(browser, path, width=1280, height=800, saved=None, expect_errors=False, before=None, **context):
+def open_page(browser, path, width=1280, height=800, saved=None, expect_errors=False, before=None, whole=False, **context):
     c = browser.new_context(viewport={"width": width, "height": height}, **context)
     if saved:
         c.add_init_script(f"localStorage.getItem('depth-ui') || localStorage.setItem('depth-ui', JSON.stringify({saved}))")
@@ -93,6 +93,8 @@ def open_page(browser, path, width=1280, height=800, saved=None, expect_errors=F
     if before:
         before(page)
     page.goto(BASE + path)
+    if whole:
+        page.evaluate(SHOW_ALL)
     return page
 
 
@@ -901,7 +903,7 @@ ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "J
 # A part page is one the page list gives an "about" line. These have one and are no part.
 NOT_PART_PAGES = {"javascript.html"}
 # A page that is a playground: its examples come first, one at a time, and what you look up is folded
-PLAYGROUND_PAGES = {"tiles.html"}
+PLAYGROUND_PAGES = {f"{name}.html" for name in ("tiles", "alert", "states", "progress-ring", "meter")}
 
 
 def docs_sections(browser, groups):
@@ -1194,6 +1196,96 @@ def docs_usability(browser):
         page.context.close()
     docs_shell(browser, [entry["file"] for entry in pages])
     docs_sections(browser, nav["groups"])
+    playgrounds(browser, {entry["file"]: entry["title"] for entry in pages if entry["file"] in PLAYGROUND_PAGES})
+
+
+# The examples that show, of all the sets on the page, by name
+SHOWING = "[...document.querySelectorAll('[data-doc-topic]')].filter((topic) => topic.checkVisibility()).map((topic) => topic.dataset.docExample)"
+OPEN_FOLDS = "[...document.querySelectorAll('.doc-lookup[open] h2')].map((h) => h.id)"
+
+
+def playgrounds(browser, pages):
+    """Every page with the playground layout: one example shows, the choices and addresses open the others, and no script shows all"""
+    check("playground: every listed page is in docs/pages.json", len(pages) == len(PLAYGROUND_PAGES), sorted(pages))
+    for name, title in pages.items():
+        path = f"docs/{name}"
+        page = open_page(browser, path)
+        page.wait_for_timeout(300)
+        topics = page.evaluate("[...document.querySelectorAll('[data-doc-topic]')].map((t) => [t.dataset.docExample, t.querySelector('h3').id, t.querySelector('h3').textContent])")
+        names = [topic[0] for topic in topics]
+        picker = page.locator(".doc-picker input")
+        found = [page.evaluate(SHOWING), picker.count(), page.evaluate("document.querySelectorAll('.doc-main [data-doc-example]').length")]
+        check(f"playground: one example of all of them shows at first, with a choice for each: {name}", found == [names[:1], len(names), len(names)] and len(names) > 1, found)
+
+        page.locator(".doc-picker .dp-choice").last.click()
+        found = [page.evaluate(SHOWING), page.evaluate("location.hash")]
+        check(f"playground: a click on a choice opens that example and names it in the address: {name}", found == [names[-1:], f"#{topics[-1][1]}"], found)
+        picker.last.focus()
+        page.keyboard.press("ArrowRight")
+        found = [page.evaluate(SHOWING), page.evaluate("document.activeElement.value")]
+        check(f"playground: an arrow key goes on to the next example, round to the first: {name}", found == [names[:1], names[0]], found)
+
+        for anchor, heading, expected in ((topics[-1][1], topics[-1][2], [names[-1:], []]), ("access", "Keyboard and screen readers", [None, ["access"]])):
+            page.keyboard.press("Control+k")
+            page.keyboard.type(f"{heading} {title}")
+            page.get_by_role("option").filter(has_text=heading).filter(has_text=title).first.click()
+            page.wait_for_timeout(300)
+            found = [page.evaluate(SHOWING) if expected[0] else None, page.evaluate(OPEN_FOLDS)]
+            focused = page.evaluate("document.activeElement.id")
+            check(f"playground: a search result opens #{anchor}: {name}", found == expected and focused == anchor, (found, focused))
+        check(f"playground: no errors: {name}", not page.problems, page.problems[:2])
+        page.context.close()
+
+        for anchor, expected in ((topics[1][1], [names[1:2], []]), ("access", [names[:1], ["access"]])):
+            page = open_page(browser, f"{path}#{anchor}")
+            page.wait_for_timeout(500)
+            found = [page.evaluate(SHOWING), page.evaluate(OPEN_FOLDS)]
+            top = page.evaluate("(id) => document.getElementById(id).getBoundingClientRect().top", anchor)
+            check(f"playground: the address #{anchor} lands on its place: {name}", found == expected and 0 <= top < 800, (found, top))
+            page.context.close()
+
+        # Rows as even as the number of choices allows, inside the box. A narrow box swipes one row.
+        for width in (1280, 390):
+            page = open_page(browser, path, width)
+            page.wait_for_timeout(300)
+            found = page.evaluate("""() => {
+                const row = document.querySelector('.doc-picker .dp-choices'), box = row.getBoundingClientRect();
+                const lines = {};
+                for (const choice of row.children) { const at = choice.getBoundingClientRect(); lines[Math.round(at.top)] = (lines[Math.round(at.top)] ?? 0) + 1; }
+                return { rows: Object.values(lines), wide: box.width >= 36 * 16, spills: row.scrollWidth - row.clientWidth,
+                         sideways: document.documentElement.scrollWidth - innerWidth, heading: document.querySelector('.doc-stage-head h2').getBoundingClientRect().width };
+            }""")
+            count, rows = len(names), found["rows"]
+            even = max(rows) <= 5 and len(rows) <= 2 and rows[0] - rows[-1] <= 1 if found["wide"] else len(rows) == 1
+            fits = found["sideways"] <= 0 and (found["spills"] <= 0 or not found["wide"])
+            named = found["heading"] > 40 if width == 1280 else found["heading"] <= 1
+            check(f"playground: {count} choices lie in even rows inside their box, and a phone leaves out the heading: {name} {width}px", even and fits and named, found)
+            page.context.close()
+
+        page = open_page(browser, path, java_script_enabled=False)
+        found = [page.locator("[data-doc-topic]:visible").count(), page.locator(".doc-picker").count(), page.locator(".doc-lookup > summary:visible").count(), page.locator(".doc-lookup").count()]
+        check(f"playground: without a script every example shows, and the folds are there: {name}", found[:2] == [len(names), 0] and found[2] == found[3] > 0, found)
+        page.locator(".doc-lookup > summary").first.click()
+        check(f"playground: without a script a fold opens by itself: {name}", page.locator(".doc-lookup[open]").count() == 1)
+        page.context.close()
+    playground_sets(browser)
+
+
+def playground_sets(browser):
+    """Two sets on one page keep their own choices, and a set of one has none"""
+    source = (ROOT / "docs" / "meter.html").read_text(encoding="utf-8")
+    topics = re.findall(r'<section class="doc-example"[^>]*data-doc-topic.*?</section>', source, re.S)
+    sets = [topics[:2], topics[2:3]]
+    sets.insert(1, [re.sub(r'(data-doc-example="|id="|aria-labelledby=")', r"\1second-", topic) for topic in sets[0]])
+    body = "".join(f"<div data-doc-topics>{''.join(one)}</div>" for one in sets)
+    html = re.sub(r"<div data-doc-topics>.*?(?=<div class=\"doc-lookups\">)", lambda m: body, source, count=1, flags=re.S)
+    page = open_page(browser, "docs/meter.html", before=lambda page: page.route("**/docs/meter.html", lambda route: route.fulfill(body=html, content_type="text/html")))
+    page.wait_for_timeout(300)
+    names = page.evaluate("[...document.querySelectorAll('[data-doc-topic]')].map((t) => t.dataset.docExample)")
+    page.locator(".doc-picker").nth(1).locator(".dp-choice").nth(1).click()
+    found = [page.evaluate(SHOWING), page.locator(".doc-picker").count(), page.locator(".doc-picker input:checked").count()]
+    check("playground: two sets choose apart, and a set of one shows as it is", found == [[names[0], names[3], names[4]], 2, 2] and not page.problems, (found, names, page.problems[:2]))
+    page.context.close()
 
 
 def docs_shell(browser, files):
@@ -5983,7 +6075,7 @@ def show_fixture(browser, path, fixture, window=1280, saved=None, rtl=False, **o
 def check_part_page(browser, part):
     """A part page's playground controls all find their element, and axe passes in every version, theme and look"""
     # jscpd:ignore-start  Breadcrumb's part has its own copy, with pictures, and stays as it was
-    page = open_page(browser, f"docs/{part}.html")
+    page = open_page(browser, f"docs/{part}.html", whole=True)
     missing = page.evaluate("""() => [...document.querySelectorAll('script[data-doc-play]')].flatMap((block) => {
         const preview = block.closest('[data-doc-example]').querySelector('[data-doc-preview]');
         return JSON.parse(block.textContent).controls.map((control) => control.on).filter((on) => on && !preview.querySelector(on));
@@ -5994,7 +6086,7 @@ def check_part_page(browser, part):
     for version in ("basic", "rendered"):
         for theme in ("fig", "orchard", "harbor"):
             for look in ("light", "dark"):
-                page = open_page(browser, f"docs/{part}.html", 900, saved={"version": version, "theme": theme, "look": look}, reduced_motion="reduce")
+                page = open_page(browser, f"docs/{part}.html", 900, saved={"version": version, "theme": theme, "look": look}, reduced_motion="reduce", whole=True)
                 page.wait_for_timeout(450)
                 found = Axe().run(page).response["violations"]
                 check(f"axe: {part} {version}-{theme}-{look}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
@@ -6569,7 +6661,7 @@ ALERT_SHAPES = """() => {
 
 def alert(browser):
     """Alerts and banners: tones, parts left out, narrow and wide boxes, color blocks, closing and no script"""
-    page = open_page(browser, "docs/alert.html", reduced_motion="reduce")
+    page = open_page(browser, "docs/alert.html", reduced_motion="reduce", whole=True)
     page.wait_for_timeout(500)
     preview = page.locator('[data-doc-example="alert-tones"] [data-doc-preview]')
     marks = preview.evaluate("""(box) => [...box.querySelectorAll('.dp-alert')].map((one) => {
@@ -6636,7 +6728,7 @@ def alert(browser):
     page.context.close()
 
     for direction in ("ltr", "rtl"):
-        page = open_page(browser, "docs/alert.html", reduced_motion="reduce")
+        page = open_page(browser, "docs/alert.html", reduced_motion="reduce", whole=True)
         page.wait_for_timeout(300)
         page.evaluate("([html, dir]) => { document.body.innerHTML = html; document.documentElement.dir = dir; }", [ALERT_FIXTURE, direction])
         found = page.evaluate(ALERT_SHAPES)
@@ -6649,13 +6741,13 @@ def alert(browser):
         page.context.close()
 
     for name, saved, moves in (("motion allowed", None, True), ("Stop motion", {"motion": "off"}, False)):
-        page = open_page(browser, "docs/alert.html", saved=saved, reduced_motion="no-preference")
+        page = open_page(browser, "docs/alert.html", saved=saved, reduced_motion="no-preference", whole=True)
         page.wait_for_timeout(300)
         time_s = page.locator("[data-doc-preview] .dp-alert").first.evaluate("(a) => getComputedStyle(a).transitionDuration")
         check(f"alert: {name}: it {'moves' if moves else 'does not move'} on leaving", (time_s != "0s") == moves, time_s)
         page.context.close()
 
-    page = open_page(browser, "docs/alert.html", forced_colors="active", reduced_motion="reduce")
+    page = open_page(browser, "docs/alert.html", forced_colors="active", reduced_motion="reduce", whole=True)
     page.wait_for_timeout(300)
     edges = page.evaluate("[...document.querySelectorAll('[data-doc-preview] .dp-alert')].map((a) => parseFloat(getComputedStyle(a).borderTopWidth))")
     check("alert: forced colors keep a border around each", edges and min(edges) >= 1, edges)
@@ -6671,7 +6763,7 @@ STATE_USES = f"""<main style="padding: 1rem">{STATE_SAMPLE}<div class="dp-card">
 
 def states(browser):
     """Empty and error messages: long words, the three cases, nothing found, try again and no script"""
-    page = open_page(browser, "docs/states.html", reduced_motion="reduce")
+    page = open_page(browser, "docs/states.html", reduced_motion="reduce", whole=True)
     page.wait_for_timeout(500)
     spills = page.evaluate("""() => {
         const box = document.querySelector('[data-doc-example="state-kinds"] [data-doc-preview]');
@@ -6737,7 +6829,7 @@ RING_USES = f"""<main style="padding: 1rem"><div class="dp-card">{sample_ring(40
 
 def progress_ring(browser):
     """Progress rings: names, the filled share, contrast, the busy form, narrow boxes and forced colors"""
-    page = open_page(browser, "docs/progress-ring.html", reduced_motion="reduce")
+    page = open_page(browser, "docs/progress-ring.html", reduced_motion="reduce", whole=True)
     page.wait_for_timeout(500)
     ring = page.get_by_role("progressbar", name="Uploading sample photos")
     check("ring: it is the progress element, named and valued", ring.evaluate("(r) => [r.localName, r.value, r.max]") == ["progress", 40, 100])
@@ -6761,13 +6853,13 @@ def progress_ring(browser):
     page.context.close()
 
     for name, saved, moves in (("motion allowed", None, True), ("Stop motion", {"motion": "off"}, False)):
-        page = open_page(browser, "docs/progress-ring.html", saved=saved, reduced_motion="no-preference")
+        page = open_page(browser, "docs/progress-ring.html", saved=saved, reduced_motion="no-preference", whole=True)
         page.wait_for_timeout(500)
         running = page.get_by_role("progressbar", name="Preparing your sample order").evaluate("(b) => b.getAnimations().map((a) => a.animationName)")
         check(f"ring: {name}: the busy ring {'turns' if moves else 'holds still'}", running == (["dp-turn"] if moves else []), running)
         page.context.close()
 
-    page = open_page(browser, "docs/progress-ring.html", 320, saved={"text": "150"}, reduced_motion="reduce")
+    page = open_page(browser, "docs/progress-ring.html", 320, saved={"text": "150"}, reduced_motion="reduce", whole=True)
     page.wait_for_timeout(500)
     check("ring: no sideways scroll at 320px and 150% text", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
     check("ring: no errors", not page.problems, page.problems[:2])
@@ -6781,7 +6873,7 @@ def progress_ring(browser):
         check(f"ring, {width}px: copies keep their size", widths == [80, 80, 80], widths)
         page.context.close()
 
-    page = open_page(browser, "docs/progress-ring.html", forced_colors="active", reduced_motion="reduce")
+    page = open_page(browser, "docs/progress-ring.html", forced_colors="active", reduced_motion="reduce", whole=True)
     page.wait_for_timeout(500)
     ring = page.get_by_role("progressbar", name="Uploading sample photos")
     filled, track = bar_colors(page, ring, [0.93, 0.07])
@@ -6803,7 +6895,7 @@ METER_USES = f"""<main style="padding: 1rem"><div class="dp-card">{sample_meter(
 
 def meter(browser):
     """Meters: names, three levels told by pattern and color, contrast, right to left and forced colors"""
-    page = open_page(browser, "docs/meter.html", reduced_motion="reduce")
+    page = open_page(browser, "docs/meter.html", reduced_motion="reduce", whole=True)
     page.wait_for_timeout(500)
     named = page.locator("meter[id='flour']")
     check("meter: the label names it", page.get_by_label("Sample flour left").evaluate("(m) => [m.localName, m.value]") == ["meter", 82])
@@ -6834,7 +6926,7 @@ def meter(browser):
     check("meter: no errors", not page.problems, page.problems[:2])
     page.context.close()
 
-    page = open_page(browser, "docs/meter.html", 320, saved={"text": "150"}, reduced_motion="reduce")
+    page = open_page(browser, "docs/meter.html", 320, saved={"text": "150"}, reduced_motion="reduce", whole=True)
     page.wait_for_timeout(500)
     check("meter: no sideways scroll at 320px and 150% text", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
     page.context.close()
@@ -6847,7 +6939,7 @@ def meter(browser):
         check(f"meter, {width}px: every copy stays wide enough to read", min(widths) >= 64, widths)
         page.context.close()
 
-    page = open_page(browser, "docs/meter.html", forced_colors="active", reduced_motion="reduce")
+    page = open_page(browser, "docs/meter.html", forced_colors="active", reduced_motion="reduce", whole=True)
     page.wait_for_timeout(500)
     filled, track = bar_colors(page, page.locator("#good"), [0.3, 0.97])
     check("meter: forced colors keep the filled part apart from the track", ratio(filled, track) >= 3, [filled, track])
