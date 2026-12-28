@@ -2900,6 +2900,21 @@ SAMPLE = "async ([data, at]) => {" + READ_SCREENSHOT + """
 }"""
 
 
+def compare_pictures(page, before, after):
+    """How far two screenshots of one size are apart: how many pixels differ, the biggest step in one color, and the first few places"""
+    return page.evaluate("async (pictures) => { const read = async (data) => {" + READ_SCREENSHOT + """
+        return context.getImageData(0, 0, image.width, image.height); };
+        const [one, two] = [await read(pictures[0]), await read(pictures[1])], places = [];
+        let most = 0;
+        for (let i = 0; i < one.data.length; i += 4) {
+            const step = Math.max(...[0, 1, 2].map((c) => Math.abs(one.data[i + c] - two.data[i + c])));
+            most = Math.max(most, step);
+            if (step) { places.push([(i / 4) % one.width, Math.floor(i / 4 / one.width), step]); }
+        }
+        return { size: [one.width, one.height, two.width, two.height], pixels: places.length, most, places: places.slice(0, 12) };
+    }""", [base64.b64encode(picture).decode() for picture in (before, after)])
+
+
 def bar_colors(page, bar, at):
     bar.scroll_into_view_if_needed()
     return page.evaluate(SAMPLE, [base64.b64encode(bar.screenshot()).decode(), at])
@@ -6170,7 +6185,8 @@ def avatar(browser):
         check(f"{name}: a square and a tall picture fill the avatar", all(abs(f[0] - f[1]) <= 1 and f[0] >= 38 for f in filled) and all(f[2] for f in filled), filled)
         broken = page.locator("[data-broken]").screenshot()
         page.evaluate("document.querySelector('[data-broken] img').remove()")
-        check(f"{name}: a broken picture draws nothing over the initials", page.locator("[data-broken]").screenshot() == broken)
+        differs = compare_pictures(page, broken, page.locator("[data-broken]").screenshot())
+        check(f"{name}: a broken picture draws nothing over the initials", differs["pixels"] == 0, differs)
         boxes = page.evaluate("[...document.querySelectorAll('.dp-avatars .dp-avatar')].map((a) => a.getBoundingClientRect().toJSON())")
         lines = sorted({round(box["top"]) for box in boxes})
         side = "left" if direction == "ltr" else "right"
