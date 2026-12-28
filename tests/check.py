@@ -903,7 +903,8 @@ ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "J
 # A part page is one the page list gives an "about" line. These have one and are no part.
 NOT_PART_PAGES = {"javascript.html"}
 # A page that is a playground: its examples come first, one at a time, and what you look up is folded
-PLAYGROUND_PAGES = {f"{name}.html" for name in ("tiles", "alert", "states", "progress-ring", "meter", "chip", "avatar", "timeline", "description-list")}
+PLAYGROUND_PAGES = {f"{name}.html" for name in ("tiles", "alert", "states", "progress-ring", "meter", "chip", "avatar", "timeline",
+                                              "description-list", "tabs", "pagination", "steps")}
 
 
 def docs_sections(browser, groups):
@@ -6473,6 +6474,43 @@ def tabs_form_folds(browser, path):
         page.context.close()
 
 
+def tabs_in_layout(browser, path):
+    """The page's own tabs inside the playground: their links name the address, and Back stays with their example"""
+    page = open_page(browser, path)
+    page.wait_for_timeout(300)
+    state = lambda: (page.wait_for_timeout(200), page.evaluate("""() => [
+        [...document.querySelectorAll('[data-doc-topic]')].filter((topic) => topic.checkVisibility()).map((topic) => topic.dataset.docExample).join(),
+        location.hash,
+        document.querySelector('[data-doc-topic]:not([hidden]) [aria-selected="true"]').getAttribute('aria-controls'),
+    ]"""))[1]
+    choose = lambda name: page.locator(f'.doc-picker .dp-choice:has([value="{name}"])').click()
+    tab = lambda panel: page.locator(f'a[href="#{panel}"]').click()
+    tab("shop-menu")
+    seen = [state()]
+    page.go_back()
+    seen.append(state())
+    choose("many")
+    kept = page.evaluate("history.state?.dpTabs?.length ?? 0")
+    tab("week-tuesday")
+    tab("week-friday")
+    page.go_back()
+    seen.append(state())
+    page.go_back()
+    seen.append(state())
+    want = [["shop", "#shop-menu", "shop-menu"], ["shop", "", "shop-hours"], ["many", "#week-tuesday", "week-tuesday"], ["many", "#many-title", "week-monday"]]
+    check("tabs in the playground: a tab names the address, and Back stays with its example", seen == want and kept > 0, (seen, kept))
+    page.context.close()
+
+    page = open_page(browser, f"{path}#week-holidays", 390)
+    page.wait_for_timeout(500)
+    in_row = page.evaluate("""() => {
+        const tab = document.querySelector('a[href="#week-holidays"]'), row = tab.closest('.dp-tabs-list').getBoundingClientRect(), own = tab.getBoundingClientRect();
+        return own.left >= row.left - 1 && own.right <= row.right + 1 && own.width > 0;
+    }""")
+    check("tabs in the playground: an address shows the example and the tab, inside its row", state()[::2] == ["many", "week-holidays"] and in_row, (state(), in_row))
+    page.context.close()
+
+
 def tabs(browser):
     """Links and sections become tabs: keyboard, one panel, the address, Back, and a long row that scrolls in itself"""
     path = "docs/tabs.html"
@@ -6592,6 +6630,7 @@ def tabs(browser):
     check_boxes(browser, path, "tabs", f'<div class="dp-tabs"><div class="dp-tabs-list" aria-label="Shop">{long_row}</div>{long_panels}</div>')
     tabs_form(browser, path)
     tabs_form_folds(browser, path)
+    tabs_in_layout(browser, path)
     check_part_page(browser, "tabs")
 
 
