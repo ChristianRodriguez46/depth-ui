@@ -4263,7 +4263,7 @@ textarea.dp-input {
     padding-block-end: var(--dp-space-5);
     overflow-wrap: break-word;
 
-    /* The dot, drawn with its border, which high contrast mode keeps filled */
+    /* The dot */
     &::before {
         content: "";
         position: absolute;
@@ -4272,9 +4272,12 @@ textarea.dp-input {
         box-sizing: border-box;
         inline-size: 0.75rem;
         block-size: 0.75rem;
-        border: 0.375rem solid var(--dp-timeline-fill);
+        background: var(--dp-timeline-fill);
+        border: 1px solid var(--dp-timeline-rim); /* not a shadow, which Firefox blurs over two pixels */
         border-radius: 50%;
-        box-shadow: 0 0 0 1px var(--dp-timeline-rim);
+
+        /* High contrast mode drops the background, so there the border fills it */
+        @media (forced-colors: active) { border-width: 0.375rem; }
     }
 
     &:has(> .dp-timeline-mark)::before { content: none; }
@@ -4313,9 +4316,8 @@ textarea.dp-input {
     font: 700 calc(var(--dp-timeline-mark-size, 1.5rem) * 0.55) / 1 var(--dp-font-text);
     color: var(--dp-timeline-on);
     background: var(--dp-timeline-fill);
-    border: 1px solid transparent; /* high contrast mode draws it */
+    border: 1px solid var(--dp-timeline-rim); /* high contrast mode draws it */
     border-radius: 50%;
-    box-shadow: 0 0 0 1px var(--dp-timeline-rim);
 
     & > svg {
         inline-size: 60%;
@@ -4326,7 +4328,7 @@ textarea.dp-input {
 /* ---------- Tones, on the item ---------- */
 /* A rim in the text color keeps the mark's shape on any card, one of its own color too */
 .dp-timeline-item:is(.dp-timeline-item--ok, .dp-timeline-item--danger, .dp-timeline-item--spark, .dp-timeline-item--deep) {
-    --dp-timeline-rim: color-mix(in srgb, var(--dp-ink) 70%, transparent);
+    --dp-timeline-rim: color-mix(in srgb, var(--dp-ink) 85%, transparent);
 }
 
 .dp-timeline-item--ok {
@@ -4371,7 +4373,6 @@ textarea.dp-input {
         color: var(--dp-muted);
         background: transparent;
         border: 2px dashed var(--dp-muted);
-        box-shadow: none;
     }
 }
 
