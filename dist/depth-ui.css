@@ -4044,7 +4044,8 @@ textarea.dp-input {
 /* Dropdown menu. <button popovertarget aria-haspopup="menu"> opens
    <div class="dp-menu" popover role="menu">. Slots: -item, -label, -line and
    -key. It opens beside its button where the browser can place it there, and
-   as a sheet at the bottom of the screen everywhere else. */
+   as a sheet at the bottom of the screen everywhere else; popover.css holds
+   that placing and the opening motion. */
 .dp-menu {
     --dp-menu-surface: var(--dp-card-tone, var(--dp-raised)); /* in a deep or spark card, its color */
     --dp-menu-danger: var(--dp-danger);
@@ -4070,58 +4071,6 @@ textarea.dp-input {
         display: flex;
         flex-direction: column;
         gap: var(--dp-space-1);
-    }
-}
-
-/* By anchor() sides, not position-area: Firefox puts a right to left menu at the
-   far left of the screen with any position-area */
-@supports (top: anchor(bottom)) {
-    .dp-menu {
-        position-anchor: auto; /* the button that opened it */
-        inset: anchor(bottom) auto auto anchor(left);
-        /* The last two are for a menu wider than the room on either side of its button */
-        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --dp-menu-across, --dp-menu-across flip-block;
-        margin: var(--dp-space-1) 0;
-        /* Half the screen less the button, so it fits on one side or the other and can flip there */
-        max-block-size: min(28rem, 50dvh - var(--dp-target));
-        transform-origin: center top;
-    }
-
-    /* Lined up with the button's right edge: right to left, or the end version left to right */
-    .dp-menu:dir(rtl),
-    .dp-menu--end {
-        right: anchor(right);
-        left: auto;
-    }
-
-    .dp-menu--end:dir(rtl) {
-        right: auto;
-        left: anchor(left);
-    }
-
-    .dp-menu--above {
-        top: auto;
-        bottom: anchor(top);
-        transform-origin: center bottom;
-    }
-
-    @position-try --dp-menu-across {
-        right: var(--dp-space-2);
-        left: var(--dp-space-2);
-    }
-}
-
-@supports not (top: anchor(bottom)) {
-    .dp-menu {
-        position: fixed;
-        inset: auto 0 0;
-        inline-size: 100%;
-        max-inline-size: none;
-        margin: 0;
-        padding-block-end: max(var(--dp-space-2), env(safe-area-inset-bottom));
-        border-end-start-radius: 0;
-        border-end-end-radius: 0;
-        transform-origin: center bottom;
     }
 }
 
@@ -4213,30 +4162,6 @@ textarea.dp-input {
 
 /* The danger color is too close to a deep or spark card's own */
 :is(.dp-card--deep, .dp-card--spark) .dp-menu { --dp-menu-danger: var(--dp-ink); }
-
-/* Grows out of its button, and shrinks back a little faster */
-@media (prefers-reduced-motion: no-preference) {
-    :root:not([data-dp-motion="off"]) .dp-menu {
-        opacity: 0;
-        scale: 0.95;
-        transition-property: opacity, scale, display, overlay;
-        transition-duration: var(--dp-menu-out);
-        transition-timing-function: var(--dp-ease-out);
-        transition-behavior: allow-discrete;
-
-        &:popover-open {
-            opacity: 1;
-            scale: 1;
-            transition-duration: var(--dp-menu-in);
-            transition-timing-function: var(--dp-ease);
-
-            @starting-style {
-                opacity: 0;
-                scale: 0.95;
-            }
-        }
-    }
-}
 
 @media (forced-colors: active) {
     .dp-menu { border-color: CanvasText; }
@@ -5128,6 +5053,86 @@ a.dp-chip {
     /* See-through borders are drawn here, which would underline every tab */
     .dp-tabs-tab { border-block-end-color: Canvas; }
     .dp-tabs-tab[aria-selected="true"] { border-block-end-color: CanvasText; }
+}
+
+/* Where a box that opens from a button sits, and how it comes and goes:
+   beside the button where the browser can place it there, and as a sheet at
+   the bottom of the screen everywhere else. The menu uses it. */
+
+/* By anchor() sides, not position-area: Firefox puts a right to left menu at the
+   far left of the screen with any position-area */
+@supports (top: anchor(bottom)) {
+    .dp-menu {
+        position-anchor: auto; /* the button that opened it */
+        inset: anchor(bottom) auto auto anchor(left);
+        /* The last two are for a menu wider than the room on either side of its button */
+        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --dp-menu-across, --dp-menu-across flip-block;
+        margin: var(--dp-space-1) 0;
+        /* Half the screen less the button, so it fits on one side or the other and can flip there */
+        max-block-size: min(28rem, 50dvh - var(--dp-target));
+        transform-origin: center top;
+    }
+
+    /* Lined up with the button's right edge: right to left, or the end version left to right */
+    .dp-menu:dir(rtl),
+    .dp-menu--end {
+        right: anchor(right);
+        left: auto;
+    }
+
+    .dp-menu--end:dir(rtl) {
+        right: auto;
+        left: anchor(left);
+    }
+
+    .dp-menu--above {
+        top: auto;
+        bottom: anchor(top);
+        transform-origin: center bottom;
+    }
+
+    @position-try --dp-menu-across {
+        right: var(--dp-space-2);
+        left: var(--dp-space-2);
+    }
+}
+
+@supports not (top: anchor(bottom)) {
+    .dp-menu {
+        position: fixed;
+        inset: auto 0 0;
+        inline-size: 100%;
+        max-inline-size: none;
+        margin: 0;
+        padding-block-end: max(var(--dp-space-2), env(safe-area-inset-bottom));
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+        transform-origin: center bottom;
+    }
+}
+
+/* Grows out of its button, and shrinks back a little faster */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-menu {
+        opacity: 0;
+        scale: 0.95;
+        transition-property: opacity, scale, display, overlay;
+        transition-duration: var(--dp-menu-out);
+        transition-timing-function: var(--dp-ease-out);
+        transition-behavior: allow-discrete;
+
+        &:popover-open {
+            opacity: 1;
+            scale: 1;
+            transition-duration: var(--dp-menu-in);
+            transition-timing-function: var(--dp-ease);
+
+            @starting-style {
+                opacity: 0;
+                scale: 0.95;
+            }
+        }
+    }
 }
 }
 
