@@ -98,6 +98,34 @@
           "description": "A smaller close button with a 24px tap area. Use with dp-close."
         },
         {
+          "name": "dp-alert",
+          "description": "A message that is part of the page. Holds an icon, a title, text, a dp-actions row and a dp-close, any of them left out."
+        },
+        {
+          "name": "dp-alert--ok",
+          "description": "An alert saying something worked. Use with dp-alert."
+        },
+        {
+          "name": "dp-alert--danger",
+          "description": "An alert for an error. Use with dp-alert."
+        },
+        {
+          "name": "dp-alert--banner",
+          "description": "An alert across the page, at the top or under the navigation. Use with dp-alert."
+        },
+        {
+          "name": "dp-alert-icon",
+          "description": "The check or exclamation mark of a toned alert. Put the tone's word in it, in a dp-hidden span."
+        },
+        {
+          "name": "dp-alert-title",
+          "description": "The headline of an alert."
+        },
+        {
+          "name": "dp-alert-text",
+          "description": "The message of an alert."
+        },
+        {
           "name": "dp-toasts",
           "description": "The corner of the screen that holds toasts. dp.toast() makes it for you."
         },
@@ -626,6 +654,22 @@
           "description": "A progress bar. Put it on a progress element with a label."
         },
         {
+          "name": "dp-progress--ring",
+          "description": "Draws a progress element as a ring. Set --dp-progress-percent to the share filled."
+        },
+        {
+          "name": "dp-progress-dial",
+          "description": "Holds a progress ring, with anything else in it shown in the middle."
+        },
+        {
+          "name": "dp-meter",
+          "description": "A measure in a known range. Put it on a meter element with a label."
+        },
+        {
+          "name": "dp-meter-label",
+          "description": "The row above a meter, holding its label and the value in words."
+        },
+        {
           "name": "dp-progress-label",
           "description": "The row above a progress bar, holding its label and the value as text."
         },
@@ -792,6 +836,66 @@
         {
           "name": "dp-menu-key",
           "description": "A keyboard shortcut shown at the end of a menu item. Use a kbd."
+        },
+        {
+          "name": "dp-description-list",
+          "description": "A dl of terms and values: side by side with room, stacked when narrow."
+        },
+        {
+          "name": "dp-description-list-action",
+          "description": "A dd with a link or button for its row, at the end of it. Use inside dp-description-list."
+        },
+        {
+          "name": "dp-timeline",
+          "description": "Events in order, on an ol: each item has a mark and a line to the next."
+        },
+        {
+          "name": "dp-timeline-item",
+          "description": "One event in a dp-timeline. Put a time element and any content in it."
+        },
+        {
+          "name": "dp-timeline-item--ok",
+          "description": "A timeline item for something that went well. Use with dp-timeline-item."
+        },
+        {
+          "name": "dp-timeline-item--danger",
+          "description": "A timeline item for a problem. Use with dp-timeline-item."
+        },
+        {
+          "name": "dp-timeline-item--spark",
+          "description": "A timeline item in the bright accent color of the theme. Use with dp-timeline-item."
+        },
+        {
+          "name": "dp-timeline-item--deep",
+          "description": "A timeline item in the dark, deep color of the theme. Use with dp-timeline-item."
+        },
+        {
+          "name": "dp-timeline-title",
+          "description": "A short heading for a timeline item."
+        },
+        {
+          "name": "dp-timeline-mark",
+          "description": "An icon or a character in place of a timeline item's dot."
+        },
+        {
+          "name": "dp-avatar",
+          "description": "A picture, initials or an icon for a person, sized from the text around it."
+        },
+        {
+          "name": "dp-avatar--square",
+          "description": "An avatar with the theme's corners instead of a circle. Use with dp-avatar."
+        },
+        {
+          "name": "dp-avatars",
+          "description": "A stack of avatars, on a list: each laps over the one before."
+        },
+        {
+          "name": "dp-chip",
+          "description": "One of a set, such as a tag or a filter in use: plain, a link, or with a dp-close that removes it."
+        },
+        {
+          "name": "dp-chips",
+          "description": "A row of chips that wraps."
         }
       ]
     },
@@ -1081,7 +1185,7 @@
     },
     {
       "name": "data-dp-dismiss",
-      "description": "On a button, the id of the element to hide, or empty for the alert around it. Ship the button with hidden."
+      "description": "On a button, the id of the element to hide, or empty for the alert or chip around it. Ship the button with hidden."
     },
     {
       "name": "data-dp-password-toggle",
@@ -1110,6 +1214,10 @@
     {
       "name": "data-dp-collapsed",
       "description": "On a dp-sidebar: shows icons only. The collapse button sets it; you can set it too."
+    },
+    {
+      "name": "data-dp-coming",
+      "description": "On a dp-timeline-item that hasn't happened yet: a hollow, dashed mark and a dashed line."
     }
   ]
 }

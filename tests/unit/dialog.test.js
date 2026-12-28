@@ -139,6 +139,31 @@ test('with no value, dismiss hides the alert around the button and leaves a spot
     assert.equal(document.activeElement.textContent, 'Message dismissed');
 });
 
+test('with no value, dismiss hides the chip around the button and says which one went', async () => {
+    fresh();
+    const chip = add(['span', { class: 'dp-chip' }, ['span', {}], ['button', { 'data-dp-dismiss': '' }]]);
+    chip.querySelector('span').textContent = ' Sourdough ';
+    const button = chip.querySelector('button');
+    button.focus();
+    click(button);
+    await done();
+    assert.equal(chip.hidden, true);
+    assert.equal(document.activeElement.textContent, 'Sourdough removed');
+});
+
+test("what a removed chip says is its name, without initials or the button's words", async () => {
+    fresh();
+    const chip = add(['span', { class: 'dp-chip' }, ['span', { 'aria-hidden': 'true' }], ['span', {}], ['button', { 'data-dp-dismiss': '' }]]);
+    const [initials, name, button] = chip.children;
+    initials.textContent = 'SP';
+    name.textContent = ' Sample Person ';
+    button.textContent = 'Remove Sample Person';
+    button.focus();
+    click(button);
+    await done();
+    assert.equal(document.activeElement.textContent, 'Sample Person removed');
+});
+
 test('preventDefault on dp:dismiss keeps the element', async () => {
     fresh();
     const note = add(['div', { id: 'note' }]);
@@ -150,7 +175,7 @@ test('preventDefault on dp:dismiss keeps the element', async () => {
 
 for (const [name, id] of [
     ['a missing id', 'nowhere'],
-    ['no alert around it', '']
+    ['no alert or chip around it', '']
 ]) {
     test(`dismiss with ${name} warns and does nothing`, () => {
         fresh();

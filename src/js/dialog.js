@@ -5,7 +5,8 @@
      <button type="button" data-dp-dialog="hours">    inside that dialog, closes it
      <button type="button" data-dp-dismiss="notice" hidden>    hides #notice
 
-   A data-dp-dismiss with no value hides the .dp-alert around the button.
+   A data-dp-dismiss with no value hides the .dp-alert or .dp-chip around the
+   button.
    Escape on a .dp-dialog closes it with the same leaving motion as a button. */
 import { hide } from './motion.js';
 
@@ -27,19 +28,32 @@ function toggleDialog(button, event) {
     }
 }
 
+/* A chip's name: its words, without the button's and without what screen readers skip */
+function readName(node) {
+    if (node.nodeType !== 1) {
+        return node.textContent;
+    }
+    return node.matches('button, [aria-hidden="true"]') ? '' : [...node.childNodes].map(readName).join('');
+}
+
 function dismiss(button, event) {
     const id = button.getAttribute('data-dp-dismiss');
-    const target = id ? button.ownerDocument.getElementById(id) : button.closest('.dp-alert');
+    const target = id ? button.ownerDocument.getElementById(id) : button.closest('.dp-alert, .dp-chip');
     if (!target) {
         console.warn(`Depth UI: data-dp-dismiss="${id}" has nothing to hide.`);
         return;
     }
     event.preventDefault();
+    // Safari doesn't focus a clicked button, and a chip's removal is announced as focus moves on
+    if (event.detail && target.matches('.dp-chip')) {
+        button.focus({ preventScroll: true });
+    }
     if (target.hidden || target.hasAttribute('data-dp-leaving')) {
         return;
     }
     if (target.dispatchEvent(new CustomEvent('dp:dismiss', { bubbles: true, cancelable: true }))) {
-        hide(target, { said: 'Message dismissed' });
+        // a chip is one of several, so its own words say which went
+        hide(target, { said: target.matches('.dp-chip') ? `${readName(target).replace(/\s+/g, ' ').trim()} removed` : 'Message dismissed' });
     }
 }
 

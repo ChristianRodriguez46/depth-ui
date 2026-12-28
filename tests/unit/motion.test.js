@@ -310,6 +310,23 @@ for (const [what, tree, wanted] of [
         'n'
     ],
     ['the next card of a grid', ['div', { class: 'dp-grid' }, ['div', { id: 'x' }, ['button']], ['div', {}, ['a', { id: 'n', href: '#' }]]], 'n'],
+    ['the next chip of a row', ['div', { class: 'dp-chips' }, ['span', { id: 'x' }, ['button']], ['span', {}, ['button', { id: 'n' }]]], 'n'],
+    [
+        "the next chip's remove button, not its link",
+        [
+            'ul',
+            { class: 'dp-chips' },
+            ['li', { id: 'x' }, ['button', { 'data-dp-dismiss': '' }]],
+            ['li', {}, ['a', { href: '#' }], ['button', { id: 'n', 'data-dp-dismiss': '' }]]
+        ],
+        'n'
+    ],
+    [
+        "the field's input after its last chip",
+        ['div', { class: 'dp-field' }, ['h2'], ['ul', { class: 'dp-chips' }, ['li', { id: 'x' }, ['button']]], ['input', { id: 'n' }]],
+        'n'
+    ],
+    ['what holds a row of chips that is left empty', ['section', { id: 'n' }, ['ul', { class: 'dp-chips' }, ['li', { id: 'x' }, ['button']]], ['p']], 'n'],
     ['a neighbor with nothing to press', ['ul', {}, ['li', { id: 'x' }, ['button']], ['li', { id: 'n' }]], 'n'],
     ['the heading above the list after the last one', ['section', {}, ['h2', { id: 'n' }], ['ul', {}, row('x')]], 'n'],
     ['the list itself with no heading', ['section', {}, ['ul', { id: 'n' }, row('x')]], 'n'],
@@ -328,6 +345,21 @@ test('hide picks the same control in the next item', async () => {
     await hide(list.querySelector('#x'));
     assert.equal(document.activeElement.id, 'b-remove');
 });
+
+const dismissButton = (id) => ['button', { id, 'data-dp-dismiss': 'x' }];
+for (const [what, item, next] of [
+    ["the next item's, though a link stands in its place", [dismissButton('held')], [['a', { href: '#' }], dismissButton('n')]],
+    ['the control in the same place if the next item has none', [['button'], dismissButton('held')], [['button'], ['button', { id: 'n' }]]],
+    ['the second from the second', [dismissButton('first'), dismissButton('held')], [dismissButton('other'), dismissButton('n')]]
+]) {
+    test(`hide goes from a dismiss button to ${what}`, async () => {
+        const list = build(document, ['ul', {}, ['li', { id: 'x' }, ...item], ['li', {}, ...next]]);
+        document.body.replaceChildren(list);
+        list.querySelector('#held').focus();
+        await hide(list.querySelector('#x'));
+        assert.equal(document.activeElement.id, 'n');
+    });
+}
 
 test('hide says where it went through the status line', async () => {
     const list = build(document, ['ul', {}, row('x'), row('b')]);

@@ -1,0 +1,87 @@
+/* Alert: a message that is part of the page, <div class="dp-alert">. It holds
+   an icon, a title, text, a dp-actions row and a dp-close, any of them left
+   out. Anything else in it lines up with the text. tone.css draws the icon and
+   colors it; data-dp-dismiss on the close button (dialog.js) closes it.
+   --banner runs it across the page, such as under the navigation. */
+.dp-alert {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: start;
+    padding: var(--dp-space-4);
+    line-height: 1.5;
+    color: var(--dp-ink);
+    background: var(--dp-card-tone, var(--dp-raised)); /* in a deep or spark card, its color */
+    border: 1px solid color-mix(in srgb, var(--dp-ink) 25%, transparent);
+    border-radius: var(--dp-radius);
+
+    & > * { grid-column: 2; }
+
+    /* What follows the title or the text keeps a little room. A margin, not a row
+       gap, so parts left out leave none behind. */
+    & > :where(.dp-alert-title, .dp-alert-text) ~ :where(:not(.dp-close)) { margin-block-start: var(--dp-space-2); }
+}
+
+.dp-alert:where(.dp-alert--ok, .dp-alert--danger) {
+    border-inline-start: 0.25rem solid var(--dp-tone-mark);
+}
+
+.dp-alert > .dp-alert-icon {
+    grid-area: 1 / 1;
+    margin-block-start: calc((1.5em - 1.25rem) / 2);
+    margin-inline-end: var(--dp-space-3);
+}
+
+/* The tap area is taller than a line, so it reaches into the padding and the
+   first line stays where it is */
+.dp-alert > .dp-close {
+    grid-area: 1 / 3;
+    margin-block: calc((1.5em - var(--dp-target)) / 2);
+    margin-inline: var(--dp-space-2) calc((1.5em - var(--dp-target)) / 2);
+}
+
+.dp-alert-title {
+    font: 600 var(--dp-step-0) / 1.5 var(--dp-font-text);
+    letter-spacing: 0;
+}
+
+/* Across the page: square, with a line above and below. In a wide one the
+   actions sit beside the words. */
+.dp-alert.dp-alert--banner {
+    container-type: inline-size;
+    /* A box that answers to its own width can't take it from its words. Where it
+       doesn't fill the row, such as a centered column, it gets this much, and a
+       grid or a row can still shrink it. */
+    contain-intrinsic-inline-size: 13rem;
+    min-inline-size: 0;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    border-block-width: 1px;
+    border-inline-end-width: 0;
+    border-radius: 0;
+
+    &:not(.dp-alert--ok, .dp-alert--danger) { border-inline-start-width: 0; }
+    & > .dp-close { grid-column: 4; }
+}
+
+@container (inline-size >= 34rem) {
+    .dp-alert--banner > .dp-actions {
+        grid-area: 1 / 3 / span 2;
+        align-self: center;
+        margin-block: 0;
+        margin-inline-start: var(--dp-space-4);
+    }
+}
+
+/* It sinks away when closed; with motion off it is simply gone */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-alert {
+        transition:
+            opacity 0.18s var(--dp-ease-out),
+            translate 0.18s var(--dp-ease-out);
+
+        &[data-dp-leaving] {
+            opacity: 0;
+            translate: 0 0.5rem;
+        }
+    }
+}

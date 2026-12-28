@@ -1,0 +1,19 @@
+/* Empty and error messages (dp-state): what stands where content would be.
+   A long word, such as a search term, wraps instead of spilling out of a
+   narrow box. */
+.dp-state {
+    display: grid;
+    gap: var(--dp-space-3);
+    justify-items: start;
+    padding: var(--dp-space-5);
+    background: var(--dp-sunken);
+    border-radius: var(--dp-radius-l);
+}
+
+.dp-state[hidden] { display: none; }
+
+.dp-state-title,
+.dp-state-text { overflow-wrap: anywhere; }
+
+.dp-state-title { font: 600 var(--dp-step-1) / 1.3 var(--dp-font-text); letter-spacing: 0; }
+.dp-state-text { color: var(--dp-muted); }

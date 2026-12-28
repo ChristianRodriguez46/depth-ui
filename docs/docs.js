@@ -313,6 +313,8 @@ const TEXT = [
     '.dp-nav-links a',
     '.dp-field-label',
     '.dp-field-hint',
+    '.dp-alert-title',
+    '.dp-alert-text',
     '.dp-choice span',
     '.dp-state-title',
     '.dp-state-text',
