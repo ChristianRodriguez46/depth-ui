@@ -1,7 +1,7 @@
 /* tools/build.py writes the number from package.json here on every build. */
 /**
- * The version of Depth UI in use, such as '0.6.0'.
+ * The version of Depth UI in use, such as '0.7.0'.
  * @example console.log(dp.version)
  * @type {string}
  */
-export const version = '0.6.0';
+export const version = '0.7.0';
