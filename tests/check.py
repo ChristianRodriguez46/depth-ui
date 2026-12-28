@@ -6207,6 +6207,21 @@ def tabs_history(browser, path):
     page.context.close()
 
 
+def tabs_event(browser, path):
+    """The panel that is shown says so, also when the arrows chose it, and the first one as tabs start"""
+    fixture = ('<div class="dp-tabs"><div class="dp-tabs-list" aria-label="Shop"><a class="dp-tabs-tab" href="#one">One</a>'
+               '<a class="dp-tabs-tab" href="#two">Two</a></div><div class="dp-tabs-panel" id="one">1</div><div class="dp-tabs-panel" id="two">2</div></div>')
+    page = show_fixture(browser, path, fixture)
+    page.evaluate("window.said = []; document.addEventListener('dp:select', (event) => window.said.push([event.target.id, event.target.hidden]))")
+    page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.refresh(document.body))")
+    page.locator("[role=tab]").first.focus()
+    for key in ("ArrowRight", "ArrowLeft"):
+        page.keyboard.press(key)
+    said = page.evaluate("window.said")
+    check("tabs: dp:select is sent on each panel as it shows", said == [["one", False], ["two", False], ["one", False]], said)
+    page.context.close()
+
+
 def tabs(browser):
     """Links and sections become tabs: keyboard, one panel, the address, Back, and a long row that scrolls in itself"""
     path = "docs/tabs.html"
@@ -6320,6 +6335,7 @@ def tabs(browser):
     tabs_uses(browser, path)
     tabs_long_name(browser, path)
     tabs_history(browser, path)
+    tabs_event(browser, path)
     long_row = "".join(f'<a class="dp-tabs-tab" href="#IDt{at}">{name}</a>' for at, name in enumerate(names))
     long_panels = "".join(f'<div class="dp-tabs-panel" id="IDt{at}"><p>{name}</p></div>' for at, name in enumerate(names))
     check_boxes(browser, path, "tabs", f'<div class="dp-tabs"><div class="dp-tabs-list" aria-label="Shop">{long_row}</div>{long_panels}</div>')

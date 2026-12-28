@@ -345,8 +345,10 @@
 <div class="doc-notes"><div><h3>Keyboard</h3><ul><li>Tab goes to the chosen tab, and the next press goes into its panel.</li><li>Left and Right arrows choose the tab beside it, going round at the ends. Right to left turns them around.</li><li>Home and End choose the first and last tab. Space and Enter choose a tab.</li><li>A panel with nothing to focus takes focus itself.</li></ul></div><div><h3>Screen readers</h3><ul><li>The script adds the <code>tablist</code>, <code>tab</code> and <code>tabpanel</code> roles, and says which tab is selected.</li><li>Each panel is named by its tab, and the row by your <code>aria-label</code>.</li></ul></div></div>
 <h2 id="javascript">JavaScript</h2>
 <p class="doc-prose"><code>dp.start()</code> sets up every <code>dp-tabs</code> on the page. Call <code>dp.refresh()</code> after you add tabs or a whole set later. There is nothing else to call.</p>
+<p class="doc-prose">New in 0.7.0: a panel sends <code>dp:select</code> when it is shown, by a click, the keyboard, the address, Back or find in page, and the first one as tabs start. Listen before <code>dp.start()</code> to load what a panel holds.</p>
     <div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript to start tabs" data-doc-code><code>import * as dp from 'depth-ui';
 
+document.addEventListener('dp:select', (event) =&gt; load(event.target)); // the panel
 dp.start();
 // later, after adding a tab and its panel to a set
 dp.refresh(set);</code></pre></div>

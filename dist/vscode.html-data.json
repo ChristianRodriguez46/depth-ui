@@ -571,7 +571,7 @@
         },
         {
           "name": "dp-tabs-panel",
-          "description": "One section of dp-tabs. Every one shows without a script."
+          "description": "One section of dp-tabs. Every one shows without a script. Sends dp:select when its tab shows it."
         },
         {
           "name": "dp-badge",

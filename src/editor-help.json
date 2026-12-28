@@ -249,7 +249,7 @@
         "dp-tabs--fill": "Tabs of equal width that fill the row.",
         "dp-tabs-list": "The row of links inside dp-tabs. Give it an aria-label.",
         "dp-tabs-tab": "A link to one dp-tabs-panel by its id.",
-        "dp-tabs-panel": "One section of dp-tabs. Every one shows without a script.",
+        "dp-tabs-panel": "One section of dp-tabs. Every one shows without a script. Sends dp:select when its tab shows it.",
         "dp-badge": "A short status, count or tag, sized from the text around it. Solid and neutral unless you add a tone or a style.",
         "dp-badge--ok": "A badge for something that went well or is open. Use with dp-badge.",
         "dp-badge--danger": "A badge for a problem or something urgent. Use with dp-badge.",

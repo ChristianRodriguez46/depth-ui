@@ -43,10 +43,11 @@ function showInRow(tab) {
     }
 }
 
-/** Shows one tab's panel and hides the others. */
+/** Shows one tab's panel and hides the others, and has a newly shown panel send dp:select. */
 function select(pairs, chosen) {
     // Hidden this way, find in page still looks inside, where the browser can
     const hiding = 'onbeforematch' in document ? 'until-found' : '';
+    const isNew = chosen.tab.getAttribute('aria-selected') !== 'true';
     for (const { tab, panel } of pairs) {
         const isChosen = tab === chosen.tab;
         tab.setAttribute('aria-selected', String(isChosen));
@@ -62,6 +63,9 @@ function select(pairs, chosen) {
         }
     }
     showInRow(chosen.tab);
+    if (isNew) {
+        chosen.panel.dispatchEvent(new CustomEvent('dp:select', { bubbles: true }));
+    }
 }
 
 /** Selects, in every set around an element, the tab whose panel holds it. Says whether any tab changed. */

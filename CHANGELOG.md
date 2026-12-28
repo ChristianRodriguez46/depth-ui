@@ -6,7 +6,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### New
 
-Tabs (`dp-tabs`): links and sections that `dp.start()` turns into accessible tabs. A form split across panels opens the one with a wrong field when it is sent with `data-dp-form`. New in 0.7.0.
+Tabs (`dp-tabs`): links and sections that `dp.start()` turns into accessible tabs. A panel sends `dp:select` when it is shown. A form split across panels opens the one with a wrong field when it is sent with `data-dp-form`. New in 0.7.0.
 
 Pagination (`dp-pagination`): page links that shorten to previous, this page and next in a narrow box. New in 0.7.0.
 

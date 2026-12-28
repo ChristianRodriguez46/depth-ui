@@ -150,6 +150,24 @@ test('history state that is not a plain object is left as it is', () => {
     assert.equal(history.state, 'mine');
 });
 
+test('a panel says dp:select when it is shown, however its tab was chosen, and only then', () => {
+    const { set, tabs, panels } = makeTabs();
+    const said = [];
+    for (const one of panels) {
+        one.addEventListener('dp:select', (event) => said.push([one.id, event.bubbles]));
+    }
+    startTabs(set);
+    send(tabs[0], 'click');
+    send(tabs[0], 'keydown', { key: 'ArrowRight' });
+    send(tabs[2], 'click');
+    send(panels[0], 'beforematch');
+    assert.deepEqual(said, [
+        ['menu', true],
+        ['map', true],
+        ['hours', true]
+    ]);
+});
+
 test('find in page opens the panel it found', () => {
     const { panels } = makeTabs();
     send(panels[2], 'beforematch');

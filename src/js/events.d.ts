@@ -6,6 +6,8 @@ declare global {
     interface GlobalEventHandlersEventMap {
         /** A data-dp-dismiss button was pressed, sent on the element about to be hidden. preventDefault() keeps it. */
         'dp:dismiss': CustomEvent<null>;
+        /** A tab's panel was shown, also the first one as tabs start. Sent on that panel, however the tab was chosen. */
+        'dp:select': CustomEvent<null>;
     }
 
     interface DocumentEventMap {
@@ -15,4 +17,4 @@ declare global {
 }
 
 /** The events Depth UI sends on document. */
-export type DpEventName = 'dp:settings' | 'dp:dismiss';
+export type DpEventName = 'dp:settings' | 'dp:dismiss' | 'dp:select';
