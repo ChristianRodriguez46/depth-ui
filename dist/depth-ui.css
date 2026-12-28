@@ -4627,17 +4627,18 @@ textarea.dp-input {
    sized from the text around it, or by --dp-avatar-size. .dp-avatars stacks
    several. */
 .dp-avatar {
+    --dp-avatar-letters: 0.4;
     position: relative; /* holds the picture and the dp-hidden name */
     display: inline-grid;
     flex: none;
     place-items: center;
     box-sizing: border-box;
-    inline-size: 2.5em;
-    block-size: 2.5em;
+    inline-size: calc(1em / var(--dp-avatar-letters));
+    block-size: calc(1em / var(--dp-avatar-letters));
     overflow: hidden;
     overflow: clip;
-    /* 2.5 of this is the size, so initials and icons grow with it */
-    font: 600 calc(var(--dp-avatar-size, 2.5em) * 0.4) / 1 var(--dp-font-text);
+    /* The initials are this share of the size, so they grow with it */
+    font: 600 calc(var(--dp-avatar-size, 2.5em) * var(--dp-avatar-letters)) / 1 var(--dp-font-text);
     letter-spacing: 0;
     white-space: nowrap;
     vertical-align: middle;
@@ -4692,9 +4693,10 @@ a.dp-avatar {
 }
 
 /* A stack. Each one laps over the one before; the padding gives back what the
-   first of every line reaches, so wrapped lines start where the first does. */
+   first of every line reaches, so wrapped lines start where the first does.
+   Overlap and initials are small enough to leave two wide capitals, WM, whole. */
 .dp-avatars {
-    --dp-avatar-overlap: calc(var(--dp-avatar-size, 2.5em) * 0.2);
+    --dp-avatar-overlap: calc(var(--dp-avatar-size, 2.5em) * 0.1);
     display: flex;
     flex-wrap: wrap;
     row-gap: var(--dp-space-1);
@@ -4707,7 +4709,10 @@ a.dp-avatar {
     & > li { display: flex; }
 
     /* A gap of the card's color between one and the next */
-    & .dp-avatar { box-shadow: 0 0 0 2px var(--dp-card-tone, var(--dp-raised)); }
+    & .dp-avatar {
+        --dp-avatar-letters: 0.32;
+        box-shadow: 0 0 0 2px var(--dp-card-tone, var(--dp-raised));
+    }
 
     /* The one pointed at or focused comes to the front, whole */
     & .dp-avatar:is(:hover, :focus-visible) { z-index: var(--dp-layer-lift); }

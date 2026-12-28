@@ -7280,9 +7280,31 @@ def avatar_uses():
         <tbody><tr><th scope="row">{person}</th><td data-label="Team">{stack}</td></tr></tbody></table></main>"""
 
 
+def check_stacked_initials(browser):
+    """In a stack, wide initials and a count keep clear of the avatar that laps over them, and of the gap around it"""
+    names = ("WM", "MW", "+99", "WM")
+    stacks = "".join(f'<ul class="dp-avatars" style="{size}">' + "".join(f'<li><span class="dp-avatar"><span aria-hidden="true">{name}</span></span></li>' for name in names) + "</ul>"
+                     for size in ("", "--dp-avatar-size: 5rem"))
+    for theme in ("fig", "orchard", "harbor"):
+        for rtl in (False, True):
+            page = show_fixture(browser, "docs/avatar.html", f'<main data-dp-theme="{theme}">{stacks}</main>', 800, rtl=rtl)
+            page.evaluate("document.fonts.ready")
+            room = page.evaluate("""(rtl) => [...document.querySelectorAll('.dp-avatar')].flatMap((one) => {
+                const next = one.parentElement.nextElementSibling?.firstElementChild;
+                if (!next) return [];
+                const words = document.createRange();
+                words.selectNodeContents(one.firstElementChild);
+                const own = words.getBoundingClientRect(), over = next.getBoundingClientRect(), gap = parseFloat(getComputedStyle(next).boxShadow.split('px').at(-2));
+                return [[one.textContent, Math.round(((rtl ? own.left - over.right : over.left - own.right) - gap) * 10) / 10]];
+            })""", rtl)
+            check(f"avatar {theme} {'rtl' if rtl else 'ltr'}: initials in a stack are whole, with room to the next one", len(room) == 6 and all(space >= 1 for _, space in room), room)
+            page.context.close()
+
+
 def avatar(browser):
     """Avatars: size from text or setting, pictures over initials, the stack's wrapping, names, right to left and the listed uses"""
     check_uses(browser, "avatar", avatar_uses(), ".dp-avatar, .dp-avatars")
+    check_stacked_initials(browser)
     for width in (1280, 320):
         page = open_page(browser, "docs/avatar.html", width, whole=True)
         found = page.evaluate("""() => [...document.querySelectorAll('[data-doc-preview] .dp-cluster > .dp-avatar:first-child')].filter((one) => !one.nextElementSibling).map((one) => {
@@ -7317,7 +7339,7 @@ def avatar(browser):
         starts = [next(box[side] for box in boxes if round(box["top"]) == line) for line in lines]
         check(f"{name}: a long stack wraps, and every line starts at the same place", len(lines) > 1 and max(starts) - min(starts) < 1, (lines, starts))
         step = boxes[1]["left"] - boxes[0]["left"]
-        check(f"{name}: each laps over the one before, on the reading side", abs(step - (1 if direction == "ltr" else -1) * boxes[0]["width"] * 0.8) < 1, step)
+        check(f"{name}: each laps over the one before, on the reading side", abs(step - (1 if direction == "ltr" else -1) * boxes[0]["width"] * 0.9) < 1, step)
         check_fits(page, f"{name}: nothing sticks out")
         plus_first = page.evaluate("""(() => { const text = document.querySelector('[data-more] span').firstChild, range = document.createRange();
             const left = (at) => { range.setStart(text, at); range.setEnd(text, at + 1); return range.getBoundingClientRect().left; };
