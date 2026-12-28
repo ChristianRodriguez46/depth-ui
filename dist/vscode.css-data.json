@@ -282,6 +282,18 @@
       "description": "Width and height of the tap area of a close button. 44px unless you change it."
     },
     {
+      "name": "--dp-progress-percent",
+      "description": "How much of a progress ring is filled, 0 to 100."
+    },
+    {
+      "name": "--dp-progress-size",
+      "description": "Width and height of a progress ring. 5rem unless you change it."
+    },
+    {
+      "name": "--dp-meter-height",
+      "description": "Height of a meter. 0.75rem unless you change it."
+    },
+    {
       "name": "--dp-toast-width",
       "description": "Widest a toast gets. 24rem unless you change it."
     },
@@ -370,6 +382,14 @@
       "description": "The mark between two places in a breadcrumb trail, as quoted text. A chevron unless you change it."
     },
     {
+      "name": "--dp-steps-done-label",
+      "description": "What a screen reader says before a finished step, as quoted text. Done unless you change it."
+    },
+    {
+      "name": "--dp-steps-error-label",
+      "description": "What a screen reader says before a step marked wrong, as quoted text. Problem unless you change it."
+    },
+    {
       "name": "--dp-badge-color",
       "description": "The fill of a solid badge, and the tint and border of the other styles."
     },
@@ -440,6 +460,18 @@
     {
       "name": "--dp-menu-out",
       "description": "How long a dropdown menu takes to close."
+    },
+    {
+      "name": "--dp-description-list-term-width",
+      "description": "How wide the column of terms is beside the values. 12rem unless you change it."
+    },
+    {
+      "name": "--dp-timeline-mark-size",
+      "description": "The width and height of a timeline's marks. 1.5rem unless you change it."
+    },
+    {
+      "name": "--dp-avatar-size",
+      "description": "The width and height of an avatar. 2.5 times the text around it unless you set it."
     }
   ]
 }

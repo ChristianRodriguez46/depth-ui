@@ -11,23 +11,31 @@ Where everything is.
 | Text, links, page layout | `src/css/base.css` |
 | A component's styles | `src/css/components/<name>.css` |
 | Tiles of different sizes | `src/css/components/tiles.css`, `docs/tiles.html` |
+| Chips, avatars, timeline, description list | `src/css/components/` (`chip.css`, `avatar.css`, `timeline.css`, `description-list.css`), and a page each in `docs/` (the sample avatar picture is `docs/img/sample-avatar.svg`, our own drawing) |
 | Layout classes, such as `dp-stack` and `dp-grid` | `src/css/utilities/layout.css` |
 | Depth levels, `data-dp-depth` | `src/css/utilities/depth.css`, `docs/depth.html` |
 | Everything Rendered adds | `src/css/rendered.css`, `src/js/rendered.js`, `src/js/effects/` |
 | The names a page imports (`import * as dp`) | `src/js/depth-ui.js` |
 | Skeletons and loading states | `src/css/components/skeleton.css`, `src/js/loading.js`, `src/js/skeletons.js` |
+| Hiding with motion, and where focus goes after | `src/js/motion.js`, `src/js/hide-focus.js` |
 | Form checks and states | `src/js/form.js` |
 | What belongs to a field, and tying hints and errors to its controls | `src/js/field-parts.js` (`src/js/field.js` has show password and the character count) |
 | Keeping a control reached with Tab in view | `src/css/base.css` (scroll padding), `src/js/tab-focus.js` (for Firefox) |
 | The sidebar's collapse button | `src/js/sidebar.js` (the rest of the sidebar is CSS) |
+| Tabs | `src/css/components/tabs.css`, `src/js/tabs.js`, `docs/tabs.html`, `tests/unit/tabs.test.js` |
+| Pagination and steps | `src/css/components/pagination.css` and `steps.css`, `docs/pagination.html`, `docs/steps.html` |
 | Table sorting and stacking | `src/js/table.js`, `src/css/components/list.css` |
 | Dropdown menus | `src/css/components/menu.css`, `src/js/menu.js`, `docs/menu.html` |
+| Alerts and banners; the tones they share with toasts | `src/css/components/alert.css`, `src/css/components/tone.css` (`src/js/dialog.js` closes one), `docs/alert.html` |
+| Empty and error messages | `src/css/components/state.css`, `docs/states.html` |
+| Progress bar and ring, meter | `src/css/components/progress.css`, `src/css/components/meter.css`, `docs/progress-ring.html`, `docs/meter.html` |
 | Accessibility panel, saved choices | `src/js/panel.js`, `src/js/settings.js` (`dp.settings` is `src/js/settings-api.js`), `src/js/head.js` |
 | The version number in the scripts | `src/js/version.js` (written by `tools/build.py`) |
 | Fonts and their license | `src/fonts/` |
 | How changes move between branches, and how a release is made | `CONTRIBUTING.md` (Branches, Releases), and `AGENTS.md` for the short version |
 | Making 3D pictures in Blender | `render-kit/` (start with its README) |
 | Finished 3D pictures | `assets/objects/<name>/`, `assets/backdrops/<name>/` |
+| The picture in the README | `assets/readme/` |
 | The front page of the website | `index.html`, and `site/` for the colors of the portfolio around it |
 | The list of examples on the front page | `examples/examples.json` |
 | Help pages with live examples | `docs/` |

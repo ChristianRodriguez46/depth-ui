@@ -78,6 +78,30 @@
                     "title": "Badge",
                     "also": ["components"],
                     "about": "A short status, count or tag, sized from the text around it."
+                },
+                {
+                    "file": "description-list.html",
+                    "title": "Description list",
+                    "also": ["components"],
+                    "about": "Terms and values, side by side with room and stacked when narrow."
+                },
+                {
+                    "file": "timeline.html",
+                    "title": "Timeline",
+                    "also": ["components"],
+                    "about": "Events in order, each with a mark and a line to the next."
+                },
+                {
+                    "file": "avatar.html",
+                    "title": "Avatar",
+                    "also": ["components"],
+                    "about": "A picture, initials or an icon for a person, alone or in a stack."
+                },
+                {
+                    "file": "chip.html",
+                    "title": "Chip",
+                    "also": ["components"],
+                    "about": "A tag, a link or a removable item, in a row that wraps."
                 }
             ]
         },
@@ -147,6 +171,24 @@
                     "title": "Breadcrumb",
                     "also": ["components"],
                     "about": "A trail back up the site that wraps on a phone and mirrors right to left."
+                },
+                {
+                    "file": "pagination.html",
+                    "title": "Pagination",
+                    "also": ["components", "pager"],
+                    "about": "Page links for a long list, down to previous, this page and next on a phone."
+                },
+                {
+                    "file": "steps.html",
+                    "title": "Steps",
+                    "also": ["components", "stepper", "wizard"],
+                    "about": "Where you are in a task with an order, with finished and wrong steps marked."
+                },
+                {
+                    "file": "tabs.html",
+                    "title": "Tabs",
+                    "also": ["components", "tab panel"],
+                    "about": "Sections behind a row of tabs, which all show as plain sections without a script."
                 }
             ]
         },
@@ -176,6 +218,30 @@
                     "title": "Loading",
                     "also": ["components"],
                     "about": "Shapes that hold the place of content, plus empty and error messages."
+                },
+                {
+                    "file": "alert.html",
+                    "title": "Alert",
+                    "also": ["components", "banner", "callout"],
+                    "about": "A message in the page, or a banner across it, that can be closed."
+                },
+                {
+                    "file": "states.html",
+                    "title": "Empty and error states",
+                    "also": ["components", "empty state", "not found"],
+                    "about": "What stands where content would be: nothing yet, nothing found, or it did not load."
+                },
+                {
+                    "file": "progress-ring.html",
+                    "title": "Progress ring",
+                    "also": ["components", "circular", "radial"],
+                    "about": "The browser's own progress element drawn as a ring, with words in the middle."
+                },
+                {
+                    "file": "meter.html",
+                    "title": "Meter",
+                    "also": ["components", "gauge"],
+                    "about": "A measure inside a known range, such as stock or space used."
                 }
             ]
         },

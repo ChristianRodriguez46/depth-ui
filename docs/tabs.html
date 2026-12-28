@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tabs, Depth UI</title>
+    <meta name="description" content="Accessible tabs made from links and sections in Depth UI.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.7.0</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Get started</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Lay out a page</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="tiles.html">Tiles</a></li><li><a href="hero.html">Hero</a></li></ul><p class="doc-side-group">Show content</p><ul class="doc-pages"><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="table.html">Table</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="badge.html">Badge</a></li><li><a href="description-list.html">Description list</a></li><li><a href="timeline.html">Timeline</a></li><li><a href="avatar.html">Avatar</a></li><li><a href="chip.html">Chip</a></li></ul><p class="doc-side-group">Let people act</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="button-group.html">Button group</a></li><li><a href="close.html">Close button</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Fill in a form</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Move around the site</p><ul class="doc-pages"><li><a href="navigation.html">Navigation</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="pagination.html">Pagination</a></li><li><a href="steps.html">Steps</a></li><li><a href="tabs.html" aria-current="page">Tabs</a></li></ul><p class="doc-side-group">Say what&#x27;s happening</p><ul class="doc-pages"><li><a href="toast.html">Toast</a></li><li><a href="progress.html">Progress</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="loading.html">Loading</a></li><li><a href="alert.html">Alert</a></li><li><a href="states.html">Empty and error states</a></li><li><a href="progress-ring.html">Progress ring</a></li><li><a href="meter.html">Meter</a></li></ul><p class="doc-side-group">Show something on top</p><ul class="doc-pages"><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Change the look</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li><li><a href="depth.html">Depth levels</a></li><li><a href="motion.html">Motion</a></li><li><a href="object.html">3D object</a></li><li><a href="panel.html">Accessibility panel</a></li></ul><p class="doc-side-group">Look something up</p><ul class="doc-pages"><li><a href="javascript.html">JavaScript reference</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Get started</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Lay out a page</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="tiles.html">Tiles</a></li><li><a href="hero.html">Hero</a></li></ul><p class="doc-side-group">Show content</p><ul class="doc-pages"><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="table.html">Table</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="badge.html">Badge</a></li><li><a href="description-list.html">Description list</a></li><li><a href="timeline.html">Timeline</a></li><li><a href="avatar.html">Avatar</a></li><li><a href="chip.html">Chip</a></li></ul><p class="doc-side-group">Let people act</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="button-group.html">Button group</a></li><li><a href="close.html">Close button</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Fill in a form</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Move around the site</p><ul class="doc-pages"><li><a href="navigation.html">Navigation</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="pagination.html">Pagination</a></li><li><a href="steps.html">Steps</a></li><li><a href="tabs.html" aria-current="page">Tabs</a></li></ul><p class="doc-side-group">Say what&#x27;s happening</p><ul class="doc-pages"><li><a href="toast.html">Toast</a></li><li><a href="progress.html">Progress</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="loading.html">Loading</a></li><li><a href="alert.html">Alert</a></li><li><a href="states.html">Empty and error states</a></li><li><a href="progress-ring.html">Progress ring</a></li><li><a href="meter.html">Meter</a></li></ul><p class="doc-side-group">Show something on top</p><ul class="doc-pages"><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Change the look</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li><li><a href="depth.html">Depth levels</a></li><li><a href="motion.html">Motion</a></li><li><a href="object.html">3D object</a></li><li><a href="panel.html">Accessibility panel</a></li></ul><p class="doc-side-group">Look something up</p><ul class="doc-pages"><li><a href="javascript.html">JavaScript reference</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#slots">Quick reference</a></li><li><a href="#states">States</a></li><li><a href="#do">Do and don&#x27;t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#both">Basic and Rendered</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Move around the site</p>
+                <h1>Tabs</h1>
+                <p class="doc-head-intro">Tabs show one section at a time, chosen from a row. Also called a tabbed panel. Use them on a page, in a card or in a dialog; they need no parent.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#slots">Quick reference</a></li><li><a href="#states">States</a></li><li><a href="#do">Do and don&#x27;t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#both">Basic and Rendered</a></li></ul></nav>
+            <div class="doc-stage-head"><h2 id="examples">Examples</h2><div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div></div>
+<div data-doc-topics>
+<p class="doc-prose">New in 0.7.0. The markup is links to sections. With <code>dp.start()</code> they become tabs; without a script every section shows and the links jump to it.</p>
+<section class="doc-example" data-doc-example="shop" data-doc-topic="In a card" aria-labelledby="shop-title">
+    <h3 id="shop-title">Tabs in a card</h3>
+    <p class="doc-prose">Use the arrow keys once a tab has focus. The address changes too, so you can link to a tab.</p>
+    <script type="application/json" data-doc-play>
+    { "controls": [
+      { "label": "Card", "on": ".dp-card", "set": "class", "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]] },
+      { "label": "Width of tabs", "on": ".dp-tabs", "set": "class", "options": [["Their words", ""], ["Equal", "dp-tabs--fill"]] }
+    ] }
+    </script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<div class="dp-card">
+    <div class="dp-tabs">
+        <div class="dp-tabs-list" aria-label="About the sample shop">
+            <a class="dp-tabs-tab" href="#shop-hours">Hours</a>
+            <a class="dp-tabs-tab" href="#shop-menu">Menu</a>
+            <a class="dp-tabs-tab" href="#shop-find">Find us</a>
+        </div>
+        <section class="dp-tabs-panel" id="shop-hours">
+            <h4>Hours</h4>
+            <p>Open every day from 7 in the morning.</p>
+        </section>
+        <section class="dp-tabs-panel" id="shop-menu">
+            <h4>Menu</h4>
+            <p>Coffee, tea and two kinds of soup.</p>
+        </section>
+        <section class="dp-tabs-panel" id="shop-find">
+            <h4>Find us</h4>
+            <p>The sample corner, next to the sample library.</p>
+        </section>
+    </div>
+</div>
+    </div>
+    <div class="doc-states" hidden></div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tabs in a card" data-doc-code><code>&lt;div class="dp-card"&gt;
+    &lt;div class="dp-tabs"&gt;
+        &lt;div class="dp-tabs-list" aria-label="About the sample shop"&gt;
+            &lt;a class="dp-tabs-tab" href="#shop-hours"&gt;Hours&lt;/a&gt;
+            &lt;a class="dp-tabs-tab" href="#shop-menu"&gt;Menu&lt;/a&gt;
+            &lt;a class="dp-tabs-tab" href="#shop-find"&gt;Find us&lt;/a&gt;
+        &lt;/div&gt;
+        &lt;section class="dp-tabs-panel" id="shop-hours"&gt;
+            &lt;h4&gt;Hours&lt;/h4&gt;
+            &lt;p&gt;Open every day from 7 in the morning.&lt;/p&gt;
+        &lt;/section&gt;
+        &lt;section class="dp-tabs-panel" id="shop-menu"&gt;
+            &lt;h4&gt;Menu&lt;/h4&gt;
+            &lt;p&gt;Coffee, tea and two kinds of soup.&lt;/p&gt;
+        &lt;/section&gt;
+        &lt;section class="dp-tabs-panel" id="shop-find"&gt;
+            &lt;h4&gt;Find us&lt;/h4&gt;
+            &lt;p&gt;The sample corner, next to the sample library.&lt;/p&gt;
+        &lt;/section&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section>
+<section class="doc-example" data-doc-example="many" data-doc-topic="Many tabs" aria-labelledby="many-title">
+    <h3 id="many-title">Many tabs</h3>
+    <p class="doc-prose">A long row scrolls sideways inside itself, and the chosen tab is kept in view. The page never gets wider.</p>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<div class="dp-tabs">
+    <div class="dp-tabs-list" aria-label="Days of the sample week">
+        <a class="dp-tabs-tab" href="#week-monday">Monday</a>
+        <a class="dp-tabs-tab" href="#week-tuesday">Tuesday</a>
+        <a class="dp-tabs-tab" href="#week-wednesday">Wednesday</a>
+        <a class="dp-tabs-tab" href="#week-thursday">Thursday</a>
+        <a class="dp-tabs-tab" href="#week-friday">Friday</a>
+        <a class="dp-tabs-tab" href="#week-saturday">Saturday</a>
+        <a class="dp-tabs-tab" href="#week-sunday">Sunday</a>
+        <a class="dp-tabs-tab" href="#week-holidays">Holidays</a>
+    </div>
+    <section class="dp-tabs-panel" id="week-monday">
+        <h4>Monday</h4>
+        <p>The sample list for Monday.</p>
+    </section>
+    <section class="dp-tabs-panel" id="week-tuesday">
+        <h4>Tuesday</h4>
+        <p>The sample list for Tuesday.</p>
+    </section>
+    <section class="dp-tabs-panel" id="week-wednesday">
+        <h4>Wednesday</h4>
+        <p>The sample list for Wednesday.</p>
+    </section>
+    <section class="dp-tabs-panel" id="week-thursday">
+        <h4>Thursday</h4>
+        <p>The sample list for Thursday.</p>
+    </section>
+    <section class="dp-tabs-panel" id="week-friday">
+        <h4>Friday</h4>
+        <p>The sample list for Friday.</p>
+    </section>
+    <section class="dp-tabs-panel" id="week-saturday">
+        <h4>Saturday</h4>
+        <p>The sample list for Saturday.</p>
+    </section>
+    <section class="dp-tabs-panel" id="week-sunday">
+        <h4>Sunday</h4>
+        <p>The sample list for Sunday.</p>
+    </section>
+    <section class="dp-tabs-panel" id="week-holidays">
+        <h4>Holidays</h4>
+        <p>The sample list for Holidays.</p>
+    </section>
+</div>
+    </div>
+    <div class="doc-states" hidden></div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Many tabs" data-doc-code><code>&lt;div class="dp-tabs"&gt;
+    &lt;div class="dp-tabs-list" aria-label="Days of the sample week"&gt;
+        &lt;a class="dp-tabs-tab" href="#week-monday"&gt;Monday&lt;/a&gt;
+        &lt;a class="dp-tabs-tab" href="#week-tuesday"&gt;Tuesday&lt;/a&gt;
+        &lt;a class="dp-tabs-tab" href="#week-wednesday"&gt;Wednesday&lt;/a&gt;
+        &lt;a class="dp-tabs-tab" href="#week-thursday"&gt;Thursday&lt;/a&gt;
+        &lt;a class="dp-tabs-tab" href="#week-friday"&gt;Friday&lt;/a&gt;
+        &lt;a class="dp-tabs-tab" href="#week-saturday"&gt;Saturday&lt;/a&gt;
+        &lt;a class="dp-tabs-tab" href="#week-sunday"&gt;Sunday&lt;/a&gt;
+        &lt;a class="dp-tabs-tab" href="#week-holidays"&gt;Holidays&lt;/a&gt;
+    &lt;/div&gt;
+    &lt;section class="dp-tabs-panel" id="week-monday"&gt;
+        &lt;h4&gt;Monday&lt;/h4&gt;
+        &lt;p&gt;The sample list for Monday.&lt;/p&gt;
+    &lt;/section&gt;
+    &lt;section class="dp-tabs-panel" id="week-tuesday"&gt;
+        &lt;h4&gt;Tuesday&lt;/h4&gt;
+        &lt;p&gt;The sample list for Tuesday.&lt;/p&gt;
+    &lt;/section&gt;
+    &lt;section class="dp-tabs-panel" id="week-wednesday"&gt;
+        &lt;h4&gt;Wednesday&lt;/h4&gt;
+        &lt;p&gt;The sample list for Wednesday.&lt;/p&gt;
+    &lt;/section&gt;
+    &lt;section class="dp-tabs-panel" id="week-thursday"&gt;
+        &lt;h4&gt;Thursday&lt;/h4&gt;
+        &lt;p&gt;The sample list for Thursday.&lt;/p&gt;
+    &lt;/section&gt;
+    &lt;section class="dp-tabs-panel" id="week-friday"&gt;
+        &lt;h4&gt;Friday&lt;/h4&gt;
+        &lt;p&gt;The sample list for Friday.&lt;/p&gt;
+    &lt;/section&gt;
+    &lt;section class="dp-tabs-panel" id="week-saturday"&gt;
+        &lt;h4&gt;Saturday&lt;/h4&gt;
+        &lt;p&gt;The sample list for Saturday.&lt;/p&gt;
+    &lt;/section&gt;
+    &lt;section class="dp-tabs-panel" id="week-sunday"&gt;
+        &lt;h4&gt;Sunday&lt;/h4&gt;
+        &lt;p&gt;The sample list for Sunday.&lt;/p&gt;
+    &lt;/section&gt;
+    &lt;section class="dp-tabs-panel" id="week-holidays"&gt;
+        &lt;h4&gt;Holidays&lt;/h4&gt;
+        &lt;p&gt;The sample list for Holidays.&lt;/p&gt;
+    &lt;/section&gt;
+&lt;/div&gt;</code></pre></div>
+</section>
+<section class="doc-example" data-doc-example="fill" data-doc-topic="Equal widths" aria-labelledby="fill-title">
+    <span id="versions"></span>
+    <h3 id="fill-title">Equal widths</h3>
+    <p class="doc-prose">The underline is the usual look. <code>dp-tabs--fill</code> gives the tabs equal widths.</p>
+    <p class="doc-prose">Good for two or three short names. A row too long for its box still scrolls.</p>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<div class="dp-tabs dp-tabs--fill">
+    <div class="dp-tabs-list" aria-label="Sample account">
+        <a class="dp-tabs-tab" href="#fill-orders">Orders</a>
+        <a class="dp-tabs-tab" href="#fill-settings">Settings</a>
+    </div>
+    <section class="dp-tabs-panel" id="fill-orders">
+        <h4>Orders</h4>
+        <p>Two sample orders.</p>
+    </section>
+    <section class="dp-tabs-panel" id="fill-settings">
+        <h4>Settings</h4>
+        <p><a href="#fill-orders">Back to orders</a></p>
+    </section>
+</div>
+    </div>
+    <div class="doc-states" hidden></div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Equal widths" data-doc-code><code>&lt;div class="dp-tabs dp-tabs--fill"&gt;
+    &lt;div class="dp-tabs-list" aria-label="Sample account"&gt;
+        &lt;a class="dp-tabs-tab" href="#fill-orders"&gt;Orders&lt;/a&gt;
+        &lt;a class="dp-tabs-tab" href="#fill-settings"&gt;Settings&lt;/a&gt;
+    &lt;/div&gt;
+    &lt;section class="dp-tabs-panel" id="fill-orders"&gt;
+        &lt;h4&gt;Orders&lt;/h4&gt;
+        &lt;p&gt;Two sample orders.&lt;/p&gt;
+    &lt;/section&gt;
+    &lt;section class="dp-tabs-panel" id="fill-settings"&gt;
+        &lt;h4&gt;Settings&lt;/h4&gt;
+        &lt;p&gt;&lt;a href="#fill-orders"&gt;Back to orders&lt;/a&gt;&lt;/p&gt;
+    &lt;/section&gt;
+&lt;/div&gt;</code></pre></div>
+</section>
+<section class="doc-example" data-doc-example="colors" data-doc-topic="Color cards" aria-labelledby="colors-title">
+    <h3 id="colors-title">On a deep or spark card</h3>
+    <p class="doc-prose">Tabs take their colors from the card.</p>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<ul class="dp-cards">
+    <li class="dp-card dp-card--deep">
+        <div class="dp-tabs">
+            <div class="dp-tabs-list" aria-label="Tabs on a deep card">
+                <a class="dp-tabs-tab" href="#deep-hours">Hours</a>
+                <a class="dp-tabs-tab" href="#deep-menu">Menu</a>
+                <a class="dp-tabs-tab" href="#deep-find">Find us</a>
+            </div>
+            <section class="dp-tabs-panel" id="deep-hours">
+                <h4>Hours</h4>
+                <p>Open every day from 7 in the morning.</p>
+            </section>
+            <section class="dp-tabs-panel" id="deep-menu">
+                <h4>Menu</h4>
+                <p>Coffee, tea and two kinds of soup.</p>
+            </section>
+            <section class="dp-tabs-panel" id="deep-find">
+                <h4>Find us</h4>
+                <p>The sample corner, next to the sample library.</p>
+            </section>
+        </div>
+    </li>
+    <li class="dp-card dp-card--spark">
+        <div class="dp-tabs">
+            <div class="dp-tabs-list" aria-label="Tabs on a spark card">
+                <a class="dp-tabs-tab" href="#spark-hours">Hours</a>
+                <a class="dp-tabs-tab" href="#spark-menu">Menu</a>
+                <a class="dp-tabs-tab" href="#spark-find">Find us</a>
+            </div>
+            <section class="dp-tabs-panel" id="spark-hours">
+                <h4>Hours</h4>
+                <p>Open every day from 7 in the morning.</p>
+            </section>
+            <section class="dp-tabs-panel" id="spark-menu">
+                <h4>Menu</h4>
+                <p>Coffee, tea and two kinds of soup.</p>
+            </section>
+            <section class="dp-tabs-panel" id="spark-find">
+                <h4>Find us</h4>
+                <p>The sample corner, next to the sample library.</p>
+            </section>
+        </div>
+    </li>
+</ul>
+    </div>
+    <div class="doc-states" hidden></div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On a deep or spark card" data-doc-code><code>&lt;ul class="dp-cards"&gt;
+    &lt;li class="dp-card dp-card--deep"&gt;
+        &lt;div class="dp-tabs"&gt;
+            &lt;div class="dp-tabs-list" aria-label="Tabs on a deep card"&gt;
+                &lt;a class="dp-tabs-tab" href="#deep-hours"&gt;Hours&lt;/a&gt;
+                &lt;a class="dp-tabs-tab" href="#deep-menu"&gt;Menu&lt;/a&gt;
+                &lt;a class="dp-tabs-tab" href="#deep-find"&gt;Find us&lt;/a&gt;
+            &lt;/div&gt;
+            &lt;section class="dp-tabs-panel" id="deep-hours"&gt;
+                &lt;h4&gt;Hours&lt;/h4&gt;
+                &lt;p&gt;Open every day from 7 in the morning.&lt;/p&gt;
+            &lt;/section&gt;
+            &lt;section class="dp-tabs-panel" id="deep-menu"&gt;
+                &lt;h4&gt;Menu&lt;/h4&gt;
+                &lt;p&gt;Coffee, tea and two kinds of soup.&lt;/p&gt;
+            &lt;/section&gt;
+            &lt;section class="dp-tabs-panel" id="deep-find"&gt;
+                &lt;h4&gt;Find us&lt;/h4&gt;
+                &lt;p&gt;The sample corner, next to the sample library.&lt;/p&gt;
+            &lt;/section&gt;
+        &lt;/div&gt;
+    &lt;/li&gt;
+    &lt;li class="dp-card dp-card--spark"&gt;
+        &lt;div class="dp-tabs"&gt;
+            &lt;div class="dp-tabs-list" aria-label="Tabs on a spark card"&gt;
+                &lt;a class="dp-tabs-tab" href="#spark-hours"&gt;Hours&lt;/a&gt;
+                &lt;a class="dp-tabs-tab" href="#spark-menu"&gt;Menu&lt;/a&gt;
+                &lt;a class="dp-tabs-tab" href="#spark-find"&gt;Find us&lt;/a&gt;
+            &lt;/div&gt;
+            &lt;section class="dp-tabs-panel" id="spark-hours"&gt;
+                &lt;h4&gt;Hours&lt;/h4&gt;
+                &lt;p&gt;Open every day from 7 in the morning.&lt;/p&gt;
+            &lt;/section&gt;
+            &lt;section class="dp-tabs-panel" id="spark-menu"&gt;
+                &lt;h4&gt;Menu&lt;/h4&gt;
+                &lt;p&gt;Coffee, tea and two kinds of soup.&lt;/p&gt;
+            &lt;/section&gt;
+            &lt;section class="dp-tabs-panel" id="spark-find"&gt;
+                &lt;h4&gt;Find us&lt;/h4&gt;
+                &lt;p&gt;The sample corner, next to the sample library.&lt;/p&gt;
+            &lt;/section&gt;
+        &lt;/div&gt;
+    &lt;/li&gt;
+&lt;/ul&gt;</code></pre></div>
+</section>
+</div>
+<div class="doc-lookups">
+<details class="dp-fold doc-lookup"><summary><h2 id="slots">Quick reference</h2></summary><div class="dp-fold-body"><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tabs classes</caption><thead><tr><th scope="col">Class</th><th scope="col">What it does</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-tabs</code></th><td data-label="What it does">Around the row of links and the sections.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-tabs-list</code></th><td data-label="What it does">The row of links. Give it an <code>aria-label</code>.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-tabs-tab</code></th><td data-label="What it does">A link whose <code>href</code> is the <code>id</code> of a panel.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-tabs-panel</code></th><td data-label="What it does">One section, with its own <code>id</code> and a heading.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-tabs--fill</code></th><td data-label="What it does">Tabs of equal width that fill the row.</td><td data-label="Needed">Optional</td></tr></tbody></table></div></div></details>
+<details class="dp-fold doc-lookup"><summary><h2 id="states">States</h2></summary><div class="dp-fold-body"><p class="doc-prose">The chosen tab is bold, in the text color, with a bar under it. The others are muted. In forced colors only the chosen one has the bar.</p></div></details>
+<details class="dp-fold doc-lookup"><summary><h2 id="do">Do and don't</h2></summary><div class="dp-fold-body"><div class="doc-notes"><div><h3>Do</h3><ul><li>Keep names short.</li><li>Keep a heading in each panel: it is what shows without a script. Add <code>dp-hidden</code> to it if the tab already says enough.</li><li>Put a card inside a panel when the panel needs a surface.</li></ul></div><div><h3>Don't</h3><ul><li>Don't split a form across panels without <code>data-dp-form</code> or <code>dp.enhanceForm()</code>: with them, sending opens the panel of a wrong field. The browser's own checks can't.</li><li>Don't use tabs to move between pages. Use <code>dp-nav</code> links.</li><li>Don't give two panels on a page the same <code>id</code>.</li></ul></div></div></div></details>
+<details class="dp-fold doc-lookup"><summary><h2 id="access">Keyboard and screen readers</h2></summary><div class="dp-fold-body"><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>Tab goes to the chosen tab, and the next press goes into its panel.</li><li>Left and Right arrows choose the tab beside it, going round at the ends. Right to left turns them around.</li><li>Home and End choose the first and last tab. Space and Enter choose a tab.</li><li>A panel with nothing to focus takes focus itself.</li></ul></div><div><h3>Screen readers</h3><ul><li>The script adds the <code>tablist</code>, <code>tab</code> and <code>tabpanel</code> roles, and says which tab is selected.</li><li>Each panel is named by its tab, and the row by your <code>aria-label</code>.</li></ul></div></div></div></details>
+<details class="dp-fold doc-lookup"><summary><h2 id="javascript">JavaScript</h2></summary><div class="dp-fold-body"><p class="doc-prose"><code>dp.start()</code> sets up every <code>dp-tabs</code> on the page. Call <code>dp.refresh()</code> after you add tabs or a whole set later. There is nothing else to call.</p>
+<p class="doc-prose">New in 0.7.0: a panel sends <code>dp:select</code> when it is shown, by a click, the keyboard, the address, Back or find in page, and the first one of every set as tabs start. Listen before <code>dp.start()</code> to load what a panel holds.</p>
+    <div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript to start tabs" data-doc-code><code>import * as dp from 'depth-ui';
+
+document.addEventListener('dp:select', (event) =&gt; load(event.target)); // the panel
+dp.start();
+// later, after adding a tab and its panel to a set
+dp.refresh(set);</code></pre></div>
+<div class="doc-notes"><div><h3>The address</h3><ul><li>A link to a panel, or to anything inside one, opens its tab.</li><li>A click adds to the browser's history, so Back returns to the tab before. Arrow keys replace the address instead.</li><li>Back and Forward restore every set of tabs on the page. What showed is kept in <code>history.state.dpTabs</code>, beside your own state when that is a plain object. With any other state, Back changes the address and leaves the tabs.</li></ul></div><div><h3>Find in page</h3><ul><li>Where the browser supports <code>hidden="until-found"</code>, a search finds words in a hidden panel and opens it. Elsewhere it looks in the open panel only.</li></ul></div></div></div></details>
+<details class="dp-fold doc-lookup"><summary><h2 id="restyle">Restyle it</h2></summary><div class="dp-fold-body"><p class="doc-prose">This part takes its look from these tokens. Set them on <code>.dp-tabs</code> to change only this part, or on <code>:root</code> to change the whole site. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-ink</code></th><td data-label="Changes">The chosen tab and its bar</td></tr><tr><th scope="row"><code>--dp-muted</code></th><td data-label="Changes">The other tabs</td></tr><tr><th scope="row"><code>--dp-hair</code></th><td data-label="Changes">The line under the row</td></tr><tr><th scope="row"><code>--dp-tint</code></th><td data-label="Changes">The hover fill</td></tr><tr><th scope="row"><code>--dp-target</code></th><td data-label="Changes">How tall a tab is</td></tr></tbody></table></div>    <div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-tabs {
+    --dp-target: 3rem;
+}</code></pre></div></div></details>
+<details class="dp-fold doc-lookup"><summary><h2 id="both">Basic and Rendered</h2></summary><div class="dp-fold-body"><p class="doc-prose">Tabs look the same in both versions. In Rendered, a card around them brings its own depth.</p></div></details>
+</div>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="steps.html"><span>Previous</span> Steps</a><a class="doc-pager-next" href="toast.html"><span>Next</span> Toast</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.7.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/tabs.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>

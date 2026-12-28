@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Timeline, Depth UI</title>
+    <meta name="description" content="Events in order in Depth UI: a mark and a line for each, with the current and coming ones told apart.">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.7.0</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Get started</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Lay out a page</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="tiles.html">Tiles</a></li><li><a href="hero.html">Hero</a></li></ul><p class="doc-side-group">Show content</p><ul class="doc-pages"><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="table.html">Table</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="badge.html">Badge</a></li><li><a href="description-list.html">Description list</a></li><li><a href="timeline.html" aria-current="page">Timeline</a></li><li><a href="avatar.html">Avatar</a></li><li><a href="chip.html">Chip</a></li></ul><p class="doc-side-group">Let people act</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="button-group.html">Button group</a></li><li><a href="close.html">Close button</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Fill in a form</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Move around the site</p><ul class="doc-pages"><li><a href="navigation.html">Navigation</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="pagination.html">Pagination</a></li><li><a href="steps.html">Steps</a></li><li><a href="tabs.html">Tabs</a></li></ul><p class="doc-side-group">Say what&#x27;s happening</p><ul class="doc-pages"><li><a href="toast.html">Toast</a></li><li><a href="progress.html">Progress</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="loading.html">Loading</a></li><li><a href="alert.html">Alert</a></li><li><a href="states.html">Empty and error states</a></li><li><a href="progress-ring.html">Progress ring</a></li><li><a href="meter.html">Meter</a></li></ul><p class="doc-side-group">Show something on top</p><ul class="doc-pages"><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Change the look</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li><li><a href="depth.html">Depth levels</a></li><li><a href="motion.html">Motion</a></li><li><a href="object.html">3D object</a></li><li><a href="panel.html">Accessibility panel</a></li></ul><p class="doc-side-group">Look something up</p><ul class="doc-pages"><li><a href="javascript.html">JavaScript reference</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Get started</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Lay out a page</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="tiles.html">Tiles</a></li><li><a href="hero.html">Hero</a></li></ul><p class="doc-side-group">Show content</p><ul class="doc-pages"><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="table.html">Table</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="badge.html">Badge</a></li><li><a href="description-list.html">Description list</a></li><li><a href="timeline.html" aria-current="page">Timeline</a></li><li><a href="avatar.html">Avatar</a></li><li><a href="chip.html">Chip</a></li></ul><p class="doc-side-group">Let people act</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="button-group.html">Button group</a></li><li><a href="close.html">Close button</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Fill in a form</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li></ul><p class="doc-side-group">Move around the site</p><ul class="doc-pages"><li><a href="navigation.html">Navigation</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="pagination.html">Pagination</a></li><li><a href="steps.html">Steps</a></li><li><a href="tabs.html">Tabs</a></li></ul><p class="doc-side-group">Say what&#x27;s happening</p><ul class="doc-pages"><li><a href="toast.html">Toast</a></li><li><a href="progress.html">Progress</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="loading.html">Loading</a></li><li><a href="alert.html">Alert</a></li><li><a href="states.html">Empty and error states</a></li><li><a href="progress-ring.html">Progress ring</a></li><li><a href="meter.html">Meter</a></li></ul><p class="doc-side-group">Show something on top</p><ul class="doc-pages"><li><a href="dialog.html">Dialog</a></li></ul><p class="doc-side-group">Change the look</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li><li><a href="depth.html">Depth levels</a></li><li><a href="motion.html">Motion</a></li><li><a href="object.html">3D object</a></li><li><a href="panel.html">Accessibility panel</a></li></ul><p class="doc-side-group">Look something up</p><ul class="doc-pages"><li><a href="javascript.html">JavaScript reference</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#slots">Quick reference</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Show content</p>
+                <h1>Timeline</h1>
+                <p class="doc-head-intro">A timeline shows events in order: what happened to an order, a plan for a day, or the history of a project. It is an ordered list. It needs no parent: put it on a page or in a card. Also called: activity feed, history, schedule. New in 0.7.0.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#slots">Quick reference</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li></ul></nav>
+            <div class="doc-stage-head"><h2 id="examples">Examples</h2><div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div></div>
+<div data-doc-topics>
+<section class="doc-example" data-doc-example="order" data-doc-topic="An order" aria-labelledby="order-title">
+    <h3 id="order-title">An order so far</h3>
+    <p class="doc-prose">Past events, the current one and what is still to come. The words say which is which, and the marks back them up.</p>
+    <script type="application/json" data-doc-play>
+{ "controls": [
+  { "label": "Mark size", "on": ".dp-timeline", "set": "--dp-timeline-mark-size", "options": [["1.5rem", ""], ["2rem", "2rem"], ["2.5rem", "2.5rem"]] },
+  { "label": "Card", "on": ".dp-card", "set": "class", "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]] }
+] }
+</script>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<div class="dp-card">
+    <h4 class="dp-card-title">Sample order SAMPLE-0001</h4>
+    <ol class="dp-timeline">
+        <li class="dp-timeline-item dp-timeline-item--ok">
+            <span class="dp-timeline-mark" aria-hidden="true">✓</span>
+            <time datetime="2030-03-04T08:05">Mar 4, 8:05</time>
+            <p class="dp-timeline-title">Order placed</p>
+        </li>
+        <li class="dp-timeline-item" aria-current="step">
+            <span class="dp-timeline-mark" aria-hidden="true">2</span>
+            <time datetime="2030-03-04T09:30">Mar 4, 9:30</time>
+            <p class="dp-timeline-title">Baking now</p>
+            <p>The sample sourdough went in the oven. A long note under an event wraps onto as many lines as it needs, and the line beside it grows with it.</p>
+        </li>
+        <li class="dp-timeline-item" data-dp-coming>
+            <span class="dp-timeline-mark" aria-hidden="true">3</span>
+            <time datetime="2030-03-04T12:00">Mar 4, about 12:00</time>
+            <p class="dp-timeline-title"><span class="dp-hidden">Coming: </span>Ready to collect</p>
+        </li>
+    </ol>
+</div>
+    </div>
+    <div class="doc-states" hidden></div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for An order so far" data-doc-code><code>&lt;div class=&quot;dp-card&quot;&gt;
+    &lt;h4 class=&quot;dp-card-title&quot;&gt;Sample order SAMPLE-0001&lt;/h4&gt;
+    &lt;ol class=&quot;dp-timeline&quot;&gt;
+        &lt;li class=&quot;dp-timeline-item dp-timeline-item--ok&quot;&gt;
+            &lt;span class=&quot;dp-timeline-mark&quot; aria-hidden=&quot;true&quot;&gt;✓&lt;/span&gt;
+            &lt;time datetime=&quot;2030-03-04T08:05&quot;&gt;Mar 4, 8:05&lt;/time&gt;
+            &lt;p class=&quot;dp-timeline-title&quot;&gt;Order placed&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li class=&quot;dp-timeline-item&quot; aria-current=&quot;step&quot;&gt;
+            &lt;span class=&quot;dp-timeline-mark&quot; aria-hidden=&quot;true&quot;&gt;2&lt;/span&gt;
+            &lt;time datetime=&quot;2030-03-04T09:30&quot;&gt;Mar 4, 9:30&lt;/time&gt;
+            &lt;p class=&quot;dp-timeline-title&quot;&gt;Baking now&lt;/p&gt;
+            &lt;p&gt;The sample sourdough went in the oven. A long note under an event wraps onto as many lines as it needs, and the line beside it grows with it.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li class=&quot;dp-timeline-item&quot; data-dp-coming&gt;
+            &lt;span class=&quot;dp-timeline-mark&quot; aria-hidden=&quot;true&quot;&gt;3&lt;/span&gt;
+            &lt;time datetime=&quot;2030-03-04T12:00&quot;&gt;Mar 4, about 12:00&lt;/time&gt;
+            &lt;p class=&quot;dp-timeline-title&quot;&gt;&lt;span class=&quot;dp-hidden&quot;&gt;Coming: &lt;/span&gt;Ready to collect&lt;/p&gt;
+        &lt;/li&gt;
+    &lt;/ol&gt;
+&lt;/div&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="dots" data-doc-topic="Dots, tones" aria-labelledby="dots-title">
+    <h3 id="dots-title">Dots and tones</h3>
+    <p class="doc-prose">Without a mark, each item gets a dot. A tone colors it, so put what it means in the words too.</p>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<ol class="dp-timeline">
+    <li class="dp-timeline-item dp-timeline-item--deep">
+        <time datetime="2030-01-08">Jan 8</time>
+        <p>Sample project started.</p>
+    </li>
+    <li class="dp-timeline-item dp-timeline-item--ok">
+        <time datetime="2030-01-20">Jan 20</time>
+        <p>Passed: the first tasting.</p>
+    </li>
+    <li class="dp-timeline-item dp-timeline-item--danger">
+        <time datetime="2030-02-02">Feb 2</time>
+        <p>Failed: the oven broke down.</p>
+    </li>
+    <li class="dp-timeline-item dp-timeline-item--spark">
+        <time datetime="2030-02-10">Feb 10</time>
+        <p>News: a second sample oven arrived.</p>
+    </li>
+    <li class="dp-timeline-item" data-dp-coming>
+        <time datetime="2030-03-01">Mar 1</time>
+        <p>Coming: opening day.</p>
+    </li>
+</ol>
+    </div>
+    <div class="doc-states" hidden></div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Dots and tones" data-doc-code><code>&lt;ol class=&quot;dp-timeline&quot;&gt;
+    &lt;li class=&quot;dp-timeline-item dp-timeline-item--deep&quot;&gt;
+        &lt;time datetime=&quot;2030-01-08&quot;&gt;Jan 8&lt;/time&gt;
+        &lt;p&gt;Sample project started.&lt;/p&gt;
+    &lt;/li&gt;
+    &lt;li class=&quot;dp-timeline-item dp-timeline-item--ok&quot;&gt;
+        &lt;time datetime=&quot;2030-01-20&quot;&gt;Jan 20&lt;/time&gt;
+        &lt;p&gt;Passed: the first tasting.&lt;/p&gt;
+    &lt;/li&gt;
+    &lt;li class=&quot;dp-timeline-item dp-timeline-item--danger&quot;&gt;
+        &lt;time datetime=&quot;2030-02-02&quot;&gt;Feb 2&lt;/time&gt;
+        &lt;p&gt;Failed: the oven broke down.&lt;/p&gt;
+    &lt;/li&gt;
+    &lt;li class=&quot;dp-timeline-item dp-timeline-item--spark&quot;&gt;
+        &lt;time datetime=&quot;2030-02-10&quot;&gt;Feb 10&lt;/time&gt;
+        &lt;p&gt;News: a second sample oven arrived.&lt;/p&gt;
+    &lt;/li&gt;
+    &lt;li class=&quot;dp-timeline-item&quot; data-dp-coming&gt;
+        &lt;time datetime=&quot;2030-03-01&quot;&gt;Mar 1&lt;/time&gt;
+        &lt;p&gt;Coming: opening day.&lt;/p&gt;
+    &lt;/li&gt;
+&lt;/ol&gt;</code></pre></div>
+</section><section class="doc-example" data-doc-example="color-cards" data-doc-topic="Color cards" aria-labelledby="color-cards-title">
+    <h3 id="color-cards-title">On deep and spark cards</h3>
+    <p class="doc-prose">Marks, lines and words take the card's colors.</p>
+    <div class="doc-preview" data-dp-content data-doc-preview>
+<div class="dp-tiles">
+    <div class="dp-card dp-card--deep dp-tile--half">
+        <ol class="dp-timeline">
+            <li class="dp-timeline-item dp-timeline-item--ok">
+                <span class="dp-timeline-mark" aria-hidden="true">✓</span>
+                <time datetime="2030-03-04T07:00">7:00</time>
+                <p>Doors open</p>
+            </li>
+            <li class="dp-timeline-item dp-timeline-item--deep" aria-current="step">
+                <time datetime="2030-03-04T10:00">10:00</time>
+                <p>Sample tasting, now</p>
+            </li>
+            <li class="dp-timeline-item" data-dp-coming>
+                <time datetime="2030-03-04T15:00">15:00</time>
+                <p>Coming: closing</p>
+            </li>
+        </ol>
+    </div>
+    <div class="dp-card dp-card--spark dp-tile--half">
+        <ol class="dp-timeline">
+            <li class="dp-timeline-item dp-timeline-item--spark">
+                <span class="dp-timeline-mark" aria-hidden="true">1</span>
+                <time datetime="2030-04-01">Apr 1</time>
+                <p>Sample sign-ups open</p>
+            </li>
+            <li class="dp-timeline-item dp-timeline-item--danger">
+                <span class="dp-timeline-mark" aria-hidden="true">!</span>
+                <time datetime="2030-04-03">Apr 3</time>
+                <p>Full: join the list</p>
+            </li>
+            <li class="dp-timeline-item" data-dp-coming>
+                <span class="dp-timeline-mark" aria-hidden="true">3</span>
+                <time datetime="2030-04-20">Apr 20</time>
+                <p>Coming: the day itself</p>
+            </li>
+        </ol>
+    </div>
+</div>
+    </div>
+    <div class="doc-states" hidden></div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On deep and spark cards" data-doc-code><code>&lt;div class=&quot;dp-tiles&quot;&gt;
+    &lt;div class=&quot;dp-card dp-card--deep dp-tile--half&quot;&gt;
+        &lt;ol class=&quot;dp-timeline&quot;&gt;
+            &lt;li class=&quot;dp-timeline-item dp-timeline-item--ok&quot;&gt;
+                &lt;span class=&quot;dp-timeline-mark&quot; aria-hidden=&quot;true&quot;&gt;✓&lt;/span&gt;
+                &lt;time datetime=&quot;2030-03-04T07:00&quot;&gt;7:00&lt;/time&gt;
+                &lt;p&gt;Doors open&lt;/p&gt;
+            &lt;/li&gt;
+            &lt;li class=&quot;dp-timeline-item dp-timeline-item--deep&quot; aria-current=&quot;step&quot;&gt;
+                &lt;time datetime=&quot;2030-03-04T10:00&quot;&gt;10:00&lt;/time&gt;
+                &lt;p&gt;Sample tasting, now&lt;/p&gt;
+            &lt;/li&gt;
+            &lt;li class=&quot;dp-timeline-item&quot; data-dp-coming&gt;
+                &lt;time datetime=&quot;2030-03-04T15:00&quot;&gt;15:00&lt;/time&gt;
+                &lt;p&gt;Coming: closing&lt;/p&gt;
+            &lt;/li&gt;
+        &lt;/ol&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;dp-card dp-card--spark dp-tile--half&quot;&gt;
+        &lt;ol class=&quot;dp-timeline&quot;&gt;
+            &lt;li class=&quot;dp-timeline-item dp-timeline-item--spark&quot;&gt;
+                &lt;span class=&quot;dp-timeline-mark&quot; aria-hidden=&quot;true&quot;&gt;1&lt;/span&gt;
+                &lt;time datetime=&quot;2030-04-01&quot;&gt;Apr 1&lt;/time&gt;
+                &lt;p&gt;Sample sign-ups open&lt;/p&gt;
+            &lt;/li&gt;
+            &lt;li class=&quot;dp-timeline-item dp-timeline-item--danger&quot;&gt;
+                &lt;span class=&quot;dp-timeline-mark&quot; aria-hidden=&quot;true&quot;&gt;!&lt;/span&gt;
+                &lt;time datetime=&quot;2030-04-03&quot;&gt;Apr 3&lt;/time&gt;
+                &lt;p&gt;Full: join the list&lt;/p&gt;
+            &lt;/li&gt;
+            &lt;li class=&quot;dp-timeline-item&quot; data-dp-coming&gt;
+                &lt;span class=&quot;dp-timeline-mark&quot; aria-hidden=&quot;true&quot;&gt;3&lt;/span&gt;
+                &lt;time datetime=&quot;2030-04-20&quot;&gt;Apr 20&lt;/time&gt;
+                &lt;p&gt;Coming: the day itself&lt;/p&gt;
+            &lt;/li&gt;
+        &lt;/ol&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</section>
+</div>
+<div class="doc-lookups">
+<details class="dp-fold doc-lookup"><summary><h2 id="slots">Quick reference</h2></summary><div class="dp-fold-body"><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Timeline classes</caption><thead><tr><th scope="col">Class or attribute</th><th scope="col">What it does</th><th scope="col">Needed?</th></tr></thead><tbody><tr><th scope="row"><code>dp-timeline</code></th><td data-label="What it does">On an <code>ol</code>, because the order matters.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-timeline-item</code></th><td data-label="What it does">An <code>li</code> for one event, with a <code>time</code> element and any content.</td><td data-label="Needed">Required</td></tr><tr><th scope="row"><code>dp-timeline-title</code></th><td data-label="What it does">A short heading for the event.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-timeline-mark</code></th><td data-label="What it does">A <code>span</code> with an icon or a character, in place of the dot.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>dp-timeline-item--ok, --danger, --spark, --deep</code></th><td data-label="What it does">A tone for the dot or mark.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>aria-current="step"</code></th><td data-label="What it does">On the item where things stand now: a ring and bolder words.</td><td data-label="Needed">Optional</td></tr><tr><th scope="row"><code>data-dp-coming</code></th><td data-label="What it does">On an item that hasn't happened: a hollow, dashed mark and a dashed line.</td><td data-label="Needed">Optional</td></tr></tbody></table></div></div></details>
+<details class="dp-fold doc-lookup"><summary><h2 id="access">Keyboard and screen readers</h2></summary><div class="dp-fold-body"><div class="doc-notes"><div><h3>Keyboard</h3><ul><li>A timeline is text. Tab only stops on links and buttons you put in it.</li></ul></div><div><h3>Screen readers</h3><ul><li>It is read as a numbered list, with each date in place.</li><li><code>aria-current="step"</code> is announced as the current step.</li><li>The dot, the line, the tone and the dashes are not read. Say what they mean in words, such as a hidden "Coming:".</li><li>Give an icon in a mark <code>aria-hidden="true"</code>, and put its meaning in the text.</li></ul></div></div></div></details>
+<details class="dp-fold doc-lookup"><summary><h2 id="javascript">JavaScript</h2></summary><div class="dp-fold-body"><p class="doc-prose">A timeline works without a script. Items added later need nothing either.</p></div></details>
+<details class="dp-fold doc-lookup"><summary><h2 id="restyle">Restyle it</h2></summary><div class="dp-fold-body"><p class="doc-prose">Set these on <code>.dp-timeline</code> to change only timelines, or on <code>:root</code> for the whole site. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-timeline-mark-size</code></th><td data-label="Changes">The width and height of a mark, and the room beside the words. Default <code>1.5rem</code>.</td></tr><tr><th scope="row"><code>--dp-hair</code></th><td data-label="Changes">The line between marks</td></tr><tr><th scope="row"><code>--dp-muted</code></th><td data-label="Changes">Dates, neutral marks and coming ones</td></tr><tr><th scope="row"><code>--dp-ok</code>, <code>--dp-danger</code>, <code>--dp-spark</code>, <code>--dp-deep</code></th><td data-label="Changes">The tones</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-timeline {
+    --dp-timeline-mark-size: 2rem;
+}</code></pre></div></div></details>
+</div>
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="description-list.html"><span>Previous</span> Description list</a><a class="doc-pager-next" href="avatar.html"><span>Next</span> Avatar</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.7.0</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/timeline.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>
