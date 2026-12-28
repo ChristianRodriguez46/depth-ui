@@ -9,6 +9,8 @@
     inline-size: -moz-available;
     inline-size: stretch;
     container: dp-steps / inline-size;
+    contain-intrinsic-inline-size: min(15rem, 70vw);
+    min-inline-size: 0;
     /* jscpd:ignore-end */
     display: flex;
     flex-wrap: wrap;

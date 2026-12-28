@@ -4170,6 +4170,9 @@ textarea.dp-input {
     inline-size: -moz-available;
     inline-size: stretch;
     container: dp-pagination / inline-size;
+    /* A container can't size itself by its links, so a box that shrinks to its content gets this */
+    contain-intrinsic-inline-size: min(15rem, 70vw);
+    min-inline-size: 0;
     font-size: var(--dp-step-s);
     overflow-wrap: anywhere; /* a long translated word wraps instead of pushing the row wide */
 }
@@ -4297,6 +4300,8 @@ textarea.dp-input {
     inline-size: -moz-available;
     inline-size: stretch;
     container: dp-steps / inline-size;
+    contain-intrinsic-inline-size: min(15rem, 70vw);
+    min-inline-size: 0;
     /* jscpd:ignore-end */
     display: flex;
     flex-wrap: wrap;

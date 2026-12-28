@@ -5862,6 +5862,38 @@ def check_part_page(browser, part):
                 page.context.close()
 
 
+# Boxes that take their width from what is in them, beside two that fill and the part on its own
+BOXES = {
+    "alone": "PART",
+    "a flex row": '<div style="display: flex">PART</div>',
+    "a 1fr grid": '<div style="display: grid; grid-template-columns: 1fr">PART</div>',
+    "a centered flex column": '<div style="display: flex; flex-direction: column; align-items: center">PART</div>',
+    "an inline-block": '<div style="display: inline-block">PART</div>',
+    "a table cell": "<table><tr><td>PART</td></tr></table>",
+    "a fit-content box": '<div style="inline-size: fit-content">PART</div>',
+    "an absolute box": '<div style="position: relative; block-size: 30rem"><div style="position: absolute">PART</div></div>',
+    "a fieldset": "<fieldset>PART</fieldset>",
+}
+
+
+def check_boxes(browser, path, part, markup):
+    """A part neither collapses nor widens the page, whatever kind of box holds it"""
+    # The last one is a small phone with large text, where the room is shortest
+    for width, window, text in ((272, 1280, ""), (320, 1280, ""), (900, 1280, ""), (272, 320, "150")):
+        page = show_fixture(browser, path, "".join(
+            f'<div data-box="{name}" style="inline-size: {width}px; margin-block-end: 8px">{box.replace("PART", markup.replace("ID", f"box{at}-"))}</div>'
+            for at, (name, box) in enumerate(BOXES.items())), window, saved={"text": text} if text else None)
+        page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.refresh(document.body))")
+        found = page.evaluate("""(part) => [...document.querySelectorAll('[data-box]')].map((box) => {
+            const own = box.querySelector(`.dp-${part}`).getBoundingClientRect(), around = box.getBoundingClientRect();
+            return { box: box.dataset.box, width: Math.round(own.width), past: Math.round(Math.max(own.right - around.right, around.left - own.left)) };
+        })""", part)
+        wrong = [one for one in found if one["past"] > 1 or one["width"] < 200
+                 or (one["box"] in ("alone", "a flex row", "a 1fr grid") and one["width"] < width - 1)]
+        check(f"{part} at {width}px{f', {text}% text' if text else ''}: keeps a width and stays inside every kind of box, filling those it filled", not wrong, wrong)
+        page.context.close()
+
+
 def show_uses(browser, path, part, uses, width, version, rtl=False):
     """Every listed use of a part on one page, or in an open dialog, and what of it spills, clips or can't be read"""
     body = "".join(f'<section data-use="{name}" aria-label="{name}">{markup}</section>' for name, markup in uses.items() if name != "dialog")
@@ -5961,6 +5993,7 @@ def pagination(browser):
         check(f"pagination 320px at 150% text, {version}: narrow and never scrolls", found["shown"] == narrow and found["out"] == 0 and found["scroll"] <= 0, found)
         page.context.close()
     pagination_uses(browser, path, nav)
+    check_boxes(browser, path, "pagination", nav)
     check_part_page(browser, "pagination")
 
 
@@ -6049,6 +6082,7 @@ def steps(browser):
         check(f"steps 320px at 150% text, {version}: stacked and never scrolls", not any(step["out"] for step in found["items"]) and found["scroll"] <= 0, found)
         page.context.close()
     steps_uses(browser, path)
+    check_boxes(browser, path, "steps", f'<ol class="dp-steps">{items}</ol>')
     check_part_page(browser, "steps")
 
 
