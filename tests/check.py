@@ -903,7 +903,7 @@ ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "J
 # A part page is one the page list gives an "about" line. These have one and are no part.
 NOT_PART_PAGES = {"javascript.html"}
 # A page that is a playground: its examples come first, one at a time, and what you look up is folded
-PLAYGROUND_PAGES = {f"{name}.html" for name in ("tiles", "alert", "states", "progress-ring", "meter")}
+PLAYGROUND_PAGES = {f"{name}.html" for name in ("tiles", "alert", "states", "progress-ring", "meter", "chip", "avatar", "timeline", "description-list")}
 
 
 def docs_sections(browser, groups):
@@ -7105,7 +7105,7 @@ TIMELINE_USES = """<main id="box">
 
 def check_timeline_tones(browser):
     """A tone on a coming item never shows, so each tone in the docs' examples is also on one that has happened"""
-    page = open_page(browser, "docs/timeline.html", reduced_motion="reduce")
+    page = open_page(browser, "docs/timeline.html", reduced_motion="reduce", whole=True)
     hidden = page.evaluate("""['ok', 'danger', 'spark', 'deep'].filter((tone) => [...document.querySelectorAll('[data-doc-preview]')].some((box) => {
         const toned = [...box.querySelectorAll('.dp-timeline-item--' + tone)];
         return toned.length && toned.every((item) => item.hasAttribute('data-dp-coming'));
