@@ -26,16 +26,14 @@
 .dp-tabs-tab {
     display: flex;
     flex: none; /* a squeezed tab would break its words */
-    max-inline-size: 100%; /* a name longer than the row wraps, so all of it can be seen */
     align-items: center;
     gap: var(--dp-space-2);
-    /* jscpd:ignore-start  Pagination's links are the same size, but each part's file stands alone */
     min-inline-size: var(--dp-target);
+    max-inline-size: 100%; /* a name longer than the row wraps, so all of it can be seen */
     min-block-size: var(--dp-target);
     padding-inline: var(--dp-space-4);
     color: var(--dp-muted);
     text-decoration: none;
-    /* jscpd:ignore-end */
     overflow-wrap: anywhere;
     border-block-end: 3px solid transparent;
 
