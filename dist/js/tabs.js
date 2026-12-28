@@ -6,6 +6,7 @@
 const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]';
 
 let listening = false;
+let shownAtStart = []; // the panels this history entry showed before, as after a reload
 let made = 0; // numbers the ids given to tabs that have none
 
 /** The matching elements of one set of tabs, leaving out any nested set's. */
@@ -78,23 +79,43 @@ function reveal(element) {
     return changed;
 }
 
+/**
+ * The page's history state with the ids of the shown panels added, for Back and
+ * Forward. State that isn't a plain object is the page's alone, and stays so.
+ */
+function stateWithTabs() {
+    const { state } = history;
+    const shown = [...document.querySelectorAll('.dp-tabs-tab[aria-selected="true"]')].map((tab) => tab.getAttribute('aria-controls'));
+    return state === null || Object.getPrototypeOf(state) === Object.prototype ? { ...state, dpTabs: shown } : state;
+}
+
+/** Notes on the current history entry what it shows. */
+const remember = () => history.replaceState(stateWithTabs(), '');
+
 /** The element the address points at, or null. */
 const addressed = () => (location.hash ? document.getElementById(idOf(location.hash)) : null);
 
-/* The address changed: Back, Forward or a link from elsewhere on the page */
+/* A link to a place on the page: open the tabs around it */
 function followAddress() {
     const target = addressed();
-    if (target) {
-        if (reveal(target)) {
-            target.scrollIntoView({ block: 'nearest' }); // the browser couldn't, while it was hidden
-        }
-    } else if (!location.hash) {
-        // Back to before any tab was chosen
-        for (const set of document.querySelectorAll('.dp-tabs')) {
-            const pairs = pairsOf(set);
-            if (pairs[0]?.tab.getAttribute('role') === 'tab') {
-                select(pairs, pairs[0]);
-            }
+    if (target && reveal(target)) {
+        target.scrollIntoView({ block: 'nearest' }); // the browser couldn't, while it was hidden
+    }
+    remember();
+}
+
+/* Back, Forward or a link. Only a step that showed tabs before has their ids. @param {PopStateEvent} event */
+function onStep(event) {
+    const shown = event.state?.dpTabs;
+    if (!shown) {
+        followAddress();
+        return;
+    }
+    for (const set of document.querySelectorAll('.dp-tabs')) {
+        const pairs = pairsOf(set);
+        const pair = pairs.find((one) => shown.includes(one.panel.id));
+        if (pair?.tab.getAttribute('role') === 'tab') {
+            select(pairs, pair);
         }
     }
 }
@@ -110,8 +131,8 @@ function choose(tab, write) {
     const pairs = pairsOf(tab.closest('.dp-tabs'));
     const pair = pairs.find((one) => one.tab === tab);
     if (pair && tab.getAttribute('aria-selected') !== 'true') {
-        write.call(history, history.state, '', tab.getAttribute('href'));
         select(pairs, pair);
+        write.call(history, stateWithTabs(), '', tab.getAttribute('href'));
     }
 }
 
@@ -151,8 +172,8 @@ function onKey(event) {
 
 /* Find in page, or a link to text, is about to show something in a hidden panel */
 function onFound(event) {
-    if (event.target instanceof Element) {
-        reveal(event.target);
+    if (event.target instanceof Element && reveal(event.target)) {
+        remember();
     }
 }
 
@@ -161,11 +182,11 @@ function listen() {
         return;
     }
     listening = true;
+    shownAtStart = history.state?.dpTabs ?? [];
     document.addEventListener('click', onClick, true); // before handlers that stop a link
     document.addEventListener('keydown', onKey);
     document.addEventListener('beforematch', onFound);
-    addEventListener('popstate', followAddress);
-    addEventListener('hashchange', followAddress);
+    addEventListener('popstate', onStep);
 }
 
 /**
@@ -197,7 +218,9 @@ export function startTabs(set) {
     }
     const target = chosenBefore ? null : addressed();
     const asked = target && pairs.find(({ panel }) => panel === target || panel.contains(target));
-    select(pairs, chosenBefore ?? asked ?? pairs[0]);
+    const shownBefore = pairs.find(({ panel }) => shownAtStart.includes(panel.id));
+    select(pairs, chosenBefore ?? shownBefore ?? asked ?? pairs[0]);
+    remember();
     if (asked) {
         // The panels above it are gone now, so the page has to be moved again
         (target === asked.panel ? set : target).scrollIntoView({ block: 'nearest' });

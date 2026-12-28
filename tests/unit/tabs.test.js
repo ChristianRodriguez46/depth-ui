@@ -22,11 +22,14 @@ function makeTabs(names = ['hours', 'menu', 'map'], { hash = '', extra = [] } = 
     }
     written = [];
     globalThis.location = { hash };
-    globalThis.history = {
-        state: null,
-        pushState: (_state, _title, address) => written.push(['push', address]),
-        replaceState: (_state, _title, address) => written.push(['replace', address])
+    // Only writes that change the address are listed; the state is kept either way
+    const write = (how) => (state, _title, address) => {
+        history.state = state;
+        if (address) {
+            written.push([how, address]);
+        }
     };
+    globalThis.history = { state: null, pushState: write('push'), replaceState: write('replace') };
     const set = build(page, [
         'div',
         { class: 'dp-tabs' },
@@ -48,6 +51,12 @@ function send(target, type, fields = {}) {
     Object.assign(event, { button: 0 }, fields);
     page.dispatchEvent(event);
     return event;
+}
+
+/** Back, Forward or a link, to a step with this history state. */
+function step(state) {
+    history.state = state;
+    events.dispatchEvent(Object.assign(new Event('popstate'), { state }));
 }
 
 const chosen = (tabs) => tabs.map((one) => one.getAttribute('aria-selected')).indexOf('true');
@@ -117,11 +126,28 @@ test('the address opens a tab, also by something inside its panel', () => {
     deep.set.querySelector('.dp-tabs-list').append(build(page, tab('more')));
     startTabs(deep.set);
     location.hash = '#vegan';
-    events.dispatchEvent(new Event('hashchange'));
+    step(null);
     assert.deepEqual(shown(deep.panels), ['more']);
     location.hash = '';
-    events.dispatchEvent(new Event('popstate'));
-    assert.deepEqual(shown(deep.panels), ['hours'], 'Back to before a tab was chosen');
+    step(null);
+    assert.deepEqual(shown(deep.panels), ['more'], 'a link to no place leaves the tabs alone');
+});
+
+test('Back and Forward show what each step showed, and keep the state of the page', () => {
+    const { tabs, panels } = makeTabs();
+    history.state = { ...history.state, page: 1 };
+    const before = history.state;
+    send(tabs[2], 'click');
+    assert.deepEqual(history.state, { dpTabs: ['map'], page: 1 });
+    step(before);
+    assert.deepEqual(shown(panels), ['hours']);
+});
+
+test('history state that is not a plain object is left as it is', () => {
+    const { tabs } = makeTabs();
+    history.state = 'mine';
+    send(tabs[1], 'click');
+    assert.equal(history.state, 'mine');
 });
 
 test('find in page opens the panel it found', () => {

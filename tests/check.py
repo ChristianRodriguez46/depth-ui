@@ -6173,6 +6173,40 @@ def tabs_long_name(browser, path):
         page.context.close()
 
 
+def tabs_history(browser, path):
+    """Back and Forward show what each step showed, in every set, and a plain "#" link changes nothing"""
+    tab_set = lambda name: (f'<div class="dp-tabs"><div class="dp-tabs-list" aria-label="{name}"><a class="dp-tabs-tab" href="#{name}1">One</a>'
+                            f'<a class="dp-tabs-tab" href="#{name}2">Two</a></div><div class="dp-tabs-panel" id="{name}1">{name}</div>'
+                            f'<div class="dp-tabs-panel" id="{name}2">{name}</div></div>')
+    page = show_fixture(browser, path, tab_set("a") + tab_set("b") + '<a href="#other" id="other-link">Other</a> <a href="#" id="top-link">Top</a><p id="other">Words</p>')
+    page.evaluate("history.replaceState({ kept: 'page' }, '')")
+    page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.refresh(document.body))")
+
+    def shown():
+        page.wait_for_timeout(100)
+        return page.evaluate("[...document.querySelectorAll('[aria-selected=true]')].map((tab) => tab.getAttribute('aria-controls')).join(' ')")
+
+    click = lambda target: (page.locator(target).click(), shown())[1]
+    back = lambda: (page.go_back(), shown())[1]
+    seen = [click("[href='#a2']"), click("[href='#b2']"), back(), back()]
+    page.go_forward()
+    seen.append(shown())
+    check("tabs: Back and Forward restore every set", seen == ["a2 b1", "a2 b2", "a2 b1", "a1 b1", "a2 b1"], seen)
+    check("tabs: the page's own history state stays", page.evaluate("history.state.kept") == "page", page.evaluate("history.state"))
+    seen = [click("#other-link"), click("[href='#b2']"), back()]
+    check("tabs: Back to another anchor shows what was showing there", seen == ["a2 b1", "a2 b2", "a2 b1"], seen)
+    seen = [click("#top-link"), back()]
+    check('tabs: a "#" link leaves the tabs alone', seen == ["a2 b1", "a2 b1"], seen)
+    page.context.close()
+
+    page = show_fixture(browser, path, tab_set("a") + tab_set("b"))
+    page.evaluate("history.replaceState({ dpTabs: ['b2'] }, '')")  # as a reload finds it
+    # A copy of the script of its own, which reads the step as one that has just loaded does
+    page.evaluate("import('/dist/js/tabs.js?loaded').then(({ startTabs }) => document.querySelectorAll('.dp-tabs').forEach(startTabs))")
+    check("tabs: a step that is loaded again shows what it showed", shown() == "a1 b2", shown())
+    page.context.close()
+
+
 def tabs(browser):
     """Links and sections become tabs: keyboard, one panel, the address, Back, and a long row that scrolls in itself"""
     path = "docs/tabs.html"
@@ -6285,6 +6319,7 @@ def tabs(browser):
     page.context.close()
     tabs_uses(browser, path)
     tabs_long_name(browser, path)
+    tabs_history(browser, path)
     long_row = "".join(f'<a class="dp-tabs-tab" href="#IDt{at}">{name}</a>' for at, name in enumerate(names))
     long_panels = "".join(f'<div class="dp-tabs-panel" id="IDt{at}"><p>{name}</p></div>' for at, name in enumerate(names))
     check_boxes(browser, path, "tabs", f'<div class="dp-tabs"><div class="dp-tabs-list" aria-label="Shop">{long_row}</div>{long_panels}</div>')
