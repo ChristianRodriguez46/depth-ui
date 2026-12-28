@@ -1218,14 +1218,20 @@ def playgrounds(browser, pages):
         found = [page.evaluate(SHOWING), picker.count(), page.evaluate("document.querySelectorAll('.doc-main [data-doc-example]').length")]
         check(f"playground: one example of all of them shows at first, with a choice for each: {name}", found == [names[:1], len(names), len(names)] and len(names) > 1, found)
 
-        late = page.evaluate("""() => [...document.querySelectorAll('[data-doc-topic]:has(.doc-states)')].filter((topic) =>
-            topic.querySelector('.doc-states').compareDocumentPosition(topic.querySelector('.doc-preview')) & Node.DOCUMENT_POSITION_FOLLOWING).map((topic) => topic.dataset.docExample)""")
+        late = page.evaluate("""() => [...document.querySelectorAll('[data-doc-topic]')].filter((topic) => {
+            const settings = topic.querySelector('.doc-states'), asked = topic.querySelector('[data-doc-play]');
+            return settings ? settings.compareDocumentPosition(topic.querySelector('.doc-preview')) & Node.DOCUMENT_POSITION_FOLLOWING : asked;
+        }).map((topic) => topic.dataset.docExample)""")
         check(f"playground: the example comes first, its settings under it: {name}", not late, late)
         touching = page.evaluate("""() => { const topics = [...document.querySelectorAll('[data-doc-topic]')], hidden = topics.map((topic) => topic.hidden);
             topics.forEach((topic) => (topic.hidden = false));
-            const found = [...document.querySelectorAll('[data-doc-preview] :is(.dp-alert, .dp-state, .dp-card, .dp-meter)')].filter((one) => {
-                const next = (one.matches('.dp-meter') ? one.parentElement : one).nextElementSibling;
-                return next?.getClientRects().length && next.getBoundingClientRect().top >= one.getBoundingClientRect().bottom - 1 && next.getBoundingClientRect().top < one.getBoundingClientRect().bottom + 8;
+            const touch = (upper, lower) => { // under each other, with less than 6px between them
+                const room = upper && lower?.getClientRects().length ? lower.getBoundingClientRect().top - upper.getBoundingClientRect().bottom : NaN;
+                return room > -2 && room < 6;
+            };
+            const found = [...document.querySelectorAll('[data-doc-preview] :is(.dp-alert, .dp-state, .dp-card, .dp-meter, .dp-chips)')].filter((one) => {
+                const sample = one.matches('.dp-meter') ? one.parentElement : one;
+                return touch(sample, sample.nextElementSibling) || touch(sample.previousElementSibling, sample);
             }).map((one) => one.closest('[data-doc-topic]').dataset.docExample);
             topics.forEach((topic, at) => (topic.hidden = hidden[at]));
             return [...new Set(found)]; }""")
@@ -7222,6 +7228,15 @@ def avatar_uses():
 def avatar(browser):
     """Avatars: size from text or setting, pictures over initials, the stack's wrapping, names, right to left and the listed uses"""
     check_uses(browser, "avatar", avatar_uses(), ".dp-avatar, .dp-avatars")
+    for width in (1280, 320):
+        page = open_page(browser, "docs/avatar.html", width, whole=True)
+        found = page.evaluate("""() => [...document.querySelectorAll('[data-doc-preview] .dp-cluster > .dp-avatar:first-child')].filter((one) => !one.nextElementSibling).map((one) => {
+            const name = document.createRange();
+            name.selectNodeContents(one.nextSibling);
+            return [name.toString().trim(), Math.round(Math.min(...[...name.getClientRects()].map((line) => line.left)) - one.getBoundingClientRect().right)];
+        })""")
+        check(f"avatar docs at {width}: every line of a name stays beside its avatar, with room between", len(found) == 6 and all(room >= 8 for _, room in found), found)
+        page.context.close()
     # width, height and initials, each as a multiple of the text size around the avatar
     size = """(s) => { const a = document.querySelector(s), text = parseFloat(getComputedStyle(a.parentElement).fontSize);
         return [a.offsetWidth, a.offsetHeight, parseFloat(getComputedStyle(a).fontSize)].map((px) => Math.round(px / text * 10) / 10); }"""
