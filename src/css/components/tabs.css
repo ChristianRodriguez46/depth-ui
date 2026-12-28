@@ -23,6 +23,7 @@
 .dp-tabs-tab {
     display: flex;
     flex: none; /* a squeezed tab would break its words */
+    max-inline-size: 100%; /* a name longer than the row wraps, so all of it can be seen */
     align-items: center;
     gap: var(--dp-space-2);
     /* jscpd:ignore-start  Pagination's links are the same size, but each part's file stands alone */
@@ -32,7 +33,7 @@
     color: var(--dp-muted);
     text-decoration: none;
     /* jscpd:ignore-end */
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     border-block-end: 3px solid transparent;
 
     &:hover {
@@ -54,7 +55,7 @@
 .dp-tabs--fill > .dp-tabs-list > .dp-tabs-tab {
     flex: 1 0 0;
     justify-content: center;
-    min-inline-size: max-content;
+    min-inline-size: fit-content; /* its whole name, up to the row's width */
 }
 
 /* A hidden panel stays where find in page can look, so it has a box to take

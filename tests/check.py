@@ -6158,6 +6158,21 @@ def tabs_form(browser, path):
     page.context.close()
 
 
+def tabs_long_name(browser, path):
+    """One very long tab name stays whole in view, also with large text and equal widths"""
+    name = "Questions people ask about deliveries, returns and gift cards"
+    for version in ("", " dp-tabs--fill"):
+        page = show_fixture(browser, path, f'<div class="dp-tabs{version}" style="inline-size: 272px"><div class="dp-tabs-list" aria-label="Help">'
+                            f'<a class="dp-tabs-tab" href="#long">{name}</a><a class="dp-tabs-tab" href="#short">Hours</a></div>'
+                            '<div class="dp-tabs-panel" id="long">Words</div><div class="dp-tabs-panel" id="short">Words</div></div>')
+        page.evaluate("document.documentElement.style.fontSize = '200%'")
+        page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.refresh(document.body))")
+        widths = page.evaluate("""() => { const row = document.querySelector('.dp-tabs-list'), [long, short] = row.children;
+            return [long.offsetWidth, row.clientWidth, long.scrollWidth - long.clientWidth, short.offsetHeight < long.offsetHeight || row.scrollWidth > row.clientWidth]; }""")
+        check(f"tabs{version}: a very long name wraps inside its row", widths[0] <= widths[1] and widths[2] <= 1, widths)
+        page.context.close()
+
+
 def tabs(browser):
     """Links and sections become tabs: keyboard, one panel, the address, Back, and a long row that scrolls in itself"""
     path = "docs/tabs.html"
@@ -6269,6 +6284,7 @@ def tabs(browser):
         check("tabs forced colors: only the chosen tab has a bar that shows", bars[0] != bars[1], bars)
     page.context.close()
     tabs_uses(browser, path)
+    tabs_long_name(browser, path)
     long_row = "".join(f'<a class="dp-tabs-tab" href="#IDt{at}">{name}</a>' for at, name in enumerate(names))
     long_panels = "".join(f'<div class="dp-tabs-panel" id="IDt{at}"><p>{name}</p></div>' for at, name in enumerate(names))
     check_boxes(browser, path, "tabs", f'<div class="dp-tabs"><div class="dp-tabs-list" aria-label="Shop">{long_row}</div>{long_panels}</div>')
