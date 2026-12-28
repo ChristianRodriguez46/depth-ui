@@ -811,9 +811,10 @@ for (const example of examples) {
 }
 
 /* ---------- One example at a time ----------
-   The examples in a [data-doc-topics] each have a short name (data-doc-topic) and
-   the boxes of a small drawing (data-doc-shape). The script puts a row of choices
-   on top and shows the example that is chosen. Without it they follow each other. */
+   The examples in a [data-doc-topics] each have a short name (data-doc-topic) and,
+   where a layout says something, the boxes of a small drawing (data-doc-shape).
+   The script puts a row of choices on top and shows the example that is chosen.
+   A set of one needs no choice. Without the script they follow each other. */
 const DRAWING = { width: 48, height: 30, columns: 6, gap: 2 };
 
 /** Draws a layout. @param {string} shape - Its boxes, "x,y,width,height" each, in columns and rows */
@@ -828,26 +829,39 @@ function drawShape(shape) {
     return `<svg viewBox="0 0 ${DRAWING.width} ${DRAWING.height}" aria-hidden="true">${rects.join('')}</svg>`;
 }
 
+/** Scrolls a row, and nothing else, to an item of it that is out of sight. */
+function scrollRowTo(row, item) {
+    const [box, own] = [row, item].map((element) => element.getBoundingClientRect());
+    if (own.left < box.left || own.right > box.right) {
+        row.scrollLeft += own.left + own.width / 2 - (box.left + box.width / 2);
+    }
+}
+
 /** Shows one example and hides the others beside it. @param {HTMLElement} topic */
 function showTopic(topic) {
     for (const other of topic.parentElement.querySelectorAll('[data-doc-topic]')) {
         other.hidden = other !== topic;
     }
-    const input = topic.parentElement.querySelector(`.doc-picker input[value="${topic.dataset.docExample}"]`);
-    input.checked = true;
-    // On a phone the choices are a row to swipe: bring the chosen one into it, without moving the page
-    const row = input.closest('.dp-choices');
-    const [box, choice] = [row, input.closest('.dp-choice')].map((element) => element.getBoundingClientRect());
-    if (choice.left < box.left || choice.right > box.right) {
-        row.scrollLeft += choice.left + choice.width / 2 - (box.left + box.width / 2);
+    // Hiding loses where a row had been swiped to, such as the chosen tab of a long row of tabs
+    for (const tab of topic.querySelectorAll('[role="tab"][aria-selected="true"]')) {
+        scrollRowTo(tab.closest('[role="tablist"]'), tab);
     }
+    const input = topic.parentElement.querySelector(`.doc-picker input[value="${topic.dataset.docExample}"]`);
+    if (!input) {
+        return; // the only example: there is no row of choices
+    }
+    input.checked = true;
+    scrollRowTo(input.closest('.dp-choices'), input.closest('.dp-choice')); // on a phone the choices are a row to swipe
 }
 
-for (const set of document.querySelectorAll('[data-doc-topics]')) {
+for (const [index, set] of document.querySelectorAll('[data-doc-topics]').entries()) {
     const topics = [...set.querySelectorAll('[data-doc-topic]')];
+    if (topics.length < 2) {
+        continue;
+    }
     const choices = topics.map(
         ({ dataset }) =>
-            `<label class="dp-choice"><input type="radio" name="doc-topic" value="${escape(dataset.docExample)}"><span>${drawShape(dataset.docShape)}${escape(dataset.docTopic)}</span></label>`
+            `<label class="dp-choice"><input type="radio" name="doc-topic-${index}" value="${escape(dataset.docExample)}"><span>${dataset.docShape ? drawShape(dataset.docShape) : ''}${escape(dataset.docTopic)}</span></label>`
     );
     topics[0].insertAdjacentHTML(
         'beforebegin',
@@ -856,11 +870,23 @@ for (const set of document.querySelectorAll('[data-doc-topics]')) {
     set.querySelector('.doc-picker').addEventListener('change', ({ target }) => {
         const topic = topics.find(({ dataset }) => dataset.docExample === target.value);
         showTopic(topic);
-        history.replaceState(null, '', `#${topic.querySelector('h3').id}`); // so the address opens this one again
+        // So the address opens this one again. The state stays: tabs keep their place for Back in it.
+        history.replaceState(history.state, '', `#${topic.querySelector('h3').id}`);
     });
     showTopic(topics[0]);
     addEventListener('popstate', () => location.hash || showTopic(topics[0])); // Back to the page as it opened
 }
+
+/* On a phone the choices say enough, and the example comes sooner. The heading
+   stays for screen readers and for links. */
+const phone = matchMedia('(max-width: 39.99rem)');
+const nameExamples = () => {
+    for (const heading of document.querySelectorAll('.doc-stage-head h2')) {
+        heading.classList.toggle('dp-hidden', phone.matches);
+    }
+};
+phone.addEventListener('change', nameExamples);
+nameExamples();
 
 /** Opens what an address points into: the example that is hidden, or the fold that is closed.
     @param {string} hash @returns {Element | null} The element with that id, if it was out of sight */

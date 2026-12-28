@@ -403,17 +403,6 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
     & h2 { margin: 0; }
     & .doc-bar { padding: 0; border: 0; }
 
-    /* On a phone the choices say enough, and the example comes sooner */
-    @media (max-width: 39.99rem) {
-        & h2 {
-            position: absolute;
-            inline-size: 1px;
-            block-size: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-        }
-    }
-
     /* On one line where there is room. A legend only takes part in a row when it floats. */
     @media (min-width: 40rem) {
         & fieldset {
@@ -430,10 +419,9 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
 }
 
 [data-doc-topics] { container: doc-topics / inline-size; }
+[data-doc-topics] > .doc-prose { margin-block: 0 var(--dp-space-3); } /* the words above the choices */
 
 /* What a narrow column can't show, said only there: from 28.25rem a preview has room for two columns */
-.doc-when-narrow { margin-block: 0 var(--dp-space-3); }
-
 @container doc-topics (min-width: 28.25rem) {
     .doc-when-narrow { display: none; }
 }
@@ -475,9 +463,15 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
     @container doc-topics (min-width: 36rem) {
         & .dp-choices {
             display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(var(--doc-columns, 5), minmax(0, var(--doc-column, 1fr)));
             overflow: visible;
         }
+
+        /* As many columns as fill the rows evenly. Two or three don't stretch across a wide box. */
+        & .dp-choices:has(> :last-child:nth-child(2)) { --doc-columns: 2; --doc-column: 12rem; }
+        & .dp-choices:has(> :last-child:is(:nth-child(3), :nth-child(6))) { --doc-columns: 3; }
+        & .dp-choices:has(> :last-child:nth-child(3)) { --doc-column: 12rem; }
+        & .dp-choices:has(> :last-child:is(:nth-child(4), :nth-child(7), :nth-child(8))) { --doc-columns: 4; }
 
         & .dp-choice span { min-inline-size: 0; }
     }
