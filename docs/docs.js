@@ -1,11 +1,12 @@
-/* Shared script for the help pages. It does seven things:
+/* Shared script for the help pages. It does eight things:
    1. writes each code block from the preview next to it, so they cannot differ;
    2. gives each example its choices for states (long text, one item, loading ...);
    3. wires the Copy buttons;
    4. wires the switches for theme, version and light or dark, and puts the theme on the examples;
    5. marks the section you are reading in the On this page rail;
    6. opens the search (Ctrl K, or Cmd K on a Mac) over every page, heading and public name;
-   7. runs the demos on the loading page.
+   7. runs the demos on the loading page;
+   8. shows the examples of a page one at a time, where the page asks for it.
 
    The top bar, the On this page lists and the search index are written by tools/build.py.
 
@@ -312,6 +313,8 @@ const TEXT = [
     '.dp-nav-links a',
     '.dp-field-label',
     '.dp-field-hint',
+    '.dp-alert-title',
+    '.dp-alert-text',
     '.dp-choice span',
     '.dp-state-title',
     '.dp-state-text',
@@ -674,7 +677,7 @@ const NARROW_REM = 34;
 function foldWhenNarrow(holder, id) {
     const tools = holder.querySelector('.doc-tools');
     const folded = holder.querySelector('.doc-more > .doc-tools');
-    const extras = [holder.querySelector(`[name="doc-width-${id}"]`)?.closest('fieldset'), holder.querySelector('.doc-order')].filter(Boolean);
+    const extras = [tools.querySelector(`[name="doc-width-${id}"]`)?.closest('fieldset'), tools.querySelector('.doc-order')].filter(Boolean);
     if (!folded || !extras.length) {
         return;
     }
@@ -727,8 +730,12 @@ for (const example of examples) {
             control.options.map(([label], i) => [String(i), label]) // each choice by its place in the list
         );
     groups.push(...controls.filter((control) => !control.more).map(controlGroup));
+    // Less common controls, and the direction every part must handle, wait behind More options
+    const more = controls.filter((control) => control.more).map(controlGroup);
+    // On a page that shows one example at a time, the choices every example has wait there too
+    const shared = element.dataset.docTopic ? more : groups;
     if (states.length) {
-        groups.push(
+        shared.push(
             choiceGroup(
                 'Content',
                 title,
@@ -748,12 +755,10 @@ for (const example of examples) {
         );
     }
     if (sizable && !ORDERED.has(id) && items(preview)?.children.length > 1) {
-        groups.push(
+        shared.push(
             `<div class="doc-order"><span class="doc-order-label">Order</span><button type="button" class="dp-button dp-button--plain" data-doc-shuffle>Shuffle<span class="dp-hidden"> ${escape(title)}</span></button></div>`
         );
     }
-    // Less common controls, and the direction every part must handle, wait behind More options
-    const more = controls.filter((control) => control.more).map(controlGroup);
     if (sizable) {
         more.push(
             choiceGroup('Direction', title, `doc-dir-${id}`, [
@@ -804,6 +809,110 @@ for (const example of examples) {
         addResizeHandle(example, title);
     }
 }
+
+/* ---------- One example at a time ----------
+   The examples in a [data-doc-topics] each have a short name (data-doc-topic) and,
+   where a layout says something, the boxes of a small drawing (data-doc-shape).
+   The script puts a row of choices on top and shows the example that is chosen.
+   A set of one needs no choice. Without the script they follow each other. */
+const DRAWING = { width: 48, height: 30, columns: 6, gap: 2 };
+
+/** Draws a layout. @param {string} shape - Its boxes, "x,y,width,height" each, in columns and rows */
+function drawShape(shape) {
+    const boxes = shape.split(' ').map((box) => box.split(',').map(Number));
+    const rows = Math.max(...boxes.map(([, y, , height]) => y + height));
+    const [column, row] = [DRAWING.width / DRAWING.columns, DRAWING.height / rows];
+    const rects = boxes.map(
+        ([x, y, width, height]) =>
+            `<rect x="${x * column + DRAWING.gap / 2}" y="${y * row + DRAWING.gap / 2}" width="${width * column - DRAWING.gap}" height="${height * row - DRAWING.gap}" rx="1.5"/>`
+    );
+    return `<svg viewBox="0 0 ${DRAWING.width} ${DRAWING.height}" aria-hidden="true">${rects.join('')}</svg>`;
+}
+
+/** Scrolls a row, and nothing else, to an item of it that is out of sight. */
+function scrollRowTo(row, item) {
+    const [box, own] = [row, item].map((element) => element.getBoundingClientRect());
+    if (own.left < box.left || own.right > box.right) {
+        row.scrollLeft += own.left + own.width / 2 - (box.left + box.width / 2);
+    }
+}
+
+/** Shows one example and hides the others beside it. @param {HTMLElement} topic */
+function showTopic(topic) {
+    for (const other of topic.parentElement.querySelectorAll('[data-doc-topic]')) {
+        other.hidden = other !== topic;
+    }
+    // Hiding loses where a row had been swiped to, such as the chosen tab of a long row of tabs
+    for (const tab of topic.querySelectorAll('[role="tab"][aria-selected="true"]')) {
+        scrollRowTo(tab.closest('[role="tablist"]'), tab);
+    }
+    const input = topic.parentElement.querySelector(`.doc-picker input[value="${topic.dataset.docExample}"]`);
+    if (!input) {
+        return; // the only example: there is no row of choices
+    }
+    input.checked = true;
+    scrollRowTo(input.closest('.dp-choices'), input.closest('.dp-choice')); // on a phone the choices are a row to swipe
+}
+
+for (const [index, set] of document.querySelectorAll('[data-doc-topics]').entries()) {
+    const topics = [...set.querySelectorAll('[data-doc-topic]')];
+    if (topics.length < 2) {
+        continue;
+    }
+    const choices = topics.map(
+        ({ dataset }) =>
+            `<label class="dp-choice"><input type="radio" name="doc-topic-${index}" value="${escape(dataset.docExample)}"><span>${dataset.docShape ? drawShape(dataset.docShape) : ''}${escape(dataset.docTopic)}</span></label>`
+    );
+    topics[0].insertAdjacentHTML(
+        'beforebegin',
+        `<fieldset class="doc-picker"><legend class="dp-hidden">Example to show</legend><div class="dp-choices">${choices.join('')}</div></fieldset>`
+    );
+    set.querySelector('.doc-picker').addEventListener('change', ({ target }) => {
+        const topic = topics.find(({ dataset }) => dataset.docExample === target.value);
+        showTopic(topic);
+        // So the address opens this one again. The state stays: tabs keep their place for Back in it.
+        history.replaceState(history.state, '', `#${topic.querySelector('h3').id}`);
+    });
+    showTopic(topics[0]);
+    addEventListener('popstate', () => location.hash || showTopic(topics[0])); // Back to the page as it opened
+}
+
+/* On a phone the choices say enough, and the example comes sooner. The heading
+   stays for screen readers and for links. */
+const phone = matchMedia('(max-width: 39.99rem)');
+const nameExamples = () => {
+    for (const heading of document.querySelectorAll('.doc-stage-head h2')) {
+        heading.classList.toggle('dp-hidden', phone.matches);
+    }
+};
+phone.addEventListener('change', nameExamples);
+nameExamples();
+
+/** Opens what an address points into: the example that is hidden, or the fold that is closed.
+    @param {string} hash @returns {Element | null} The element with that id, if it was out of sight */
+function reveal(hash) {
+    const target = document.getElementById(hash.slice(1));
+    const topic = target?.closest('[data-doc-topic]');
+    const fold = target?.closest('.doc-lookup');
+    const wasHidden = Boolean(topic?.hidden || (fold && !fold.open));
+    if (topic) {
+        showTopic(topic);
+    }
+    if (fold) {
+        fold.open = true;
+    }
+    return wasHidden ? target : null;
+}
+reveal(location.hash);
+// Before the browser jumps to a link on this page, also to one it has jumped to before
+document.addEventListener('click', ({ target }) => {
+    const link = target.closest('a[href^="#"]');
+    if (link && !link.closest('[data-doc-preview]')) {
+        reveal(link.hash);
+    }
+});
+// A typed address, Back and Forward: a browser can't scroll to what was hidden when it looked
+addEventListener('popstate', () => reveal(location.hash)?.scrollIntoView({ behavior: 'instant' }));
 
 /* ---------- On this page: mark the section being read ---------- */
 const rail = document.querySelector('.doc-rail');
@@ -969,6 +1078,7 @@ function visit(address) {
         return;
     }
     history.pushState(null, '', url.hash);
+    reveal(url.hash);
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
     heading.scrollIntoView();

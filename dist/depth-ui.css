@@ -570,8 +570,15 @@
 /* Working and marked disabled too, as a form is while it sends: the ring's
    color is made for the action fill, and this button has the quiet one. A toggle
    that is on keeps its own fill. The :where() lets a part that keeps its fill
-   on a disabled button name its own ring. */
-.dp-button:where(:is(:disabled, [aria-disabled="true"]):not([aria-pressed="true"], :has(> input:checked)))[data-dp-busy] {
+   on a disabled button name its own ring.
+   Matches a busy button that is disabled or aria-disabled, and not a toggle
+   that is on. */
+.dp-button:where(
+    :is(:disabled, [aria-disabled="true"]):not(
+        [aria-pressed="true"],
+        :has(> input:checked)
+    )
+)[data-dp-busy] {
     --dp-button-ring: var(--dp-ink);
 }
 
@@ -700,6 +707,7 @@
         /* A busy label is see-through, so its ring can't take currentColor */
         &[data-dp-busy]:focus-visible { outline-color: var(--dp-on-action); }
 
+        /* A busy, focused plain button, or an aria-pressed toggle that is off */
         &:where(.dp-button--plain, [aria-pressed="false"]):not(:where([aria-pressed="true"]))[data-dp-busy]:focus-visible {
             outline-color: var(--dp-ink);
         }
@@ -727,7 +735,12 @@
 /* Saving a toggle that is on: the label hides here too */
 .dp-button:is([aria-pressed], :has(> input))[data-dp-busy] { color: transparent; }
 
-.dp-button:is([aria-pressed], :has(> input)):is(:disabled, [aria-disabled="true"], :has(> input:disabled)):where(:not([data-dp-busy])) {
+/* A toggle that is disabled (itself or its input) and not busy */
+.dp-button:is([aria-pressed], :has(> input)):is(
+    :disabled,
+    [aria-disabled="true"],
+    :has(> input:disabled)
+):where(:not([data-dp-busy])) {
     color: var(--dp-muted);
     background: var(--dp-sunken);
     cursor: not-allowed;
@@ -2626,19 +2639,6 @@ textarea.dp-input {
 [data-dp-when][hidden],
 [data-dp-content][hidden] { display: none; }
 
-.dp-state {
-    display: grid;
-    gap: var(--dp-space-3);
-    justify-items: start;
-    padding: var(--dp-space-5);
-    background: var(--dp-sunken);
-    border-radius: var(--dp-radius-l);
-}
-
-.dp-state[hidden] { display: none; }
-.dp-state-title { font: 600 var(--dp-step-1) / 1.3 var(--dp-font-text); letter-spacing: 0; }
-.dp-state-text { color: var(--dp-muted); }
-
 /* High contrast mode drops backgrounds, so the shapes get an outline */
 @media (forced-colors: active) {
     [data-dp-state="loading"] :is(.dp-card-media, .dp-gallery-item, .dp-object, .dp-button, .dp-input)::before,
@@ -2876,7 +2876,10 @@ textarea.dp-input {
    that crosses the track where motion is allowed.
 
    Each engine names the filled part its own way, and each needs its own rule:
-   a browser drops a whole rule when it does not know one selector in it. */
+   a browser drops a whole rule when it does not know one selector in it.
+
+   --ring draws the same element as a ring, with dp-progress-dial around it
+   for words in the middle. */
 .dp-progress {
     /* The colors in use, after the knobs. The stripes use them both ways:
        on a striped bar with a softer fill between, and on a busy bar with
@@ -2923,7 +2926,8 @@ textarea.dp-input {
     border: 1px solid color-mix(in srgb, var(--dp-spark) 55%, transparent);
 }
 
-.dp-progress-label {
+.dp-progress-label,
+.dp-meter-label {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -2947,14 +2951,14 @@ textarea.dp-input {
 .dp-progress:indeterminate::-moz-progress-bar { inline-size: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-dp-motion="off"]) .dp-progress:indeterminate {
+    :root:not([data-dp-motion="off"]) .dp-progress:indeterminate:not(.dp-progress--ring) {
         background-image: linear-gradient(90deg, transparent, var(--dp-progress-color) 35% 65%, transparent);
         background-repeat: no-repeat;
         background-size: 40% 100%;
         animation: dp-progress-band 1.5s ease-in-out infinite;
     }
 
-    :root:not([data-dp-motion="off"]) .dp-progress:indeterminate:dir(rtl) { animation-direction: reverse; }
+    :root:not([data-dp-motion="off"]) .dp-progress:indeterminate:not(.dp-progress--ring):dir(rtl) { animation-direction: reverse; }
 }
 
 /* With a band 40% wide, these positions put it just off one end and just off
@@ -2965,12 +2969,92 @@ textarea.dp-input {
     to { background-position: 166.7% 0; }
 }
 
+/* ---------- Ring ---------- */
+/* The same <progress> as a ring. CSS can't read its value, so the share filled
+   comes in --dp-progress-percent, 0 to 100. The ring is the element's own
+   background with the middle cut away. Its top layer, the rim, is a thin edge
+   inside and out, which only some rings paint. */
+.dp-progress--ring {
+    --dp-progress-turn: calc(var(--dp-progress-percent, 0) * 1%);
+    --dp-progress-edge: transparent;
+    --dp-progress-edge-width: 0px;
+    --dp-progress-thickness: calc(var(--dp-progress-height, 0.625rem) + 2 * var(--dp-progress-edge-width));
+    --dp-progress-rim: radial-gradient(closest-side,
+        transparent calc(100% - var(--dp-progress-thickness)),
+        var(--dp-progress-edge) 0 calc(100% - var(--dp-progress-thickness) + var(--dp-progress-edge-width)),
+        transparent 0 calc(100% - var(--dp-progress-edge-width)),
+        var(--dp-progress-edge) 0);
+    flex: none;
+    inline-size: var(--dp-progress-size, 5rem);
+    block-size: var(--dp-progress-size, 5rem);
+    border: 0;
+    background-color: transparent;
+    background-image:
+        var(--dp-progress-rim),
+        conic-gradient(var(--dp-progress-color) var(--dp-progress-turn), var(--dp-progress-backing) 0);
+    mask: radial-gradient(closest-side, transparent calc(100% - var(--dp-progress-thickness)), #000 calc(100% - var(--dp-progress-thickness) + 1px));
+}
+
+.dp-progress--ring::-webkit-progress-value { background: transparent; }
+.dp-progress--ring::-moz-progress-bar { background: transparent; }
+
+/* On a color block the action color may be the block's own, which would make
+   the unfilled part look like the filled one. A plain ring takes the block's
+   text color on a faint wash of it instead. A toned ring keeps its tone, on
+   the bar's plain track, which shows as an edge inside and out. */
+:where(.dp-card--deep, .dp-card--spark) .dp-progress--ring {
+    --dp-progress-edge: var(--dp-progress-backing);
+    --dp-progress-edge-width: 0.125rem;
+    box-shadow: none;
+}
+
+:where(.dp-card--deep, .dp-card--spark) .dp-progress--ring:where(:not(.dp-progress--ok, .dp-progress--danger, .dp-progress--spark)) {
+    --dp-progress-color: var(--dp-progress-fill, var(--dp-ink));
+    --dp-progress-backing: var(--dp-progress-track, color-mix(in srgb, var(--dp-ink) 25%, transparent));
+    --dp-progress-edge: transparent;
+    --dp-progress-edge-width: 0px;
+}
+
+/* The spark ring keeps the bar's bright edge, or its dark track is lost on a deep card */
+.dp-progress--spark:where(.dp-progress--ring) {
+    --dp-progress-edge: color-mix(in srgb, var(--dp-spark) 55%, transparent);
+    --dp-progress-edge-width: 1px;
+}
+
+/* The ring with its words in the middle */
+.dp-progress-dial {
+    display: inline-grid;
+    place-items: center;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+
+    & > * { grid-area: 1 / 1; }
+    & > :not(progress) { max-inline-size: 70%; overflow-wrap: anywhere; }
+}
+
+/* Busy: a still ring of dashes, or a quarter ring that turns where motion is allowed */
+.dp-progress--ring:indeterminate { background-image: var(--dp-progress-rim), repeating-conic-gradient(var(--dp-progress-color) 0 15deg, var(--dp-progress-backing) 0 30deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-progress--ring:indeterminate {
+        background-image: var(--dp-progress-rim), conic-gradient(var(--dp-progress-color) 25%, var(--dp-progress-backing) 0);
+        animation: dp-turn 1s linear infinite;
+    }
+}
+
 @media (forced-colors: active) {
     .dp-progress {
         --dp-progress-fill: CanvasText; /* not Highlight, too light on Canvas in Firefox's own colors */
         --dp-progress-track: Canvas;
         forced-color-adjust: none;
         border: 1px solid CanvasText;
+    }
+
+    /* The ring is outlined by its edges instead: a border would be square */
+    .dp-progress--ring {
+        --dp-progress-edge: CanvasText;
+        --dp-progress-edge-width: 1px;
+        border: 0;
     }
 }
 
@@ -3108,6 +3192,70 @@ textarea.dp-input {
     .dp-close { color: ButtonText; }
 }
 
+/* The tones of the parts that tell you something, toast and alert: the color of
+   each, and a ring with a check or an exclamation mark, so a tone is not only a
+   color. Drawn with borders, which high contrast mode keeps. Each part places
+   the ring itself. */
+.dp-toast,
+.dp-alert { --dp-tone-mark: currentColor; }
+
+.dp-toast--ok,
+.dp-alert--ok { --dp-tone-mark: var(--dp-ok); }
+
+.dp-toast--danger,
+.dp-alert--danger { --dp-tone-mark: var(--dp-danger); }
+
+/* On a deep or spark card the card's text color reads; the tone colors may not */
+:where(.dp-card--deep, .dp-card--spark) :is(.dp-toast--ok, .dp-toast--danger, .dp-alert--ok, .dp-alert--danger) { --dp-tone-mark: currentColor; }
+
+.dp-toast-icon,
+.dp-alert-icon {
+    display: none;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    color: var(--dp-tone-mark);
+    border: 2px solid;
+    border-radius: 50%;
+}
+
+/* An alert's ring follows its own tone only, so one inside another keeps its own */
+:is(.dp-toast--ok, .dp-toast--danger) .dp-toast-icon,
+:is(.dp-alert--ok, .dp-alert--danger) > .dp-alert-icon { display: block; }
+
+:is(.dp-toast--ok .dp-toast-icon, .dp-alert--ok > .dp-alert-icon)::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.15rem;
+    inset-inline-start: 0.35rem;
+    inline-size: 0.2rem;
+    block-size: 0.5rem;
+    border: solid;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+}
+
+:is(.dp-toast--danger .dp-toast-icon, .dp-alert--danger > .dp-alert-icon) {
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        inset-inline-start: calc(50% - 1px);
+        border-inline-start: 2px solid;
+    }
+
+    &::before {
+        inset-block-start: 0.18rem;
+        block-size: 0.45rem;
+    }
+
+    &::after {
+        inset-block-end: 0.18rem;
+        block-size: 2px;
+    }
+}
+
 /* Toast: a short message in a corner. toast.js makes the region, and each
    <div class="dp-toast"> in it holds an icon, the text, at most one action and
    a dp-close. The region is a popover, so it sits above the page; it starts at
@@ -3142,7 +3290,6 @@ textarea.dp-input {
 }
 
 .dp-toast {
-    --dp-toast-mark: currentColor;
     display: grid;
     flex: none;
     grid-template-areas:
@@ -3181,11 +3328,6 @@ textarea.dp-input {
     }
 }
 
-.dp-toast--ok { --dp-toast-mark: var(--dp-ok); }
-.dp-toast--danger { --dp-toast-mark: var(--dp-danger); }
-
-:where(.dp-card--deep, .dp-card--spark) :is(.dp-toast--ok, .dp-toast--danger) { --dp-toast-mark: currentColor; }
-
 .dp-toast-text {
     grid-area: text;
     margin: 0;
@@ -3203,54 +3345,10 @@ textarea.dp-input {
     margin-block-end: var(--dp-space-2);
 }
 
-/* A ring with a check or an exclamation mark, so the tone is not only a color.
-   Drawn with borders, which high contrast mode keeps. */
 .dp-toast-icon {
-    display: none;
     grid-area: icon;
-    position: relative;
-    box-sizing: border-box;
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
     margin-block-start: calc((var(--dp-target) - 1.25rem) / 2);
     margin-inline-end: var(--dp-space-3);
-    color: var(--dp-toast-mark);
-    border: 2px solid;
-    border-radius: 50%;
-}
-
-:is(.dp-toast--ok, .dp-toast--danger) .dp-toast-icon { display: block; }
-
-.dp-toast--ok .dp-toast-icon::before {
-    content: "";
-    position: absolute;
-    inset-block-start: 0.15rem;
-    inset-inline-start: 0.35rem;
-    inline-size: 0.2rem;
-    block-size: 0.5rem;
-    border: solid;
-    border-width: 0 2px 2px 0;
-    rotate: 45deg;
-}
-
-.dp-toast--danger .dp-toast-icon {
-    &::before,
-    &::after {
-        content: "";
-        position: absolute;
-        inset-inline-start: calc(50% - 1px);
-        border-inline-start: 2px solid;
-    }
-
-    &::before {
-        inset-block-start: 0.18rem;
-        block-size: 0.45rem;
-    }
-
-    &::after {
-        inset-block-end: 0.18rem;
-        block-size: 2px;
-    }
 }
 
 /* It rises into place and sinks away. With motion off it is simply there, and
@@ -4145,6 +4243,891 @@ textarea.dp-input {
     .dp-menu-item:hover { outline: 2px solid CanvasText; outline-offset: -2px; }
     .dp-menu-item:is(:disabled, [aria-disabled="true"]) { color: GrayText; }
 }
+
+/* Alert: a message that is part of the page, <div class="dp-alert">. It holds
+   an icon, a title, text, a dp-actions row and a dp-close, any of them left
+   out. Anything else in it lines up with the text. tone.css draws the icon and
+   colors it; data-dp-dismiss on the close button (dialog.js) closes it.
+   --banner runs it across the page, such as under the navigation. */
+.dp-alert {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: start;
+    padding: var(--dp-space-4);
+    line-height: 1.5;
+    color: var(--dp-ink);
+    background: var(--dp-card-tone, var(--dp-raised)); /* in a deep or spark card, its color */
+    border: 1px solid color-mix(in srgb, var(--dp-ink) 25%, transparent);
+    border-radius: var(--dp-radius);
+
+    & > * { grid-column: 2; }
+
+    /* What follows the title or the text keeps a little room. A margin, not a row
+       gap, so parts left out leave none behind. */
+    & > :where(.dp-alert-title, .dp-alert-text) ~ :where(:not(.dp-close)) { margin-block-start: var(--dp-space-2); }
+}
+
+.dp-alert:where(.dp-alert--ok, .dp-alert--danger) {
+    border-inline-start: 0.25rem solid var(--dp-tone-mark);
+}
+
+.dp-alert > .dp-alert-icon {
+    grid-area: 1 / 1;
+    margin-block-start: calc((1.5em - 1.25rem) / 2);
+    margin-inline-end: var(--dp-space-3);
+}
+
+/* The tap area is taller than a line, so it reaches into the padding and the
+   first line stays where it is */
+.dp-alert > .dp-close {
+    grid-area: 1 / 3;
+    margin-block: calc((1.5em - var(--dp-target)) / 2);
+    margin-inline: var(--dp-space-2) calc((1.5em - var(--dp-target)) / 2);
+}
+
+.dp-alert-title {
+    font: 600 var(--dp-step-0) / 1.5 var(--dp-font-text);
+    letter-spacing: 0;
+}
+
+/* Across the page: square, with a line above and below. In a wide one the
+   actions sit beside the words. */
+.dp-alert.dp-alert--banner {
+    container-type: inline-size;
+    /* A box that answers to its own width can't take it from its words. Where it
+       doesn't fill the row, such as a centered column, it gets this much, and a
+       grid or a row can still shrink it. */
+    contain-intrinsic-inline-size: 13rem;
+    min-inline-size: 0;
+    grid-template-columns: auto minmax(min(13rem, 40%), 1fr) auto auto; /* the words keep some room beside many actions, which wrap */
+    border-block-width: 1px;
+    border-inline-end-width: 0;
+    border-radius: 0;
+
+    &:not(.dp-alert--ok, .dp-alert--danger) { border-inline-start-width: 0; }
+    & > .dp-close { grid-column: 4; }
+}
+
+@container (inline-size >= 34rem) {
+    .dp-alert--banner > .dp-actions {
+        grid-area: 1 / 3 / span 2;
+        align-self: center;
+        margin-block: calc(-1 * var(--dp-space-3)); /* a button is taller than a line: it reaches into the padding, so the line keeps its height */
+        margin-inline-start: var(--dp-space-4);
+    }
+}
+
+/* It sinks away when closed; with motion off it is simply gone */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-alert {
+        transition:
+            opacity 0.18s var(--dp-ease-out),
+            translate 0.18s var(--dp-ease-out);
+
+        &[data-dp-leaving] {
+            opacity: 0;
+            translate: 0 0.5rem;
+        }
+    }
+}
+
+/* Empty and error messages (dp-state): what stands where content would be.
+   A long word, such as a search term, wraps instead of spilling out of a
+   narrow box. */
+.dp-state {
+    display: grid;
+    gap: var(--dp-space-3);
+    justify-items: start;
+    padding: var(--dp-space-5);
+    background: var(--dp-sunken);
+    border-radius: var(--dp-radius-l);
+}
+
+.dp-state[hidden] { display: none; }
+
+.dp-state-title,
+.dp-state-text { overflow-wrap: anywhere; }
+
+.dp-state-title { font: 600 var(--dp-step-1) / 1.3 var(--dp-font-text); letter-spacing: 0; }
+.dp-state-text { color: var(--dp-muted); }
+
+/* Meter: a measure inside a known range, such as space used, on the browser's
+   own <meter>, under a label row (dp-meter-label, styled with the progress
+   one). The browser judges the value by low, high and optimum: good is a solid
+   fill, middling is striped and poor is cut into blocks, so the three differ by
+   more than color. Each engine names these parts its own way, and each needs a
+   rule of its own: a browser drops a whole rule with a selector it does not know. */
+.dp-meter {
+    --dp-meter-backing: var(--dp-tint);
+    --dp-meter-good: var(--dp-ok);
+    --dp-meter-middling: repeating-linear-gradient(135deg, var(--dp-action) 0 0.375rem, color-mix(in srgb, var(--dp-action) 70%, transparent) 0.375rem 0.75rem);
+    --dp-meter-poor: repeating-linear-gradient(90deg, var(--dp-danger) 0 0.375rem, transparent 0.375rem 0.5rem);
+    appearance: none;
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 4rem; /* a table cell would otherwise squeeze it to a sliver */
+    block-size: var(--dp-meter-height, 0.75rem);
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--dp-meter-backing);
+}
+
+/* As on the progress bar: a plain track on a color block, ringed so a fill in
+   the block's own color doesn't read as a hole */
+:where(.dp-card--deep, .dp-card--spark) .dp-meter {
+    --dp-meter-backing: var(--dp-raised);
+    box-shadow: 0 0 0 0.125rem var(--dp-meter-backing);
+}
+
+/* Chrome and Safari. The bar needs the height said again. */
+.dp-meter::-webkit-meter-bar { block-size: var(--dp-meter-height, 0.75rem); border: 0; border-radius: 0; background: var(--dp-meter-backing); }
+.dp-meter::-webkit-meter-optimum-value { background: var(--dp-meter-good); }
+.dp-meter::-webkit-meter-suboptimum-value { background: var(--dp-meter-middling); }
+.dp-meter::-webkit-meter-even-less-good-value { background: var(--dp-meter-poor); }
+
+/* Firefox */
+.dp-meter:-moz-meter-optimum::-moz-meter-bar { background: var(--dp-meter-good); }
+.dp-meter:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--dp-meter-middling); }
+.dp-meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--dp-meter-poor); }
+
+@media (forced-colors: active) {
+    .dp-meter {
+        --dp-meter-backing: Canvas;
+        --dp-meter-good: CanvasText;
+        --dp-meter-middling: repeating-linear-gradient(135deg, CanvasText 0 0.25rem, Canvas 0.25rem 0.5rem);
+        --dp-meter-poor: repeating-linear-gradient(90deg, CanvasText 0 0.375rem, Canvas 0.375rem 0.5rem);
+        forced-color-adjust: none;
+        border: 1px solid CanvasText;
+    }
+}
+
+/* Description list. <dl class="dp-description-list"> with plain dt and dd, or
+   a div around each term and its values, which also draws a line under each.
+   Terms sit beside their values with room, and above them in a narrow box. */
+.dp-description-list {
+    container: dp-description-list / inline-size;
+    contain-intrinsic-inline-size: 16rem; /* or it would be nothing wide where it sizes to its content; fits a phone */
+    min-inline-size: 0;
+    max-inline-size: 100%; /* so a narrower grid, row or column can still shrink it */
+    margin-block: 0;
+    padding: 0;
+
+    /* One set of columns for plain pairs and for each group, so both line up */
+    &,
+    & > div {
+        display: grid;
+        grid-template-columns: minmax(0, var(--dp-description-list-term-width, 12rem)) minmax(0, 1fr) fit-content(40%); /* a long action wraps */
+        row-gap: var(--dp-space-2);
+        align-content: start;
+        align-items: baseline;
+    }
+
+    & > div {
+        grid-column: 1 / -1;
+        padding-block: var(--dp-space-3);
+        border-block-end: 1px solid var(--dp-hair);
+    }
+
+    & > dt,
+    & > div > dt {
+        grid-column: 1;
+        padding-inline-end: var(--dp-space-4);
+        font-weight: 600;
+        color: var(--dp-muted);
+        overflow-wrap: break-word;
+    }
+
+    & > dd,
+    & > div > dd {
+        grid-column: 2;
+        min-inline-size: 0;
+        margin: 0;
+        overflow-wrap: break-word;
+    }
+
+    /* A link or button for the row, at its end */
+    & > .dp-description-list-action,
+    & > div > .dp-description-list-action {
+        grid-column: 3;
+        justify-self: end;
+        padding-inline-start: var(--dp-space-4);
+    }
+
+    /* In a group it stays on the first line, however many values there are */
+    & > div > .dp-description-list-action { grid-row: 1; }
+}
+
+/* A list of groups is closed at the top too */
+.dp-description-list:has(> div) { border-block-start: 1px solid var(--dp-hair); }
+
+@container dp-description-list (max-width: 30rem) {
+    .dp-description-list > div {
+        grid-template-columns: minmax(0, 1fr) fit-content(50%);
+        row-gap: var(--dp-space-1);
+    }
+
+    .dp-description-list > dt,
+    .dp-description-list > div > dt { padding-inline-end: 0; }
+
+    /* A query can't restyle the list it asks about, so plain pairs span the
+       term and value columns, and leave the last one to an action */
+    .dp-description-list > :is(dt, dd:not(.dp-description-list-action)) { grid-column: 1 / 3; }
+
+    /* A group's action sits beside its term, so its values have the whole width */
+    .dp-description-list > div > dd { grid-column: 1 / -1; }
+
+    .dp-description-list > div > .dp-description-list-action { grid-column: 2; }
+
+    /* Plain pairs have no line between them, so a gap tells them apart */
+    .dp-description-list > dd + dt { margin-block-start: var(--dp-space-3); }
+}
+
+/* Timeline. <ol class="dp-timeline"> of .dp-timeline-item, each with a <time>
+   and any content. A dot marks each item, or your own icon in a
+   .dp-timeline-mark, and a line joins it to the next one. aria-current marks
+   where things stand and data-dp-coming what hasn't happened yet. */
+.dp-timeline {
+    margin-block: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dp-timeline-item {
+    /* Set on every item, so a timeline inside another starts over */
+    --dp-timeline-fill: var(--dp-muted);
+    --dp-timeline-on: var(--dp-card-tone, var(--dp-raised));
+    --dp-timeline-rim: transparent;
+    --dp-timeline-line: solid;
+    position: relative;
+    /* The padding counts into the height, so an item with little in it still keeps its mark off the next */
+    min-block-size: calc(var(--dp-timeline-mark-size, 1.5rem) + var(--dp-space-5));
+    padding-inline-start: calc(var(--dp-timeline-mark-size, 1.5rem) + var(--dp-space-3));
+    padding-block-end: var(--dp-space-5);
+    overflow-wrap: break-word;
+
+    /* The dot */
+    &::before {
+        content: "";
+        position: absolute;
+        inset-block-start: calc((var(--dp-timeline-mark-size, 1.5rem) - 0.75rem) / 2);
+        inset-inline-start: calc((var(--dp-timeline-mark-size, 1.5rem) - 0.75rem) / 2);
+        box-sizing: border-box;
+        inline-size: 0.75rem;
+        block-size: 0.75rem;
+        background: var(--dp-timeline-fill);
+        border: 1px solid var(--dp-timeline-rim); /* not a shadow, which Firefox blurs over two pixels */
+        border-radius: 50%;
+
+        /* High contrast mode drops the background, so there the border fills it */
+        @media (forced-colors: active) { border-width: 0.375rem; }
+    }
+
+    &:has(> .dp-timeline-mark)::before { content: none; }
+
+    /* The line to the next item that shows, however tall this one is */
+    &:has(~ .dp-timeline-item:not([hidden]))::after {
+        content: "";
+        position: absolute;
+        inset-block: calc(var(--dp-timeline-mark-size, 1.5rem) + var(--dp-space-1)) var(--dp-space-1);
+        inset-inline-start: calc(var(--dp-timeline-mark-size, 1.5rem) / 2 - 1px);
+        border-inline-start: 2px var(--dp-timeline-line) var(--dp-hair);
+    }
+
+    & > :where(h2, h3, h4, p) { margin-block: 0 var(--dp-space-1); }
+
+    & > time {
+        display: block;
+        font-size: var(--dp-step-s);
+        color: var(--dp-muted);
+    }
+}
+
+.dp-timeline-title {
+    font: 600 var(--dp-step-0) / 1.4 var(--dp-font-text);
+    letter-spacing: 0;
+}
+
+.dp-timeline-mark {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    display: grid;
+    place-items: center;
+    inline-size: var(--dp-timeline-mark-size, 1.5rem);
+    block-size: var(--dp-timeline-mark-size, 1.5rem);
+    font: 700 calc(var(--dp-timeline-mark-size, 1.5rem) * 0.55) / 1 var(--dp-font-text);
+    color: var(--dp-timeline-on);
+    background: var(--dp-timeline-fill);
+    border: 1px solid var(--dp-timeline-rim); /* high contrast mode draws it */
+    border-radius: 50%;
+
+    & > svg {
+        inline-size: 60%;
+        block-size: 60%;
+    }
+}
+
+/* ---------- Tones, on the item ---------- */
+/* A rim in the text color keeps the mark's shape on any card, one of its own color too */
+.dp-timeline-item:is(.dp-timeline-item--ok, .dp-timeline-item--danger, .dp-timeline-item--spark, .dp-timeline-item--deep) {
+    --dp-timeline-rim: color-mix(in srgb, var(--dp-ink) 85%, transparent);
+}
+
+.dp-timeline-item--ok {
+    --dp-timeline-fill: var(--dp-ok);
+    --dp-timeline-on: var(--dp-raised);
+}
+
+.dp-timeline-item--danger {
+    --dp-timeline-fill: var(--dp-danger);
+    --dp-timeline-on: var(--dp-raised);
+}
+
+.dp-timeline-item--spark {
+    --dp-timeline-fill: var(--dp-spark);
+    --dp-timeline-on: var(--dp-on-spark);
+}
+
+.dp-timeline-item--deep {
+    --dp-timeline-fill: var(--dp-deep);
+    --dp-timeline-on: var(--dp-on-deep);
+}
+
+/* ---------- Where things stand ---------- */
+/* The current item: a ring round its mark, and bolder words */
+.dp-timeline-item[aria-current]:not([aria-current="false"]) {
+    &::before,
+    & > .dp-timeline-mark {
+        outline: 2px solid var(--dp-ink);
+        outline-offset: 2px;
+    }
+
+    & > :is(time, .dp-timeline-title) {
+        font-weight: 700;
+        color: var(--dp-ink);
+    }
+}
+
+/* What is still to come: hollow marks, and a dashed line up to them and on */
+.dp-timeline-item[data-dp-coming] {
+    &::before,
+    & > .dp-timeline-mark {
+        color: var(--dp-muted);
+        background: transparent;
+        border: 2px dashed var(--dp-muted);
+    }
+}
+
+.dp-timeline-item:is([data-dp-coming], :has(+ [data-dp-coming])) { --dp-timeline-line: dashed; }
+
+/* Avatar. <span class="dp-avatar"> holds initials, an icon or a picture over
+   them, so a picture that is missing or broken leaves the initials. It is
+   sized from the text around it, or by --dp-avatar-size. .dp-avatars stacks
+   several. */
+.dp-avatar {
+    --dp-avatar-letters: 0.4;
+    position: relative; /* holds the picture and the dp-hidden name */
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: calc(1em / var(--dp-avatar-letters));
+    block-size: calc(1em / var(--dp-avatar-letters));
+    overflow: hidden;
+    overflow: clip;
+    /* The initials are this share of the size, so they grow with it */
+    font: 600 calc(var(--dp-avatar-size, 2.5em) * var(--dp-avatar-letters)) / 1 var(--dp-font-text);
+    letter-spacing: 0;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: var(--dp-ink);
+    /* Opaque, so one in a stack covers the one under it */
+    background: color-mix(in srgb, var(--dp-ink) 14%, var(--dp-card-tone, var(--dp-raised)));
+    border: 1px solid transparent; /* high contrast mode draws it */
+    border-radius: 50%;
+
+    /* Or "+3" reads "3+" on a right to left page. Not inherited, so the span
+       with the initials needs it too */
+    &,
+    & > span { unicode-bidi: plaintext; }
+
+    /* Over the initials. Sized by limits, not by width and height: given those,
+       the browser draws its missing-picture icon on a broken one. It reaches
+       past the edge, which cuts off the frame Firefox draws in a broken one. */
+    & > img {
+        position: absolute;
+        inset: -2px;
+        min-inline-size: calc(100% + 4px);
+        max-inline-size: calc(100% + 4px);
+        aspect-ratio: 1;
+        object-fit: cover;
+    }
+
+    & > svg {
+        inline-size: 60%;
+        block-size: 60%;
+    }
+}
+
+/* WebKit draws that icon on any box with a set height, so there the height
+   follows the picture's own shape, up to the avatar's. Only WebKit still needs
+   -webkit-hyphens. */
+@supports (-webkit-hyphens: none) {
+    .dp-avatar > img {
+        max-block-size: calc(100% + 4px);
+        aspect-ratio: auto;
+    }
+}
+
+/* Follows the theme's corners instead of being round */
+.dp-avatar--square { border-radius: var(--dp-radius-s); }
+
+a.dp-avatar {
+    min-inline-size: 1.5rem; /* 24px, the smallest target */
+    min-block-size: 1.5rem;
+    text-decoration: none;
+
+    &:hover { border-color: var(--dp-ink); }
+}
+
+/* A stack. Each one laps over the one before; the padding gives back what the
+   first of every line reaches, so wrapped lines start where the first does.
+   Overlap and initials are small enough to leave two wide capitals, WM, whole. */
+.dp-avatars {
+    --dp-avatar-overlap: calc(var(--dp-avatar-size, 2.5em) * 0.1);
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: var(--dp-space-1);
+    margin-block: 0;
+    padding: 0;
+    padding-inline-start: var(--dp-avatar-overlap);
+    list-style: none;
+
+    & > * { margin-inline-start: calc(-1 * var(--dp-avatar-overlap)); }
+    & > li { display: flex; }
+
+    /* A gap of the card's color between one and the next */
+    & .dp-avatar {
+        --dp-avatar-letters: 0.32;
+        box-shadow: 0 0 0 2px var(--dp-card-tone, var(--dp-raised));
+    }
+
+    /* The one pointed at or focused comes to the front, whole */
+    & .dp-avatar:is(:hover, :focus-visible) { z-index: var(--dp-layer-lift); }
+}
+
+/* Chip. <span class="dp-chip"> or <a class="dp-chip">: one of a set, such as a
+   tag, a filter in use or a recipient, which can be a link or have a
+   dp-close that removes it. .dp-chips is a row of them. For a status use
+   dp-badge, and for something to pick dp-choice. */
+.dp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dp-space-2);
+    margin-block: 0;
+    padding: 0;
+    list-style: none;
+
+    & > li { min-inline-size: 0; }
+}
+
+.dp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dp-space-2);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 2rem;
+    padding: 0.125rem 0.75rem;
+    font: 500 var(--dp-step-s) / 1.4 var(--dp-font-text);
+    letter-spacing: 0;
+    overflow-wrap: anywhere; /* a long one wraps: unlike a badge, all of it is read */
+    vertical-align: middle;
+    color: var(--dp-ink);
+    background: var(--dp-card-tone, var(--dp-raised));
+    border: 1px solid var(--dp-line);
+    border-radius: 1rem; /* half the height of one line, so it stays tidy on two */
+
+    /* A link inside a chip that also has a remove button */
+    & > a {
+        min-block-size: 1.5rem; /* 24px, the smallest target */
+        min-inline-size: 1.5rem;
+        align-content: center;
+        color: inherit;
+    }
+
+    /* The button reaches into the padding, to sit close to the end. Its x is
+       drawn from its text size, smaller here to match the chip's words */
+    & > .dp-close {
+        margin-inline-end: -0.5rem;
+        font-size: 0.75rem;
+    }
+}
+
+/* A chip that is a link: underlined, so it doesn't look like a plain one */
+a.dp-chip {
+    color: inherit;
+
+    &:hover {
+        background: color-mix(in srgb, var(--dp-ink) 8%, var(--dp-card-tone, var(--dp-raised)));
+        border-color: var(--dp-ink);
+    }
+}
+
+/* A removed chip fades as it leaves */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-chip {
+        transition: opacity 0.15s var(--dp-ease-out), scale 0.15s var(--dp-ease-out);
+
+        &[data-dp-leaving] {
+            opacity: 0;
+            scale: 0.9;
+        }
+    }
+}
+
+/* Parts as wide as the room they get, also in a flex row, so they can tell when
+   it is short: pagination, steps and tabs. Not 100%, which would add their
+   margins. */
+.dp-pagination,
+.dp-steps,
+.dp-tabs {
+    inline-size: -webkit-fill-available;
+    inline-size: -moz-available;
+    inline-size: stretch;
+    min-inline-size: 0;
+}
+
+/* These don't size themselves by what they hold, so a box that shrinks to its
+   content counts this width instead */
+.dp-pagination,
+.dp-steps,
+.dp-tabs-list {
+    contain-intrinsic-inline-size: min(15rem, 70vw);
+    min-inline-size: 0;
+}
+
+/* Pagination: the pages of a long list. A named <nav> holds a list of links,
+   and the page you are on is marked aria-current="page". Slots: -list, then
+   -previous and -next on the two step links, -gap where numbers are left out
+   and -status, a line such as "Page 3 of 12". In a narrow box the other
+   numbers make way for that line. */
+.dp-pagination {
+    container: dp-pagination / inline-size;
+    font-size: var(--dp-step-s);
+    overflow-wrap: anywhere; /* a long translated word wraps instead of pushing the row wide */
+}
+
+.dp-pagination-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dp-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--dp-space-2);
+        min-inline-size: var(--dp-target);
+        min-block-size: var(--dp-target);
+        padding-inline: var(--dp-space-3);
+        font-variant-numeric: tabular-nums;
+        color: var(--dp-ink);
+        text-decoration: none;
+        border: 1px solid transparent;
+        border-radius: var(--dp-radius-button);
+
+        &:is(.dp-pagination-previous, .dp-pagination-next) { border-color: var(--dp-line); }
+
+        &:hover { background: var(--dp-tint); }
+
+        /* The ink and the surface change places, which reads on any card */
+        &[aria-current="page"] {
+            font-weight: 700;
+            color: var(--dp-card-tone, var(--dp-raised));
+            background: var(--dp-ink);
+        }
+
+        /* A step with nowhere to go, on the first or the last page */
+        &[aria-disabled="true"] {
+            color: var(--dp-muted);
+            background: none;
+        }
+    }
+}
+
+/* The arrows. Their alt text is empty, so they are not read out. Left to right
+   inside, so only the flip below mirrors them. */
+.dp-pagination-previous::before,
+.dp-pagination-next::after { direction: ltr; }
+
+.dp-pagination-previous::before {
+    content: "‹";
+
+    @supports (content: "‹" / "") {
+        content: "‹" / "";
+    }
+}
+
+.dp-pagination-next::after {
+    content: "›";
+
+    @supports (content: "›" / "") {
+        content: "›" / "";
+    }
+}
+
+.dp-pagination-previous:dir(rtl)::before,
+.dp-pagination-next:dir(rtl)::after { scale: -1 1; }
+
+/* The words for screen readers go inside, so the dots are only drawn */
+.dp-pagination-gap {
+    display: block;
+    min-inline-size: var(--dp-space-5);
+    text-align: center;
+    color: var(--dp-muted);
+
+    &::after {
+        content: "…";
+
+        @supports (content: "…" / "") {
+            content: "…" / "";
+        }
+    }
+}
+
+.dp-pagination-status { display: none; }
+
+@container dp-pagination (max-width: 30rem) {
+    /* Previous, this page and next stay */
+    .dp-pagination-list > li:not(:has(> :is(.dp-pagination-previous, .dp-pagination-next, [aria-current="page"])), .dp-pagination-status) {
+        display: none;
+    }
+
+    /* Room for both steps and this page on one line of a phone */
+    .dp-pagination-list a {
+        gap: var(--dp-space-1);
+        padding-inline: var(--dp-space-2);
+    }
+
+    .dp-pagination-list > .dp-pagination-status {
+        display: block;
+        flex-basis: 100%;
+        color: var(--dp-muted);
+    }
+}
+
+@media (forced-colors: active) {
+    .dp-pagination-list a[aria-current="page"] {
+        text-decoration: underline;
+        border: 3px solid CanvasText; /* not Highlight, too light on Canvas in Firefox's colors */
+    }
+
+    .dp-pagination-list a[aria-disabled="true"] { color: GrayText; }
+}
+
+/* Steps: where you are in a task with an order. An <ol> of items, with
+   aria-current="step" on the item you are on. The items before it read as done;
+   data-dp-state="done" marks one finished by hand and "error" one that went
+   wrong. Side by side with room, stacked in a narrow box. */
+.dp-steps {
+    container: dp-steps / inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--dp-step-s);
+    overflow-wrap: anywhere;
+    counter-reset: dp-steps;
+}
+
+.dp-steps-item {
+    --dp-steps-mark-size: 2rem;
+    position: relative;
+    flex: 1 1 0; /* equal shares, so each line meets the next circle */
+    min-inline-size: 0;
+    padding: calc(var(--dp-steps-mark-size) + var(--dp-space-2)) var(--dp-space-2) 0;
+    text-align: center;
+    counter-increment: dp-steps;
+
+    & > p { margin: 0; }
+
+    & a {
+        display: inline-block;
+        min-inline-size: var(--dp-space-5); /* 24px, the smallest target */
+        min-block-size: var(--dp-space-5);
+    }
+
+    /* The circle. Its number only repeats the list's own, so it is not read out. */
+    &::before {
+        content: counter(dp-steps);
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 0;
+        display: grid;
+        place-content: center;
+        inline-size: var(--dp-steps-mark-size);
+        block-size: var(--dp-steps-mark-size);
+        margin-inline: auto;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        border: 2px solid var(--dp-line);
+        border-radius: 50%;
+
+        @supports (content: "1" / "") {
+            content: counter(dp-steps) / "";
+        }
+    }
+
+    /* The line on to the next step: dashed until this one is done */
+    &:where(:has(+ .dp-steps-item))::after {
+        content: "";
+        position: absolute;
+        inset-block-start: calc(var(--dp-steps-mark-size) / 2 - 1px);
+        inset-inline-start: calc(50% + var(--dp-steps-mark-size) / 2 + var(--dp-space-1));
+        inline-size: calc(100% - var(--dp-steps-mark-size) - 2 * var(--dp-space-1));
+        border: 0 dashed var(--dp-line);
+        border-block-start-width: 2px;
+    }
+}
+
+/* The states, each winning over the one before. Their words go to screen
+   readers as the mark's alt text. */
+.dp-steps-item:where(:has(~ .dp-steps-item[aria-current="step"]), [data-dp-state="done"]) {
+    &::before {
+        content: "✓";
+        background: var(--dp-tint);
+        border-color: var(--dp-ink);
+
+        @supports (content: "✓" / "Done") {
+            content: "✓" / var(--dp-steps-done-label, "Done: ");
+        }
+    }
+
+    &::after {
+        border-style: solid;
+        border-color: var(--dp-ink);
+    }
+}
+
+.dp-steps-item:where([aria-current="step"]) {
+    font-weight: 700;
+
+    &::before {
+        color: var(--dp-card-tone, var(--dp-raised));
+        background: var(--dp-ink);
+        border-color: var(--dp-ink);
+    }
+}
+
+.dp-steps-item:where([data-dp-state="error"])::before {
+    content: "!";
+    color: var(--dp-danger);
+    background: var(--dp-raised); /* its own backing, so it reads on any card */
+    border-color: var(--dp-danger);
+
+    @supports (content: "!" / "Problem") {
+        content: "!" / var(--dp-steps-error-label, "Problem: ");
+    }
+}
+
+@container dp-steps (max-width: 30rem) {
+    .dp-steps-item {
+        flex-basis: 100%;
+        min-block-size: calc(var(--dp-steps-mark-size) + var(--dp-space-4));
+        padding-block: var(--dp-space-1) var(--dp-space-4);
+        padding-inline: calc(var(--dp-steps-mark-size) + var(--dp-space-3)) 0;
+        text-align: start;
+
+        &::before { inset-inline: 0 auto; margin-inline: 0; }
+
+        &:where(:has(+ .dp-steps-item))::after {
+            inset-block-start: calc(var(--dp-steps-mark-size) + var(--dp-space-1));
+            inset-inline-start: calc(var(--dp-steps-mark-size) / 2 - 1px);
+            inline-size: 0;
+            block-size: calc(100% - var(--dp-steps-mark-size) - 2 * var(--dp-space-1));
+            border-block-start-width: 0;
+            border-inline-start-width: 2px;
+        }
+    }
+}
+
+@media (forced-colors: active) {
+    /* The fill goes, so a thicker ring says which step this is */
+    .dp-steps-item[aria-current="step"]::before { border-width: 4px; }
+}
+
+/* Tabs: a row of links to sections. Slots: -list, -tab and -panel. Without a
+   script every section shows and the links jump to them; dp.start() turns
+   them into tabs. A long row scrolls sideways inside itself. */
+.dp-tabs-list {
+    display: flex;
+    gap: var(--dp-space-1);
+    contain: inline-size; /* so a long row can't widen the box around it */
+    margin-block-end: var(--dp-space-4);
+    overflow-x: auto;
+    scrollbar-width: thin;
+    border-block-end: 1px solid var(--dp-hair);
+}
+
+.dp-tabs-tab {
+    display: flex;
+    flex: none; /* a squeezed tab would break its words */
+    align-items: center;
+    gap: var(--dp-space-2);
+    min-inline-size: var(--dp-target);
+    max-inline-size: 100%; /* a name longer than the row wraps, so all of it can be seen */
+    min-block-size: var(--dp-target);
+    padding-inline: var(--dp-space-4);
+    color: var(--dp-muted);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    border-block-end: 3px solid transparent;
+
+    &:hover {
+        color: var(--dp-ink);
+        background: var(--dp-tint);
+    }
+
+    /* Inside the tab, where the scrolling row can't cut it off */
+    &:focus-visible { outline-offset: -3px; }
+
+    &[aria-selected="true"] {
+        font-weight: 700;
+        color: var(--dp-ink);
+        border-block-end-color: currentcolor;
+    }
+}
+
+/* Equal widths, while the row has room for them */
+.dp-tabs--fill > .dp-tabs-list > .dp-tabs-tab {
+    flex: 1 0 0;
+    justify-content: center;
+    min-inline-size: fit-content; /* its whole name, up to the row's width */
+}
+
+/* A hidden panel stays where find in page can look, so it has a box to take
+   away. clip-path also takes a card's own paint, whatever layer added it. */
+.dp-tabs-panel[hidden="until-found"] {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+}
+
+@media (forced-colors: active) {
+    /* See-through borders are drawn here, which would underline every tab */
+    .dp-tabs-tab { border-block-end-color: Canvas; }
+    .dp-tabs-tab[aria-selected="true"] { border-block-end-color: CanvasText; }
+}
 }
 
 @layer depth.utilities {
@@ -4311,8 +5294,17 @@ dialog:not([open]):is(.dp-stack, .dp-cluster, .dp-split, .dp-grid) { display: no
             0 0 0 1px var(--dp-depth-ring);
 
         /* A card with no level stands out of the tray it lies in. One on another
-           surface in the tray belongs to that. */
-        & .dp-card:where(:not([data-dp-depth], [data-dp-theme], .dp-card--deep, .dp-card--spark, [data-dp-depth="0"] :is(.dp-card, dialog, [popover], [data-dp-depth], [data-dp-theme]) *)) { background: var(--dp-depth-block, var(--dp-depth-peak)); }
+           surface in the tray belongs to that.
+           So this leaves out a card with a level, a theme or a color of its
+           own, and (the last line of the list) one inside another card, a
+           dialog, a popover, or a surface with a level or a theme. */
+        & .dp-card:where(:not(
+            [data-dp-depth],
+            [data-dp-theme],
+            .dp-card--deep,
+            .dp-card--spark,
+            [data-dp-depth="0"] :is(.dp-card, dialog, [popover], [data-dp-depth], [data-dp-theme]) *
+        )) { background: var(--dp-depth-block, var(--dp-depth-peak)); }
     }
 
     /* Flat: level with what it lies on, so that shows through, with a thin line

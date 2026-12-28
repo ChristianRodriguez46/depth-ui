@@ -5,6 +5,7 @@
         "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready", "data-dp-shown", "data-dp-field-ready"],
         "tokens": [
             "--dp-button-size",
+            "--dp-steps-mark-size",
             "--dp-card-side-picture",
             "--dp-card-side-room",
             "--dp-card-text-inset",
@@ -16,6 +17,8 @@
             "--dp-button-ring",
             "--dp-glass-shine",
             "--dp-glass-shine-page",
+            "--dp-glass-page",
+            "--dp-glass-edge-page",
             "--dp-glass-border",
             "--dp-glass-pill",
             "--dp-glass-pill-ink",
@@ -96,12 +99,27 @@
             "--dp-progress-paint",
             "--dp-progress-stripes",
             "--dp-progress-between",
-            "--dp-toast-mark",
+            "--dp-progress-thickness",
+            "--dp-progress-turn",
+            "--dp-progress-edge",
+            "--dp-progress-edge-width",
+            "--dp-progress-rim",
+            "--dp-meter-backing",
+            "--dp-meter-good",
+            "--dp-meter-middling",
+            "--dp-meter-poor",
+            "--dp-tone-mark",
             "--dp-dialog-from",
             "--dp-dialog-away",
             "--dp-menu-surface",
             "--dp-menu-danger",
-            "--dp-menu-across"
+            "--dp-menu-across",
+            "--dp-timeline-fill",
+            "--dp-timeline-on",
+            "--dp-timeline-rim",
+            "--dp-timeline-line",
+            "--dp-avatar-letters",
+            "--dp-avatar-overlap"
         ]
     },
     "classes": {
@@ -128,6 +146,13 @@
         "dp-button--icon": "A square button that holds only an icon. Name it with aria-label. Use with dp-button.",
         "dp-close": "A close button that draws its own x. Leave it empty and name it with aria-label.",
         "dp-close--small": "A smaller close button with a 24px tap area. Use with dp-close.",
+        "dp-alert": "A message that is part of the page. Holds an icon, a title, text, a dp-actions row and a dp-close, any of them left out.",
+        "dp-alert--ok": "An alert saying something worked. Use with dp-alert.",
+        "dp-alert--danger": "An alert for an error. Use with dp-alert.",
+        "dp-alert--banner": "An alert across the page, at the top or under the navigation. Use with dp-alert.",
+        "dp-alert-icon": "The check or exclamation mark of a toned alert. Put the tone's word in it, in a dp-hidden span.",
+        "dp-alert-title": "The headline of an alert.",
+        "dp-alert-text": "The message of an alert.",
         "dp-toasts": "The corner of the screen that holds toasts. dp.toast() makes it for you.",
         "dp-toast": "A short message with a close button. dp.toast() makes it for you.",
         "dp-toast--ok": "A toast saying something worked. Use with dp-toast.",
@@ -234,6 +259,19 @@
         "dp-breadcrumb": "The path to the current page. Use on a nav with a name, such as aria-label Breadcrumb.",
         "dp-breadcrumb-list": "The ordered list inside dp-breadcrumb, from the start page to this one.",
         "dp-breadcrumb-item": "One place in a breadcrumb trail, holding its link. Give the last link aria-current page.",
+        "dp-pagination": "The pages of a long list. Use on a nav with a name, such as aria-label Results pages.",
+        "dp-pagination-list": "The list inside dp-pagination, holding one link for each page shown.",
+        "dp-pagination-previous": "The link to the page before this one.",
+        "dp-pagination-next": "The link to the page after this one.",
+        "dp-pagination-gap": "Stands where page numbers are left out. Put words for screen readers inside, in a dp-hidden span.",
+        "dp-pagination-status": "A list item such as Page 3 of 12. It shows in a narrow box, where the other numbers don't.",
+        "dp-steps": "The steps of a task, in order. Use on an ol.",
+        "dp-steps-item": "One step. Give the current one aria-current step; those before it read as done.",
+        "dp-tabs": "Tabs made from links and sections. dp.start() turns them into tabs.",
+        "dp-tabs--fill": "Tabs of equal width that fill the row.",
+        "dp-tabs-list": "The row of links inside dp-tabs. Give it an aria-label.",
+        "dp-tabs-tab": "A link to one dp-tabs-panel by its id.",
+        "dp-tabs-panel": "One section of dp-tabs. Every one shows without a script. Sends dp:select when its tab shows it.",
         "dp-badge": "A short status, count or tag, sized from the text around it. Solid and neutral unless you add a tone or a style.",
         "dp-badge--ok": "A badge for something that went well or is open. Use with dp-badge.",
         "dp-badge--danger": "A badge for a problem or something urgent. Use with dp-badge.",
@@ -247,6 +285,10 @@
         "dp-spinner--grow": "A dot that swells and fades instead of the ring. Use with dp-spinner.",
         "dp-spinner--small": "A smaller spinner. Use with dp-spinner.",
         "dp-progress": "A progress bar. Put it on a progress element with a label.",
+        "dp-progress--ring": "Draws a progress element as a ring. Set --dp-progress-percent to the share filled.",
+        "dp-progress-dial": "Holds a progress ring, with anything else in it shown in the middle.",
+        "dp-meter": "A measure in a known range. Put it on a meter element with a label.",
+        "dp-meter-label": "The row above a meter, holding its label and the value in words.",
         "dp-progress-label": "The row above a progress bar, holding its label and the value as text.",
         "dp-progress--striped": "Draws stripes along the filled part of a progress bar.",
         "dp-progress--thin": "A slimmer progress bar.",
@@ -288,7 +330,22 @@
         "dp-menu-item--danger": "A choice that removes or ends something. Use with dp-menu-item.",
         "dp-menu-label": "The name shown above a group of menu items.",
         "dp-menu-line": "A line between groups of menu items. Use an hr.",
-        "dp-menu-key": "A keyboard shortcut shown at the end of a menu item. Use a kbd."
+        "dp-menu-key": "A keyboard shortcut shown at the end of a menu item. Use a kbd.",
+        "dp-description-list": "A dl of terms and values: side by side with room, stacked when narrow.",
+        "dp-description-list-action": "A dd with a link or button for its row, at the end of it. Use inside dp-description-list.",
+        "dp-timeline": "Events in order, on an ol: each item has a mark and a line to the next.",
+        "dp-timeline-item": "One event in a dp-timeline. Put a time element and any content in it.",
+        "dp-timeline-item--ok": "A timeline item for something that went well. Use with dp-timeline-item.",
+        "dp-timeline-item--danger": "A timeline item for a problem. Use with dp-timeline-item.",
+        "dp-timeline-item--spark": "A timeline item in the bright accent color of the theme. Use with dp-timeline-item.",
+        "dp-timeline-item--deep": "A timeline item in the dark, deep color of the theme. Use with dp-timeline-item.",
+        "dp-timeline-title": "A short heading for a timeline item.",
+        "dp-timeline-mark": "An icon or a character in place of a timeline item's dot.",
+        "dp-avatar": "A picture, initials or an icon for a person, sized from the text around it.",
+        "dp-avatar--square": "An avatar with the theme's corners instead of a circle. Use with dp-avatar.",
+        "dp-avatars": "A stack of avatars, on a list: each laps over the one before.",
+        "dp-chip": "One of a set, such as a tag or a filter in use: plain, a link, or with a dp-close that removes it.",
+        "dp-chips": "A row of chips that wraps."
     },
     "attributes": {
         "data-dp-depth": {
@@ -347,8 +404,13 @@
         "data-dp-wrong": { "description": "On a field: your own message for when the answer does not fit." },
         "data-dp-region": { "description": "The element that changes state: loading, error, empty or sent. Use it with dp.fill() or dp.showState()." },
         "data-dp-state": {
-            "description": "The state a region is in. The library sets it; you can set it too.",
-            "values": { "loading": "Shows skeletons while content arrives.", "error": "Shows the error message.", "sent": "Shows that a form was sent." }
+            "description": "The state a region or a step is in. The library sets it on regions; you can set it too.",
+            "values": {
+                "loading": "Shows skeletons while content arrives.",
+                "error": "Shows the error message, or marks a step as wrong.",
+                "sent": "Shows that a form was sent.",
+                "done": "Marks a step as finished."
+            }
         },
         "data-dp-when": {
             "description": "On a dp-state: which situation it shows for.",
@@ -366,7 +428,9 @@
         "data-dp-sway": { "description": "On a dp-object image: the address of the sheet of frames that makes the object turn." },
         "data-dp-knot": { "description": "On a dp-object: draws the knot instead of a picture." },
         "data-dp-dialog": { "description": "On a button, the id of a dialog. The button opens it, or closes it from inside." },
-        "data-dp-dismiss": { "description": "On a button, the id of the element to hide, or empty for the alert around it. Ship the button with hidden." },
+        "data-dp-dismiss": {
+            "description": "On a button, the id of the element to hide, or empty for the alert or chip around it. Ship the button with hidden."
+        },
         "data-dp-password-toggle": {
             "description": "A button that shows and hides the password in its dp-input-group. Give it type button and aria-pressed false."
         },
@@ -375,7 +439,8 @@
         "data-dp-code-length": { "description": "On a dp-one-time-code-input: how many digits it takes. The script sets it from maxlength." },
         "data-dp-over": { "description": "Set by the script on a dp-field-count when the text is longer than maxlength." },
         "data-dp-sidebar-toggle": { "description": "On a button inside a dp-sidebar: collapses it to icons and expands it again." },
-        "data-dp-collapsed": { "description": "On a dp-sidebar: shows icons only. The collapse button sets it; you can set it too." }
+        "data-dp-collapsed": { "description": "On a dp-sidebar: shows icons only. The collapse button sets it; you can set it too." },
+        "data-dp-coming": { "description": "On a dp-timeline-item that hasn't happened yet: a hollow, dashed mark and a dashed line." }
     },
     "tokens": {
         "--dp-table-row-space": "Space above and below the text of a table row.",
@@ -448,6 +513,9 @@
         "--dp-tiles-row-gap": "Space between the rows of a dp-tiles grid.",
         "--dp-tiles-column-gap": "Space between the columns of a dp-tiles grid. At most a tenth of the grid's width.",
         "--dp-close-size": "Width and height of the tap area of a close button. 44px unless you change it.",
+        "--dp-progress-percent": "How much of a progress ring is filled, 0 to 100.",
+        "--dp-progress-size": "Width and height of a progress ring. 5rem unless you change it.",
+        "--dp-meter-height": "Height of a meter. 0.75rem unless you change it.",
         "--dp-toast-width": "Widest a toast gets. 24rem unless you change it.",
         "--dp-toast-in": "How long a toast takes to appear. 260ms unless you change it.",
         "--dp-toast-out": "How long a toast takes to leave. 180ms unless you change it.",
@@ -470,6 +538,8 @@
         "--dp-skeleton-delay": "How long a load takes before skeletons show. Fast loads show none.",
         "--dp-skeleton-speed": "How long the light takes to cross a skeleton.",
         "--dp-breadcrumb-mark": "The mark between two places in a breadcrumb trail, as quoted text. A chevron unless you change it.",
+        "--dp-steps-done-label": "What a screen reader says before a finished step, as quoted text. Done unless you change it.",
+        "--dp-steps-error-label": "What a screen reader says before a step marked wrong, as quoted text. Problem unless you change it.",
         "--dp-badge-color": "The fill of a solid badge, and the tint and border of the other styles.",
         "--dp-badge-on": "The text on a solid badge.",
         "--dp-badge-text": "The text of a subtle or outline badge.",
@@ -487,6 +557,9 @@
         "--dp-ease-out": "The curve parts use as they leave.",
         "--dp-sidebar-width": "How wide a sidebar is when expanded. 16rem unless you change it.",
         "--dp-menu-in": "How long a dropdown menu takes to open.",
-        "--dp-menu-out": "How long a dropdown menu takes to close."
+        "--dp-menu-out": "How long a dropdown menu takes to close.",
+        "--dp-description-list-term-width": "How wide the column of terms is beside the values. 12rem unless you change it.",
+        "--dp-timeline-mark-size": "The width and height of a timeline's marks. 1.5rem unless you change it.",
+        "--dp-avatar-size": "The width and height of an avatar. 2.5 times the text around it unless you set it."
     }
 }

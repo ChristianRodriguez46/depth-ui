@@ -21,9 +21,13 @@
 
             &,
             & [data-dp-theme] {
-                --dp-glass: color-mix(in srgb, var(--dp-raised) 87%, transparent);
+                /* The page's glass and its edge. Named, so a color card with a
+                   theme of its own can start from them too, below. */
+                --dp-glass-page: color-mix(in srgb, var(--dp-raised) 87%, transparent);
+                --dp-glass-edge-page: color-mix(in srgb, var(--dp-ink) 10%, transparent);
+                --dp-glass: var(--dp-glass-page);
                 --dp-glass-rim: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.3));
-                --dp-glass-edge: color-mix(in srgb, var(--dp-ink) 10%, transparent);
+                --dp-glass-edge: var(--dp-glass-edge-page);
                 --dp-glass-shine-page: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.09));
                 --dp-glass-shine: var(--dp-glass-shine-page);
                 /* The panel button's border, which only a color block draws */
@@ -71,8 +75,8 @@
                itself, just below. Starting from them here too would be a circle,
                which empties both, so it starts from its theme's colors. */
             & .dp-card[data-dp-theme]:is(.dp-card--deep, .dp-card--spark) {
-                --dp-glass-from: color-mix(in srgb, var(--dp-raised) 87%, transparent);
-                --dp-glass-edge-from: color-mix(in srgb, var(--dp-ink) 10%, transparent);
+                --dp-glass-from: var(--dp-glass-page);
+                --dp-glass-edge-from: var(--dp-glass-edge-page);
             }
 
             /* A color block's glass parts take its tone. A card with a theme of

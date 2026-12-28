@@ -1,0 +1,50 @@
+/* Meter: a measure inside a known range, such as space used, on the browser's
+   own <meter>, under a label row (dp-meter-label, styled with the progress
+   one). The browser judges the value by low, high and optimum: good is a solid
+   fill, middling is striped and poor is cut into blocks, so the three differ by
+   more than color. Each engine names these parts its own way, and each needs a
+   rule of its own: a browser drops a whole rule with a selector it does not know. */
+.dp-meter {
+    --dp-meter-backing: var(--dp-tint);
+    --dp-meter-good: var(--dp-ok);
+    --dp-meter-middling: repeating-linear-gradient(135deg, var(--dp-action) 0 0.375rem, color-mix(in srgb, var(--dp-action) 70%, transparent) 0.375rem 0.75rem);
+    --dp-meter-poor: repeating-linear-gradient(90deg, var(--dp-danger) 0 0.375rem, transparent 0.375rem 0.5rem);
+    appearance: none;
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 4rem; /* a table cell would otherwise squeeze it to a sliver */
+    block-size: var(--dp-meter-height, 0.75rem);
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--dp-meter-backing);
+}
+
+/* As on the progress bar: a plain track on a color block, ringed so a fill in
+   the block's own color doesn't read as a hole */
+:where(.dp-card--deep, .dp-card--spark) .dp-meter {
+    --dp-meter-backing: var(--dp-raised);
+    box-shadow: 0 0 0 0.125rem var(--dp-meter-backing);
+}
+
+/* Chrome and Safari. The bar needs the height said again. */
+.dp-meter::-webkit-meter-bar { block-size: var(--dp-meter-height, 0.75rem); border: 0; border-radius: 0; background: var(--dp-meter-backing); }
+.dp-meter::-webkit-meter-optimum-value { background: var(--dp-meter-good); }
+.dp-meter::-webkit-meter-suboptimum-value { background: var(--dp-meter-middling); }
+.dp-meter::-webkit-meter-even-less-good-value { background: var(--dp-meter-poor); }
+
+/* Firefox */
+.dp-meter:-moz-meter-optimum::-moz-meter-bar { background: var(--dp-meter-good); }
+.dp-meter:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--dp-meter-middling); }
+.dp-meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--dp-meter-poor); }
+
+@media (forced-colors: active) {
+    .dp-meter {
+        --dp-meter-backing: Canvas;
+        --dp-meter-good: CanvasText;
+        --dp-meter-middling: repeating-linear-gradient(135deg, CanvasText 0 0.25rem, Canvas 0.25rem 0.5rem);
+        --dp-meter-poor: repeating-linear-gradient(90deg, CanvasText 0 0.375rem, Canvas 0.375rem 0.5rem);
+        forced-color-adjust: none;
+        border: 1px solid CanvasText;
+    }
+}

@@ -1,0 +1,63 @@
+/* Tabs: a row of links to sections. Slots: -list, -tab and -panel. Without a
+   script every section shows and the links jump to them; dp.start() turns
+   them into tabs. A long row scrolls sideways inside itself. */
+.dp-tabs-list {
+    display: flex;
+    gap: var(--dp-space-1);
+    contain: inline-size; /* so a long row can't widen the box around it */
+    margin-block-end: var(--dp-space-4);
+    overflow-x: auto;
+    scrollbar-width: thin;
+    border-block-end: 1px solid var(--dp-hair);
+}
+
+.dp-tabs-tab {
+    display: flex;
+    flex: none; /* a squeezed tab would break its words */
+    align-items: center;
+    gap: var(--dp-space-2);
+    min-inline-size: var(--dp-target);
+    max-inline-size: 100%; /* a name longer than the row wraps, so all of it can be seen */
+    min-block-size: var(--dp-target);
+    padding-inline: var(--dp-space-4);
+    color: var(--dp-muted);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    border-block-end: 3px solid transparent;
+
+    &:hover {
+        color: var(--dp-ink);
+        background: var(--dp-tint);
+    }
+
+    /* Inside the tab, where the scrolling row can't cut it off */
+    &:focus-visible { outline-offset: -3px; }
+
+    &[aria-selected="true"] {
+        font-weight: 700;
+        color: var(--dp-ink);
+        border-block-end-color: currentcolor;
+    }
+}
+
+/* Equal widths, while the row has room for them */
+.dp-tabs--fill > .dp-tabs-list > .dp-tabs-tab {
+    flex: 1 0 0;
+    justify-content: center;
+    min-inline-size: fit-content; /* its whole name, up to the row's width */
+}
+
+/* A hidden panel stays where find in page can look, so it has a box to take
+   away. clip-path also takes a card's own paint, whatever layer added it. */
+.dp-tabs-panel[hidden="until-found"] {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+}
+
+@media (forced-colors: active) {
+    /* See-through borders are drawn here, which would underline every tab */
+    .dp-tabs-tab { border-block-end-color: Canvas; }
+    .dp-tabs-tab[aria-selected="true"] { border-block-end-color: CanvasText; }
+}

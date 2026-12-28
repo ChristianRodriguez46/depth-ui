@@ -2,6 +2,27 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+- New in 0.7.0: description lists (`dp-description-list`), terms beside their values, stacked when narrow, with a row action.
+- New in 0.7.0: a timeline (`dp-timeline`) with dots or icon marks, tones, the current item and ones still to come.
+- New in 0.7.0: avatars and stacks (`dp-avatar`, `dp-avatars`) with a picture, initials or an icon. A broken picture leaves the initials.
+- New in 0.7.0: chips (`dp-chip`, `dp-chips`) for tags, links and removable items. `data-dp-dismiss` with no value now also removes the chip around the button, and `dp.hide()` moves focus to the next chip.
+- New in 0.7.0: `dp-alert`, a message that is part of the page, with an optional title, actions and close button, in the toast's `--ok` and `--danger` tones. `dp-alert--banner` runs it across the page.
+- New in 0.7.0: `dp-progress--ring` draws a `progress` element as a ring, filled by `--dp-progress-percent` and sized by `--dp-progress-size`, with `dp-progress-dial` for words in the middle.
+- New in 0.7.0: `dp-meter` styles the `meter` element, with its `dp-meter-label` row and `--dp-meter-height`. Good, middling and poor values differ by pattern as well as color.
+- Empty and error messages (`dp-state`) have their own docs page.
+- New in 0.7.0: tabs (`dp-tabs`): links and sections that `dp.start()` turns into accessible tabs. A panel sends `dp:select` when it is shown. A form split across panels opens the one with a wrong field when it is sent with `data-dp-form`.
+- New in 0.7.0: pagination (`dp-pagination`): page links that shorten to previous, this page and next in a narrow box.
+- New in 0.7.0: steps (`dp-steps`): where you are in a task, with done and wrong steps marked.
+
+### Fixes
+
+- After a `data-dp-dismiss` button closes one item of a grid, tiles, a list or a table, focus goes to the next item's dismiss button, also when that item has more links. It could land on one of the links.
+- A long word, such as a search term, wraps inside a `dp-state` message instead of spilling out of a narrow box.
+
 ## 0.6.0 (2026-12-27)
 
 ### What looks or works differently

@@ -1,0 +1,63 @@
+/* The tones of the parts that tell you something, toast and alert: the color of
+   each, and a ring with a check or an exclamation mark, so a tone is not only a
+   color. Drawn with borders, which high contrast mode keeps. Each part places
+   the ring itself. */
+.dp-toast,
+.dp-alert { --dp-tone-mark: currentColor; }
+
+.dp-toast--ok,
+.dp-alert--ok { --dp-tone-mark: var(--dp-ok); }
+
+.dp-toast--danger,
+.dp-alert--danger { --dp-tone-mark: var(--dp-danger); }
+
+/* On a deep or spark card the card's text color reads; the tone colors may not */
+:where(.dp-card--deep, .dp-card--spark) :is(.dp-toast--ok, .dp-toast--danger, .dp-alert--ok, .dp-alert--danger) { --dp-tone-mark: currentColor; }
+
+.dp-toast-icon,
+.dp-alert-icon {
+    display: none;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    color: var(--dp-tone-mark);
+    border: 2px solid;
+    border-radius: 50%;
+}
+
+/* An alert's ring follows its own tone only, so one inside another keeps its own */
+:is(.dp-toast--ok, .dp-toast--danger) .dp-toast-icon,
+:is(.dp-alert--ok, .dp-alert--danger) > .dp-alert-icon { display: block; }
+
+:is(.dp-toast--ok .dp-toast-icon, .dp-alert--ok > .dp-alert-icon)::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.15rem;
+    inset-inline-start: 0.35rem;
+    inline-size: 0.2rem;
+    block-size: 0.5rem;
+    border: solid;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+}
+
+:is(.dp-toast--danger .dp-toast-icon, .dp-alert--danger > .dp-alert-icon) {
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        inset-inline-start: calc(50% - 1px);
+        border-inline-start: 2px solid;
+    }
+
+    &::before {
+        inset-block-start: 0.18rem;
+        block-size: 0.45rem;
+    }
+
+    &::after {
+        inset-block-end: 0.18rem;
+        block-size: 2px;
+    }
+}
