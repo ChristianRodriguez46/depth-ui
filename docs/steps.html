@@ -52,11 +52,10 @@
             <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#slots">Quick reference</a></li><li><a href="#states">States</a></li><li><a href="#do">Do and don&#x27;t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#both">Basic and Rendered</a></li></ul></nav>
             <div class="doc-stage-head"><h2 id="examples">Examples</h2><div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div></div>
 <div data-doc-topics>
-<p class="doc-prose">New in 0.7.0. Box width makes the preview a column, a phone or a sidebar, or drag the handle at its edge: in a box up to 30rem wide the steps stack.</p>
+<p class="doc-prose">New in 0.7.0. In a box up to 30rem wide the steps stack: try it with Box width under the example.</p>
 <section class="doc-example" data-doc-example="order" data-doc-topic="Where now" aria-labelledby="order-title">
     <h3 id="order-title">Where you are</h3>
     <p class="doc-prose">You mark one item. Everything before it gets a check mark.</p>
-    <div class="doc-states" hidden></div>
     <script type="application/json" data-doc-play>
     { "controls": [
       { "label": "Card", "on": ".dp-card", "set": "class", "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]] }
@@ -72,6 +71,7 @@
     </ol>
 </div>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Where you are" data-doc-code><code>&lt;div class="dp-card"&gt;
     &lt;ol class="dp-steps" aria-label="Checkout"&gt;
         &lt;li class="dp-steps-item"&gt;Cart&lt;/li&gt;
@@ -84,7 +84,6 @@
 <section class="doc-example" data-doc-example="checkout" data-doc-topic="Above form" aria-labelledby="checkout-title">
     <h3 id="checkout-title">Above a form</h3>
     <p class="doc-prose">The steps sit above the part of the task you are filling in.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <div class="dp-card">
     <ol class="dp-steps" aria-label="Sample order">
@@ -97,6 +96,7 @@
     <p class="dp-card-action"><button type="button" class="dp-button">Continue</button></p>
 </div>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Above a form" data-doc-code><code>&lt;div class="dp-card"&gt;
     &lt;ol class="dp-steps" aria-label="Sample order"&gt;
         &lt;li class="dp-steps-item"&gt;&lt;a href="#cart"&gt;Cart&lt;/a&gt;&lt;/li&gt;
@@ -111,7 +111,6 @@
 <section class="doc-example" data-doc-example="links" data-doc-topic="Going back" aria-labelledby="links-title">
     <h3 id="links-title">Steps you can go back to</h3>
     <p class="doc-prose">Make a step a link when people may return to it. Leave later steps as plain words.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <ol class="dp-steps" aria-label="Sign up">
     <li class="dp-steps-item"><a href="#account">Account</a></li>
@@ -120,6 +119,7 @@
     <li class="dp-steps-item">Finish</li>
 </ol>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Steps you can go back to" data-doc-code><code>&lt;ol class="dp-steps" aria-label="Sign up"&gt;
     &lt;li class="dp-steps-item"&gt;&lt;a href="#account"&gt;Account&lt;/a&gt;&lt;/li&gt;
     &lt;li class="dp-steps-item"&gt;&lt;a href="#profile"&gt;Profile&lt;/a&gt;&lt;/li&gt;
@@ -130,7 +130,6 @@
 <section class="doc-example" data-doc-example="wrong" data-doc-topic="Wrong step" aria-labelledby="wrong-title">
     <h3 id="wrong-title">A step that went wrong</h3>
     <p class="doc-prose">Say what is wrong in words too, here or beside the field.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <ol class="dp-steps" aria-label="Payment problem">
     <li class="dp-steps-item">Cart</li>
@@ -139,6 +138,7 @@
     <li class="dp-steps-item">Review</li>
 </ol>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A step that went wrong" data-doc-code><code>&lt;ol class="dp-steps" aria-label="Payment problem"&gt;
     &lt;li class="dp-steps-item"&gt;Cart&lt;/li&gt;
     &lt;li class="dp-steps-item" data-dp-state="error"&gt;&lt;a href="#address"&gt;Address&lt;/a&gt;&lt;p&gt;Add a postal code&lt;/p&gt;&lt;/li&gt;
@@ -149,7 +149,6 @@
 <section class="doc-example" data-doc-example="finished" data-doc-topic="All finished" aria-labelledby="finished-title">
     <h3 id="finished-title">All finished</h3>
     <p class="doc-prose">When nothing is left, mark each item with <code>data-dp-state="done"</code>.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <ol class="dp-steps" aria-label="Finished order">
     <li class="dp-steps-item" data-dp-state="done">Cart</li>
@@ -157,6 +156,7 @@
     <li class="dp-steps-item" data-dp-state="done">Payment</li>
 </ol>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for All finished" data-doc-code><code>&lt;ol class="dp-steps" aria-label="Finished order"&gt;
     &lt;li class="dp-steps-item" data-dp-state="done"&gt;Cart&lt;/li&gt;
     &lt;li class="dp-steps-item" data-dp-state="done"&gt;Delivery&lt;/li&gt;
@@ -166,7 +166,6 @@
 <section class="doc-example" data-doc-example="long" data-doc-topic="Long names" aria-labelledby="long-title">
     <h3 id="long-title">Long names</h3>
     <p class="doc-prose">Long names wrap under their circle. With many steps or long names, keep the box wide or let them stack.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <ol class="dp-steps" aria-label="Application">
     <li class="dp-steps-item">Tell us about your household</li>
@@ -175,6 +174,7 @@
     <li class="dp-steps-item">Send</li>
 </ol>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Long names" data-doc-code><code>&lt;ol class="dp-steps" aria-label="Application"&gt;
     &lt;li class="dp-steps-item"&gt;Tell us about your household&lt;/li&gt;
     &lt;li class="dp-steps-item" aria-current="step"&gt;Upload the documents that show your address&lt;/li&gt;
@@ -185,13 +185,13 @@
 <section class="doc-example" data-doc-example="words" data-doc-topic="Own words" aria-labelledby="words-title">
     <h3 id="words-title">Your own words</h3>
     <p class="doc-prose">Screen readers hear Done or Problem before a marked step. On a page in another language, set your own.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <ol class="dp-steps" aria-label="Commande" style="--dp-steps-done-label: 'Terminé : '; --dp-steps-error-label: 'Problème : '">
     <li class="dp-steps-item">Panier</li>
     <li class="dp-steps-item" aria-current="step">Livraison</li>
 </ol>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Your own words" data-doc-code><code>&lt;ol class="dp-steps" aria-label="Commande" style="--dp-steps-done-label: 'Terminé : '; --dp-steps-error-label: 'Problème : '"&gt;
     &lt;li class="dp-steps-item"&gt;Panier&lt;/li&gt;
     &lt;li class="dp-steps-item" aria-current="step"&gt;Livraison&lt;/li&gt;
@@ -200,7 +200,6 @@
 <section class="doc-example" data-doc-example="colors" data-doc-topic="Color cards" aria-labelledby="colors-title">
     <h3 id="colors-title">On a deep or spark card</h3>
     <p class="doc-prose">The marks and lines take their colors from the card.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <ul class="dp-cards">
     <li class="dp-card dp-card--deep">
@@ -221,6 +220,7 @@
     </li>
 </ul>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On a deep or spark card" data-doc-code><code>&lt;ul class="dp-cards"&gt;
     &lt;li class="dp-card dp-card--deep"&gt;
         &lt;ol class="dp-steps" aria-label="Order on a deep card"&gt;

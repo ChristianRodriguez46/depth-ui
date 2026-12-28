@@ -56,7 +56,6 @@
 <section class="doc-example" data-doc-example="shop" data-doc-topic="In a card" aria-labelledby="shop-title">
     <h3 id="shop-title">Tabs in a card</h3>
     <p class="doc-prose">Use the arrow keys once a tab has focus. The address changes too, so you can link to a tab.</p>
-    <div class="doc-states" hidden></div>
     <script type="application/json" data-doc-play>
     { "controls": [
       { "label": "Card", "on": ".dp-card", "set": "class", "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]] },
@@ -86,6 +85,7 @@
     </div>
 </div>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tabs in a card" data-doc-code><code>&lt;div class="dp-card"&gt;
     &lt;div class="dp-tabs"&gt;
         &lt;div class="dp-tabs-list" aria-label="About the sample shop"&gt;
@@ -111,7 +111,6 @@
 <section class="doc-example" data-doc-example="many" data-doc-topic="Many tabs" aria-labelledby="many-title">
     <h3 id="many-title">Many tabs</h3>
     <p class="doc-prose">A long row scrolls sideways inside itself, and the chosen tab is kept in view. The page never gets wider.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <div class="dp-tabs">
     <div class="dp-tabs-list" aria-label="Days of the sample week">
@@ -158,6 +157,7 @@
     </section>
 </div>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Many tabs" data-doc-code><code>&lt;div class="dp-tabs"&gt;
     &lt;div class="dp-tabs-list" aria-label="Days of the sample week"&gt;
         &lt;a class="dp-tabs-tab" href="#week-monday"&gt;Monday&lt;/a&gt;
@@ -208,7 +208,6 @@
     <h3 id="fill-title">Equal widths</h3>
     <p class="doc-prose">Good for two or three short names. A row too long for its box still scrolls.</p>
     <p class="doc-prose">The underline is the usual look. <code>dp-tabs--fill</code> gives the tabs equal widths.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <div class="dp-tabs dp-tabs--fill">
     <div class="dp-tabs-list" aria-label="Sample account">
@@ -225,6 +224,7 @@
     </section>
 </div>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Equal widths" data-doc-code><code>&lt;div class="dp-tabs dp-tabs--fill"&gt;
     &lt;div class="dp-tabs-list" aria-label="Sample account"&gt;
         &lt;a class="dp-tabs-tab" href="#fill-orders"&gt;Orders&lt;/a&gt;
@@ -243,7 +243,6 @@
 <section class="doc-example" data-doc-example="colors" data-doc-topic="Color cards" aria-labelledby="colors-title">
     <h3 id="colors-title">On a deep or spark card</h3>
     <p class="doc-prose">Tabs take their colors from the card.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <ul class="dp-cards">
     <li class="dp-card dp-card--deep">
@@ -290,6 +289,7 @@
     </li>
 </ul>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On a deep or spark card" data-doc-code><code>&lt;ul class="dp-cards"&gt;
     &lt;li class="dp-card dp-card--deep"&gt;
         &lt;div class="dp-tabs"&gt;

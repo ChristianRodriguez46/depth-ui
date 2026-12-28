@@ -56,7 +56,6 @@
 <section class="doc-example" data-doc-example="meter-main" data-doc-topic="With label" aria-labelledby="meter-main-title">
     <h3 id="meter-main-title">A meter with its label</h3>
     <p class="doc-prose">The value is said in words beside the label.</p>
-    <div class="doc-states" hidden></div>
     <script type="application/json" data-doc-play>
     { "controls": [
       { "label": "Height", "on": ".dp-meter", "set": "--dp-meter-height", "options": [["Normal", ""], ["Thin", "0.5rem"], ["Tall", "1.25rem"]] },
@@ -71,6 +70,7 @@
             </div>
         </div>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A meter with its label" data-doc-code><code>&lt;div class="dp-card"&gt;
     &lt;div&gt;
         &lt;div class="dp-meter-label"&gt;&lt;label for="flour"&gt;Sample flour left&lt;/label&gt;&lt;span&gt;82%, plenty&lt;/span&gt;&lt;/div&gt;

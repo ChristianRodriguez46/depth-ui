@@ -52,11 +52,9 @@
             <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#slots">Quick reference</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li></ul></nav>
             <div class="doc-stage-head"><h2 id="examples">Examples</h2><div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div></div>
 <div data-doc-topics>
-<p class="doc-prose">Box width makes the preview a column, a phone or a sidebar, or drag the handle at its edge, or use the arrow keys on it, for any width.</p>
 <section class="doc-example" data-doc-example="one" data-doc-topic="With name" aria-labelledby="one-title">
     <h3 id="one-title">Beside a name</h3>
     <p class="doc-prose">When the name is in the text, the avatar is decoration: hide it from screen readers with <code>aria-hidden="true"</code>, or the name is said twice.</p>
-    <div class="doc-states" hidden></div>
     <script type="application/json" data-doc-play>
 { "controls": [
   { "label": "Size", "on": ".dp-avatar", "set": "--dp-avatar-size", "options": [["From the text", ""], ["3rem", "3rem"], ["5rem", "5rem"]] },
@@ -72,6 +70,7 @@
     <p><span class="dp-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z"/></svg></span> Guest</p>
 </div>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Beside a name" data-doc-code><code>&lt;div class=&quot;dp-card&quot;&gt;
     &lt;p&gt;&lt;span class=&quot;dp-avatar&quot; aria-hidden=&quot;true&quot;&gt;SP&lt;/span&gt; Sample Person&lt;/p&gt;
     &lt;p&gt;&lt;span class=&quot;dp-avatar&quot; aria-hidden=&quot;true&quot;&gt;&lt;img src=&quot;img/sample-avatar.svg&quot; alt=&quot;&quot;&gt;AE&lt;/span&gt; Ada Example&lt;/p&gt;
@@ -81,7 +80,6 @@
 </section><section class="doc-example" data-doc-example="alone" data-doc-topic="Alone" aria-labelledby="alone-title">
     <h3 id="alone-title">On its own</h3>
     <p class="doc-prose">With no name beside it, put the name inside in a <code>dp-hidden</code> span, and hide the initials.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview doc-preview--roomy" data-dp-content data-doc-preview>
 <p class="dp-cluster">
     <span class="dp-avatar"><span aria-hidden="true">SP</span><span class="dp-hidden">Sample Person</span></span>
@@ -89,6 +87,7 @@
     <a class="dp-avatar" href="#alone-title"><span aria-hidden="true">NT</span><span class="dp-hidden">Noor Testcase's profile</span></a>
 </p>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On its own" data-doc-code><code>&lt;p class=&quot;dp-cluster&quot;&gt;
     &lt;span class=&quot;dp-avatar&quot;&gt;&lt;span aria-hidden=&quot;true&quot;&gt;SP&lt;/span&gt;&lt;span class=&quot;dp-hidden&quot;&gt;Sample Person&lt;/span&gt;&lt;/span&gt;
     &lt;span class=&quot;dp-avatar dp-avatar--square&quot;&gt;&lt;img src=&quot;img/sample-avatar.svg&quot; alt=&quot;&quot;&gt;&lt;span aria-hidden=&quot;true&quot;&gt;AE&lt;/span&gt;&lt;span class=&quot;dp-hidden&quot;&gt;Ada Example&lt;/span&gt;&lt;/span&gt;
@@ -97,7 +96,6 @@
 </section><section class="doc-example" data-doc-example="stack" data-doc-topic="Stack" aria-labelledby="stack-title">
     <h3 id="stack-title">A stack</h3>
     <p class="doc-prose">A list, so each name is read in turn. Count the ones left out in a last avatar, in figures to see and in words to hear. It wraps when there is no room.</p>
-    <div class="doc-states" hidden></div>
     <script type="application/json" data-doc-play>
 { "controls": [
   { "label": "Size", "on": ".dp-avatars", "set": "--dp-avatar-size", "options": [["From the text", ""], ["3rem", "3rem"], ["4rem", "4rem"]] }
@@ -111,6 +109,7 @@
     <li><span class="dp-avatar"><span aria-hidden="true">+3</span><span class="dp-hidden">and 3 more</span></span></li>
 </ul>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A stack" data-doc-code><code>&lt;ul class=&quot;dp-avatars&quot; aria-label=&quot;Sample team&quot;&gt;
     &lt;li&gt;&lt;a class=&quot;dp-avatar&quot; href=&quot;#stack-title&quot;&gt;&lt;span aria-hidden=&quot;true&quot;&gt;SP&lt;/span&gt;&lt;span class=&quot;dp-hidden&quot;&gt;Sample Person&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;
     &lt;li&gt;&lt;a class=&quot;dp-avatar&quot; href=&quot;#stack-title&quot;&gt;&lt;img src=&quot;img/sample-avatar.svg&quot; alt=&quot;&quot;&gt;&lt;span aria-hidden=&quot;true&quot;&gt;AE&lt;/span&gt;&lt;span class=&quot;dp-hidden&quot;&gt;Ada Example&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;
@@ -120,7 +119,6 @@
 </section><section class="doc-example" data-doc-example="color-cards" data-doc-topic="Color cards" aria-labelledby="color-cards-title">
     <h3 id="color-cards-title">On deep and spark cards</h3>
     <p class="doc-prose">The fill, the initials and the gap between stacked ones come from the card.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <div class="dp-tiles">
     <div class="dp-card dp-card--deep dp-tile--half">
@@ -139,6 +137,7 @@
     </div>
 </div>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On deep and spark cards" data-doc-code><code>&lt;div class=&quot;dp-tiles&quot;&gt;
     &lt;div class=&quot;dp-card dp-card--deep dp-tile--half&quot;&gt;
         &lt;p&gt;&lt;span class=&quot;dp-avatar&quot; aria-hidden=&quot;true&quot;&gt;SP&lt;/span&gt; Sample Person&lt;/p&gt;

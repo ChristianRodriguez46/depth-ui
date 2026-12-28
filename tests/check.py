@@ -1218,6 +1218,10 @@ def playgrounds(browser, pages):
         found = [page.evaluate(SHOWING), picker.count(), page.evaluate("document.querySelectorAll('.doc-main [data-doc-example]').length")]
         check(f"playground: one example of all of them shows at first, with a choice for each: {name}", found == [names[:1], len(names), len(names)] and len(names) > 1, found)
 
+        late = page.evaluate("""() => [...document.querySelectorAll('[data-doc-topic]')].filter((topic) =>
+            topic.querySelector('.doc-states').compareDocumentPosition(topic.querySelector('.doc-preview')) & Node.DOCUMENT_POSITION_FOLLOWING).map((topic) => topic.dataset.docExample)""")
+        check(f"playground: the example comes first, its settings under it: {name}", not late, late)
+
         page.locator(".doc-picker .dp-choice").last.click()
         found = [page.evaluate(SHOWING), page.evaluate("location.hash")]
         check(f"playground: a click on a choice opens that example and names it in the address: {name}", found == [names[-1:], f"#{topics[-1][1]}"], found)

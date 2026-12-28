@@ -52,11 +52,10 @@
             <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#examples">Examples</a></li><li><a href="#slots">Quick reference</a></li><li><a href="#states">States</a></li><li><a href="#do">Do and don&#x27;t</a></li><li><a href="#access">Keyboard and screen readers</a></li><li><a href="#javascript">JavaScript</a></li><li><a href="#restyle">Restyle it</a></li><li><a href="#both">Basic and Rendered</a></li></ul></nav>
             <div class="doc-stage-head"><h2 id="examples">Examples</h2><div class="doc-bar" data-doc-bar hidden><fieldset><legend>Example colors</legend><div class="dp-choices"><label class="dp-choice"><input type="radio" name="doc-theme" value="fig"><span>Fig</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="orchard"><span>Orchard</span></label><label class="dp-choice"><input type="radio" name="doc-theme" value="harbor"><span>Harbor</span></label></div></fieldset></div></div>
 <div data-doc-topics>
-<p class="doc-prose">New in 0.7.0. Box width makes the preview a column, a phone or a sidebar, or drag the handle at its edge: in a box up to 30rem wide, only previous, this page, next and the status line stay.</p>
+<p class="doc-prose">New in 0.7.0. In a box up to 30rem wide, only previous, this page, next and the status line stay: try it with Box width under the example.</p>
 <section class="doc-example" data-doc-example="pages" data-doc-topic="Page links" aria-labelledby="pages-title">
     <h3 id="pages-title">Page links</h3>
     <p class="doc-prose">Each page is a plain link, so your server or your router answers it. The hidden word makes a screen reader say Page 2 and not just 2.</p>
-    <div class="doc-states" hidden></div>
     <script type="application/json" data-doc-play>
     { "controls": [
       { "label": "Card", "on": ".dp-card", "set": "class", "options": [["Plain", ""], ["Deep", "dp-card--deep"], ["Spark", "dp-card--spark"]] }
@@ -79,6 +78,7 @@
     </nav>
 </div>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Page links" data-doc-code><code>&lt;div class="dp-card"&gt;
     &lt;nav class="dp-pagination" aria-label="Results pages"&gt;
         &lt;ul class="dp-pagination-list"&gt;
@@ -98,7 +98,6 @@
 <section class="doc-example" data-doc-example="results" data-doc-topic="Under results" aria-labelledby="results-title">
     <h3 id="results-title">Under a list of results</h3>
     <p class="doc-prose">The links sit under the list they page through.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <div class="dp-card">
     <h4 class="dp-card-title">Sample recipes</h4>
@@ -119,6 +118,7 @@
     </nav>
 </div>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Under a list of results" data-doc-code><code>&lt;div class="dp-card"&gt;
     &lt;h4 class="dp-card-title"&gt;Sample recipes&lt;/h4&gt;
     &lt;ul class="dp-list"&gt;
@@ -141,7 +141,6 @@
 <section class="doc-example" data-doc-example="ends" data-doc-topic="First page" aria-labelledby="ends-title">
     <h3 id="ends-title">The first page</h3>
     <p class="doc-prose">There is nowhere to go back to, so the step keeps its place without an <code>href</code>. Give it <code>role="link"</code> and <code>aria-disabled="true"</code>, or leave the item out.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <nav class="dp-pagination" aria-label="Pages, at the start">
     <ul class="dp-pagination-list">
@@ -154,6 +153,7 @@
     </ul>
 </nav>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for The first page" data-doc-code><code>&lt;nav class="dp-pagination" aria-label="Pages, at the start"&gt;
     &lt;ul class="dp-pagination-list"&gt;
         &lt;li&gt;&lt;a class="dp-pagination-previous" role="link" aria-disabled="true"&gt;Previous&lt;/a&gt;&lt;/li&gt;
@@ -168,7 +168,6 @@
 <section class="doc-example" data-doc-example="gaps" data-doc-topic="Many pages" aria-labelledby="gaps-title">
     <h3 id="gaps-title">Many pages</h3>
     <p class="doc-prose">Show the first page, the last one and the pages near this one. Say in the gap which pages it stands for.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <nav class="dp-pagination" aria-label="Pages with gaps">
     <ul class="dp-pagination-list">
@@ -185,6 +184,7 @@
     </ul>
 </nav>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Many pages" data-doc-code><code>&lt;nav class="dp-pagination" aria-label="Pages with gaps"&gt;
     &lt;ul class="dp-pagination-list"&gt;
         &lt;li&gt;&lt;a class="dp-pagination-previous" href="?page=19"&gt;Previous&lt;/a&gt;&lt;/li&gt;
@@ -203,7 +203,6 @@
 <section class="doc-example" data-doc-example="colors" data-doc-topic="Color cards" aria-labelledby="colors-title">
     <h3 id="colors-title">On a deep or spark card</h3>
     <p class="doc-prose">The links take their colors from the card.</p>
-    <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
 <ul class="dp-cards">
     <li class="dp-card dp-card--deep">
@@ -238,6 +237,7 @@
     </li>
 </ul>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On a deep or spark card" data-doc-code><code>&lt;ul class="dp-cards"&gt;
     &lt;li class="dp-card dp-card--deep"&gt;
         &lt;nav class="dp-pagination" aria-label="Pages on a deep card"&gt;

@@ -56,7 +56,6 @@
 <section class="doc-example" data-doc-example="alert-main" data-doc-topic="One alert" aria-labelledby="alert-main-title">
     <h3 id="alert-main-title">An alert</h3>
     <p class="doc-prose">A title, a line of text, one link and a close button. Leave out what you don't need.</p>
-    <div class="doc-states" hidden></div>
     <script type="application/json" data-doc-play>
     { "controls": [
       { "label": "Version", "on": ".dp-alert", "set": "class", "options": [["Alert", ""], ["Banner", "dp-alert--banner"]] },
@@ -76,6 +75,7 @@
             </div>
         </div>
     </div>
+    <div class="doc-states" hidden></div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for An alert" data-doc-code><code>&lt;div class="dp-card"&gt;
     &lt;div class="dp-alert"&gt;
         &lt;p class="dp-alert-title"&gt;Sample opening hours&lt;/p&gt;
