@@ -96,6 +96,13 @@ def open_page(browser, path, width=1280, height=800, saved=None, expect_errors=F
     return page
 
 
+# A page that is a playground shows one example and closed folds. This opens all of it, for the checks that read a whole page.
+SHOW_ALL = """() => {
+    document.querySelectorAll('[data-doc-topic]').forEach((topic) => (topic.hidden = false));
+    document.querySelectorAll('.doc-lookup').forEach((fold) => (fold.open = true));
+}"""
+
+
 def layout(browser):
     """Every page in both versions, light and dark, at three widths"""
     nav = json.loads((ROOT / "docs" / "pages.json").read_text(encoding="utf-8"))
@@ -110,6 +117,7 @@ def layout(browser):
                     saved = {"version": version, "text": text, "contrast": contrast}
                     page = open_page(browser, path, width, saved=saved, color_scheme=look, reduced_motion="reduce")
                     page.wait_for_timeout(450)
+                    page.evaluate(SHOW_ALL)
                     over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
                     check(f"no sideways scroll: {name}", over <= 0, f"{over}px")
                     check(f"no errors: {name}", not page.problems, page.problems[:2])
@@ -892,6 +900,8 @@ PART_SECTIONS = ["Quick reference", "Examples", "Versions", "Sizes", "States", "
 ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "JavaScript", "Restyle it"}
 # A part page is one the page list gives an "about" line. These have one and are no part.
 NOT_PART_PAGES = {"javascript.html"}
+# A page that is a playground: its examples come first, one at a time, and what you look up is folded
+PLAYGROUND_PAGES = {"tiles.html"}
 
 
 def docs_sections(browser, groups):
@@ -907,7 +917,8 @@ def docs_sections(browser, groups):
             const all = [...document.querySelectorAll('[id]')].map((e) => e.id);
             return { ids: all, twice: headings.map((h) => h.id).filter((id) => id && all.filter((one) => one === id).length > 1),
                      titles: headings.filter((h) => h.localName === 'h2').map((h) => h.textContent.trim().replace('\u2019', "'")),
-                     empty: headings.filter((h) => h.localName === 'h2' && (!h.nextElementSibling || h.nextElementSibling.matches('h2, .doc-pager'))).map((h) => h.textContent),
+                     empty: headings.filter((h) => h.localName === 'h2').filter((h) => { const next = (h.closest('summary, .doc-stage-head') ?? h).nextElementSibling;
+                         return !next || next.matches('h2, .doc-pager') || !(next.matches('[data-doc-topics]') ? next.querySelector('[data-doc-topic]') : next.textContent.trim()); }).map((h) => h.textContent),
                      links: [...document.querySelectorAll('a[href*="#"]')].filter(outside)
                          .map((a) => new URL(a.getAttribute('href'), location.href))
                          .filter((url) => url.origin === location.origin && url.hash.length > 1)
@@ -920,8 +931,10 @@ def docs_sections(browser, groups):
         check(f"docs sections: no section is empty: {name}", not found["empty"], found["empty"])
         if name in parts:
             listed = [title for title in found["titles"] if title in PART_SECTIONS]
-            ordered = sorted(set(listed), key=PART_SECTIONS.index)
-            check(f"docs sections: a part page has the listed sections once, in order: {name}", listed == ordered and ALWAYS_THERE <= set(listed), found["titles"])
+            play = name in PLAYGROUND_PAGES
+            ordered = sorted(set(listed), key=lambda title: (play and title != "Examples", PART_SECTIONS.index(title)))
+            needed = ALWAYS_THERE - {"JavaScript"} if play else ALWAYS_THERE
+            check(f"docs sections: a part page has the listed sections once, in order: {name}", listed == ordered and needed <= set(listed), found["titles"])
     lost = []
     for source, target, anchor in links:
         path = next((known for known in ids if target.endswith(f"/{known}")), None)
@@ -930,8 +943,16 @@ def docs_sections(browser, groups):
     check("docs sections: every link with a # lands on the page it names", links and not lost, lost[:10])
 
 
+def check_edit_links():
+    """"Edit this page" opens the page it is on"""
+    wrong = [name for name in (Path(path).name for path in DOCS)
+             for link in re.findall(r'/edit/main/docs/([\w-]+\.html)', (ROOT / "docs" / name).read_text(encoding="utf-8")) if link != name]
+    check("docs: every edit link opens its own page", not wrong, wrong)
+
+
 def docs_usability(browser):
     """Docs: named copy buttons, labelled code regions, page list, state legends"""
+    check_edit_links()
     page = open_page(browser, "docs/button.html")
     page.wait_for_timeout(500)
     names = page.evaluate("[...document.querySelectorAll('[data-doc-copy]')].map((b) => b.getAttribute('aria-label'))")
@@ -1600,7 +1621,19 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
   <div class="dp-progress-dial"><progress class="dp-progress dp-progress--ring" max="100" value="40" style="--dp-progress-percent: 40"></progress><span>40%</span></div>
   <div class="dp-meter-label"><label>Meter name</label><span>Low</span></div><meter class="dp-meter" value="0.2"></meter>
   <p class="dp-form-status">Status</p><div data-dp-state="error"><p class="dp-form-status">Not sent</p></div><div data-dp-state="sent"><p class="dp-form-status">Sent</p></div>
-  {DRAWN_FIELDS}"""
+  {DRAWN_FIELDS}
+  <dl class="dp-description-list"><div><dt>Term</dt><dd>Value with <a href="#a">a link</a></dd></div></dl>
+  <ol class="dp-timeline"><li class="dp-timeline-item"><span class="dp-timeline-mark" data-edge>1</span><time datetime="2030-01-01">Jan 1</time><p>Words</p></li>
+    <li class="dp-timeline-item dp-timeline-item--ok"><span class="dp-timeline-mark" data-edge>2</span></li><li class="dp-timeline-item dp-timeline-item--danger"><span class="dp-timeline-mark" data-edge>3</span></li>
+    <li class="dp-timeline-item dp-timeline-item--spark"><span class="dp-timeline-mark" data-edge>4</span></li><li class="dp-timeline-item dp-timeline-item--deep"><span class="dp-timeline-mark" data-edge>5</span></li>
+    <li class="dp-timeline-item" aria-current="step"><span class="dp-timeline-mark">6</span><p class="dp-timeline-title">Now</p></li>
+    <li class="dp-timeline-item" data-dp-coming><span class="dp-timeline-mark" data-edge>7</span><time datetime="2030-01-02">Jan 2</time></li></ol>
+  <ul class="dp-avatars"><li><a class="dp-avatar" href="#a">SP</a></li><li><span class="dp-avatar">+3</span></li></ul>
+  <!-- the hovered and the focused one alone: the fixture holds both states at once, and a ring lies over a neighbor -->
+  <ul class="dp-avatars"><li><a class="dp-avatar" href="#a" data-hover>HO</a></li></ul><ul class="dp-avatars"><li><a class="dp-avatar" href="#a" data-focus data-ring>FO</a></li></ul>
+  <p><span class="dp-avatar dp-avatar--square">SQ</span></p>
+  <p class="dp-actions"><span class="dp-chip" data-edge>Tag</span><a class="dp-chip" href="#a" data-edge>Link</a><a class="dp-chip" href="#a" data-hover data-edge>Hovered</a>
+    <a class="dp-chip" href="#a" data-focus data-ring>Focused</a><span class="dp-chip" data-edge><a href="#a">Named</a><button class="dp-close dp-close--small" aria-label="Remove"></button></span></p>"""
 
 
 # What fills its own background with its card's color, and the badges on it
@@ -2501,6 +2534,24 @@ def hidden_focus(browser):
     check("hide: the docs list moves on, back, then to its heading", heard == ["Remove sample cheese toast", "Remove sample cheese toast", "Your sample order"], heard)
     page.context.close()
 
+    page = open_page(browser, "docs/motion.html", reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    page.evaluate("""() => {
+        const card = (name, links) => `<article class="dp-card" id="news-${name}"><h3 class="dp-card-title">Sample ${name}</h3>
+            <p class="dp-cluster">${links.map((link) => `<a class="dp-link" href="#main">${link} ${name}</a>`).join('')}</p>
+            <button type="button" class="dp-button" data-dp-dismiss="news-${name}">Dismiss ${name}</button></article>`;
+        document.querySelector('.doc-main').insertAdjacentHTML('beforeend',
+            `<div class="dp-tiles">${card('one', ['Read'])}${card('two', ['Read', 'Share'])}${card('three', [])}</div>`);
+    }""")
+    heard = []
+    for closed in ("one", "two"):
+        page.get_by_role("button", name=f"Dismiss {closed}").focus()
+        page.keyboard.press("Enter")
+        page.locator(f"#news-{closed}").wait_for(state="hidden")
+        heard.append(page.evaluate("document.activeElement.textContent"))
+    check("hide: between tiles with different numbers of links, focus stays on the dismiss buttons", heard == ["Dismiss two", "Dismiss three"], heard)
+    page.context.close()
+
 
 def hide_click_stays(browser):
     """A mouse click that hides an item moves focus on without scrolling; the keyboard still brings the new spot into view"""
@@ -2783,6 +2834,9 @@ def check_controls(browser, name, path, count):
     check(f"{name} docs: the examples have their controls", len(groups) == count, groups)
     for group in groups:
         example = group.removeprefix("doc-play-").rsplit("-", 1)[0]
+        pick = page.locator(f'.doc-picker [value="{example}"]')
+        if pick.count():  # a page that shows one example at a time
+            pick.check(force=True)
         code = page.locator(f'[data-doc-example="{example}"] [data-doc-code]')
         before = code.inner_text()
         page.locator(f'input[name="{group}"]').nth(1).check(force=True)
@@ -2867,6 +2921,21 @@ def layouts(browser):
 SAMPLE = "async ([data, at]) => {" + READ_SCREENSHOT + """
     return at.map((x) => [...context.getImageData(Math.floor(x * (image.width - 1)), Math.floor(image.height / 2), 1, 1).data].slice(0, 3));
 }"""
+
+
+def compare_pictures(page, before, after):
+    """How far two screenshots of one size are apart: how many pixels differ, the biggest step in one color, and the first few places"""
+    return page.evaluate("async (pictures) => { const read = async (data) => {" + READ_SCREENSHOT + """
+        return context.getImageData(0, 0, image.width, image.height); };
+        const [one, two] = [await read(pictures[0]), await read(pictures[1])], places = [];
+        let most = 0;
+        for (let i = 0; i < one.data.length; i += 4) {
+            const step = Math.max(...[0, 1, 2].map((c) => Math.abs(one.data[i + c] - two.data[i + c])));
+            most = Math.max(most, step);
+            if (step) { places.push([(i / 4) % one.width, Math.floor(i / 4 / one.width), step]); }
+        }
+        return { size: [one.width, one.height, two.width, two.height], pixels: places.length, most, places: places.slice(0, 12) };
+    }""", [base64.b64encode(picture).decode() for picture in (before, after)])
 
 
 def bar_colors(page, bar, at):
@@ -4301,7 +4370,6 @@ def sidebar(browser):
                 page.context.close()
 
 
-
 def menu(browser):
     """Dropdown menu: keyboard, closing, choices, placement, forced colors, motion, contrast"""
     opened = lambda page, ident: page.evaluate(f"document.getElementById('{ident}').matches(':popover-open')")
@@ -4575,7 +4643,7 @@ def tiles(browser):
 
 
 def tiles_page(browser):
-    """The size examples on the tiles page: the code in the file is the preview's, and each grid has the columns its text promises"""
+    """The tiles page: the code in the file is the preview's, each size example has the columns its text promises, and one example shows at a time"""
     for width, half, thirds in ((380, 1, 1), (820, 2, 2), (1440, 2, 3)):
         page = open_page(browser, "docs/tiles.html", width)
         page.wait_for_timeout(300)
@@ -4585,16 +4653,82 @@ def tiles_page(browser):
             const examples = (root) => [...root.querySelectorAll('[data-doc-example]')];
             const code = (example) => example.querySelector('[data-doc-code]').textContent.trim();
             const shown = new Map(examples(document).map((example) => [example.dataset.docExample, code(example)]));
-            return {
-                differ: examples(file).filter((example) => shown.get(example.dataset.docExample) !== code(example)).map((example) => example.dataset.docExample),
-                columns: Object.fromEntries(examples(document).filter((example) => example.dataset.docExample.startsWith('rows-'))
-                    .map((example) => [example.dataset.docExample, new Set([...example.querySelectorAll('.dp-tiles > *')].map((tile) => Math.round(tile.getBoundingClientRect().left))).size])),
-            };
+            const columns = {};
+            for (const example of examples(document).filter((one) => one.dataset.docExample.startsWith('rows-'))) {
+                document.querySelector(`.doc-picker [value="${example.dataset.docExample}"]`).click(); // only the chosen one shows
+                const lefts = [...example.querySelectorAll('.dp-tiles > *')].map((tile) => Math.round(tile.getBoundingClientRect().left));
+                columns[example.dataset.docExample] = new Set(lefts).size;
+            }
+            return { columns, differ: examples(file).map((example) => example.dataset.docExample).filter((name, i) => shown.get(name) !== code(examples(file)[i])) };
         }""")
         page.context.close()
         check(f"tiles page: the code in the file is the preview's, {width}px", not found["differ"], found["differ"])
         expected = {name: thirds if name == "rows-thirds" else half for name in found["columns"]}
         check(f"tiles page: each size example has its columns, {width}px", len(expected) == 6 and found["columns"] == expected, found["columns"])
+
+
+    page = open_page(browser, "docs/tiles.html", 1280)
+    page.wait_for_timeout(300)
+    names = page.evaluate("[...document.querySelectorAll('[data-doc-topic]')].map((topic) => topic.dataset.docExample)")
+    showing = "[...document.querySelectorAll('[data-doc-topic]')].filter((topic) => topic.checkVisibility()).map((topic) => topic.dataset.docExample)"
+    check("tiles page: one example shows at first, the first one", page.evaluate(showing) == names[:1] and len(names) == 10, page.evaluate(showing))
+    page.locator(".doc-picker input").first.focus()
+    page.keyboard.press("ArrowRight")
+    found = [page.evaluate(showing), page.evaluate("location.hash"), page.evaluate("document.querySelector('.doc-picker input:checked').value")]
+    check("tiles page: an arrow key opens the next example and puts it in the address", found == [["rows-2"], "#rows-2-title", "rows-2"], found)
+    page.locator('.doc-rail a[href="#restyle"]').click()
+    page.wait_for_timeout(300)
+    folds = "[...document.querySelectorAll('.doc-lookup[open] h2')].map((h) => h.id)"
+    check("tiles page: a link to a folded section opens it", page.evaluate(folds) == ["restyle"], page.evaluate(folds))
+    page.evaluate("document.querySelector('.doc-lookup[open]').open = false")
+    page.locator('.doc-rail a[href="#restyle"]').click()
+    check("tiles page: the same link opens it again after it was closed", page.evaluate(folds) == ["restyle"], page.evaluate(folds))
+    page.keyboard.press("Control+k")
+    page.keyboard.type("tighter packing")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(300)
+    found = [page.evaluate(showing), page.evaluate("document.activeElement.id")]
+    check("tiles page: the search opens the example it found", found == [["dense"], "dense-title"], found)
+    page.evaluate("document.querySelector('.doc-lookup[open]').open = false")
+    page.go_back()
+    page.wait_for_timeout(300)
+    check("tiles page: Back opens the section it goes back to", page.evaluate(folds) == ["restyle"], page.evaluate(folds))
+    page.context.close()
+
+    page = open_page(browser, "docs/tiles.html", 1280)
+    page.wait_for_timeout(300)
+    page.evaluate("location.hash = 'stacked-title'")
+    page.wait_for_timeout(300)
+    page.go_back()
+    page.wait_for_timeout(300)
+    check("tiles page: Back to the page as it opened shows the first example", page.evaluate(showing) == names[:1], page.evaluate(showing))
+    page.context.close()
+
+    # An address lands on its place, whether the page opens with it or it is typed later. #javascript and #versions are from the older page.
+    for anchor, expected in (("stacked-title", ["stacked"]), ("versions", ["natural"]), ("javascript", ["mix"]), ("restyle", ["mix"])):
+        for way in ("opened", "typed"):
+            page = open_page(browser, f"docs/tiles.html{'#' + anchor if way == 'opened' else ''}", 1280)
+            page.wait_for_timeout(500)
+            if way == "typed":
+                page.evaluate("(anchor) => { location.hash = anchor }", anchor)
+                page.wait_for_timeout(500)
+            found = [page.evaluate(showing), page.evaluate("(anchor) => document.getElementById(anchor).getBoundingClientRect().top", anchor), page.evaluate("scrollY")]
+            check(f"tiles page: #{anchor} shows its place, {way}", found[0] == expected and 0 <= found[1] < 800 and found[2] > 0, found)
+            page.context.close()
+
+    page = open_page(browser, "docs/tiles.html#stacked-title", 390)
+    page.wait_for_timeout(500)
+    found = page.evaluate("""() => {
+        const [row, chosen] = ['.doc-picker .dp-choices', '.doc-picker .dp-choice:has(:checked)'].map((at) => document.querySelector(at).getBoundingClientRect());
+        return { inside: chosen.left >= row.left && chosen.right <= row.right, sideways: document.documentElement.scrollWidth - innerWidth };
+    }""")
+    check("tiles page: on a phone the row of choices moves to the chosen one, and the page doesn't", found == {"inside": True, "sideways": 0}, found)
+    page.context.close()
+
+    page = open_page(browser, "docs/tiles.html", 1280, java_script_enabled=False)
+    found = [page.locator("[data-doc-topic]:visible").count(), page.locator(".doc-lookup > summary:visible").count(), page.locator(".doc-picker").count()]
+    check("tiles page: without a script every example shows, and the folds still open", found == [10, 6, 0], found)
+    page.context.close()
 
 
 CARD_PICTURE = '<div class="dp-card-media"><img src="docs/img/sample-1.svg" width="640" height="480" alt=""></div>'
@@ -6182,7 +6316,352 @@ def meter(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter)
+def part_page(browser, body, width=1280, start=False, **context):
+    """The sample page with its body replaced, for a part on its own. start=True runs dp.start() on it."""
+    page = open_page(browser, "docs/sample.html", width, reduced_motion="reduce", **context)
+    page.evaluate("(html) => { document.body.innerHTML = html }", body)
+    if start:
+        page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.start({ panel: false }))")
+    page.wait_for_timeout(200)
+    return page
+
+
+def check_axe(page, name):
+    found = Axe().run(page).response["violations"]
+    wrong = [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found if v["id"] not in ("region", "page-has-heading-one")]
+    check(f"{name}: axe", not wrong, wrong)
+
+
+# Whether anything is wider than the window, or sticks out of the box with id "box"
+# An avatar's picture reaches past the avatar, which cuts it off: the avatar itself is what is measured
+FITS = """() => document.documentElement.scrollWidth <= innerWidth &&
+    [...document.querySelectorAll('#box *')].every((el) => el.closest('.dp-hidden, .dp-avatar > img') || el.getBoundingClientRect().right <= document.getElementById('box').getBoundingClientRect().right + 0.5)"""
+
+
+def check_uses(browser, name, body, part, start=False, dialog=None):
+    """A part in the places it's listed for (parts-by-use), at both widths: nothing sticks out or is cut off,
+    Tab reaches what's in it, and axe passes. dialog is the id of one to open."""
+    cut_off = """(part) => [...document.querySelectorAll(part)].filter((el) => el.checkVisibility() &&
+        (el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().width < 20)).map((el) => el.outerHTML.slice(0, 80))"""
+    for width in (1280, 320):
+        page = part_page(browser, body, width, start=start)
+        if dialog:
+            page.evaluate("(id) => document.getElementById(id).showModal()", dialog)
+        check(f"{name} uses at {width}: nothing sticks out", page.evaluate(FITS))
+        check(f"{name} uses at {width}: every one has its room", not page.evaluate(cut_off, part), page.evaluate(cut_off, part))
+        stops = page.locator(f"{'dialog[open]' if dialog else '#box'} :is(a[href], button, input):visible")
+        missed = []
+        for stop in stops.all():
+            stop.focus()
+            if not stop.evaluate("(el) => el === document.activeElement && el.getBoundingClientRect().right <= innerWidth + 0.5"):
+                missed.append(stop.evaluate("(el) => el.outerHTML.slice(0, 80)"))
+        check(f"{name} uses at {width}: what's in it takes focus, in view", not missed, missed)
+        check_axe(page, f"{name} uses at {width}")
+        page.context.close()
+
+
+DESCRIPTION_LIST_USES = """<main id="box">
+  <dl class="dp-description-list"><div><dt>Order</dt><dd>Sample order on a page</dd>
+    <dd class="dp-description-list-action"><a href="#a">Change</a></dd></div></dl>
+  <div class="dp-card"><h2 class="dp-card-title">In a card</h2>
+    <dl class="dp-description-list"><dt>Email</dt><dd>sample.person@example.com</dd></dl></div>
+  <dialog class="dp-dialog" id="facts" aria-label="In a dialog"><div class="dp-dialog-body">
+    <dl class="dp-description-list"><div><dt>Table</dt><dd>Sample window table</dd>
+      <dd class="dp-description-list-action"><a href="#a">Move</a></dd></div></dl></div></dialog></main>"""
+
+
+DESCRIPTION_LIST = """<main id="box">
+  <dl class="dp-description-list" data-grouped><div><dt>Items</dt><dd>Sample bread</dd><dd>Sample roll</dd>
+    <dd class="dp-description-list-action"><a href="#a">Change</a></dd></div>
+    <div><dt>Reference</dt><dd>sample_reference_without_a_single_space_that_goes_on_and_on_and_on_and_on</dd></div></dl>
+  <dl class="dp-description-list" data-plain><dt>Size</dt><dd>Large</dd><dt>Milk</dt><dd>Oat</dd></dl>
+  <div style="display: flex"><dl class="dp-description-list" data-in-row><dt>Term</dt><dd>Value</dd></dl></div></main>"""
+
+
+# Boxes that size to their content, where the list must not be wider than a phone
+DESCRIPTION_LIST_SHRUNK = {name: f'<main id="box">{box}</main>'.replace("LIST", '<dl class="dp-description-list"><dt>Email</dt><dd>sample.person@example.com</dd></dl>')
+    for name, box in {"a centered column": '<div style="display: flex; flex-direction: column; align-items: center">LIST</div>',
+                      "an inline block": '<div style="display: inline-block">LIST</div>',
+                      "a grid aligned to the start": '<div style="display: grid; justify-items: start">LIST</div>',
+                      "a table cell": '<table class="dp-table"><tbody><tr><td>LIST</td></tr></tbody></table>'}.items()}
+
+# A long action beside a term, in groups and in plain pairs
+DESCRIPTION_LIST_ACTION = """<main id="box" style="inline-size: 14rem"><dl class="dp-description-list"><div><dt>Delivery</dt><dd>Sample street 1</dd>
+    <dd class="dp-description-list-action"><a href="#a">Change the delivery address</a></dd></div></dl>
+  <dl class="dp-description-list"><dt>Delivery</dt><dd>Sample street 1</dd>
+    <dd class="dp-description-list-action"><a href="#a">Change the delivery address</a></dd></dl></main>"""
+
+
+# Boxes narrower than the width it asks for when sized by its content; "box" is the one to stay inside
+DESCRIPTION_LIST_NARROW = {name: f'<main id="box" style="inline-size: {width}">{box}</main>'.replace("LIST", '<dl class="dp-description-list"><dt>Email</dt><dd>sample.person@example.com</dd></dl>')
+    for name, width, box in (("a one column grid at 272px", "272px", '<div style="display: grid; grid-template-columns: 1fr">LIST</div>'),
+                             ("a one column grid", "14rem", '<div style="display: grid; grid-template-columns: 1fr">LIST</div>'),
+                             ("a row", "14rem", '<div style="display: flex">LIST</div>'),
+                             ("a centered column", "14rem", '<div style="display: flex; flex-direction: column; align-items: center">LIST</div>'))}
+
+
+def description_list(browser):
+    """Description lists: terms beside or above their values, the row's action, long words, right to left and the listed uses"""
+    for box, body in DESCRIPTION_LIST_SHRUNK.items():
+        page = part_page(browser, body, 320)
+        check(f"description list in {box} at 320: fits the window", page.evaluate(FITS))
+        page.context.close()
+    for box, body in DESCRIPTION_LIST_NARROW.items():
+        page = part_page(browser, body, 320)
+        check(f"description list in {box}: no wider than its box", page.evaluate(FITS))
+        page.context.close()
+    page = part_page(browser, DESCRIPTION_LIST_ACTION, 320)
+    terms = page.evaluate("[...document.querySelectorAll('#box dt')].map((term) => [term.offsetWidth, term.scrollWidth])")
+    check("description list at 320: a long action leaves its term room", all(width >= 80 and words <= width for width, words in terms), terms)
+    check("description list at 320: a long action stays inside", page.evaluate(FITS))
+    page.context.close()
+    check_uses(browser, "description list", DESCRIPTION_LIST_USES, ".dp-description-list")
+    check_uses(browser, "description list in a dialog", DESCRIPTION_LIST_USES, ".dp-description-list", dialog="facts")
+    boxes = """(list) => [...document.querySelectorAll(list + ' :is(dt, dd)')].map((el) => el.getBoundingClientRect().toJSON())"""
+    for width, direction in ((1280, "ltr"), (320, "ltr"), (1280, "rtl"), (320, "rtl")):
+        page = part_page(browser, DESCRIPTION_LIST, width)
+        page.evaluate("(d) => document.documentElement.dir = d", direction)
+        name = f"description list at {width} {direction}"
+        for list_name in ("[data-grouped] div:first-child", "[data-plain]"):
+            term, value = page.evaluate(boxes, list_name)[:2]
+            if width == 320:
+                placed = value["top"] >= term["bottom"] and abs(value["left" if direction == "ltr" else "right"] - term["left" if direction == "ltr" else "right"]) < 1
+            else:
+                placed = abs(value["top"] - term["top"]) < 2 and (value["left"] >= term["right"] if direction == "ltr" else value["right"] <= term["left"])
+            check(f"{name}: a value sits {'under' if width == 320 else 'beside'} its term: {list_name}", placed, (term, value))
+        term, first, second, action = page.evaluate(boxes, "[data-grouped] div:first-child")
+        check(f"{name}: several values stack in one column", second["top"] >= first["bottom"] and abs(second["left"] - first["left"]) < 1, (first, second))
+        line = term if width == 320 else first  # narrow, it sits beside the term, so the values get the whole width
+        at_end = action["left"] >= line["right"] - 0.5 if direction == "ltr" else action["right"] <= line["left"] + 0.5
+        check(f"{name}: the action is at the end of its row's first line", at_end and action["top"] < line["bottom"], (line, action))
+        if width == 320:
+            check(f"{name}: a group's values are as wide as the list", first["width"] >= 319, first["width"])
+            plain = page.evaluate(boxes, "[data-plain]")[1]
+            check(f"{name}: a plain value is as wide as the list", plain["width"] >= 319, plain["width"])
+        check(f"{name}: a long word breaks and nothing sticks out", page.evaluate(FITS))
+        in_row = page.evaluate("document.querySelector('[data-in-row]').getBoundingClientRect().width")
+        check(f"{name}: still has a width in a row that sizes to its content", in_row >= 200, in_row)
+        if direction == "ltr":
+            check_axe(page, name)
+        page.context.close()
+
+
+TIMELINE = """<main id="box"><ol class="dp-timeline">
+    <li class="dp-timeline-item"><time datetime="2030-01-01">Jan 1</time><p>A long note. """ + "Sample words that wrap. " * 30 + """</p></li>
+    <li class="dp-timeline-item" aria-current="step"><span class="dp-timeline-mark" aria-hidden="true">2</span><time datetime="2030-01-02">Jan 2</time>
+      <p>one_very_long_word_without_any_space_in_it_that_has_to_break_somewhere_in_a_narrow_box</p>
+      <ol class="dp-timeline"><li class="dp-timeline-item"><p>Inside</p></li></ol></li>
+    <li class="dp-timeline-item" data-dp-coming><time datetime="2030-01-03">Jan 3</time><p>Coming: the end</p></li>
+  </ol></main>"""
+
+# What each outer item draws: its dot, its line and where its words start
+TIMELINE_PARTS = """() => [...document.querySelector('.dp-timeline').children].map((item) => {
+    const dot = getComputedStyle(item, '::before'), line = getComputedStyle(item, '::after'), box = item.getBoundingClientRect();
+    const words = item.querySelector('p').getBoundingClientRect(), mark = item.querySelector(':scope > .dp-timeline-mark');
+    return { dot: dot.content !== 'none' && [parseFloat(dot.width), dot.borderTopStyle], mark: Boolean(mark),
+        line: line.content !== 'none' && [parseFloat(line.height), line.borderInlineStartStyle], height: box.height,
+        indent: document.documentElement.dir === 'rtl' ? box.right - words.right : words.left - box.left,
+        lineStart: parseFloat(document.documentElement.dir === 'rtl' ? line.right : line.left),
+        outline: getComputedStyle(mark || item, mark ? null : '::before').outlineStyle };
+})"""
+
+
+TIMELINE_USES = """<main id="box">
+  <ol class="dp-timeline"><li class="dp-timeline-item"><time datetime="2030-01-01">Jan 1</time><p>On a page, with <a href="#a">a link</a></p></li>
+    <li class="dp-timeline-item"><time datetime="2030-01-02">Jan 2</time><p>Sample ready</p></li></ol>
+  <div class="dp-card"><h2 class="dp-card-title">In a card</h2>
+    <ol class="dp-timeline"><li class="dp-timeline-item dp-timeline-item--ok"><time datetime="2030-01-03">Jan 3</time><p>Sample paid</p></li></ol></div></main>"""
+
+
+def check_timeline_tones(browser):
+    """A tone on a coming item never shows, so each tone in the docs' examples is also on one that has happened"""
+    page = open_page(browser, "docs/timeline.html", reduced_motion="reduce")
+    hidden = page.evaluate("""['ok', 'danger', 'spark', 'deep'].filter((tone) => [...document.querySelectorAll('[data-doc-preview]')].some((box) => {
+        const toned = [...box.querySelectorAll('.dp-timeline-item--' + tone)];
+        return toned.length && toned.every((item) => item.hasAttribute('data-dp-coming'));
+    }))""")
+    check("timeline: every tone in an example is on an item where it shows", not hidden, hidden)
+    page.context.close()
+
+
+def timeline(browser):
+    """Timelines: the dot or mark, a line as tall as its item, the current and coming items, right to left and the listed uses"""
+    check_timeline_tones(browser)
+    check_uses(browser, "timeline", TIMELINE_USES, ".dp-timeline")
+    for width, direction in ((1280, "ltr"), (320, "ltr"), (320, "rtl")):
+        page = part_page(browser, TIMELINE, width)
+        page.evaluate("(d) => document.documentElement.dir = d", direction)
+        name = f"timeline at {width} {direction}"
+        first, current, coming = page.evaluate(TIMELINE_PARTS)
+        check(f"{name}: an item gets a 12px dot, and a mark takes its place", first["dot"] == [12, "solid"] and current["mark"] and not current["dot"], (first, current))
+        check(f"{name}: the line runs the height of its item, and the last item has none",
+              all(item["line"] and item["height"] - item["line"][0] < 40 for item in (first, current)) and not coming["line"], (first, current, coming))
+        check(f"{name}: the line is under the marks, on the start side", all(item["lineStart"] == 11 for item in (first, current)), [i["lineStart"] for i in (first, current)])
+        check(f"{name}: words start beside the marks, on the start side", all(30 <= item["indent"] <= 40 for item in (first, current, coming)), [i["indent"] for i in (first, current, coming)])
+        check(f"{name}: the current item has a ring", current["outline"] == "solid" and first["outline"] == "none", (current["outline"], first["outline"]))
+        check(f"{name}: a coming item is hollow and dashed, as is the line up to it",
+              coming["dot"][1] == "dashed" and current["line"][1] == "dashed" and first["line"][1] == "solid", (coming, current["line"]))
+        check(f"{name}: nothing sticks out", page.evaluate(FITS))
+        check_axe(page, name)
+        page.evaluate("document.querySelector('.dp-timeline').lastElementChild.hidden = true")
+        check(f"{name}: no line leads to a hidden item", page.evaluate(TIMELINE_PARTS)[1]["line"] is False)
+        page.evaluate("document.querySelectorAll('.dp-timeline-item > :not(.dp-timeline-mark)').forEach((words) => words.remove())")
+        check(f"{name}: empty items keep their marks apart", all(item["height"] >= 40 for item in page.evaluate(
+            "[...document.querySelectorAll('.dp-timeline > :not([hidden])')].map((item) => ({ height: item.offsetHeight }))")))
+        page.context.close()
+
+
+def avatar_fixture():
+    wide = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='40'%3E%3Crect width='100%25' height='100%25' fill='teal'/%3E%3C/svg%3E"
+    tall = wide.replace("width='90' height='40'", "width='40' height='90'")
+    square = wide.replace("width='90'", "width='40'")
+    stacked = "".join(f'<li><a class="dp-avatar" href="#a"><span aria-hidden="true">S{n}</span><span class="dp-hidden">Sample {n}</span></a></li>' for n in range(9))
+    return f"""<main id="box" style="inline-size: 12rem">
+      <p><span class="dp-avatar" data-plain aria-hidden="true">SP</span> <span class="dp-avatar" data-set style="--dp-avatar-size: 5rem" aria-hidden="true">SP</span>
+        <span style="font-size: 2rem"><span class="dp-avatar" data-big-text aria-hidden="true">SP</span></span></p>
+      <p><span class="dp-avatar" data-picture><img src="{square}" alt="">SQ</span> <span class="dp-avatar" data-picture><img src="{tall}" alt="">TA</span>
+        <span class="dp-avatar" data-broken><img src="data:image/png;base64,AAAA" alt="">BR</span></p>
+      <ul class="dp-avatars" aria-label="Sample team">{stacked}<li><span class="dp-avatar" data-more><span aria-hidden="true">+3</span><span class="dp-hidden">and 3 more</span></span></li></ul></main>"""
+
+
+def avatar_uses():
+    person = '<span class="dp-avatar" aria-hidden="true">SP</span> Sample Person'
+    stack = ('<ul class="dp-avatars" aria-label="Sample team"><li><a class="dp-avatar" href="#a"><span aria-hidden="true">AE</span>'
+             '<span class="dp-hidden">Ada Example</span></a></li><li><span class="dp-avatar"><span aria-hidden="true">+2</span>'
+             '<span class="dp-hidden">and 2 more</span></span></li></ul>')
+    return f"""<header class="dp-nav"><a class="dp-nav-brand" href="#a">Sample shop</a>
+        <a class="dp-avatar" href="#a"><span aria-hidden="true">SP</span><span class="dp-hidden">Your account</span></a></header>
+      <main id="box">
+      <ul class="dp-list"><li class="dp-list-item"><h2 class="dp-list-title">{person}</h2><p class="dp-list-text">In a list row</p></li></ul>
+      <article><div class="dp-cluster">{person}</div><p>A sample comment.</p></article>
+      <div class="dp-card"><h2 class="dp-card-title">In a card</h2>{stack}</div>
+      <table class="dp-table"><caption>In a table cell</caption><thead><tr><th scope="col">Person</th><th scope="col">Team</th></tr></thead>
+        <tbody><tr><th scope="row">{person}</th><td data-label="Team">{stack}</td></tr></tbody></table></main>"""
+
+
+def avatar(browser):
+    """Avatars: size from text or setting, pictures over initials, the stack's wrapping, names, right to left and the listed uses"""
+    check_uses(browser, "avatar", avatar_uses(), ".dp-avatar, .dp-avatars")
+    # width, height and initials, each as a multiple of the text size around the avatar
+    size = """(s) => { const a = document.querySelector(s), text = parseFloat(getComputedStyle(a.parentElement).fontSize);
+        return [a.offsetWidth, a.offsetHeight, parseFloat(getComputedStyle(a).fontSize)].map((px) => Math.round(px / text * 10) / 10); }"""
+    for direction in ("ltr", "rtl"):
+        page = part_page(browser, avatar_fixture(), 800)
+        page.evaluate("(d) => document.documentElement.dir = d", direction)
+        name = f"avatar {direction}"
+        plain, big = page.evaluate(size, "[data-plain]"), page.evaluate(size, "[data-big-text]")
+        check(f"{name}: 2.5 times the text, initials the text's size", plain == [2.5, 2.5, 1], plain)
+        check(f"{name}: bigger text around it, bigger avatar", big == [2.5, 2.5, 1], big)
+        chosen = page.evaluate("""(() => { const a = document.querySelector('[data-set]'), root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            return [a.offsetWidth / root, parseFloat(getComputedStyle(a).fontSize) / root]; })()""")
+        check(f"{name}: --dp-avatar-size sets it, and the initials grow", [round(x, 1) for x in chosen] == [5, 2], chosen)
+        filled = page.evaluate("[...document.querySelectorAll('[data-picture] img')].map((i) => [i.offsetWidth, i.offsetHeight, i.naturalWidth])")
+        check(f"{name}: a square and a tall picture fill the avatar", all(abs(f[0] - f[1]) <= 1 and f[0] >= 38 for f in filled) and all(f[2] for f in filled), filled)
+        broken = page.locator("[data-broken]").screenshot()
+        page.evaluate("document.querySelector('[data-broken] img').remove()")
+        differs = compare_pictures(page, broken, page.locator("[data-broken]").screenshot())
+        check(f"{name}: a broken picture draws nothing over the initials", differs["pixels"] == 0, differs)
+        boxes = page.evaluate("[...document.querySelectorAll('.dp-avatars .dp-avatar')].map((a) => a.getBoundingClientRect().toJSON())")
+        lines = sorted({round(box["top"]) for box in boxes})
+        side = "left" if direction == "ltr" else "right"
+        starts = [next(box[side] for box in boxes if round(box["top"]) == line) for line in lines]
+        check(f"{name}: a long stack wraps, and every line starts at the same place", len(lines) > 1 and max(starts) - min(starts) < 1, (lines, starts))
+        step = boxes[1]["left"] - boxes[0]["left"]
+        check(f"{name}: each laps over the one before, on the reading side", abs(step - (1 if direction == "ltr" else -1) * boxes[0]["width"] * 0.8) < 1, step)
+        check(f"{name}: nothing sticks out", page.evaluate(FITS))
+        plus_first = page.evaluate("""(() => { const text = document.querySelector('[data-more] span').firstChild, range = document.createRange();
+            const left = (at) => { range.setStart(text, at); range.setEnd(text, at + 1); return range.getBoundingClientRect().left; };
+            return left(0) < left(1); })()""")
+        check(f"{name}: the count reads +3, not 3+", plus_first)
+        check(f"{name}: a stack is read as names", page.get_by_role("link", name="Sample 4", exact=True).count() == 1)
+        page.locator(".dp-avatars a").nth(1).focus()
+        check(f"{name}: the focused one comes to the front", page.evaluate("""(() => { const a = document.activeElement, box = a.getBoundingClientRect();
+            return document.elementFromPoint(box.right - 3, box.top + box.height / 2) === a || a.contains(document.elementFromPoint(box.right - 3, box.top + box.height / 2)); })()"""))
+        check_axe(page, name)
+        page.context.close()
+
+
+def chip_fixture():
+    def removable(tag, word):
+        return (f'<{tag} class="dp-chip" data-word="{word}">{word} <button type="button" class="dp-close dp-close--small" '
+                f'data-dp-dismiss="" aria-label="Remove {word}" hidden></button></{tag}>')
+    return f"""<main id="box">
+      <h2>Filters</h2><ul class="dp-chips" data-list>{"".join(removable("li", word) for word in ("Apple", "Bread", "Cake"))}</ul>
+      <h2>Recipients</h2><div class="dp-chips" data-spans>{"".join(removable("span", word) for word in ("Dill", "Egg"))}</div>
+      <p><a class="dp-chip" href="#a">Go</a> <span class="dp-chip" data-long>a_very_long_tag_without_any_space_in_it_that_has_to_break_somewhere_in_a_narrow_box_or_stick_out</span></p></main>"""
+
+
+def chip_uses():
+    def chips(label, *words):
+        items = "".join(f'<li class="dp-chip">{word} <button type="button" class="dp-close dp-close--small" data-dp-dismiss="" '
+                        f'aria-label="Remove {word}" hidden></button></li>' for word in words)
+        return f'<ul class="dp-chips" aria-label="{label}">{items}</ul>'
+    return f"""<main id="box">
+      <div class="dp-cluster"><span>Filtered by</span>{chips("Filters", "Vegan", "Under 10 dollars")}</div>
+      <div class="dp-card"><h2 class="dp-card-title">In a card</h2>{chips("Made with", "Wheat", "Rye")}</div>
+      <table class="dp-table"><caption>In a table cell</caption><thead><tr><th scope="col">Sample item</th><th scope="col">Tags</th></tr></thead>
+        <tbody><tr><th scope="row">Sample loaf</th><td data-label="Tags">{chips("Tags", "New", "Seeded")}</td></tr></tbody></table>
+      <form action="#sent"><div class="dp-field"><label for="who">Add a recipient</label>{chips("Recipients", "Ada Example", "Noor Testcase")}
+        <input id="who" name="who"></div></form></main>"""
+
+
+def chip(browser):
+    """Chips: wrapping, targets, removing one with the focus moving on, right to left, a script-less page and the listed uses"""
+    focused = "document.activeElement.getAttribute('aria-label') || document.activeElement.textContent.trim()"
+    check_uses(browser, "chip", chip_uses(), ".dp-chip, .dp-chips", start=True)
+    page = part_page(browser, chip_uses(), 320, start=True)
+    for word, after in (("Vegan", "Under 10 dollars"), ("New", "Seeded"), ("Ada Example", "Noor Testcase")):
+        page.get_by_role("button", name=f"Remove {word}").press("Enter")
+        page.get_by_role("button", name=f"Remove {word}").wait_for(state="hidden")
+        check(f"chip uses: after {word}, focus goes to the next chip of the same row", page.evaluate(focused) == f"Remove {after}", page.evaluate(focused))
+    page.get_by_role("button", name="Remove Noor Testcase").press("Enter")
+    page.get_by_role("button", name="Remove Noor Testcase").wait_for(state="hidden")
+    check("chip uses: after a field's last value, focus goes to its input", page.evaluate("document.activeElement.id") == "who", page.evaluate("document.activeElement.outerHTML.slice(0, 80)"))
+    check("chip uses: removing a field's value doesn't send the form", not page.url.endswith("#sent"), page.url)
+    page.context.close()
+    page = part_page(browser, chip_fixture(), 320)
+    check("chip: without the script no remove button shows", page.locator(".dp-close:visible").count() == 0)
+    page.context.close()
+    for direction in ("ltr", "rtl"):
+        page = part_page(browser, chip_fixture(), 320, start=True)
+        page.evaluate("(d) => document.documentElement.dir = d", direction)
+        name = f"chip {direction}"
+        check(f"{name}: a long one wraps and nothing sticks out", page.evaluate(FITS)
+              and page.locator("[data-long]").bounding_box()["height"] > 40)
+        small = page.evaluate("[...document.querySelectorAll('#box :is(a, button)')].map((c) => [c.offsetWidth, c.offsetHeight]).filter(([w, h]) => w < 24 || h < 24)")
+        check(f"{name}: links and remove buttons are at least 24px", not small, small)
+        words, button = page.locator('[data-word="Apple"]').bounding_box(), page.get_by_role("button", name="Remove Apple").bounding_box()
+        check(f"{name}: the remove button is at the end of its chip",
+              (button["x"] > words["x"] + words["width"] / 2) == (direction == "ltr"), (words, button))
+        check_axe(page, name)
+        page.get_by_role("button", name="Remove Apple").focus()
+        page.keyboard.press("Enter")
+        page.locator('[data-word="Apple"]').wait_for(state="hidden")
+        check(f"{name}: focus goes to the next chip's button", page.evaluate(focused) == "Remove Bread", page.evaluate(focused))
+        page.wait_for_function("document.getElementById('dp-status')?.textContent === 'Apple removed'")
+        check(f"{name}: and the removal is announced", True)
+        page.get_by_role("button", name="Remove Dill").focus()
+        page.keyboard.press("Enter")
+        page.locator('[data-word="Dill"]').wait_for(state="hidden")
+        check(f"{name}: a row of spans does the same", page.evaluate(focused) == "Remove Egg", page.evaluate(focused))
+        page.keyboard.press("Enter")
+        page.locator('[data-word="Egg"]').wait_for(state="hidden")
+        check(f"{name}: after the last one focus goes to the heading", page.evaluate(focused) == "Recipients", page.evaluate(focused))
+        page.evaluate("document.addEventListener('dp:dismiss', (event) => event.preventDefault())")
+        page.get_by_role("button", name="Remove Cake").click()
+        check(f"{name}: preventDefault on dp:dismiss keeps a chip", page.locator('[data-word="Cake"]').is_visible())
+        check(f"{name}: no errors", not page.problems, page.problems[:2])
+        page.context.close()
+    page = part_page(browser, chip_fixture(), 800, start=True)
+    page.get_by_role("button", name="Remove Apple").click()
+    page.locator('[data-word="Apple"]').wait_for(state="hidden")
+    page.wait_for_timeout(300)  # the status line gets its text a moment later
+    said = page.evaluate("document.getElementById('dp-status').textContent")
+    check("chip: a mouse click announces the removal too", said == "Apple removed", said)
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

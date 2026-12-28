@@ -5,6 +5,8 @@ Website parts that come in two versions from the same HTML.
 - **Basic** is flat and light: strong type, clear layout, plain color. Good for a small site that has to be fast and easy to keep up.
 - **Rendered** adds depth: glass, cards that tilt, color that flows behind the page and 3D objects made in Blender.
 
+![The same sample coffee order in both versions. In Basic the cards are flat, on one plain color. In Rendered they stand off a flowing background with soft shadows, a glass edge and rounder buttons.](https://raw.githubusercontent.com/ChristianRodriguez46/depth-ui/main/assets/readme/basic-and-rendered.webp)
+
 You switch between them with one word. Nothing in your page has to be rewritten, and a browser that can't show the effects gets Basic by itself.
 
 It is plain CSS and small JavaScript files. You can link it from a CDN, unzip it into your site, or install it from npm. There is nothing to build.
@@ -133,13 +135,27 @@ These are the ones people reach for first:
 | `--dp-link` | The color of text links |
 | `--dp-radius-l` | How round big things like cards and the hero are |
 
-The full list is in [`src/css/tokens.css`](src/css/tokens.css) and the three files in `src/css/themes/`. The [Themes page](https://christianrodriguez46.github.io/depth-ui/docs/themes.html) shows each one.
+You can also set:
+
+- `data-dp-depth`, from `0` to `5` on any surface, sets how far it stands off the page. See [Depth levels](https://christianrodriguez46.github.io/depth-ui/docs/depth.html).
+- `--dp-field-fill`, `--dp-field-line` and `--dp-field-radius` set the fill, edge and corners of form fields. See [Form](https://christianrodriguez46.github.io/depth-ui/docs/form.html#restyle).
+
+The full list of theme tokens is in [`src/css/tokens.css`](src/css/tokens.css) and the three files in `src/css/themes/`. The [Themes page](https://christianrodriguez46.github.io/depth-ui/docs/themes.html) shows each one.
 
 The library sits in CSS layers, and anything outside a layer beats it. That also goes for a reset such as `* { margin: 0 }`, so put a reset in a layer of its own, before the library: `@layer reset { ... }`.
 
 ## The parts
 
-Button, card, tiles, list, table, gallery, navigation, hero, form, skeletons, accessibility panel, 3D object and backdrops. Each has a page in the [docs](https://christianrodriguez46.github.io/depth-ui/docs/) with a live preview, code to copy and every state. To see the docs, run this in the repo and open `http://localhost:8000/docs/`:
+- **Lay out a page:** [Stack, cluster, split, grid](https://christianrodriguez46.github.io/depth-ui/docs/layout.html), [Tiles](https://christianrodriguez46.github.io/depth-ui/docs/tiles.html), [Hero](https://christianrodriguez46.github.io/depth-ui/docs/hero.html)
+- **Show content:** [Card](https://christianrodriguez46.github.io/depth-ui/docs/card.html), [List, table, gallery](https://christianrodriguez46.github.io/depth-ui/docs/list.html), [Table](https://christianrodriguez46.github.io/depth-ui/docs/table.html), [Accordion](https://christianrodriguez46.github.io/depth-ui/docs/accordion.html), [Badge](https://christianrodriguez46.github.io/depth-ui/docs/badge.html), [Description list](https://christianrodriguez46.github.io/depth-ui/docs/description-list.html), [Timeline](https://christianrodriguez46.github.io/depth-ui/docs/timeline.html), [Avatar](https://christianrodriguez46.github.io/depth-ui/docs/avatar.html), [Chip](https://christianrodriguez46.github.io/depth-ui/docs/chip.html)
+- **Let people act:** [Button](https://christianrodriguez46.github.io/depth-ui/docs/button.html), [Button group](https://christianrodriguez46.github.io/depth-ui/docs/button-group.html), [Close button](https://christianrodriguez46.github.io/depth-ui/docs/close.html), [Dropdown menu](https://christianrodriguez46.github.io/depth-ui/docs/menu.html)
+- **Fill in a form:** [Form](https://christianrodriguez46.github.io/depth-ui/docs/form.html), [Field extras](https://christianrodriguez46.github.io/depth-ui/docs/fields.html)
+- **Move around the site:** [Navigation](https://christianrodriguez46.github.io/depth-ui/docs/navigation.html), [Sidebar](https://christianrodriguez46.github.io/depth-ui/docs/sidebar.html), [Breadcrumb](https://christianrodriguez46.github.io/depth-ui/docs/breadcrumb.html)
+- **Say what's happening:** [Toast](https://christianrodriguez46.github.io/depth-ui/docs/toast.html), [Progress](https://christianrodriguez46.github.io/depth-ui/docs/progress.html), [Spinner](https://christianrodriguez46.github.io/depth-ui/docs/spinner.html), [Loading](https://christianrodriguez46.github.io/depth-ui/docs/loading.html), [Alert](https://christianrodriguez46.github.io/depth-ui/docs/alert.html), [Empty and error states](https://christianrodriguez46.github.io/depth-ui/docs/states.html), [Progress ring](https://christianrodriguez46.github.io/depth-ui/docs/progress-ring.html), [Meter](https://christianrodriguez46.github.io/depth-ui/docs/meter.html)
+- **Show something on top:** [Dialog](https://christianrodriguez46.github.io/depth-ui/docs/dialog.html)
+- **Change the look:** [Themes](https://christianrodriguez46.github.io/depth-ui/docs/themes.html), [Depth levels](https://christianrodriguez46.github.io/depth-ui/docs/depth.html), [Motion](https://christianrodriguez46.github.io/depth-ui/docs/motion.html), [3D object](https://christianrodriguez46.github.io/depth-ui/docs/object.html), [Accessibility panel](https://christianrodriguez46.github.io/depth-ui/docs/panel.html)
+
+Each part's page in the [docs](https://christianrodriguez46.github.io/depth-ui/docs/) has a live preview, code to copy and every state. To read them from your own copy, run this in the repo and open `http://localhost:8000/docs/`:
 
 ```
 python -m http.server
@@ -182,8 +198,8 @@ dp.start();
 
 | Name | What it does |
 |---|---|
-| `dp.start(options)` | Starts everything on the page once: saved settings, navigation, forms with `data-dp-form`, 3D objects, the accessibility panel, Rendered. `{ panel: false }` leaves the panel out; then give visitors your own motion switch (`dp.settings.set({ motion: 'off' })`) or keep motion off. |
-| `dp.refresh(part)` | Sets up content added later, inside `part`. Safe to call again: nothing is set up twice. It also stops the effects of parts you took off the page. |
+| `dp.start(options)` | Starts everything on the page once: saved settings, the status line for screen readers, navigation, forms with `data-dp-form`, 3D objects, the accessibility panel and Rendered. `{ panel: { versions: true } }` adds the Basic / Rendered choice to the panel. `{ panel: false }` leaves the panel out; then give visitors your own motion switch (`dp.settings.set({ motion: 'off' })`) or keep motion off. |
+| `dp.refresh(part)` | Sets up content added after `start()`: navigation, menu buttons, forms with `data-dp-form`, fields, tables, `data-dp-dismiss` buttons, 3D objects and the Rendered effects. Call it once the content is on the page, as often as you like. Without `part` it does the whole page. It also stops the effects of parts you took off the page. |
 | `dp.fill(element, { name, source, skeleton, render, isEmpty, count })` | Loads content into a region, with a skeleton, the empty state and the error state. |
 | `dp.showState(element, state)` | Sets a region to `'loading'`, `'ready'`, `'empty'` or `'error'` by hand. |
 | `dp.fetchJson(url, signal)` | Gets a JSON file, and fails clearly on a server error. |
@@ -191,14 +207,15 @@ dp.start();
 | `dp.skeletons.cards()`, `.list()`, `.table()`, `.form()`, `.nav()`, `.gallery()`, `.hero()` | Ready-made skeletons. |
 | `dp.enhanceForm(form, { send, sent, failed })` | Checks a form's answers in the page and shows sending, sent and failed. |
 | `dp.addSettingsPanel(options)` | Adds the accessibility panel, if `start()` left it out. |
+| `dp.toast(message, { tone, action, timed })` | Shows a short message in a corner and reads it out. It stays until it is closed, unless you pass `timed: true` or the `toasts` setting is `'timed'`. An error, or a toast with an `action` such as Undo, always stays. |
 | `dp.announce(message)` | Reads a short message out to screen readers, from inside an open modal dialog too. |
-| `dp.settings.get(name)`, `.set(choices)`, `.reset()` | Reads and changes the visitor's settings, such as theme and look. |
+| `dp.settings.get(name)`, `.set(choices)`, `.reset()` | Reads and changes the visitor's settings, such as theme, look, text size and motion. `toasts` is `'stay'` to keep every toast until it is closed, or `'timed'` to let them close by themselves. |
 | `dp.isDark()`, `dp.prefersReducedMotion()` | Whether the page is dark now, and whether things should stay still. |
 | `await dp.settled(element, { subtree })` | Waits for an element's transitions and animations to end. At once when motion is off or the tab is hidden; loops are not waited for. |
-| `await dp.hide(element, { said })` | Hides an element after its leaving motion (`data-dp-leaving` while it goes). If focus was inside, it stays where the element was, and `said` is what a screen reader hears there. |
+| `await dp.hide(element, { said })` | Hides an element after its leaving motion (`data-dp-leaving` while it goes). If focus was inside, it moves on: to the next one when you hide a list item, a table row or something in a grid or tiles, else to the spot where the element was. `said` is what a screen reader hears then. |
 | `dp.version` | The Depth UI version, such as `'0.6.0'`. |
 
-`render` gives back elements, text, or a list of them. Text is shown as text, even when it looks like HTML, so words from a visitor stay words. For HTML you wrote yourself, give back `dp.html('<p>...</p>')`. Never wrap text or data from a server or a visitor in it.
+`render` gives back elements, text, or a list of them. Text is shown as text, even when it looks like HTML, so words from a visitor stay words. For HTML you wrote yourself, give back `dp.html('<p>...</p>')`. Never wrap text or data from a server or a visitor in it. The [JavaScript reference](https://christianrodriguez46.github.io/depth-ui/docs/javascript.html) has every function with its arguments and examples.
 
 ## 3D objects
 
@@ -224,17 +241,17 @@ Each release has a number, and [CHANGELOG.md](CHANGELOG.md) says what changed. W
 |---|---|
 | Rebuild `dist` after changing `src` | `npm run build` (the CSS and scripts, then the type files) |
 | Run the unit tests, in Node | `npm run test:unit` |
-| Run the browser tests | `uv run --with playwright --with axe-playwright-python python tests/check.py` |
-| Check the npm package in a Vite project | `uv run --with playwright python tests/package.py` |
+| Run the browser tests | `uv run --with-requirements tests/requirements.txt python tests/check.py` |
+| Check the npm package in a Vite project | `uv run --with-requirements tests/requirements.txt python tests/package.py` |
 | Make the zip for a release | `python tools/build.py --zip` |
 
 [MAP.md](MAP.md) says where everything is. [ROADMAP.md](ROADMAP.md) says what comes next.
 
-To make a release: change the version in `package.json`, add its part to the changelog, rebuild, run the tests, commit and push to `main`. GitHub then makes the tag and the zip, and publishes the release ([release.yml](.github/workflows/release.yml)).
+How a release is made is in [CONTRIBUTING.md](CONTRIBUTING.md#releases).
 
 ## Browsers
 
-Current Chrome, Edge, Safari and Firefox. Glass that bends what is behind it shows in Chrome, Edge and Opera; the others get frosted glass. Browsers from before 2024 get the light colors of Basic.
+Current Chrome, Edge, Safari and Firefox. Glass that bends what is behind it shows in Chrome, Edge and Opera; the others get frosted glass. Browsers from before May 2024 get the light colors of Basic.
 
 ## License
 

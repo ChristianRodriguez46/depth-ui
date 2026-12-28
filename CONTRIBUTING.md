@@ -125,6 +125,7 @@ Check these for a new part, and for a changed one:
 - [ ] A browser check in `tests/check.py`.
 - [ ] Types: JSDoc on anything it exports.
 - [ ] Its name in the API test, `tests/unit/api.test.js`.
+- [ ] Its place in `README.md`: a new part in "The parts", a new function in "The JavaScript". `tests/unit/readme.test.js` checks both.
 - [ ] Its entries in `src/editor-help.json`.
 - [ ] A look in Basic and Rendered, in all three themes, light and dark.
 - [ ] A look on a deep card and on a spark card (`dp-card--deep`, `dp-card--spark`).

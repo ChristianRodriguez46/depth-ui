@@ -452,6 +452,18 @@
     {
       "name": "--dp-menu-out",
       "description": "How long a dropdown menu takes to close."
+    },
+    {
+      "name": "--dp-description-list-term-width",
+      "description": "How wide the column of terms is beside the values. 12rem unless you change it."
+    },
+    {
+      "name": "--dp-timeline-mark-size",
+      "description": "The width and height of a timeline's marks. 1.5rem unless you change it."
+    },
+    {
+      "name": "--dp-avatar-size",
+      "description": "The width and height of an avatar. 2.5 times the text around it unless you set it."
     }
   ]
 }

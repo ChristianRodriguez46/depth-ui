@@ -78,6 +78,30 @@
                     "title": "Badge",
                     "also": ["components"],
                     "about": "A short status, count or tag, sized from the text around it."
+                },
+                {
+                    "file": "description-list.html",
+                    "title": "Description list",
+                    "also": ["components"],
+                    "about": "Terms and values, side by side with room and stacked when narrow."
+                },
+                {
+                    "file": "timeline.html",
+                    "title": "Timeline",
+                    "also": ["components"],
+                    "about": "Events in order, each with a mark and a line to the next."
+                },
+                {
+                    "file": "avatar.html",
+                    "title": "Avatar",
+                    "also": ["components"],
+                    "about": "A picture, initials or an icon for a person, alone or in a stack."
+                },
+                {
+                    "file": "chip.html",
+                    "title": "Chip",
+                    "also": ["components"],
+                    "about": "A tag, a link or a removable item, in a row that wraps."
                 }
             ]
         },
