@@ -1,6 +1,6 @@
 # Roadmap
 
-What's built, what's next, and in what order. Updated 27 December 2026, after 0.6.0.
+What's built, what's next, and in what order. Updated 28 December 2026, after 0.7.0.
 
 The order is simple: finish and refine the parts there are, then add more parts, then give them more looks. A variant of a part that isn't solid yet only copies its problems. Each step ends in a small release, so the site and the CDN links keep working. Version numbers below are the plan, not a promise.
 
@@ -10,17 +10,18 @@ The order is simple: finish and refine the parts there are, then add more parts,
 flowchart TD
     v050["<b>0.5.0</b> · Released<br/>Sidebar, dropdown menu, data tables"]
     v060["<b>0.6.0</b> · Released<br/>Tiles, cards, depth levels, buttons, fields,<br/>contrast, focus, toasts, docs"]
-    v070["<b>0.7.0</b> · Everyday parts and forms<br/>Tabs, tooltip, alert, chips, more cards,<br/>forms to copy, docs you can play with"]
-    v080["<b>0.8.0</b> · Shape, light and motion<br/>Cutouts, corners, glass, materials"]
-    v090["<b>0.9.0</b> · Themes and whole pages<br/>Four looks, builder, starter pages, framework guides"]
+    v070["<b>0.7.0</b> · Released<br/>Tabs, pagination, steps, alert, banner,<br/>chips, avatars, timeline, meter, ring"]
+    v080["<b>0.8.0</b> · More parts and forms<br/>Tooltip, popover, drawer, search, date,<br/>forms to copy, step form"]
+    v090["<b>0.9.0</b> · Shape, light and motion<br/>Cutouts, corners, glass, materials"]
+    v0100["<b>0.10.0</b> · Themes and whole pages<br/>Four looks, builder, starter pages, framework guides"]
     v100["<b>1.0.0</b> · Stable<br/>Names frozen, nothing new"]
-    v050 --> v060 --> v070 --> v080 --> v090 --> v100
+    v050 --> v060 --> v070 --> v080 --> v090 --> v0100 --> v100
 
     classDef done fill:#1f6f4a,stroke:#1f6f4a,color:#ffffff
     classDef testing fill:#8a4b00,stroke:#8a4b00,color:#ffffff
     classDef later fill:#3d4b63,stroke:#3d4b63,color:#ffffff
-    class v050,v060 done
-    class v070,v080,v090,v100 later
+    class v050,v060,v070 done
+    class v080,v090,v0100,v100 later
 ```
 
 Green is released, blue-gray is still to come.
@@ -49,19 +50,19 @@ flowchart TD
     class rendered,theme,script extra
 ```
 
-## Where it stands (0.6.0)
+## Where it stands (0.7.0)
 
 | Area | What's there |
 |---|---|
 | Layout | `dp-stack`, `dp-cluster`, `dp-split`, `dp-grid`, cards with a head row and a picture above, beside or behind, and tiles with tall sizes and tighter packing |
 | Actions | Buttons, button groups and toggles, close button |
 | Forms | Fields, choices, switch, input groups, one-time code, show password, character count, form messages |
-| Navigation | Four nav bars, breadcrumb, sidebar with a rail, dropdown menu |
+| Navigation | Four nav bars, breadcrumb, sidebar with a rail, dropdown menu, tabs, pagination, steps |
 | Overlays | Dialog, side dialog, sheet, toast, the settings panel |
-| Feedback | Badge, spinner, progress, loading placeholders |
-| Content | Accordion, list, data table with sorting, gallery, hero, 3D object |
+| Feedback | Badge, spinner, progress bar and ring, meter, alert and banner, empty and error states, loading placeholders |
+| Content | Accordion, list, data table with sorting, gallery, hero, 3D object, chips, avatars, timeline, description list |
 | Looks | Basic and Rendered; Fig, Orchard and Harbor in light and dark; depth levels from sunken to topmost; readable on every surface |
-| Tools | npm with types, editor help, CDN with hashes, a tested Vite example; docs grouped by task, with search that finds class names |
+| Tools | npm with types, editor help, CDN with hashes, a tested Vite example; docs grouped by task, with search that finds class names, and pages that show one example at a time |
 
 ## 0.5.0: finish what's started (released)
 
@@ -72,7 +73,7 @@ flowchart TD
 
 ## 0.6.0: refine the parts there are (released)
 
-These come before any new part. They were split from the everyday parts, which are now 0.7.0, so the fixes don't wait for everything else.
+These came before any new part, so the fixes didn't wait for everything else.
 
 | Part | State |
 |---|---|
@@ -106,23 +107,31 @@ Done.
 - Pages grouped by what you want to do, and one JavaScript reference.
 - Search that also finds classes, attributes and `--dp-*` names.
 
-## 0.7.0: everyday parts, forms and docs
+## 0.7.0: everyday parts (released)
 
-Three stages, each tested as a whole before the next one starts. Forms have a stage of their own because they are the largest.
+- **Navigation:** tabs, pagination and steps.
+- **Feedback:** alert and banner, empty and error states, progress ring and meter.
+- **Content:** chips, avatars and avatar stacks, timeline and description list.
+- **Docs you can play with:** every new page, and the tiles page, open with the part itself and one example at a time, with what you look up folded below. Old links still open the right example.
+
+## 0.8.0: the rest of the everyday parts, and forms
+
+Two stages, each tested as a whole before the next one starts.
 
 ### Stage 1: the rest of the everyday parts
 
-- **Navigation:** tabs, pagination, steps, a menu inside a menu that stays open while the pointer moves to it
+- **Navigation:** a menu inside a menu that stays open while the pointer moves to it
 - **Overlays:** tooltip, popover, drawer, action sheet, all sharing one way to place and close themselves
-- **Feedback:** alert, banner, empty and error states, progress ring and meter
-- **Content:** chips, avatars and avatar stacks, list group, timeline, description list
+- **Fields everyone uses:** search, date and time
+- **Content:** list group
 - **Cards:** selectable, metric, product, profile, ticket, pricing
 - **Utilities:** an optional file with spacing, sizing, flex, grid, type, color and border classes. Pages that don't load it pay nothing.
 - **Tiles, an idea:** `dp-tiles--cols-2` for two columns, set once on the grid instead of `dp-tile--half` on every tile.
+- **Docs:** the older part pages get the same one-example-at-a-time layout, a few at a time.
 
 ### Stage 2: forms
 
-- **New fields:** search, slider, rating, date and time, file upload that shows the progress you give it, and more field looks (filled, underline, recessed, raised, pill).
+- **New fields:** slider, rating, file upload that shows the progress you give it, and more field looks (filled, underline, recessed, raised, pill).
 - **Form types,** layouts that any form can use:
   - one page, step by step, and grouped sections
   - beside a picture or a message, in one column on a phone
@@ -156,16 +165,9 @@ Three stages, each tested as a whole before the next one starts. Forms have a st
   - The security code has four digits for American Express and three for the others.
   - It never sends, saves or logs the number, and never puts it in an event: events say only the type, and whether the number is complete and passes. It is tested only with published test numbers, and gets a security read.
 
-### Stage 3: docs you can play with
+- **Forms get their own group in the docs menu:** fields, form layouts, step by step, forms to copy, the payment form, and checking and errors. Old links keep working.
 
-- **Every part page opens with the part itself,** live, with a few clear choices and a size you can drag. The code beside it changes along.
-- **Then a few real uses,** each with a short title and its code folded away.
-- **What you look up comes last:** classes and settings, states, keyboard, JavaScript and restyling. It's folded or on a second view, and search and direct links still find it.
-- **One page first,** tried in Basic and Rendered, on a phone and on a desktop. The rest follow once it works for a first visit and for looking something up.
-- **Forms get their own group in the menu:** fields, form layouts, step by step, forms to copy, the payment form, and checking and errors. Old links keep working.
-- **Still fast, and readable without the script.**
-
-## 0.8.0: shape, light and motion
+## 0.9.0: shape, light and motion
 
 This is what should make a page recognizable as Depth UI.
 
@@ -176,7 +178,7 @@ This is what should make a page recognizable as Depth UI.
 - **Motion.** A small set to choose from: fade, slide, spring, fold, flip, and growing out of the button that was pressed. Each can be interrupted, and each has a still version.
 - **Effects.** Folds and hills, grain, glow and reveal, drawn in the browser in the theme's colors.
 
-## 0.9.0: themes, a builder and whole pages
+## 0.10.0: themes, a builder and whole pages
 
 - **Themes from one color,** light and dark, that check their own contrast. More font pairs, each font credited to its source.
 - **Looks.** Presets that change type, shape, surface and motion, not only the color. Start with four that are far apart: Swiss, neo-brutalist, soft clay and hardware. Each loads separately, and nothing is forced on a page.
