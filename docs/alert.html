@@ -90,86 +90,94 @@
     <h3 id="alert-tones-title">Tones</h3>
     <p class="doc-prose">Each tone has its own mark and a word for screen readers, so it does not rest on color alone. Say what happened in the title or text too.</p>
     <div class="doc-preview" data-dp-content data-doc-preview>
-        <div class="dp-alert">
-            <p class="dp-alert-title">Sample news</p>
-            <p class="dp-alert-text">A new sample menu starts on Monday.</p>
-            <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
-        </div>
-        <div class="dp-alert dp-alert--ok">
-            <span class="dp-alert-icon"><span class="dp-hidden">Done:</span></span>
-            <p class="dp-alert-title">Booking saved</p>
-            <p class="dp-alert-text">Your sample table is held for two.</p>
-            <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
-        </div>
-        <div class="dp-alert dp-alert--danger">
-            <span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span>
-            <p class="dp-alert-title">Payment did not go through</p>
-            <p class="dp-alert-text">Nothing was charged. Check the sample card number and try again.</p>
-            <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+        <div class="dp-stack">
+            <div class="dp-alert">
+                <p class="dp-alert-title">Sample news</p>
+                <p class="dp-alert-text">A new sample menu starts on Monday.</p>
+                <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+            </div>
+            <div class="dp-alert dp-alert--ok">
+                <span class="dp-alert-icon"><span class="dp-hidden">Done:</span></span>
+                <p class="dp-alert-title">Booking saved</p>
+                <p class="dp-alert-text">Your sample table is held for two.</p>
+                <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+            </div>
+            <div class="dp-alert dp-alert--danger">
+                <span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span>
+                <p class="dp-alert-title">Payment did not go through</p>
+                <p class="dp-alert-text">Nothing was charged. Check the sample card number and try again.</p>
+                <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+            </div>
         </div>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tones" data-doc-code><code>&lt;div class="dp-alert"&gt;
-    &lt;p class="dp-alert-title"&gt;Sample news&lt;/p&gt;
-    &lt;p class="dp-alert-text"&gt;A new sample menu starts on Monday.&lt;/p&gt;
-    &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
-&lt;/div&gt;
-&lt;div class="dp-alert dp-alert--ok"&gt;
-    &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Done:&lt;/span&gt;&lt;/span&gt;
-    &lt;p class="dp-alert-title"&gt;Booking saved&lt;/p&gt;
-    &lt;p class="dp-alert-text"&gt;Your sample table is held for two.&lt;/p&gt;
-    &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
-&lt;/div&gt;
-&lt;div class="dp-alert dp-alert--danger"&gt;
-    &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Error:&lt;/span&gt;&lt;/span&gt;
-    &lt;p class="dp-alert-title"&gt;Payment did not go through&lt;/p&gt;
-    &lt;p class="dp-alert-text"&gt;Nothing was charged. Check the sample card number and try again.&lt;/p&gt;
-    &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Tones" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    &lt;div class="dp-alert"&gt;
+        &lt;p class="dp-alert-title"&gt;Sample news&lt;/p&gt;
+        &lt;p class="dp-alert-text"&gt;A new sample menu starts on Monday.&lt;/p&gt;
+        &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-alert dp-alert--ok"&gt;
+        &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Done:&lt;/span&gt;&lt;/span&gt;
+        &lt;p class="dp-alert-title"&gt;Booking saved&lt;/p&gt;
+        &lt;p class="dp-alert-text"&gt;Your sample table is held for two.&lt;/p&gt;
+        &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-alert dp-alert--danger"&gt;
+        &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Error:&lt;/span&gt;&lt;/span&gt;
+        &lt;p class="dp-alert-title"&gt;Payment did not go through&lt;/p&gt;
+        &lt;p class="dp-alert-text"&gt;Nothing was charged. Check the sample card number and try again.&lt;/p&gt;
+        &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+    &lt;/div&gt;
 &lt;/div&gt;</code></pre></div>
 </section><section class="doc-example" data-doc-example="alert-scene" data-doc-topic="In a card" aria-labelledby="alert-scene-title">
     <h3 id="alert-scene-title">In a card</h3>
     <p class="doc-prose">On a deep or spark card the alert takes the card's color.</p>
     <div class="doc-preview" data-dp-content data-doc-preview>
-        <div class="dp-card dp-card--deep">
-            <h4 class="dp-card-title">Sample account</h4>
-            <div class="dp-alert dp-alert--danger">
-                <span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span>
-                <p class="dp-alert-title">Your address is missing</p>
-                <p class="dp-alert-text">Add one so sample orders can reach you.</p>
-                <div class="dp-actions">
-                    <button type="button" class="dp-button dp-button--small">Add address</button>
+        <div class="dp-stack">
+            <div class="dp-card dp-card--deep">
+                <h4 class="dp-card-title">Sample account</h4>
+                <div class="dp-alert dp-alert--danger">
+                    <span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span>
+                    <p class="dp-alert-title">Your address is missing</p>
+                    <p class="dp-alert-text">Add one so sample orders can reach you.</p>
+                    <div class="dp-actions">
+                        <button type="button" class="dp-button dp-button--small">Add address</button>
+                    </div>
+                    <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
                 </div>
-                <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+                <p class="dp-card-text">Two sample orders are waiting.</p>
             </div>
-            <p class="dp-card-text">Two sample orders are waiting.</p>
-        </div>
-        <div class="dp-card dp-card--spark">
-            <h4 class="dp-card-title">Sample pickup</h4>
-            <div class="dp-alert dp-alert--ok">
-                <span class="dp-alert-icon"><span class="dp-hidden">Done:</span></span>
-                <p class="dp-alert-text">Your sample order is ready at the counter.</p>
-                <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+            <div class="dp-card dp-card--spark">
+                <h4 class="dp-card-title">Sample pickup</h4>
+                <div class="dp-alert dp-alert--ok">
+                    <span class="dp-alert-icon"><span class="dp-hidden">Done:</span></span>
+                    <p class="dp-alert-text">Your sample order is ready at the counter.</p>
+                    <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
+                </div>
             </div>
         </div>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for In a card" data-doc-code><code>&lt;div class="dp-card dp-card--deep"&gt;
-    &lt;h4 class="dp-card-title"&gt;Sample account&lt;/h4&gt;
-    &lt;div class="dp-alert dp-alert--danger"&gt;
-        &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Error:&lt;/span&gt;&lt;/span&gt;
-        &lt;p class="dp-alert-title"&gt;Your address is missing&lt;/p&gt;
-        &lt;p class="dp-alert-text"&gt;Add one so sample orders can reach you.&lt;/p&gt;
-        &lt;div class="dp-actions"&gt;
-            &lt;button type="button" class="dp-button dp-button--small"&gt;Add address&lt;/button&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for In a card" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    &lt;div class="dp-card dp-card--deep"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample account&lt;/h4&gt;
+        &lt;div class="dp-alert dp-alert--danger"&gt;
+            &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Error:&lt;/span&gt;&lt;/span&gt;
+            &lt;p class="dp-alert-title"&gt;Your address is missing&lt;/p&gt;
+            &lt;p class="dp-alert-text"&gt;Add one so sample orders can reach you.&lt;/p&gt;
+            &lt;div class="dp-actions"&gt;
+                &lt;button type="button" class="dp-button dp-button--small"&gt;Add address&lt;/button&gt;
+            &lt;/div&gt;
+            &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
         &lt;/div&gt;
-        &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+        &lt;p class="dp-card-text"&gt;Two sample orders are waiting.&lt;/p&gt;
     &lt;/div&gt;
-    &lt;p class="dp-card-text"&gt;Two sample orders are waiting.&lt;/p&gt;
-&lt;/div&gt;
-&lt;div class="dp-card dp-card--spark"&gt;
-    &lt;h4 class="dp-card-title"&gt;Sample pickup&lt;/h4&gt;
-    &lt;div class="dp-alert dp-alert--ok"&gt;
-        &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Done:&lt;/span&gt;&lt;/span&gt;
-        &lt;p class="dp-alert-text"&gt;Your sample order is ready at the counter.&lt;/p&gt;
-        &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+    &lt;div class="dp-card dp-card--spark"&gt;
+        &lt;h4 class="dp-card-title"&gt;Sample pickup&lt;/h4&gt;
+        &lt;div class="dp-alert dp-alert--ok"&gt;
+            &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Done:&lt;/span&gt;&lt;/span&gt;
+            &lt;p class="dp-alert-text"&gt;Your sample order is ready at the counter.&lt;/p&gt;
+            &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
+        &lt;/div&gt;
     &lt;/div&gt;
 &lt;/div&gt;</code></pre></div>
 </section>
@@ -179,35 +187,39 @@
     <p class="doc-prose"><code>dp-alert--banner</code> is the same alert across the page. Put it at the top of the page or right under the navigation. It stays in the flow of the page and scrolls with it, so it never covers what has the keyboard's focus. In a box 34rem wide or more, the actions move beside the words.</p>
     <p class="doc-prose">Give it an icon and a tone the same way as any alert.</p>
     <div class="doc-preview" data-dp-content data-doc-preview>
-        <div class="dp-alert dp-alert--banner">
-            <p class="dp-alert-text">The sample shop is closed on Monday for a holiday.</p>
-            <div class="dp-actions">
-                <a class="dp-link" href="#javascript">See the sample hours</a>
+        <div class="dp-stack">
+            <div class="dp-alert dp-alert--banner">
+                <p class="dp-alert-text">The sample shop is closed on Monday for a holiday.</p>
+                <div class="dp-actions">
+                    <a class="dp-link" href="#javascript">See the sample hours</a>
+                </div>
+                <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
             </div>
-            <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden></button>
-        </div>
-        <div class="dp-alert dp-alert--danger dp-alert--banner">
-            <span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span>
-            <p class="dp-alert-title">You are offline</p>
-            <p class="dp-alert-text">Changes are kept on this device until you are back.</p>
-            <div class="dp-actions">
-                <button type="button" class="dp-button dp-button--small">Try again</button>
+            <div class="dp-alert dp-alert--danger dp-alert--banner">
+                <span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span>
+                <p class="dp-alert-title">You are offline</p>
+                <p class="dp-alert-text">Changes are kept on this device until you are back.</p>
+                <div class="dp-actions">
+                    <button type="button" class="dp-button dp-button--small">Try again</button>
+                </div>
             </div>
         </div>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A banner" data-doc-code><code>&lt;div class="dp-alert dp-alert--banner"&gt;
-    &lt;p class="dp-alert-text"&gt;The sample shop is closed on Monday for a holiday.&lt;/p&gt;
-    &lt;div class="dp-actions"&gt;
-        &lt;a class="dp-link" href="#javascript"&gt;See the sample hours&lt;/a&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for A banner" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    &lt;div class="dp-alert dp-alert--banner"&gt;
+        &lt;p class="dp-alert-text"&gt;The sample shop is closed on Monday for a holiday.&lt;/p&gt;
+        &lt;div class="dp-actions"&gt;
+            &lt;a class="dp-link" href="#javascript"&gt;See the sample hours&lt;/a&gt;
+        &lt;/div&gt;
+        &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
     &lt;/div&gt;
-    &lt;button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss hidden&gt;&lt;/button&gt;
-&lt;/div&gt;
-&lt;div class="dp-alert dp-alert--danger dp-alert--banner"&gt;
-    &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Error:&lt;/span&gt;&lt;/span&gt;
-    &lt;p class="dp-alert-title"&gt;You are offline&lt;/p&gt;
-    &lt;p class="dp-alert-text"&gt;Changes are kept on this device until you are back.&lt;/p&gt;
-    &lt;div class="dp-actions"&gt;
-        &lt;button type="button" class="dp-button dp-button--small"&gt;Try again&lt;/button&gt;
+    &lt;div class="dp-alert dp-alert--danger dp-alert--banner"&gt;
+        &lt;span class="dp-alert-icon"&gt;&lt;span class="dp-hidden"&gt;Error:&lt;/span&gt;&lt;/span&gt;
+        &lt;p class="dp-alert-title"&gt;You are offline&lt;/p&gt;
+        &lt;p class="dp-alert-text"&gt;Changes are kept on this device until you are back.&lt;/p&gt;
+        &lt;div class="dp-actions"&gt;
+            &lt;button type="button" class="dp-button dp-button--small"&gt;Try again&lt;/button&gt;
+        &lt;/div&gt;
     &lt;/div&gt;
 &lt;/div&gt;</code></pre></div>
 </section>

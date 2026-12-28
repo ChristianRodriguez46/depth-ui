@@ -357,7 +357,7 @@ export const names = JSON.parse(`[
 ["--dp-step-3", "The size of medium titles. It grows with the screen.", "themes.html#sizes"],
 ["--dp-step-4", "The size of the biggest titles. It grows with the screen.", "themes.html#sizes"],
 ["--dp-space-1", "The smallest space, 0.25rem.", "themes.html#sizes"],
-["--dp-space-2", "A small space, 0.5rem.", "button.html#restyle"],
+["--dp-space-2", "A small space, 0.5rem.", "chip.html#restyle"],
 ["--dp-space-3", "A space of 0.75rem.", "navigation.html#restyle"],
 ["--dp-space-4", "A normal space, 1rem.", "list.html#restyle"],
 ["--dp-space-5", "A space of 1.5rem.", "card.html#restyle"],

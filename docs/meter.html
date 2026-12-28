@@ -81,29 +81,33 @@
     <h3 id="meter-blocks-title">On color blocks</h3>
     <p class="doc-prose">On a deep or spark card the track is a plain surface.</p>
     <div class="doc-preview" data-dp-content data-doc-preview>
-        <div class="dp-card dp-card--deep">
-            <div>
-                <div class="dp-meter-label"><label for="on-deep">Sample coffee on a deep card</label><span>Low, 20%</span></div>
-                <meter class="dp-meter" id="on-deep" min="0" max="100" low="30" high="70" optimum="100" value="20">20 of 100</meter>
+        <div class="dp-stack">
+            <div class="dp-card dp-card--deep">
+                <div>
+                    <div class="dp-meter-label"><label for="on-deep">Sample coffee on a deep card</label><span>Low, 20%</span></div>
+                    <meter class="dp-meter" id="on-deep" min="0" max="100" low="30" high="70" optimum="100" value="20">20 of 100</meter>
+                </div>
             </div>
-        </div>
-        <div class="dp-card dp-card--spark">
-            <div>
-                <div class="dp-meter-label"><label for="on-spark">Sample coffee on a spark card</label><span>Low, 20%</span></div>
-                <meter class="dp-meter" id="on-spark" min="0" max="100" low="30" high="70" optimum="100" value="20">20 of 100</meter>
+            <div class="dp-card dp-card--spark">
+                <div>
+                    <div class="dp-meter-label"><label for="on-spark">Sample coffee on a spark card</label><span>Low, 20%</span></div>
+                    <meter class="dp-meter" id="on-spark" min="0" max="100" low="30" high="70" optimum="100" value="20">20 of 100</meter>
+                </div>
             </div>
         </div>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On color blocks" data-doc-code><code>&lt;div class="dp-card dp-card--deep"&gt;
-    &lt;div&gt;
-        &lt;div class="dp-meter-label"&gt;&lt;label for="on-deep"&gt;Sample coffee on a deep card&lt;/label&gt;&lt;span&gt;Low, 20%&lt;/span&gt;&lt;/div&gt;
-        &lt;meter class="dp-meter" id="on-deep" min="0" max="100" low="30" high="70" optimum="100" value="20"&gt;20 of 100&lt;/meter&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On color blocks" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    &lt;div class="dp-card dp-card--deep"&gt;
+        &lt;div&gt;
+            &lt;div class="dp-meter-label"&gt;&lt;label for="on-deep"&gt;Sample coffee on a deep card&lt;/label&gt;&lt;span&gt;Low, 20%&lt;/span&gt;&lt;/div&gt;
+            &lt;meter class="dp-meter" id="on-deep" min="0" max="100" low="30" high="70" optimum="100" value="20"&gt;20 of 100&lt;/meter&gt;
+        &lt;/div&gt;
     &lt;/div&gt;
-&lt;/div&gt;
-&lt;div class="dp-card dp-card--spark"&gt;
-    &lt;div&gt;
-        &lt;div class="dp-meter-label"&gt;&lt;label for="on-spark"&gt;Sample coffee on a spark card&lt;/label&gt;&lt;span&gt;Low, 20%&lt;/span&gt;&lt;/div&gt;
-        &lt;meter class="dp-meter" id="on-spark" min="0" max="100" low="30" high="70" optimum="100" value="20"&gt;20 of 100&lt;/meter&gt;
+    &lt;div class="dp-card dp-card--spark"&gt;
+        &lt;div&gt;
+            &lt;div class="dp-meter-label"&gt;&lt;label for="on-spark"&gt;Sample coffee on a spark card&lt;/label&gt;&lt;span&gt;Low, 20%&lt;/span&gt;&lt;/div&gt;
+            &lt;meter class="dp-meter" id="on-spark" min="0" max="100" low="30" high="70" optimum="100" value="20"&gt;20 of 100&lt;/meter&gt;
+        &lt;/div&gt;
     &lt;/div&gt;
 &lt;/div&gt;</code></pre></div>
 </section>
@@ -113,38 +117,42 @@
     <p class="doc-prose">Where <code>optimum</code> lies decides what is good. A good value is solid, a middling one is striped and a poor one is cut into blocks. Put the judgment in words as well: browsers do not read it out.</p>
     <p class="doc-prose">In the last one a small value is best.</p>
     <div class="doc-preview" data-dp-content data-doc-preview>
-        <div>
-            <div class="dp-meter-label"><label for="good">Sample battery</label><span>Good, 90%</span></div>
-            <meter class="dp-meter" id="good" min="0" max="100" low="30" high="70" optimum="100" value="90">90 of 100</meter>
-        </div>
-        <div>
-            <div class="dp-meter-label"><label for="middling">Sample water tank</label><span>Getting low, 50%</span></div>
-            <meter class="dp-meter" id="middling" min="0" max="100" low="30" high="70" optimum="100" value="50">50 of 100</meter>
-        </div>
-        <div>
-            <div class="dp-meter-label"><label for="poor">Sample milk</label><span>Low, 12%</span></div>
-            <meter class="dp-meter" id="poor" min="0" max="100" low="30" high="70" optimum="100" value="12">12 of 100</meter>
-        </div>
-        <div>
-            <div class="dp-meter-label"><label for="full">Sample storage used</label><span>Almost full, 92%</span></div>
-            <meter class="dp-meter" id="full" min="0" max="100" low="50" high="80" optimum="0" value="92">92 of 100</meter>
+        <div class="dp-stack">
+            <div>
+                <div class="dp-meter-label"><label for="good">Sample battery</label><span>Good, 90%</span></div>
+                <meter class="dp-meter" id="good" min="0" max="100" low="30" high="70" optimum="100" value="90">90 of 100</meter>
+            </div>
+            <div>
+                <div class="dp-meter-label"><label for="middling">Sample water tank</label><span>Getting low, 50%</span></div>
+                <meter class="dp-meter" id="middling" min="0" max="100" low="30" high="70" optimum="100" value="50">50 of 100</meter>
+            </div>
+            <div>
+                <div class="dp-meter-label"><label for="poor">Sample milk</label><span>Low, 12%</span></div>
+                <meter class="dp-meter" id="poor" min="0" max="100" low="30" high="70" optimum="100" value="12">12 of 100</meter>
+            </div>
+            <div>
+                <div class="dp-meter-label"><label for="full">Sample storage used</label><span>Almost full, 92%</span></div>
+                <meter class="dp-meter" id="full" min="0" max="100" low="50" high="80" optimum="0" value="92">92 of 100</meter>
+            </div>
         </div>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Good, middling and poor" data-doc-code><code>&lt;div&gt;
-    &lt;div class="dp-meter-label"&gt;&lt;label for="good"&gt;Sample battery&lt;/label&gt;&lt;span&gt;Good, 90%&lt;/span&gt;&lt;/div&gt;
-    &lt;meter class="dp-meter" id="good" min="0" max="100" low="30" high="70" optimum="100" value="90"&gt;90 of 100&lt;/meter&gt;
-&lt;/div&gt;
-&lt;div&gt;
-    &lt;div class="dp-meter-label"&gt;&lt;label for="middling"&gt;Sample water tank&lt;/label&gt;&lt;span&gt;Getting low, 50%&lt;/span&gt;&lt;/div&gt;
-    &lt;meter class="dp-meter" id="middling" min="0" max="100" low="30" high="70" optimum="100" value="50"&gt;50 of 100&lt;/meter&gt;
-&lt;/div&gt;
-&lt;div&gt;
-    &lt;div class="dp-meter-label"&gt;&lt;label for="poor"&gt;Sample milk&lt;/label&gt;&lt;span&gt;Low, 12%&lt;/span&gt;&lt;/div&gt;
-    &lt;meter class="dp-meter" id="poor" min="0" max="100" low="30" high="70" optimum="100" value="12"&gt;12 of 100&lt;/meter&gt;
-&lt;/div&gt;
-&lt;div&gt;
-    &lt;div class="dp-meter-label"&gt;&lt;label for="full"&gt;Sample storage used&lt;/label&gt;&lt;span&gt;Almost full, 92%&lt;/span&gt;&lt;/div&gt;
-    &lt;meter class="dp-meter" id="full" min="0" max="100" low="50" high="80" optimum="0" value="92"&gt;92 of 100&lt;/meter&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Good, middling and poor" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    &lt;div&gt;
+        &lt;div class="dp-meter-label"&gt;&lt;label for="good"&gt;Sample battery&lt;/label&gt;&lt;span&gt;Good, 90%&lt;/span&gt;&lt;/div&gt;
+        &lt;meter class="dp-meter" id="good" min="0" max="100" low="30" high="70" optimum="100" value="90"&gt;90 of 100&lt;/meter&gt;
+    &lt;/div&gt;
+    &lt;div&gt;
+        &lt;div class="dp-meter-label"&gt;&lt;label for="middling"&gt;Sample water tank&lt;/label&gt;&lt;span&gt;Getting low, 50%&lt;/span&gt;&lt;/div&gt;
+        &lt;meter class="dp-meter" id="middling" min="0" max="100" low="30" high="70" optimum="100" value="50"&gt;50 of 100&lt;/meter&gt;
+    &lt;/div&gt;
+    &lt;div&gt;
+        &lt;div class="dp-meter-label"&gt;&lt;label for="poor"&gt;Sample milk&lt;/label&gt;&lt;span&gt;Low, 12%&lt;/span&gt;&lt;/div&gt;
+        &lt;meter class="dp-meter" id="poor" min="0" max="100" low="30" high="70" optimum="100" value="12"&gt;12 of 100&lt;/meter&gt;
+    &lt;/div&gt;
+    &lt;div&gt;
+        &lt;div class="dp-meter-label"&gt;&lt;label for="full"&gt;Sample storage used&lt;/label&gt;&lt;span&gt;Almost full, 92%&lt;/span&gt;&lt;/div&gt;
+        &lt;meter class="dp-meter" id="full" min="0" max="100" low="50" high="80" optimum="0" value="92"&gt;92 of 100&lt;/meter&gt;
+    &lt;/div&gt;
 &lt;/div&gt;</code></pre></div>
 </section>
 </div>

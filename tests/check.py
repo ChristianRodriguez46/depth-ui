@@ -1221,6 +1221,15 @@ def playgrounds(browser, pages):
         late = page.evaluate("""() => [...document.querySelectorAll('[data-doc-topic]:has(.doc-states)')].filter((topic) =>
             topic.querySelector('.doc-states').compareDocumentPosition(topic.querySelector('.doc-preview')) & Node.DOCUMENT_POSITION_FOLLOWING).map((topic) => topic.dataset.docExample)""")
         check(f"playground: the example comes first, its settings under it: {name}", not late, late)
+        touching = page.evaluate("""() => { const topics = [...document.querySelectorAll('[data-doc-topic]')], hidden = topics.map((topic) => topic.hidden);
+            topics.forEach((topic) => (topic.hidden = false));
+            const found = [...document.querySelectorAll('[data-doc-preview] :is(.dp-alert, .dp-state, .dp-card, .dp-meter)')].filter((one) => {
+                const next = (one.matches('.dp-meter') ? one.parentElement : one).nextElementSibling;
+                return next?.getClientRects().length && next.getBoundingClientRect().top >= one.getBoundingClientRect().bottom - 1 && next.getBoundingClientRect().top < one.getBoundingClientRect().bottom + 8;
+            }).map((one) => one.closest('[data-doc-topic]').dataset.docExample);
+            topics.forEach((topic, at) => (topic.hidden = hidden[at]));
+            return [...new Set(found)]; }""")
+        check(f"playground: samples under each other have room between them: {name}", not touching, touching)
 
         page.locator(".doc-picker .dp-choice").last.click()
         found = [page.evaluate(SHOWING), page.evaluate("location.hash")]

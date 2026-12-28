@@ -83,36 +83,40 @@
     <h3 id="state-kinds-title">Three cases</h3>
     <p class="doc-prose">The words tell them apart, so each needs its own title and next step.</p>
     <div class="doc-preview" data-dp-content data-doc-preview>
-        <div class="dp-state">
-            <p class="dp-state-title">No saved places yet</p>
-            <p class="dp-state-text">Save a sample shop to find it here.</p>
-            <button type="button" class="dp-button dp-button--small">Browse shops</button>
-        </div>
-        <div class="dp-state">
-            <p class="dp-state-title">Nothing found for &quot;rye bread&quot;</p>
-            <p class="dp-state-text">Check the spelling, or search for fewer words.</p>
-            <button type="button" class="dp-button dp-button--small">Clear search</button>
-        </div>
-        <div class="dp-state">
-            <p class="dp-state-title">The sample menu did not load</p>
-            <p class="dp-state-text">Check your connection and try again.</p>
-            <button type="button" class="dp-button dp-button--small">Try again</button>
+        <div class="dp-stack">
+            <div class="dp-state">
+                <p class="dp-state-title">No saved places yet</p>
+                <p class="dp-state-text">Save a sample shop to find it here.</p>
+                <button type="button" class="dp-button dp-button--small">Browse shops</button>
+            </div>
+            <div class="dp-state">
+                <p class="dp-state-title">Nothing found for &quot;rye bread&quot;</p>
+                <p class="dp-state-text">Check the spelling, or search for fewer words.</p>
+                <button type="button" class="dp-button dp-button--small">Clear search</button>
+            </div>
+            <div class="dp-state">
+                <p class="dp-state-title">The sample menu did not load</p>
+                <p class="dp-state-text">Check your connection and try again.</p>
+                <button type="button" class="dp-button dp-button--small">Try again</button>
+            </div>
         </div>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Three cases" data-doc-code><code>&lt;div class="dp-state"&gt;
-    &lt;p class="dp-state-title"&gt;No saved places yet&lt;/p&gt;
-    &lt;p class="dp-state-text"&gt;Save a sample shop to find it here.&lt;/p&gt;
-    &lt;button type="button" class="dp-button dp-button--small"&gt;Browse shops&lt;/button&gt;
-&lt;/div&gt;
-&lt;div class="dp-state"&gt;
-    &lt;p class="dp-state-title"&gt;Nothing found for &amp;quot;rye bread&amp;quot;&lt;/p&gt;
-    &lt;p class="dp-state-text"&gt;Check the spelling, or search for fewer words.&lt;/p&gt;
-    &lt;button type="button" class="dp-button dp-button--small"&gt;Clear search&lt;/button&gt;
-&lt;/div&gt;
-&lt;div class="dp-state"&gt;
-    &lt;p class="dp-state-title"&gt;The sample menu did not load&lt;/p&gt;
-    &lt;p class="dp-state-text"&gt;Check your connection and try again.&lt;/p&gt;
-    &lt;button type="button" class="dp-button dp-button--small"&gt;Try again&lt;/button&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Three cases" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    &lt;div class="dp-state"&gt;
+        &lt;p class="dp-state-title"&gt;No saved places yet&lt;/p&gt;
+        &lt;p class="dp-state-text"&gt;Save a sample shop to find it here.&lt;/p&gt;
+        &lt;button type="button" class="dp-button dp-button--small"&gt;Browse shops&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-state"&gt;
+        &lt;p class="dp-state-title"&gt;Nothing found for &amp;quot;rye bread&amp;quot;&lt;/p&gt;
+        &lt;p class="dp-state-text"&gt;Check the spelling, or search for fewer words.&lt;/p&gt;
+        &lt;button type="button" class="dp-button dp-button--small"&gt;Clear search&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-state"&gt;
+        &lt;p class="dp-state-title"&gt;The sample menu did not load&lt;/p&gt;
+        &lt;p class="dp-state-text"&gt;Check your connection and try again.&lt;/p&gt;
+        &lt;button type="button" class="dp-button dp-button--small"&gt;Try again&lt;/button&gt;
+    &lt;/div&gt;
 &lt;/div&gt;</code></pre></div>
 </section><section class="doc-example" data-doc-example="state-search" data-doc-topic="Nothing found" aria-labelledby="state-search-title">
     <h3 id="state-search-title">Nothing found</h3>
@@ -186,33 +190,37 @@
     <h3 id="state-blocks-title">On color blocks</h3>
     <p class="doc-prose">On a deep or spark card the message's box changes color, so its words stay easy to read.</p>
     <div class="doc-preview" data-dp-content data-doc-preview>
-        <div class="dp-card dp-card--deep">
-            <div class="dp-state">
-                <p class="dp-state-title">No messages yet</p>
-                <p class="dp-state-text">Sample messages from the shop show up here.</p>
-                <button type="button" class="dp-button dp-button--small">Write one</button>
+        <div class="dp-stack">
+            <div class="dp-card dp-card--deep">
+                <div class="dp-state">
+                    <p class="dp-state-title">No messages yet</p>
+                    <p class="dp-state-text">Sample messages from the shop show up here.</p>
+                    <button type="button" class="dp-button dp-button--small">Write one</button>
+                </div>
             </div>
-        </div>
-        <div class="dp-card dp-card--spark">
-            <div class="dp-state">
-                <p class="dp-state-title">No photos yet</p>
-                <p class="dp-state-text">Add a sample photo of your order.</p>
-                <button type="button" class="dp-button dp-button--small">Add a photo</button>
+            <div class="dp-card dp-card--spark">
+                <div class="dp-state">
+                    <p class="dp-state-title">No photos yet</p>
+                    <p class="dp-state-text">Add a sample photo of your order.</p>
+                    <button type="button" class="dp-button dp-button--small">Add a photo</button>
+                </div>
             </div>
         </div>
     </div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On color blocks" data-doc-code><code>&lt;div class="dp-card dp-card--deep"&gt;
-    &lt;div class="dp-state"&gt;
-        &lt;p class="dp-state-title"&gt;No messages yet&lt;/p&gt;
-        &lt;p class="dp-state-text"&gt;Sample messages from the shop show up here.&lt;/p&gt;
-        &lt;button type="button" class="dp-button dp-button--small"&gt;Write one&lt;/button&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for On color blocks" data-doc-code><code>&lt;div class="dp-stack"&gt;
+    &lt;div class="dp-card dp-card--deep"&gt;
+        &lt;div class="dp-state"&gt;
+            &lt;p class="dp-state-title"&gt;No messages yet&lt;/p&gt;
+            &lt;p class="dp-state-text"&gt;Sample messages from the shop show up here.&lt;/p&gt;
+            &lt;button type="button" class="dp-button dp-button--small"&gt;Write one&lt;/button&gt;
+        &lt;/div&gt;
     &lt;/div&gt;
-&lt;/div&gt;
-&lt;div class="dp-card dp-card--spark"&gt;
-    &lt;div class="dp-state"&gt;
-        &lt;p class="dp-state-title"&gt;No photos yet&lt;/p&gt;
-        &lt;p class="dp-state-text"&gt;Add a sample photo of your order.&lt;/p&gt;
-        &lt;button type="button" class="dp-button dp-button--small"&gt;Add a photo&lt;/button&gt;
+    &lt;div class="dp-card dp-card--spark"&gt;
+        &lt;div class="dp-state"&gt;
+            &lt;p class="dp-state-title"&gt;No photos yet&lt;/p&gt;
+            &lt;p class="dp-state-text"&gt;Add a sample photo of your order.&lt;/p&gt;
+            &lt;button type="button" class="dp-button dp-button--small"&gt;Add a photo&lt;/button&gt;
+        &lt;/div&gt;
     &lt;/div&gt;
 &lt;/div&gt;</code></pre></div>
 </section>

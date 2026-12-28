@@ -93,22 +93,26 @@
     <h3 id="removable-title">With a remove button</h3>
     <p class="doc-prose">Name the button after what it removes. It ships <code>hidden</code> and <code>dp.start()</code> shows it. Make each <code>li</code> the chip, so nothing is left behind and focus goes to the next one. New in 0.7.0: <code>data-dp-dismiss</code> with no value removes the chip around the button, so no id is needed.</p>
     <div class="doc-preview" data-dp-content data-doc-preview>
-<h4>Sample filters</h4>
-<ul class="dp-chips" aria-label="Filters in use">
-    <li class="dp-chip">Vegan <button type="button" class="dp-close dp-close--small" data-dp-dismiss="" aria-label="Remove Vegan" hidden></button></li>
-    <li class="dp-chip">Under $10 <button type="button" class="dp-close dp-close--small" data-dp-dismiss="" aria-label="Remove Under $10" hidden></button></li>
-    <li class="dp-chip">Ready today <button type="button" class="dp-close dp-close--small" data-dp-dismiss="" aria-label="Remove Ready today" hidden></button></li>
-    <li class="dp-chip"><a href="#removable-title">Sample bakery</a> <button type="button" class="dp-close dp-close--small" data-dp-dismiss="" aria-label="Remove Sample bakery" hidden></button></li>
-</ul>
+<div class="dp-stack" style="--dp-gap: var(--dp-space-2)">
+    <h4>Sample filters</h4>
+    <ul class="dp-chips" aria-label="Filters in use">
+        <li class="dp-chip">Vegan <button type="button" class="dp-close dp-close--small" data-dp-dismiss="" aria-label="Remove Vegan" hidden></button></li>
+        <li class="dp-chip">Under $10 <button type="button" class="dp-close dp-close--small" data-dp-dismiss="" aria-label="Remove Under $10" hidden></button></li>
+        <li class="dp-chip">Ready today <button type="button" class="dp-close dp-close--small" data-dp-dismiss="" aria-label="Remove Ready today" hidden></button></li>
+        <li class="dp-chip"><a href="#removable-title">Sample bakery</a> <button type="button" class="dp-close dp-close--small" data-dp-dismiss="" aria-label="Remove Sample bakery" hidden></button></li>
+    </ul>
+</div>
     </div>
     <div class="doc-states" hidden></div>
-    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for With a remove button" data-doc-code><code>&lt;h4&gt;Sample filters&lt;/h4&gt;
-&lt;ul class=&quot;dp-chips&quot; aria-label=&quot;Filters in use&quot;&gt;
-    &lt;li class=&quot;dp-chip&quot;&gt;Vegan &lt;button type=&quot;button&quot; class=&quot;dp-close dp-close--small&quot; data-dp-dismiss=&quot;&quot; aria-label=&quot;Remove Vegan&quot; hidden&gt;&lt;/button&gt;&lt;/li&gt;
-    &lt;li class=&quot;dp-chip&quot;&gt;Under $10 &lt;button type=&quot;button&quot; class=&quot;dp-close dp-close--small&quot; data-dp-dismiss=&quot;&quot; aria-label=&quot;Remove Under $10&quot; hidden&gt;&lt;/button&gt;&lt;/li&gt;
-    &lt;li class=&quot;dp-chip&quot;&gt;Ready today &lt;button type=&quot;button&quot; class=&quot;dp-close dp-close--small&quot; data-dp-dismiss=&quot;&quot; aria-label=&quot;Remove Ready today&quot; hidden&gt;&lt;/button&gt;&lt;/li&gt;
-    &lt;li class=&quot;dp-chip&quot;&gt;&lt;a href=&quot;#removable-title&quot;&gt;Sample bakery&lt;/a&gt; &lt;button type=&quot;button&quot; class=&quot;dp-close dp-close--small&quot; data-dp-dismiss=&quot;&quot; aria-label=&quot;Remove Sample bakery&quot; hidden&gt;&lt;/button&gt;&lt;/li&gt;
-&lt;/ul&gt;</code></pre></div>
+    <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for With a remove button" data-doc-code><code>&lt;div class=&quot;dp-stack&quot; style=&quot;--dp-gap: var(--dp-space-2)&quot;&gt;
+    &lt;h4&gt;Sample filters&lt;/h4&gt;
+    &lt;ul class=&quot;dp-chips&quot; aria-label=&quot;Filters in use&quot;&gt;
+        &lt;li class=&quot;dp-chip&quot;&gt;Vegan &lt;button type=&quot;button&quot; class=&quot;dp-close dp-close--small&quot; data-dp-dismiss=&quot;&quot; aria-label=&quot;Remove Vegan&quot; hidden&gt;&lt;/button&gt;&lt;/li&gt;
+        &lt;li class=&quot;dp-chip&quot;&gt;Under $10 &lt;button type=&quot;button&quot; class=&quot;dp-close dp-close--small&quot; data-dp-dismiss=&quot;&quot; aria-label=&quot;Remove Under $10&quot; hidden&gt;&lt;/button&gt;&lt;/li&gt;
+        &lt;li class=&quot;dp-chip&quot;&gt;Ready today &lt;button type=&quot;button&quot; class=&quot;dp-close dp-close--small&quot; data-dp-dismiss=&quot;&quot; aria-label=&quot;Remove Ready today&quot; hidden&gt;&lt;/button&gt;&lt;/li&gt;
+        &lt;li class=&quot;dp-chip&quot;&gt;&lt;a href=&quot;#removable-title&quot;&gt;Sample bakery&lt;/a&gt; &lt;button type=&quot;button&quot; class=&quot;dp-close dp-close--small&quot; data-dp-dismiss=&quot;&quot; aria-label=&quot;Remove Sample bakery&quot; hidden&gt;&lt;/button&gt;&lt;/li&gt;
+    &lt;/ul&gt;
+&lt;/div&gt;</code></pre></div>
 </section><section class="doc-example" data-doc-example="color-cards" data-doc-topic="Color cards" aria-labelledby="color-cards-title">
     <h3 id="color-cards-title">On deep and spark cards</h3>
     <p class="doc-prose">Chips take the card's fill, text and lines.</p>
