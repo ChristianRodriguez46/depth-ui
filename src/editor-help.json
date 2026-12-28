@@ -304,6 +304,8 @@
         "dp-dialog--sheet": "A dialog that fills the screen in a narrow window. Use with dp-dialog.",
         "dp-tooltip": "A few words of help on a control. Add popover=manual, role=tooltip and an id, and name it from the control with aria-describedby or aria-labelledby.",
         "dp-tooltip-word": "A button that reads as a word with a dotted line, for a tooltip on a word or a table head.",
+        "dp-popover": "A small box with real content, opened by a button with popovertarget. Add popover, role=dialog and a name.",
+        "dp-popover-title": "The heading of a dp-popover.",
         "dp-input-group": "One box holding an input with text, an icon or a button before or after it.",
         "dp-input-group-text": "Text inside a dp-input-group, such as a unit or a currency sign. Point to it from the input with aria-describedby.",
         "dp-input-group-icon": "An icon inside a dp-input-group. Set aria-hidden on it.",

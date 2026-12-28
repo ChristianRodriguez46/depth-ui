@@ -18,6 +18,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 - New in 0.7.0: pagination (`dp-pagination`): page links that shorten to previous, this page and next in a narrow box.
 - New in 0.7.0: steps (`dp-steps`): where you are in a task, with done and wrong steps marked.
 - New in 0.7.0: tooltips (`dp-tooltip`, `dp-tooltip-word`): a few words on hover and keyboard focus, closed with Escape. `dp.start()` runs them.
+- New in 0.7.0: popovers (`dp-popover`, `dp-popover-title`): a small box with real content on the browser's own `popover` attribute, placed like the dropdown menu. It needs no script.
 
 ### Fixes
 

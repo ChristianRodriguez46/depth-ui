@@ -13,7 +13,8 @@ export type Setting = keyof Choices;
 export type DpEventName = import('./events.js').DpEventName;
 /**
  * Starts everything on the page once: saved settings, the status line for
- * screen readers, the navigation, tabs, tooltips, forms with data-dp-form, 3D objects, the
+ * screen readers, the navigation, tabs, tooltips,
+ * popovers, forms with data-dp-form, 3D objects, the
  * accessibility panel and Rendered. Calling it again does nothing; use
  * refresh() for content that comes later.
  * @example dp.start()

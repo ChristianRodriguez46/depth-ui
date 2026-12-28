@@ -1,9 +1,17 @@
-/* A box that opens from a button: its surface, where it sits and how it
-   comes and goes. It sits beside the button where the browser can place it
-   there, and as a sheet at
-   the bottom of the screen everywhere else. The menu uses it. */
+/* Popover: a small box with real content, opened by a button:
 
-.dp-menu {
+     <button type="button" class="dp-button" popovertarget="delivery">Delivery</button>
+     <div class="dp-popover" id="delivery" popover role="dialog" aria-label="Delivery"> </div>
+
+   A dp-popover-title and a dp-close can go first; anything else follows. The
+   popover attribute opens and closes it, with no script.
+
+   The dropdown menu shares what is here for both: the surface, the place beside
+   its button (a sheet at the bottom of the screen where the browser can't place
+   it) and the motion. */
+
+.dp-menu,
+.dp-popover {
     max-inline-size: min(22rem, 100vw - 2 * var(--dp-space-2));
     max-block-size: min(28rem, 75dvh);
     overflow-y: auto;
@@ -18,10 +26,49 @@
     box-shadow: var(--dp-shadow, 0 1rem 2.5rem -1rem color-mix(in srgb, CanvasText 35%, transparent));
 }
 
+/* Measured by the screen, as the menu is, so a wide one can flip sides */
+.dp-popover {
+    inline-size: min(20rem, 100vw - 2 * var(--dp-space-2));
+    padding: var(--dp-space-4);
+    line-height: 1.5;
+
+    /* Only while open, so a closed popover stays hidden. A flex row can't be
+       used: the close button sits in a column beside the first line. */
+    &:popover-open {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-content: start;
+        gap: var(--dp-space-3);
+    }
+
+    & > * {
+        grid-column: 1 / -1;
+        margin-block: 0;
+    }
+
+    /* The first line leaves room for the close button, written first or second */
+    & > :where(:first-child, .dp-popover-title, .dp-close:first-child + *) { grid-column: 1; }
+
+    /* Its tap area is taller than a line, so it reaches into the padding */
+    & > .dp-close {
+        grid-area: 1 / 2;
+        align-self: start;
+        margin-block: calc((1.5em - var(--dp-target)) / 2);
+        margin-inline-end: calc((1.5em - var(--dp-target)) / 2);
+    }
+}
+
+/* Two classes, so a page's own heading rules don't push the title around */
+.dp-popover .dp-popover-title {
+    font: 600 var(--dp-step-0) / 1.5 var(--dp-font-text);
+    letter-spacing: 0;
+}
+
 /* By anchor() sides, not position-area: Firefox puts a right to left menu at the
    far left of the screen with any position-area */
 @supports (top: anchor(bottom)) {
-    .dp-menu {
+    .dp-menu,
+    .dp-popover {
         position-anchor: auto; /* the button that opened it */
         inset: anchor(bottom) auto auto anchor(left);
         /* The last two are for a menu wider than the room on either side of its button */
@@ -34,6 +81,7 @@
 
     /* Lined up with the button's right edge: right to left, or the end version left to right */
     .dp-menu:dir(rtl),
+    .dp-popover:dir(rtl),
     .dp-menu--end {
         right: anchor(right);
         left: auto;
@@ -57,7 +105,8 @@
 }
 
 @supports not (top: anchor(bottom)) {
-    .dp-menu {
+    .dp-menu,
+    .dp-popover {
         position: fixed;
         inset: auto 0 0;
         inline-size: 100%;
@@ -72,7 +121,7 @@
 
 /* Grows out of its button, and shrinks back a little faster */
 @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-dp-motion="off"]) .dp-menu {
+    :root:not([data-dp-motion="off"]) :is(.dp-menu, .dp-popover) {
         opacity: 0;
         scale: 0.95;
         transition-property: opacity, scale, display, overlay;
@@ -92,4 +141,8 @@
             }
         }
     }
+}
+
+@media (forced-colors: active) {
+    .dp-popover { border-color: CanvasText; }
 }

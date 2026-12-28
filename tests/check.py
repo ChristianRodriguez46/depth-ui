@@ -904,7 +904,7 @@ ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "J
 NOT_PART_PAGES = {"javascript.html"}
 # A page that is a playground: its examples come first, one at a time, and what you look up is folded
 PLAYGROUND_PAGES = {f"{name}.html" for name in ("tiles", "alert", "states", "progress-ring", "meter", "chip", "avatar", "timeline",
-                                              "description-list", "tabs", "pagination", "steps", "tooltip")}
+                                              "description-list", "tabs", "pagination", "steps", "tooltip", "popover")}
 
 
 def docs_sections(browser, groups):
@@ -1758,8 +1758,7 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
 # What fills its own background with its card's color, and the badges on it
 DRAWN_HEAD = '<table class="dp-table dp-table--sticky"><thead><tr><th>Sticky head</th></tr></thead></table>'
 DRAWN_MENU = """<div class="dp-menu" role="menu" style="position: static"><button class="dp-menu-item">Item</button><button class="dp-menu-item dp-menu-item--danger">Delete</button></div>
-  <dialog class="dp-dialog" open style="position: static; margin: 0"><div class="dp-dialog-body"><p>Dialog words</p></div></dialog>
-  <span class="dp-tooltip" style="position: static; display: block">Tooltip words</span>"""
+  <dialog class="dp-dialog" open style="position: static; margin: 0"><div class="dp-dialog-body"><p>Dialog words</p></div></dialog>"""
 DRAWN_FILLED = f"""{DRAWN_MENU}{DRAWN_HEAD}
   <p class="dp-actions"><span class="dp-badge">4</span><span class="dp-badge dp-badge--subtle">9</span></p>"""
 
@@ -1792,6 +1791,12 @@ def drawn_glass(tone, behind, theme=""):
 DRAWN_GLASS = "".join(drawn_glass(tone, behind, theme) for theme in ("", "harbor") for tone, behind in (("deep", "#fff"), ("spark", "#000")))
 
 
+# The boxes that open over the page, on surfaces of their own: in the kit they would
+# make the page too tall to draw
+DRAWN_BOXES = """<div class="dp-popover" style="position: static; display: block"><h4 class="dp-popover-title">Popover title</h4><p>Words with <a href="#a">a link</a></p></div>
+  <span class="dp-tooltip" style="position: static; display: block">Tooltip words</span>"""
+
+
 def drawn_fixtures():
     """The kit on the page, on each surface and nested, then at each depth level:
     two pages, because Chrome leaves parts of one very tall screenshot unpainted.
@@ -1805,6 +1810,8 @@ def drawn_fixtures():
     for tone in ("deep", "spark"):
         surfaces.append(surface(tone, f'class="dp-card dp-card--{tone}"'))
         surfaces.append(surface(f"card in {tone}", f'class="dp-card dp-card--{tone}"', f'<div class="dp-card">{DRAWN_KIT}</div>'))
+    for name, attributes in (("boxes", ""), ("boxes in deep", 'class="dp-card dp-card--deep"'), ("boxes in spark", 'class="dp-card dp-card--spark"')):
+        surfaces.append(surface(name, attributes, DRAWN_BOXES))
     nested = f'<p class="dp-card-text">Muted <a href="#a">link</a></p><p class="dp-actions">{DRAWN_BUTTONS}</p>{DRAWN_FILLED}{DRAWN_FIELDS}'
     for tone, other in (("deep", "spark"), ("spark", "deep")):
         surfaces.append(surface(f"themed box in {tone}", f'class="dp-card dp-card--{tone}"', DRAWN_THEMED))
@@ -7500,7 +7507,127 @@ def tooltip(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, tooltip=tooltip)
+def sample_popover(key, button, body, title=True, close=True):
+    head = f'<h4 class="dp-popover-title" id="{key}-title">Sample heading</h4>' if title else ""
+    name = f'aria-labelledby="{key}-title"' if title else 'aria-label="Sample box"'
+    shut = f'<button type="button" class="dp-close" popovertarget="{key}" popovertargetaction="hide" aria-label="Close"></button>' if close else ""
+    return (f'<button type="button" class="dp-button" popovertarget="{key}">{button}</button>'
+            f'<div class="dp-popover" id="{key}" popover role="dialog" {name}>{head}{shut}{body}</div>')
+
+
+POPOVER_BODY = '<p>Sample words with <a href="#a">a link</a>.</p><div class="dp-actions"><button type="button" class="dp-button dp-button--small">Change</button></div>'
+
+POPOVER_USES = f"""<main id="box" class="dp-stack">
+  <div class="dp-cluster">{sample_popover("from-button", "Full", POPOVER_BODY)}<a href="#after">After</a></div>
+  <p>A word {sample_popover("from-word", "About", '<p>Words alone.</p>', title=False, close=False)}</p>
+  <table class="dp-table"><thead><tr><th scope="col">{sample_popover("from-head", "Wait", "<p>From order to counter.</p>", close=False)}</th></tr></thead><tbody><tr><td>4 min</td></tr></tbody></table>
+  <div class="dp-card dp-card--deep">{sample_popover("in-card", "In a card", POPOVER_BODY)}</div>
+  <dialog class="dp-dialog" id="asks" aria-label="Sample question"><div class="dp-dialog-body">{sample_popover("in-dialog", "In a dialog", POPOVER_BODY)}</div></dialog></main>"""
+
+POPOVER_EDGES = "".join(
+    f'<div style="position: fixed; {where}">{sample_popover("edge-" + name, name, "<p>" + "Sample words that run on. " * 40 + "</p>")}</div>'
+    for name, where in (("top-left", "top: 0; left: 0"), ("top-right", "top: 0; right: 0"), ("middle", "top: 50%; left: 35%"), ("bottom-right", "bottom: 0; right: 0")))
+
+POPOVER_PLACE = """(key) => {
+    const box = document.getElementById(key), own = box.getBoundingClientRect();
+    const at = document.querySelector(`[popovertarget="${key}"]`).getBoundingClientRect();
+    const x = box.querySelector('.dp-close').getBoundingClientRect(), title = box.querySelector('.dp-popover-title').getBoundingClientRect();
+    return { beside: own.top >= at.bottom - 0.5 || own.bottom <= at.top + 0.5,
+             inside: own.left >= -0.5 && own.top >= -0.5 && own.right <= document.documentElement.clientWidth + 0.5 && own.bottom <= innerHeight + 0.5,
+             scrolls: box.scrollHeight > box.clientHeight, sideways: box.scrollWidth - box.clientWidth,
+             head: x.right <= own.right && x.left >= own.left && x.top >= own.top && x.top < title.bottom && (x.left >= title.right - 0.5 || x.right <= title.left + 0.5) };
+}"""
+
+
+def popover(browser):
+    """The popover: opening, closing and where focus goes, its place beside the button and on a phone, scrolling, and without a script"""
+    check_part_page(browser, "popover")
+    check_uses(browser, "popover", POPOVER_USES, ".dp-button", start=True)
+
+    page = part_page(browser, POPOVER_USES, start=True)
+    opener, box = page.get_by_role("button", name="Full"), page.locator("#from-button")
+    focused = lambda: page.evaluate("document.activeElement.textContent || document.activeElement.getAttribute('aria-label')")
+    check("popover: closed until asked for", not page.locator(".dp-popover:visible").count())
+    opener.focus()
+    page.keyboard.press("Enter")
+    check("popover: Enter on its button opens it, with its name", page.get_by_role("dialog", name="Sample heading").is_visible())
+    page.keyboard.press("Tab")
+    check("popover: Tab goes on into it", box.evaluate("(el) => el.contains(document.activeElement)"), focused())
+    page.keyboard.press("Escape")
+    check("popover: Escape closes it and focus returns to the button", not box.is_visible() and opener.evaluate("(el) => el === document.activeElement"), focused())
+
+    for _ in range(2):
+        opener.click()
+    check("popover: a second press on its button closes it", not box.is_visible())
+    opener.click()
+    box.get_by_role("button", name="Change").focus()
+    opener.click()
+    check("popover: also with focus inside it", not box.is_visible())
+    opener.click()
+    box.get_by_role("button", name="Close").click()
+    check("popover: the close button closes it", not box.is_visible())
+    opener.click()
+    page.mouse.click(1000, 700)
+    check("popover: a press outside closes it", not box.is_visible())
+
+    opener.click()
+    box.get_by_role("button", name="Change").focus()
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(100)
+    check("popover: Tab past its end closes it", not box.is_visible(), focused())
+
+    page.evaluate("document.getElementById('asks').showModal()")
+    page.get_by_role("button", name="In a dialog").click()
+    check("popover: it opens over a dialog", page.locator("#in-dialog").is_visible())
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(100)
+    check("popover: Escape closes the popover and leaves the dialog open", not page.locator("#in-dialog").is_visible() and page.locator("#asks").is_visible())
+    page.evaluate("document.getElementById('asks').close()")
+
+    page.evaluate("document.getElementById('box').insertAdjacentHTML('beforeend', `" + sample_popover("later", "Later", POPOVER_BODY) + "`)")
+    def leave_later():
+        page.get_by_role("button", name="Later").click()
+        page.locator("#later").get_by_role("button", name="Change").focus()
+        page.get_by_role("link", name="After").focus()
+
+    leave_later()
+    check("popover: one added later also closes when focus leaves, with no errors", not page.locator("#later").is_visible() and not page.problems, page.problems[:2])
+    page.evaluate("document.getElementById('later').popover = 'manual'")
+    leave_later()
+    check("popover: one with popover=manual stays open", page.locator("#later").is_visible())
+    page.context.close()
+
+    for width, rtl in ((1280, False), (320, False), (320, True)):
+        page = part_page(browser, POPOVER_EDGES, width, start=True)
+        if rtl:
+            page.evaluate("document.documentElement.dir = 'rtl'")
+        wrong = []
+        for name in ("top-left", "top-right", "middle", "bottom-right"):
+            page.locator(f"[popovertarget=edge-{name}]").first.click()
+            page.wait_for_timeout(150)
+            found = page.evaluate(POPOVER_PLACE, f"edge-{name}")
+            # in the middle of a phone neither side may hold it: then it covers the button and still fits
+            if not (found["inside"] and found["scrolls"] and found["sideways"] <= 0 and found["head"] and (found["beside"] or (width == 320 and name == "middle"))):
+                wrong.append((name, found))
+            page.keyboard.press("Escape")
+        check(f"popover at {width}{' rtl' if rtl else ''}: beside its button, in the window, long words scroll inside, the close button by the heading", not wrong, wrong)
+        page.context.close()
+
+    page = part_page(browser, POPOVER_USES, forced_colors="active")
+    page.get_by_role("button", name="Full").click()
+    check("popover in forced colors: it keeps a border", page.locator("#from-button").evaluate("(el) => parseFloat(getComputedStyle(el).borderTopWidth) > 0"))
+    page.context.close()
+
+    page = open_page(browser, "docs/popover.html", java_script_enabled=False, reduced_motion="reduce")
+    button = page.locator("[popovertarget=delivery]").first
+    button.click()
+    check("popover: without JavaScript it opens and closes", page.locator("#delivery").is_visible())
+    page.locator("#delivery .dp-close").click()
+    check("popover: without JavaScript the close button works", not page.locator("#delivery").is_visible())
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, tooltip=tooltip, popover=popover)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

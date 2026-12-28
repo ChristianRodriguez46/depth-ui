@@ -730,6 +730,14 @@
           "description": "A button that reads as a word with a dotted line, for a tooltip on a word or a table head."
         },
         {
+          "name": "dp-popover",
+          "description": "A small box with real content, opened by a button with popovertarget. Add popover, role=dialog and a name."
+        },
+        {
+          "name": "dp-popover-title",
+          "description": "The heading of a dp-popover."
+        },
+        {
           "name": "dp-input-group",
           "description": "One box holding an input with text, an icon or a button before or after it."
         },
