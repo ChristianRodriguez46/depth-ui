@@ -2,26 +2,14 @@
    <div class="dp-menu" popover role="menu">. Slots: -item, -label, -line and
    -key. It opens beside its button where the browser can place it there, and
    as a sheet at the bottom of the screen everywhere else; popover.css holds
-   that placing and the opening motion. */
+   its surface, that placing and the opening motion. */
 .dp-menu {
     --dp-menu-surface: var(--dp-card-tone, var(--dp-raised)); /* in a deep or spark card, its color */
     --dp-menu-danger: var(--dp-danger);
     /* Measured by the screen, not the strip beside the button: a menu that is too
        wide for that strip has to overflow it, or it never flips to the other side */
     min-inline-size: min(13rem, 100vw - 2 * var(--dp-space-2));
-    max-inline-size: min(22rem, 100vw - 2 * var(--dp-space-2));
-    max-block-size: min(28rem, 75dvh);
     padding: var(--dp-space-2);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    font: 400 var(--dp-step-0) / 1.35 var(--dp-font-text);
-    text-align: start;
-    overflow-wrap: anywhere; /* a long file name wraps instead of scrolling sideways */
-    color: var(--dp-ink);
-    background: var(--dp-menu-surface);
-    border: 1px solid var(--dp-hair);
-    border-radius: var(--dp-radius);
-    box-shadow: var(--dp-shadow, 0 1rem 2.5rem -1rem color-mix(in srgb, CanvasText 35%, transparent));
 
     /* Only while open, so a closed menu stays hidden */
     &:popover-open {

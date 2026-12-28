@@ -1,6 +1,22 @@
-/* Where a box that opens from a button sits, and how it comes and goes:
-   beside the button where the browser can place it there, and as a sheet at
+/* A box that opens from a button: its surface, where it sits and how it
+   comes and goes. It sits beside the button where the browser can place it
+   there, and as a sheet at
    the bottom of the screen everywhere else. The menu uses it. */
+
+.dp-menu {
+    max-inline-size: min(22rem, 100vw - 2 * var(--dp-space-2));
+    max-block-size: min(28rem, 75dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font: 400 var(--dp-step-0) / 1.35 var(--dp-font-text);
+    text-align: start;
+    overflow-wrap: anywhere; /* a long file name wraps instead of scrolling sideways */
+    color: var(--dp-ink);
+    background: var(--dp-menu-surface, var(--dp-card-tone, var(--dp-raised)));
+    border: 1px solid var(--dp-hair);
+    border-radius: var(--dp-radius);
+    box-shadow: var(--dp-shadow, 0 1rem 2.5rem -1rem color-mix(in srgb, CanvasText 35%, transparent));
+}
 
 /* By anchor() sides, not position-area: Firefox puts a right to left menu at the
    far left of the screen with any position-area */
