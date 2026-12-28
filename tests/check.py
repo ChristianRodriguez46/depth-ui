@@ -6721,6 +6721,19 @@ def sample_banners():
                    for start, before in starts.items() for action, actions in BANNER_ACTIONS.items())
 
 
+def check_banner_choices(browser):
+    """Three buttons beside a banner's words, as in a cookie notice, wrap before they squeeze the words"""
+    buttons = "".join(f'<button class="dp-button">{name}</button>' for name in ("Accept all of them", "Only the needed ones", "Choose which ones"))
+    for room in ("20rem", "37rem", "48rem", "70rem"):  # stacked, just past the switch, wide
+        page = show_fixture(browser, "docs/alert.html", f"""<main style="inline-size: {room}"><div class="dp-alert dp-alert--banner">
+            <p class="dp-alert-text">The sample shop would like to count visits, to see which pages help people.</p>
+            <div class="dp-actions">{buttons}</div><button type="button" class="dp-close" aria-label="Dismiss"></button></div></main>""")
+        words = page.locator(".dp-alert-text").bounding_box()["width"]
+        found = find_spills(page, ".dp-alert, .dp-alert *")
+        check(f"alert: with three buttons in {room}, a banner's words keep a readable width", words >= 200 and found == [0, []], [words, found])
+        page.context.close()
+
+
 def check_banner_lines(browser):
     """A wide banner's words, action and close button share one line, and the action adds no empty strip"""
     # 34rem is where the action moves beside the words, measured inside the banner's padding and edges
@@ -6809,6 +6822,7 @@ def alert(browser):
         page.context.close()
 
     check_banner_lines(browser)
+    check_banner_choices(browser)
 
     page = show_fixture(browser, "docs/alert.html", f'<div id="box" style="padding: 1rem">{sample_alert("edge", "dp-alert--banner")}</div>', 800)
     widths = page.evaluate("""() => {

@@ -4300,7 +4300,7 @@ textarea.dp-input {
        grid or a row can still shrink it. */
     contain-intrinsic-inline-size: 13rem;
     min-inline-size: 0;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(min(13rem, 40%), 1fr) auto auto; /* the words keep some room beside many actions, which wrap */
     border-block-width: 1px;
     border-inline-end-width: 0;
     border-radius: 0;
