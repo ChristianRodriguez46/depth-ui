@@ -107,6 +107,19 @@ test('a panel takes focus itself when nothing in it can', () => {
     );
 });
 
+test('a tabindex the page wrote on a panel stays', () => {
+    const { set, tabs, panels } = makeTabs(['hours', 'menu']);
+    for (const one of panels) {
+        one.remove();
+    }
+    const own = build(page, ['div', { class: 'dp-tabs-panel', id: 'hours', tabindex: '-1' }, 'hours']);
+    set.append(own, build(page, panel('menu', 'menu')));
+    startTabs(set);
+    send(tabs[1], 'click');
+    send(tabs[0], 'click');
+    assert.equal(own.getAttribute('tabindex'), '-1');
+});
+
 test('arrows, Home and End move and go round, and replace the address', () => {
     const { tabs, panels } = makeTabs();
     const press = (key) => send(tabs[chosen(tabs)], 'keydown', { key });

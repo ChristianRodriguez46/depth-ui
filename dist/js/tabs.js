@@ -10,6 +10,8 @@ const PASSED_BY = '[disabled], fieldset[disabled] *, input[type="hidden"], [tabi
 let listening = false;
 let shownAtStart = []; // the panels this history entry showed before, as after a reload
 let made = 0; // numbers the ids given to tabs that have none
+/** The panels given a tabindex here. One the page wrote itself stays as written. */
+const madeFocusable = new WeakSet();
 
 /** The matching elements of one set of tabs, leaving out any nested set's. */
 const ownOf = (set, selector) => /** @type {HTMLElement[]} */ ([...set.querySelectorAll(selector)]).filter((part) => part.closest('.dp-tabs') === set);
@@ -55,7 +57,7 @@ function select(pairs, chosen) {
         tab.setAttribute('aria-selected', String(isChosen));
         tab.setAttribute('tabindex', isChosen ? '0' : '-1');
         // A hidden panel can still be focused itself, so Tab has to pass it by
-        if (panel.hasAttribute('tabindex')) {
+        if (madeFocusable.has(panel)) {
             panel.setAttribute('tabindex', isChosen ? '0' : '-1');
         }
         if (isChosen) {
@@ -218,7 +220,8 @@ export function startTabs(set) {
         panel.setAttribute('role', 'tabpanel');
         panel.setAttribute('aria-labelledby', tab.id);
         // A panel with nothing to focus takes focus itself, so Tab reaches its words
-        if (![...panel.querySelectorAll(FOCUSABLE)].some((one) => !one.matches(PASSED_BY))) {
+        if (!panel.hasAttribute('tabindex') && ![...panel.querySelectorAll(FOCUSABLE)].some((one) => !one.matches(PASSED_BY))) {
+            madeFocusable.add(panel);
             panel.setAttribute('tabindex', '0');
         }
     }
