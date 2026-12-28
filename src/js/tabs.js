@@ -4,6 +4,8 @@
    this file the links jump to sections that all show. */
 
 const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]';
+/* Those of them Tab passes by all the same */
+const PASSED_BY = '[disabled], fieldset[disabled] *, input[type="hidden"], [tabindex="-1"]';
 
 let listening = false;
 let shownAtStart = []; // the panels this history entry showed before, as after a reload
@@ -216,7 +218,7 @@ export function startTabs(set) {
         panel.setAttribute('role', 'tabpanel');
         panel.setAttribute('aria-labelledby', tab.id);
         // A panel with nothing to focus takes focus itself, so Tab reaches its words
-        if (!panel.querySelector(FOCUSABLE)) {
+        if (![...panel.querySelectorAll(FOCUSABLE)].some((one) => !one.matches(PASSED_BY))) {
             panel.setAttribute('tabindex', '0');
         }
     }

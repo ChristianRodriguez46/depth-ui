@@ -14,7 +14,7 @@ let events;
 let written;
 
 /** A fresh page with one set of tabs, started. The listeners are added once, so every test shares the page's events. */
-function makeTabs(names = ['hours', 'menu', 'map'], { hash = '', extra = [] } = {}) {
+function makeTabs(names = ['hours', 'menu', 'map'], { hash = '', extra = [], contents = {} } = {}) {
     if (!page) {
         page = fakePage();
         events = new EventTarget();
@@ -34,7 +34,7 @@ function makeTabs(names = ['hours', 'menu', 'map'], { hash = '', extra = [] } = 
         'div',
         { class: 'dp-tabs' },
         ['div', { class: 'dp-tabs-list' }, ...names.map((name) => tab(name))],
-        ...names.map((name) => panel(name, name)),
+        ...names.map((name) => panel(name, contents[name] ?? name)),
         ...extra
     ]);
     page.body.replaceChildren(set);
@@ -87,6 +87,24 @@ test('Tab reaches the panel that shows, and passes the hidden ones by', () => {
     assert.deepEqual(stops(), ['0', '-1', '-1']);
     send(tabs[2], 'click');
     assert.deepEqual(stops(), ['-1', '-1', '0']);
+});
+
+test('a panel takes focus itself when nothing in it can', () => {
+    const contents = {
+        words: ['p', {}, 'Words'],
+        off: ['button', { disabled: '' }, 'Off'],
+        held: ['input', { type: 'hidden' }],
+        group: ['fieldset', { disabled: '' }, ['input', {}]],
+        passed: ['a', { href: '#x', tabindex: '-1' }, 'Passed by'],
+        link: ['a', { href: '#x' }, 'Link'],
+        box: ['input', {}]
+    };
+    const { set } = makeTabs(Object.keys(contents), { contents });
+    const takers = set.querySelectorAll('.dp-tabs-panel').filter((one) => one.hasAttribute('tabindex'));
+    assert.deepEqual(
+        takers.map((one) => one.id),
+        ['words', 'off', 'held', 'group', 'passed']
+    );
 });
 
 test('arrows, Home and End move and go round, and replace the address', () => {
