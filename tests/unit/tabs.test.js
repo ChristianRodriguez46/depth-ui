@@ -217,7 +217,8 @@ test('a panel says dp:select when it is shown, however its tab was chosen, and o
         () => send(tabs[0], 'click'),
         () => send(tabs[0], 'keydown', { key: 'ArrowRight' }),
         () => send(tabs[2], 'click'),
-        () => (send(panels[1], 'beforematch'), send(panels[0], 'beforematch'))
+        () => (send(panels[1], 'beforematch'), send(panels[0], 'beforematch')),
+        () => (send(panels[1], 'beforematch'), send(panels[0], 'beforematch')) // away and back, as a form's check may do
     ];
     for (const one of steps) {
         one();

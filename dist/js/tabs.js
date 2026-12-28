@@ -12,8 +12,8 @@ let shownAtStart = []; // the panels this history entry showed before, as after 
 let made = 0; // numbers the ids given to tabs that have none
 /** The panels given a tabindex here. One the page wrote itself stays as written. */
 const madeFocusable = new WeakSet();
-/** The panels shown since dp:select was last sent. */
-const justShown = new Set();
+/** The sets changed since dp:select was last sent, each with the panel it showed before. */
+const changedSets = new Map();
 
 /** The matching elements of one set of tabs, leaving out any nested set's. */
 const ownOf = (set, selector) => /** @type {HTMLElement[]} */ ([...set.querySelectorAll(selector)]).filter((part) => part.closest('.dp-tabs') === set);
@@ -49,13 +49,17 @@ function showInRow(tab) {
     }
 }
 
-/** Has each newly shown panel send dp:select, unless another took its place at once. */
+/** The pair whose tab is chosen now, if one is. */
+const chosenOf = (pairs) => pairs.find(({ tab }) => tab.getAttribute('aria-selected') === 'true');
+
+/** Has the panel each changed set ended up on send dp:select. */
 function tellShown() {
-    const panels = [...justShown];
-    justShown.clear();
-    for (const panel of panels) {
-        if (!panel.hasAttribute('hidden')) {
-            panel.dispatchEvent(new CustomEvent('dp:select', { bubbles: true }));
+    const sets = [...changedSets];
+    changedSets.clear();
+    for (const [set, before] of sets) {
+        const panel = chosenOf(pairsOf(set))?.panel;
+        if (panel !== before) {
+            panel?.dispatchEvent(new CustomEvent('dp:select', { bubbles: true }));
         }
     }
 }
@@ -64,7 +68,7 @@ function tellShown() {
 function select(pairs, chosen) {
     // Hidden this way, find in page still looks inside, where the browser can
     const hiding = 'onbeforematch' in document ? 'until-found' : '';
-    const isNew = chosen.tab.getAttribute('aria-selected') !== 'true';
+    const before = chosenOf(pairs)?.panel;
     for (const { tab, panel } of pairs) {
         const isChosen = tab === chosen.tab;
         tab.setAttribute('aria-selected', String(isChosen));
@@ -80,11 +84,12 @@ function select(pairs, chosen) {
         }
     }
     showInRow(chosen.tab);
-    if (isNew) {
-        if (!justShown.size) {
+    const set = chosen.tab.closest('.dp-tabs');
+    if (chosen.panel !== before && !changedSets.has(set)) {
+        if (!changedSets.size) {
             queueMicrotask(tellShown); // by then the address and history are written too
         }
-        justShown.add(chosen.panel);
+        changedSets.set(set, before);
     }
 }
 
@@ -237,7 +242,7 @@ export function startTabs(set) {
         return;
     }
     listen();
-    const chosenBefore = pairs.find(({ tab }) => tab.getAttribute('aria-selected') === 'true');
+    const chosenBefore = chosenOf(pairs);
     list.setAttribute('role', 'tablist');
     for (const { tab, panel } of pairs) {
         tab.id ||= `dp-tab-${++made}`;
