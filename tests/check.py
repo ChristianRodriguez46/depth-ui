@@ -6647,14 +6647,6 @@ def tabs(browser):
     check_part_page(browser, "tabs")
 
 
-def place_uses(browser, path, html, width):
-    """A part's real uses, written into its docs page so the page's styles and scripts serve them"""
-    page = open_page(browser, path, width, reduced_motion="reduce")
-    page.wait_for_timeout(300)
-    page.evaluate("(html) => { document.body.innerHTML = html; }", html)
-    return page
-
-
 def find_spills(page, parts):
     """How far the page scrolls sideways, and the parts that stick out of what holds them"""
     return page.evaluate("""(parts) => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll(parts)]
@@ -6741,7 +6733,7 @@ def alert(browser):
     page.context.close()
 
     for width in (320, 1280):
-        page = place_uses(browser, "docs/alert.html", ALERT_USES, width)
+        page = show_fixture(browser, "docs/alert.html", ALERT_USES, width)
         found = find_spills(page, ".dp-alert, .dp-alert *")
         check(f"alert, {width}px: nothing spills at the top of a page, in a card or a form", found == [0, []], found)
         page.get_by_role("button", name="Open").click()
@@ -6751,13 +6743,13 @@ def alert(browser):
 
     # Up to 272px wide the inline box is left out: nothing tells it how much room there is
     for width, boxes in ((272, list(BANNER_BOXES)[:3]), (1280, list(BANNER_BOXES))):
-        page = place_uses(browser, "docs/alert.html", "".join(f'<div style="{BANNER_BOXES[box]}">{sample_alert(box, "dp-alert--banner")}</div>' for box in boxes), width)
+        page = show_fixture(browser, "docs/alert.html", "".join(f'<div style="{BANNER_BOXES[box]}">{sample_alert(box, "dp-alert--banner")}</div>' for box in boxes), width)
         widths = page.evaluate("[...document.querySelectorAll('.dp-alert')].map((el) => el.offsetWidth)")
         found = find_spills(page, ".dp-alert, .dp-alert *")
         check(f"alert, {width}px: a banner keeps a readable width in {', '.join(boxes)}", min(widths) >= 200 and found == [0, []], [widths, found])
         page.context.close()
 
-    page = place_uses(browser, "docs/alert.html", f'<div id="box" style="padding: 1rem">{sample_alert("edge", "dp-alert--banner")}</div>', 800)
+    page = show_fixture(browser, "docs/alert.html", f'<div id="box" style="padding: 1rem">{sample_alert("edge", "dp-alert--banner")}</div>', 800)
     widths = page.evaluate("""() => {
         const [box, banner] = ['#box', '[data-case=edge]'].map((at) => document.querySelector(at));
         banner.style.marginInline = '-1rem';
@@ -6766,7 +6758,7 @@ def alert(browser):
     check("alert: a banner with negative margins reaches the edges of its padded box", widths[0] == widths[1], widths)
     page.context.close()
 
-    page = place_uses(browser, "docs/alert.html", ALERT_USES, 1280)
+    page = show_fixture(browser, "docs/alert.html", ALERT_USES, 1280)
     page.get_by_role("button", name="Dismiss card").focus()
     page.keyboard.press("Enter")
     page.locator('[data-case="card"]').wait_for(state="hidden")
@@ -6856,7 +6848,7 @@ def states(browser):
     page.context.close()
 
     for width in (320, 1280):
-        page = place_uses(browser, "docs/states.html", STATE_USES, width)
+        page = show_fixture(browser, "docs/states.html", STATE_USES, width)
         found = find_spills(page, ".dp-state, .dp-state *")
         check(f"states, {width}px: it fits a whole page, a card and a table's place", found == [0, []], found)
         page.context.close()
@@ -6925,7 +6917,7 @@ def progress_ring(browser):
     page.context.close()
 
     for width in (320, 1280):
-        page = place_uses(browser, "docs/progress-ring.html", RING_USES, width)
+        page = show_fixture(browser, "docs/progress-ring.html", RING_USES, width)
         found = find_spills(page, ".dp-progress-dial, .dp-progress-dial *")
         check(f"ring, {width}px: it fits a card and a tile", found == [0, []], found)
         widths = page.evaluate("[...document.querySelectorAll('progress')].map((r) => r.offsetWidth)")
@@ -6991,7 +6983,7 @@ def meter(browser):
     page.context.close()
 
     for width in (320, 1280):
-        page = place_uses(browser, "docs/meter.html", METER_USES, width)
+        page = show_fixture(browser, "docs/meter.html", METER_USES, width)
         found = find_spills(page, ".dp-meter")
         check(f"meter, {width}px: it fits a card, a tile and a table cell", found == [0, []], found)
         widths = page.evaluate("[...document.querySelectorAll('meter')].map((m) => m.offsetWidth)")
@@ -7007,8 +6999,7 @@ def meter(browser):
 
 def part_page(browser, body, width=1280, start=False, **context):
     """The sample page with its body replaced, for a part on its own. start=True runs dp.start() on it."""
-    page = open_page(browser, "docs/sample.html", width, reduced_motion="reduce", **context)
-    page.evaluate("(html) => { document.body.innerHTML = html }", body)
+    page = show_fixture(browser, "docs/sample.html", body, width, **context)
     if start:
         page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.start({ panel: false }))")
     page.wait_for_timeout(200)
