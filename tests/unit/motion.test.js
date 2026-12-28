@@ -346,6 +346,21 @@ test('hide picks the same control in the next item', async () => {
     assert.equal(document.activeElement.id, 'b-remove');
 });
 
+const dismissButton = (id) => ['button', { id, 'data-dp-dismiss': 'x' }];
+for (const [what, item, next] of [
+    ["the next item's, though a link stands in its place", [dismissButton('held')], [['a', { href: '#' }], dismissButton('n')]],
+    ['the control in the same place if the next item has none', [['button'], dismissButton('held')], [['button'], ['button', { id: 'n' }]]],
+    ['the second from the second', [dismissButton('first'), dismissButton('held')], [dismissButton('other'), dismissButton('n')]]
+]) {
+    test(`hide goes from a dismiss button to ${what}`, async () => {
+        const list = build(document, ['ul', {}, ['li', { id: 'x' }, ...item], ['li', {}, ...next]]);
+        document.body.replaceChildren(list);
+        list.querySelector('#held').focus();
+        await hide(list.querySelector('#x'));
+        assert.equal(document.activeElement.id, 'n');
+    });
+}
+
 test('hide says where it went through the status line', async () => {
     const list = build(document, ['ul', {}, row('x'), row('b')]);
     document.body.replaceChildren(list);

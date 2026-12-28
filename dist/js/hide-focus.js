@@ -90,15 +90,18 @@ function findNeighbors(item) {
     );
 }
 
+const isDismiss = (control) => Boolean(control?.hasAttribute('data-dp-dismiss'));
+
 /* The same control in the neighbor, such as its Remove button, else its first
-   one, else the neighbor itself. From a dismiss button it is the neighbor's,
-   or the next Enter could follow a link. */
+   one, else the neighbor itself. The same is the one in the same place, unless
+   that takes a dismiss button to something else, such as a link the next Enter
+   would follow. */
 function focusNeighbor(item, held, how) {
     const place = findTabStops(item).indexOf(held);
     return findNeighbors(item).some((near) => {
         const stops = findTabStops(near);
-        const dismiss = held.hasAttribute('data-dp-dismiss') && stops.find((stop) => stop.hasAttribute('data-dp-dismiss'));
-        const wanted = held === item ? [] : [dismiss, stops[place], ...stops];
+        const same = (isDismiss(held) && !isDismiss(stops[place]) && stops.find(isDismiss)) || stops[place];
+        const wanted = held === item ? [] : [same, ...stops];
         return wanted.some((stop) => stop && takeFocus(stop, how)) || lendFocus(near, how);
     });
 }
