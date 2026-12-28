@@ -81,6 +81,16 @@ test('the links and sections get the tab roles, one tab stop and one panel shown
     assert.deepEqual(shown(panels), ['hours']);
 });
 
+test('a tab written outside the row stays a link, and its section shows', () => {
+    const { tabs, panels } = makeTabs(['hours', 'menu'], { extra: [tab('map'), panel('map')] });
+    assert.deepEqual(
+        tabs.map((one) => one.getAttribute('role')),
+        ['tab', 'tab', null]
+    );
+    assert.equal(panels[2].hasAttribute('hidden'), false);
+    assert.equal(send(tabs[2], 'click').defaultPrevented, false);
+});
+
 test('Tab reaches the panel that shows, and passes the hidden ones by', () => {
     const { tabs, panels } = makeTabs();
     const stops = () => panels.map((one) => one.getAttribute('tabindex'));
