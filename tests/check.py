@@ -6222,6 +6222,23 @@ def tabs_event(browser, path):
     page.context.close()
 
 
+def tabs_form_folds(browser, path):
+    """Only the tab of the field chosen for focus opens, also when folds keep fields out of reach"""
+    folded = lambda name: f'<details><summary>More</summary><input class="dp-input" name="{name}" aria-label="{name}" required></details>'
+    for last, want in ((folded("c"), ["Two", ""]), ('<input class="dp-input" name="c" aria-label="c" required>', ["Three", "c"])):
+        panels = ("Sample words", folded("b"), last)
+        fixture = ('<form data-dp-form action="#"><div class="dp-tabs"><div class="dp-tabs-list" aria-label="Booking">'
+                   '<a class="dp-tabs-tab" href="#p0">One</a><a class="dp-tabs-tab" href="#p1">Two</a><a class="dp-tabs-tab" href="#p2">Three</a></div>'
+                   + "".join(f'<div class="dp-tabs-panel" id="p{at}">{words}</div>' for at, words in enumerate(panels))
+                   + '</div><button class="dp-button">Book</button></form>')
+        page = show_fixture(browser, path, fixture)
+        page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.refresh(document.querySelector('form')))")
+        page.locator("button").click()
+        found = page.evaluate("[document.querySelector('[aria-selected=true]').textContent, document.activeElement.name || '']")
+        check(f"tabs: with fields in closed folds, a form opens tab {want[0]}", found == want, found)
+        page.context.close()
+
+
 def tabs(browser):
     """Links and sections become tabs: keyboard, one panel, the address, Back, and a long row that scrolls in itself"""
     path = "docs/tabs.html"
@@ -6340,6 +6357,7 @@ def tabs(browser):
     long_panels = "".join(f'<div class="dp-tabs-panel" id="IDt{at}"><p>{name}</p></div>' for at, name in enumerate(names))
     check_boxes(browser, path, "tabs", f'<div class="dp-tabs"><div class="dp-tabs-list" aria-label="Shop">{long_row}</div>{long_panels}</div>')
     tabs_form(browser, path)
+    tabs_form_folds(browser, path)
     check_part_page(browser, "tabs")
 
 
