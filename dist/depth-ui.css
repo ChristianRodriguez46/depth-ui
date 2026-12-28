@@ -4784,20 +4784,34 @@ a.dp-chip {
     }
 }
 
+/* Parts as wide as the room they get, also in a flex row, so they can tell when
+   it is short: pagination, steps and tabs. Not 100%, which would add their
+   margins. */
+.dp-pagination,
+.dp-steps,
+.dp-tabs {
+    inline-size: -webkit-fill-available;
+    inline-size: -moz-available;
+    inline-size: stretch;
+    min-inline-size: 0;
+}
+
+/* These don't size themselves by what they hold, so a box that shrinks to its
+   content counts this width instead */
+.dp-pagination,
+.dp-steps,
+.dp-tabs-list {
+    contain-intrinsic-inline-size: min(15rem, 70vw);
+    min-inline-size: 0;
+}
+
 /* Pagination: the pages of a long list. A named <nav> holds a list of links,
    and the page you are on is marked aria-current="page". Slots: -list, then
    -previous and -next on the two step links, -gap where numbers are left out
    and -status, a line such as "Page 3 of 12". In a narrow box the other
    numbers make way for that line. */
 .dp-pagination {
-    /* As wide as the room, also in a flex row, so it can tell when room is short */
-    inline-size: -webkit-fill-available;
-    inline-size: -moz-available;
-    inline-size: stretch;
     container: dp-pagination / inline-size;
-    /* A container can't size itself by its links, so a box that shrinks to its content gets this */
-    contain-intrinsic-inline-size: min(15rem, 70vw);
-    min-inline-size: 0;
     font-size: var(--dp-step-s);
     overflow-wrap: anywhere; /* a long translated word wraps instead of pushing the row wide */
 }
@@ -4919,15 +4933,7 @@ a.dp-chip {
    data-dp-state="done" marks one finished by hand and "error" one that went
    wrong. Side by side with room, stacked in a narrow box. */
 .dp-steps {
-    /* jscpd:ignore-start  Each part's file stands alone, as pagination's does */
-    /* As wide as the room, also in a flex row, so it can tell when room is short */
-    inline-size: -webkit-fill-available;
-    inline-size: -moz-available;
-    inline-size: stretch;
     container: dp-steps / inline-size;
-    contain-intrinsic-inline-size: min(15rem, 70vw);
-    min-inline-size: 0;
-    /* jscpd:ignore-end */
     display: flex;
     flex-wrap: wrap;
     margin: 0;
@@ -5057,22 +5063,10 @@ a.dp-chip {
 /* Tabs: a row of links to sections. Slots: -list, -tab and -panel. Without a
    script every section shows and the links jump to them; dp.start() turns
    them into tabs. A long row scrolls sideways inside itself. */
-.dp-tabs {
-    /* Fills the room, also in a flex row. Not 100%, which would add its margins */
-    inline-size: -webkit-fill-available;
-    inline-size: -moz-available;
-    inline-size: stretch;
-    min-inline-size: 0;
-}
-
 .dp-tabs-list {
     display: flex;
     gap: var(--dp-space-1);
-    /* The row keeps its own width to itself, so a long one can't widen the box
-       around it. A box that shrinks to its content counts this width instead. */
-    contain: inline-size;
-    contain-intrinsic-inline-size: min(15rem, 70vw);
-    min-inline-size: 0;
+    contain: inline-size; /* so a long row can't widen the box around it */
     margin-block-end: var(--dp-space-4);
     overflow-x: auto;
     scrollbar-width: thin;
