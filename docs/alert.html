@@ -176,8 +176,8 @@
 <section class="doc-example" data-doc-example="alert-banner" data-doc-topic="Banner" aria-labelledby="alert-banner-title">
     <span id="versions"></span>
     <h3 id="alert-banner-title">A banner</h3>
-    <p class="doc-prose">Give it an icon and a tone the same way as any alert.</p>
     <p class="doc-prose"><code>dp-alert--banner</code> is the same alert across the page. Put it at the top of the page or right under the navigation. It stays in the flow of the page and scrolls with it, so it never covers what has the keyboard's focus. In a box 34rem wide or more, the actions move beside the words.</p>
+    <p class="doc-prose">Give it an icon and a tone the same way as any alert.</p>
     <div class="doc-preview" data-dp-content data-doc-preview>
         <div class="dp-alert dp-alert--banner">
             <p class="dp-alert-text">The sample shop is closed on Monday for a holiday.</p>
@@ -241,8 +241,13 @@ document.addEventListener('dp:dismiss', (event) =&gt; {
         // Brings back what the close buttons on this page took away
         const again = document.querySelector('[data-doc-again]');
         document.addEventListener('dp:dismiss', () => (again.hidden = false));
-        again.addEventListener('click', () => {
-            document.querySelectorAll('[data-doc-preview] .dp-alert[hidden]').forEach((alert) => (alert.hidden = false));
+        again.addEventListener('click', ({ detail }) => {
+            const alerts = [...document.querySelectorAll('[data-doc-preview] .dp-alert[hidden]')];
+            alerts.forEach((alert) => (alert.hidden = false));
+            // The button goes, so the keyboard moves to an alert that is back, or to the choices if they are all in other examples
+            const shown = alerts.find((alert) => !alert.closest('[hidden]'));
+            const next = shown?.querySelector('[data-dp-dismiss]') ?? document.querySelector('.doc-picker input:checked');
+            next.focus({ preventScroll: detail > 0 }); // a mouse click moves nothing on the page
             again.hidden = true;
         });
     </script>

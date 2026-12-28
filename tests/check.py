@@ -1218,7 +1218,7 @@ def playgrounds(browser, pages):
         found = [page.evaluate(SHOWING), picker.count(), page.evaluate("document.querySelectorAll('.doc-main [data-doc-example]').length")]
         check(f"playground: one example of all of them shows at first, with a choice for each: {name}", found == [names[:1], len(names), len(names)] and len(names) > 1, found)
 
-        late = page.evaluate("""() => [...document.querySelectorAll('[data-doc-topic]')].filter((topic) =>
+        late = page.evaluate("""() => [...document.querySelectorAll('[data-doc-topic]:has(.doc-states)')].filter((topic) =>
             topic.querySelector('.doc-states').compareDocumentPosition(topic.querySelector('.doc-preview')) & Node.DOCUMENT_POSITION_FOLLOWING).map((topic) => topic.dataset.docExample)""")
         check(f"playground: the example comes first, its settings under it: {name}", not late, late)
 
@@ -6719,8 +6719,15 @@ def alert(browser):
     first.wait_for(state="hidden")
     after = page.evaluate("[document.activeElement.textContent, document.activeElement.closest('[data-doc-preview]') !== null]")
     check("alert: the close button closes it and focus stays where it was", after == ["Message dismissed", True], after)
-    page.locator("[data-doc-again] button").click()
-    check("alert: the docs page shows it again", first.is_visible())
+    again = page.locator("[data-doc-again] button")
+    again.press("Enter")
+    check("alert: the docs page shows it again, and the keyboard goes with it", first.is_visible() and close.evaluate("(one) => one === document.activeElement"))
+    close.press("Enter")
+    first.wait_for(state="hidden")
+    page.evaluate("document.querySelector('[data-doc-example=\"alert-main\"]').hidden = true")
+    again.press("Enter")
+    held = page.evaluate("document.activeElement.matches('.doc-picker input:checked')")
+    check("alert: shown again in an example that is out of sight, the keyboard goes to the choices", held)
     check("alert: no errors", not page.problems, page.problems[:2])
     page.context.close()
 
