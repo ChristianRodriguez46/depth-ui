@@ -96,6 +96,7 @@ test('a panel takes focus itself when nothing in it can', () => {
         held: ['input', { type: 'hidden' }],
         group: ['fieldset', { disabled: '' }, ['input', {}]],
         passed: ['a', { href: '#x', tabindex: '-1' }, 'Passed by'],
+        unseen: ['a', { href: '#x', hidden: '' }, 'Not shown'],
         link: ['a', { href: '#x' }, 'Link'],
         box: ['input', {}]
     };
@@ -103,7 +104,7 @@ test('a panel takes focus itself when nothing in it can', () => {
     const takers = set.querySelectorAll('.dp-tabs-panel').filter((one) => one.hasAttribute('tabindex'));
     assert.deepEqual(
         takers.map((one) => one.id),
-        ['words', 'off', 'held', 'group', 'passed']
+        ['words', 'off', 'held', 'group', 'passed', 'unseen']
     );
 });
 
@@ -174,6 +175,30 @@ test('Back and Forward show what each step showed, and keep the state of the pag
     assert.deepEqual(shown(panels), ['hours']);
 });
 
+test('Back returns to the right tab after the page has written its own state', () => {
+    const { tabs, panels } = makeTabs();
+    history.state = { page: 1 };
+    let before;
+    const push = history.pushState;
+    history.pushState = (...step) => {
+        before = history.state;
+        push(...step);
+    };
+    send(tabs[2], 'click');
+    step(before);
+    assert.deepEqual(shown(panels), ['hours']);
+});
+
+test('history is written only when it changes, and a browser that refuses still opens the tab', () => {
+    const { set, tabs, panels } = makeTabs();
+    history.replaceState = () => {
+        throw new Error('too many');
+    };
+    startTabs(set);
+    send(tabs[0], 'keydown', { key: 'End' });
+    assert.deepEqual(shown(panels), ['map']);
+});
+
 test('history state that is not a plain object is left as it is', () => {
     const { tabs } = makeTabs();
     history.state = 'mine';
@@ -181,21 +206,28 @@ test('history state that is not a plain object is left as it is', () => {
     assert.equal(history.state, 'mine');
 });
 
-test('a panel says dp:select when it is shown, however its tab was chosen, and only then', () => {
+test('a panel says dp:select when it is shown, however its tab was chosen, and only then', async () => {
     const { set, tabs, panels } = makeTabs();
     const said = [];
     for (const one of panels) {
-        one.addEventListener('dp:select', (event) => said.push([one.id, event.bubbles]));
+        one.addEventListener('dp:select', (event) => said.push([one.id, event.bubbles, written.at(-1)?.[1]]));
     }
-    startTabs(set);
-    send(tabs[0], 'click');
-    send(tabs[0], 'keydown', { key: 'ArrowRight' });
-    send(tabs[2], 'click');
-    send(panels[0], 'beforematch');
+    const steps = [
+        () => startTabs(set),
+        () => send(tabs[0], 'click'),
+        () => send(tabs[0], 'keydown', { key: 'ArrowRight' }),
+        () => send(tabs[2], 'click'),
+        () => (send(panels[1], 'beforematch'), send(panels[0], 'beforematch'))
+    ];
+    for (const one of steps) {
+        one();
+        await null;
+    }
     assert.deepEqual(said, [
-        ['menu', true],
-        ['map', true],
-        ['hours', true]
+        ['hours', true, undefined],
+        ['menu', true, '#menu'],
+        ['map', true, '#map'],
+        ['hours', true, '#map']
     ]);
 });
 

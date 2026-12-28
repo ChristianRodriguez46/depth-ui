@@ -5,13 +5,15 @@
 
 const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]';
 /* Those of them Tab passes by all the same */
-const PASSED_BY = '[disabled], fieldset[disabled] *, input[type="hidden"], [tabindex="-1"]';
+const PASSED_BY = '[disabled], fieldset[disabled] *, input[type="hidden"], [hidden], [tabindex="-1"]';
 
 let listening = false;
 let shownAtStart = []; // the panels this history entry showed before, as after a reload
 let made = 0; // numbers the ids given to tabs that have none
 /** The panels given a tabindex here. One the page wrote itself stays as written. */
 const madeFocusable = new WeakSet();
+/** The panels shown since dp:select was last sent. */
+const justShown = new Set();
 
 /** The matching elements of one set of tabs, leaving out any nested set's. */
 const ownOf = (set, selector) => /** @type {HTMLElement[]} */ ([...set.querySelectorAll(selector)]).filter((part) => part.closest('.dp-tabs') === set);
@@ -47,7 +49,18 @@ function showInRow(tab) {
     }
 }
 
-/** Shows one tab's panel and hides the others, and has a newly shown panel send dp:select. */
+/** Has each newly shown panel send dp:select, unless another took its place at once. */
+function tellShown() {
+    const panels = [...justShown];
+    justShown.clear();
+    for (const panel of panels) {
+        if (!panel.hasAttribute('hidden')) {
+            panel.dispatchEvent(new CustomEvent('dp:select', { bubbles: true }));
+        }
+    }
+}
+
+/** Shows one tab's panel and hides the others. */
 function select(pairs, chosen) {
     // Hidden this way, find in page still looks inside, where the browser can
     const hiding = 'onbeforematch' in document ? 'until-found' : '';
@@ -68,7 +81,10 @@ function select(pairs, chosen) {
     }
     showInRow(chosen.tab);
     if (isNew) {
-        chosen.panel.dispatchEvent(new CustomEvent('dp:select', { bubbles: true }));
+        if (!justShown.size) {
+            queueMicrotask(tellShown); // by then the address and history are written too
+        }
+        justShown.add(chosen.panel);
     }
 }
 
@@ -88,17 +104,26 @@ function reveal(element) {
 }
 
 /**
- * The page's history state with the ids of the shown panels added, for Back and
- * Forward. State that isn't a plain object is the page's alone, and stays so.
+ * Writes the ids of the shown panels into a step of history, for Back and
+ * Forward. They go beside the page's own state when that is a plain object;
+ * any other state is the page's alone, and stays as it is.
+ * @param {'pushState' | 'replaceState'} how
+ * @param {string} [address] - The step's new address, if it changes.
  */
-function stateWithTabs() {
+function write(how, address) {
     const { state } = history;
-    const shown = [...document.querySelectorAll('.dp-tabs-tab[aria-selected="true"]')].map((tab) => tab.getAttribute('aria-controls'));
-    return state === null || Object.getPrototypeOf(state) === Object.prototype ? { ...state, dpTabs: shown } : state;
+    const dpTabs = [...document.querySelectorAll('.dp-tabs-tab[aria-selected="true"]')].map((tab) => tab.getAttribute('aria-controls'));
+    const isPlain = state === null || Object.getPrototypeOf(state) === Object.prototype;
+    const isNews = isPlain && String(state?.dpTabs) !== String(dpTabs);
+    if (address === undefined && !isNews) {
+        return;
+    }
+    try {
+        history[how](isPlain ? { ...state, dpTabs } : state, '', address);
+    } catch {
+        // Safari refuses more than 100 writes in 10 seconds. The tab opens all the same.
+    }
 }
-
-/** Notes on the current history entry what it shows. */
-const remember = () => history.replaceState(stateWithTabs(), '');
 
 /** The element the address points at, or null. */
 const addressed = () => (location.hash ? document.getElementById(idOf(location.hash)) : null);
@@ -109,7 +134,7 @@ function followAddress() {
     if (target && reveal(target)) {
         target.scrollIntoView({ block: 'nearest' }); // the browser couldn't, while it was hidden
     }
-    remember();
+    write('replaceState');
 }
 
 /* Back, Forward or a link. Only a step that showed tabs before has their ids. @param {PopStateEvent} event */
@@ -134,13 +159,14 @@ function tabOf(event) {
     return tab?.getAttribute('role') === 'tab' ? tab : null;
 }
 
-/** Chooses a tab and puts it in the address, by history.pushState or replaceState. */
-function choose(tab, write) {
+/** Chooses a tab and puts it in the address. @param {HTMLElement} tab @param {'pushState' | 'replaceState'} how */
+function choose(tab, how) {
     const pairs = pairsOf(tab.closest('.dp-tabs'));
     const pair = pairs.find((one) => one.tab === tab);
     if (pair && tab.getAttribute('aria-selected') !== 'true') {
+        write('replaceState'); // what Back returns to, in case the page has written its own state since
         select(pairs, pair);
-        write.call(history, stateWithTabs(), '', tab.getAttribute('href'));
+        write(how, tab.getAttribute('href'));
     }
 }
 
@@ -151,7 +177,7 @@ function onClick(event) {
         return;
     }
     event.preventDefault(); // the page stays where it is
-    choose(tab, history.pushState);
+    choose(tab, 'pushState');
 }
 
 /** @param {KeyboardEvent} event */
@@ -175,13 +201,13 @@ function onKey(event) {
     event.preventDefault();
     const next = tabs[(at + step + tabs.length) % tabs.length];
     next.focus();
-    choose(next, history.replaceState); // arrows through the row don't fill up Back
+    choose(next, 'replaceState'); // arrows through the row don't fill up Back
 }
 
 /* Find in page, or a link to text, is about to show something in a hidden panel */
 function onFound(event) {
     if (event.target instanceof Element && reveal(event.target)) {
-        remember();
+        write('replaceState');
     }
 }
 
@@ -229,7 +255,7 @@ export function startTabs(set) {
     const asked = target && pairs.find(({ panel }) => panel === target || panel.contains(target));
     const shownBefore = pairs.find(({ panel }) => shownAtStart.includes(panel.id));
     select(pairs, chosenBefore ?? shownBefore ?? asked ?? pairs[0]);
-    remember();
+    write('replaceState');
     if (asked) {
         // The panels above it are gone now, so the page has to be moved again
         (target === asked.panel ? set : target).scrollIntoView({ block: 'nearest' });
