@@ -2529,6 +2529,24 @@ def hidden_focus(browser):
     check("hide: the docs list moves on, back, then to its heading", heard == ["Remove sample cheese toast", "Remove sample cheese toast", "Your sample order"], heard)
     page.context.close()
 
+    page = open_page(browser, "docs/motion.html", reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    page.evaluate("""() => {
+        const card = (name, links) => `<article class="dp-card" id="news-${name}"><h3 class="dp-card-title">Sample ${name}</h3>
+            <p class="dp-cluster">${links.map((link) => `<a class="dp-link" href="#main">${link} ${name}</a>`).join('')}</p>
+            <button type="button" class="dp-button" data-dp-dismiss="news-${name}">Dismiss ${name}</button></article>`;
+        document.querySelector('.doc-main').insertAdjacentHTML('beforeend',
+            `<div class="dp-tiles">${card('one', ['Read'])}${card('two', ['Read', 'Share'])}${card('three', [])}</div>`);
+    }""")
+    heard = []
+    for closed in ("one", "two"):
+        page.get_by_role("button", name=f"Dismiss {closed}").focus()
+        page.keyboard.press("Enter")
+        page.locator(f"#news-{closed}").wait_for(state="hidden")
+        heard.append(page.evaluate("document.activeElement.textContent"))
+    check("hide: between tiles with different numbers of links, focus stays on the dismiss buttons", heard == ["Dismiss two", "Dismiss three"], heard)
+    page.context.close()
+
 
 def hide_click_stays(browser):
     """A mouse click that hides an item moves focus on without scrolling; the keyboard still brings the new spot into view"""

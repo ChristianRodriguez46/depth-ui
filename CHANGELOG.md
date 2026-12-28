@@ -11,6 +11,10 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 - New in 0.7.0: avatars and stacks (`dp-avatar`, `dp-avatars`) with a picture, initials or an icon. A broken picture leaves the initials.
 - New in 0.7.0: chips (`dp-chip`, `dp-chips`) for tags, links and removable items. `data-dp-dismiss` with no value now also removes the chip around the button, and `dp.hide()` moves focus to the next chip.
 
+### Fixes
+
+After a `data-dp-dismiss` button closes one item of a grid, tiles, a list or a table, focus goes to the next item's dismiss button, also when that item has more links. It could land on one of the links.
+
 ## 0.6.0 (2026-12-27)
 
 ### What looks or works differently
