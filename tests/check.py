@@ -5862,7 +5862,7 @@ ALERT_USES = (sample_alert("page", "dp-alert--banner")
 
 ALERT_FIXTURE = """<div class="dp-card" style="width: 20rem"><div class="dp-alert dp-alert--danger" data-case="outer">
     <span class="dp-alert-icon"><span class="dp-hidden">Error:</span></span><p class="dp-alert-title">Averyveryveryverylongunbrokentitlewordthatmustwrapinside</p>
-    <div class="dp-alert" data-case="inner"><span class="dp-alert-icon"></span><p class="dp-alert-text">Inner, with no tone</p></div>
+    <div class="dp-alert" data-case="inner"><span class="dp-alert-icon"></span><p class="dp-alert-text">Averyveryveryverylongunbrokenwordinthetextthatmustwraptoo</p></div>
     <button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss></button></div></div>
 <div class="dp-alert" data-case="bare">Only bare words</div>
 <div class="dp-alert dp-alert--banner" data-case="wide"><p class="dp-alert-text">Words</p><div class="dp-actions"><a class="dp-link" href="#a">Go</a></div></div>
@@ -5933,6 +5933,15 @@ def alert(browser):
         found = find_spills(page, ".dp-alert, .dp-alert *")
         check(f"alert, {width}px: a banner keeps a readable width in {', '.join(boxes)}", min(widths) >= 200 and found == [0, []], [widths, found])
         page.context.close()
+
+    page = place_uses(browser, "docs/alert.html", f'<div id="box" style="padding: 1rem">{sample_alert("edge", "dp-alert--banner")}</div>', 800)
+    widths = page.evaluate("""() => {
+        const [box, banner] = ['#box', '[data-case=edge]'].map((at) => document.querySelector(at));
+        banner.style.marginInline = '-1rem';
+        return [box.offsetWidth, banner.offsetWidth];
+    }""")
+    check("alert: a banner with negative margins reaches the edges of its padded box", widths[0] == widths[1], widths)
+    page.context.close()
 
     page = place_uses(browser, "docs/alert.html", ALERT_USES, 1280)
     page.get_by_role("button", name="Dismiss card").focus()

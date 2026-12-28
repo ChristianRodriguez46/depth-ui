@@ -50,11 +50,10 @@
 .dp-alert.dp-alert--banner {
     container-type: inline-size;
     /* A box that answers to its own width can't take it from its words. Where it
-       doesn't fill the row, such as a centered column, it gets this much, or less
-       if there is less room. */
-    contain-intrinsic-inline-size: 16rem;
+       doesn't fill the row, such as a centered column, it gets this much, and a
+       grid or a row can still shrink it. */
+    contain-intrinsic-inline-size: 13rem;
     min-inline-size: 0;
-    max-inline-size: 100%;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     border-block-width: 1px;
     border-inline-end-width: 0;
