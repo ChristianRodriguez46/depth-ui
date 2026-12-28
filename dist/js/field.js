@@ -1,11 +1,12 @@
 /* Fields: ties each hint, unit and count to its control for screen readers,
-   and runs the show password button, the character counter and the length of a
-   one-time code. One set of listeners on the page serves every field, also the
+   and runs the show password button, the clear button of a search, the
+   character counter and the length of a one-time code. One set of listeners on the page serves every field, also the
    ones added later.
 
      <input class="dp-one-time-code-input" maxlength="6">           keeps digits only, so a paste with spaces or dashes fits
      <button type="button" data-dp-password-toggle aria-pressed="false">   shows the password of its field
      <p class="dp-field-count">                                            counts the field's maxlength
+     <button type="button" data-dp-search-clear hidden>                    empties the input beside it
 
    The input group is CSS only, and so are the boxes of a code. */
 import { describeField, findField, findOwn } from './field-parts.js';
@@ -88,6 +89,29 @@ function showPassword(button, input, show) {
     }
 }
 
+/** @param {Element} button @returns {HTMLInputElement | null} The input a clear button empties. */
+const findCleared = (button) => button.closest('.dp-input-group, .dp-field')?.querySelector('input') ?? null;
+
+/** @param {Element} button Shows the clear button only while there is something to empty. */
+function showClear(button) {
+    const input = findCleared(button);
+    /** @type {HTMLElement} */ (button).hidden = !input?.value || input.disabled || input.readOnly;
+}
+
+/** @param {Event} event */
+function clearFromClick(event) {
+    const button = /** @type {Element} */ (event.target)?.closest?.('[data-dp-search-clear]');
+    const input = button && findCleared(button);
+    if (!input || input.disabled || input.readOnly) {
+        return;
+    }
+    event.preventDefault(); // a button written without type="button" must not send the form
+    input.value = '';
+    input.focus(); // the button goes, so the keyboard would be lost
+    // your own filtering hears it, as it hears typing
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 /** @param {Event} event */
 function toggleFromClick(event) {
     const button = /** @type {Element} */ (event.target)?.closest?.('[data-dp-password-toggle]');
@@ -105,6 +129,12 @@ function toggleFromClick(event) {
     if (input) {
         showPassword(button, input, true);
     }
+}
+
+/** @param {Event} event */
+function handleClick(event) {
+    toggleFromClick(event);
+    clearFromClick(event);
 }
 
 /** @param {Element} form Hides every password shown in the form. */
@@ -158,6 +188,8 @@ function countFromInput(event) {
 function handleInput(event) {
     cleanCode(event);
     countFromInput(event);
+    const group = /** @type {Element} */ (event.target)?.closest?.('.dp-input-group, .dp-field');
+    group?.querySelectorAll('[data-dp-search-clear]').forEach(showClear);
 }
 
 /** @param {Event} event Ties the words the page's own listeners just showed, and unties those they hid. */
@@ -179,7 +211,10 @@ function resetFields(event) {
     const form = /** @type {Element} */ (event.target);
     hidePasswords(form);
     // the values change after this event
-    setTimeout(() => form.querySelectorAll('.dp-field-count').forEach((counter) => showCount(counter, false)));
+    setTimeout(() => {
+        form.querySelectorAll('.dp-field-count').forEach((counter) => showCount(counter, false));
+        form.querySelectorAll('[data-dp-search-clear]').forEach(showClear);
+    });
 }
 
 /**
@@ -193,7 +228,7 @@ function resetFields(event) {
 export function startFields(part) {
     if (!listening.has(document)) {
         listening.add(document);
-        document.addEventListener('click', toggleFromClick);
+        document.addEventListener('click', handleClick);
         document.addEventListener('input', handleInput, true); // capture: a code is clean before the form checks it
         document.addEventListener('input', describeFromInput); // no capture: after the page's own listeners
         document.addEventListener('submit', hideOnSubmit, true);
@@ -202,5 +237,6 @@ export function startFields(part) {
     }
     findAll(/** @type {Element} */ (part), '.dp-one-time-code-input[maxlength]').forEach(takeOverLength);
     findAll(/** @type {Element} */ (part), '.dp-field-count').forEach((counter) => showCount(counter, false));
+    findAll(/** @type {Element} */ (part), '[data-dp-search-clear]').forEach(showClear);
     findAll(/** @type {Element} */ (part), '.dp-field').forEach(describeField);
 }

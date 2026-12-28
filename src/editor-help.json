@@ -286,6 +286,7 @@
         "dp-progress": "A progress bar. Put it on a progress element with a label.",
         "dp-progress--ring": "Draws a progress element as a ring. Set --dp-progress-percent to the share filled.",
         "dp-progress-dial": "Holds a progress ring, with anything else in it shown in the middle.",
+        "dp-search": "A search box. Put it on a search element around a form with a dp-input-group.",
         "dp-meter": "A measure in a known range. Put it on a meter element with a label.",
         "dp-meter-label": "The row above a meter, holding its label and the value in words.",
         "dp-progress-label": "The row above a progress bar, holding its label and the value as text.",
@@ -429,6 +430,9 @@
         "data-dp-dialog": { "description": "On a button, the id of a dialog. The button opens it, or closes it from inside." },
         "data-dp-dismiss": {
             "description": "On a button, the id of the element to hide, or empty for the alert or chip around it. Ship the button with hidden."
+        },
+        "data-dp-search-clear": {
+            "description": "A button that empties the input of its dp-input-group. Give it type button and hidden; the script shows it while there is text."
         },
         "data-dp-password-toggle": {
             "description": "A button that shows and hides the password in its dp-input-group. Give it type button and aria-pressed false."

@@ -662,6 +662,10 @@
           "description": "Holds a progress ring, with anything else in it shown in the middle."
         },
         {
+          "name": "dp-search",
+          "description": "A search box. Put it on a search element around a form with a dp-input-group."
+        },
+        {
           "name": "dp-meter",
           "description": "A measure in a known range. Put it on a meter element with a label."
         },
@@ -1186,6 +1190,10 @@
     {
       "name": "data-dp-dismiss",
       "description": "On a button, the id of the element to hide, or empty for the alert or chip around it. Ship the button with hidden."
+    },
+    {
+      "name": "data-dp-search-clear",
+      "description": "A button that empties the input of its dp-input-group. Give it type button and hidden; the script shows it while there is text."
     },
     {
       "name": "data-dp-password-toggle",

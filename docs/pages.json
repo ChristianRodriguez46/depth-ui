@@ -148,6 +148,12 @@
                     "title": "Field extras",
                     "also": ["forms"],
                     "about": "Input groups, a one-time code field, a password button and a character count."
+                },
+                {
+                    "file": "search.html",
+                    "title": "Search",
+                    "also": ["forms"],
+                    "about": "A search box with a button that empties it, in a bar or above a list."
                 }
             ]
         },

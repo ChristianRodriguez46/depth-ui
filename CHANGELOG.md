@@ -17,6 +17,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 - New in 0.7.0: tabs (`dp-tabs`): links and sections that `dp.start()` turns into accessible tabs. A panel sends `dp:select` when it is shown. A form split across panels opens the one with a wrong field when it is sent with `data-dp-form`.
 - New in 0.7.0: pagination (`dp-pagination`): page links that shorten to previous, this page and next in a narrow box.
 - New in 0.7.0: steps (`dp-steps`): where you are in a task, with done and wrong steps marked.
+- New in 0.7.0: a search box (`dp-search`) for a bar or above a list, with a button that empties it (`data-dp-search-clear`).
 
 ### Fixes
 

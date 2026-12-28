@@ -231,6 +231,14 @@
           }
         },
         {
+          "name": "data-dp-search-clear",
+          "description": "A button that empties the input of its dp-input-group. Give it type button and hidden; the script shows it while there is text.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
           "name": "data-dp-password-toggle",
           "description": "A button that shows and hides the password in its dp-input-group. Give it type button and aria-pressed false.",
           "value": {
@@ -953,6 +961,10 @@
         {
           "name": "dp-progress-dial",
           "description": "Holds a progress ring, with anything else in it shown in the middle."
+        },
+        {
+          "name": "dp-search",
+          "description": "A search box. Put it on a search element around a form with a dp-input-group."
         },
         {
           "name": "dp-meter",

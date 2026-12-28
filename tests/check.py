@@ -904,7 +904,7 @@ ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "J
 NOT_PART_PAGES = {"javascript.html"}
 # A page that is a playground: its examples come first, one at a time, and what you look up is folded
 PLAYGROUND_PAGES = {f"{name}.html" for name in ("tiles", "alert", "states", "progress-ring", "meter", "chip", "avatar", "timeline",
-                                              "description-list", "tabs", "pagination", "steps")}
+                                              "description-list", "tabs", "pagination", "steps", "search")}
 
 
 def docs_sections(browser, groups):
@@ -1736,6 +1736,7 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
            for tone in ("", " dp-toast--ok", " dp-toast--danger"))}
   {"".join(f'<div class="dp-alert{tone}">{DRAWN_MARK if "--ok" in tone or "--danger" in tone else ""}<p class="dp-alert-title">Alert title</p><p class="dp-alert-text">Alert words with <a href="#a">a link</a></p><button class="dp-close" aria-label="Dismiss"></button></div>'
            for tone in ("", " dp-alert--ok", " dp-alert--danger", " dp-alert--banner", " dp-alert--banner dp-alert--danger"))}
+  <search class="dp-search"><label class="dp-hidden" for="drawn-search">Search</label><div class="dp-input-group"><span class="dp-input-group-icon">Q</span><input class="dp-input" type="search" id="drawn-search" value="Words"><button type="button" class="dp-close dp-close--small" aria-label="Clear"></button></div></search>
   <div class="dp-state"><h3 class="dp-state-title">Nothing yet</h3><p class="dp-state-text">State words</p></div>
   <div class="dp-progress-dial"><progress class="dp-progress dp-progress--ring" max="100" value="40" style="--dp-progress-percent: 40"></progress><span>40%</span></div>
   <div class="dp-meter-label"><label>Meter name</label><span>Low</span></div><meter class="dp-meter" value="0.2"></meter>
@@ -1955,6 +1956,8 @@ DRAWN_WIDTH = 2800  # seven columns, which keeps the page short enough for one s
 # The same words, with nothing to see of them; currentColor stays what it was
 DRAWN_UNSEEN = """*, *::before, *::after, ::placeholder { -webkit-text-fill-color: transparent !important; text-shadow: none !important;
     text-decoration-color: transparent !important; caret-color: transparent !important; }
+/* The browser's own clear mark in a search field is a picture of its own, not the background of the words */
+::-webkit-search-cancel-button { visibility: hidden !important; }
 /* A grid, not CSS columns: with glass on the page, WebKit on Linux leaves most of the later columns undrawn */
 body { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 24px; align-items: start; padding: 24px; }
 body > :last-child { grid-column-end: -1; align-self: end; }
@@ -7356,7 +7359,83 @@ def chip(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs)
+def search_box(ident="q", value="", button=True, extra=""):
+    """The search markup of docs/search.html, with a value or an attribute of the input when a check needs one"""
+    go = '<button type="submit" class="dp-button dp-button--small">Search</button>' if button else ""
+    return (f'<search class="dp-search" aria-label="Search {ident}"><form action="#sent"><label class="dp-hidden" for="{ident}">Search {ident}</label>'
+            '<div class="dp-input-group"><span class="dp-input-group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/></svg></span>'
+            f'<input class="dp-input" type="search" id="{ident}" name="q" value="{value}" {extra}>'
+            f'<button type="button" class="dp-close dp-close--small" data-dp-search-clear aria-label="Clear {ident}" hidden></button>{go}</div></form></search>')
+
+
+def search(browser):
+    """Search: the button that empties the box, in a bar, above a list and a table, and on a page of its own"""
+    path = "docs/search.html"
+    check_part_page(browser, "search")
+    check_boxes(browser, path, "search", search_box("ID"))
+    uses = {
+        "a bar": f'<header class="dp-nav"><a class="dp-nav-brand" href="#a">Sample shop</a><div class="dp-nav-actions">{search_box("bar", "Rye bread", button=False)}</div></header>',
+        "above a list": search_box("list", "a_very_long_word_without_any_space_" * 3) + '<ul class="dp-list"><li class="dp-list-item"><p class="dp-list-title">Sample loaf</p></li></ul>',
+        "above a table": search_box("table", button=False) + '<table class="dp-table"><caption>Sample orders</caption><tbody><tr><th scope="row">Sample loaf</th><td>2</td></tr></tbody></table>',
+        "a page of its own": f'<h1>Search the sample shop</h1>{search_box("page")}',
+    }
+    for version, width, rtl in (("basic", 320, False), ("rendered", 320, True), ("basic", 1280, True), ("rendered", 1280, False)):
+        page = show_uses(browser, path, "search", uses, width, version, rtl)
+        sizes = page.evaluate("""[...document.querySelectorAll('.dp-search')].map((one) => {
+            const input = one.querySelector('input'), clear = one.querySelector('[data-dp-search-clear]');
+            return { typing: Math.round(input.getBoundingClientRect().width), clear: clear.hidden ? null : [clear.offsetWidth, clear.offsetHeight],
+                ink: getComputedStyle(clear).color === getComputedStyle(input).color };
+        })""")
+        check(f"search uses, {width}px {version}: room to type, a clear button of 24px where there is text, drawn in the field's color",
+              all(one["typing"] >= 90 and one["ink"] and (one["clear"] is None or min(one["clear"]) >= 24) for one in sizes)
+              and [one["clear"] is not None for one in sizes] == [True, True, False, False], sizes)
+        page.context.close()
+
+    fixture = f'<main>{search_box("first")}{search_box("second", "Oats", button=False)}{search_box("locked", "Kept", extra="readonly")}</main>'
+    page = show_fixture(browser, path, fixture)
+    page.evaluate("""import('/dist/js/depth-ui.js').then((dp) => { dp.start({ panel: false }); dp.refresh(document.body);
+        window.heard = []; document.addEventListener('input', (event) => heard.push(event.target.id + ':' + event.target.value));
+        window.sent = 0; document.addEventListener('submit', (event) => { event.preventDefault(); sent += 1; }); })""")
+    page.wait_for_timeout(200)
+    shown = "[...document.querySelectorAll('[data-dp-search-clear]')].map((button) => !button.hidden)"
+    found = page.evaluate(shown)
+    check("search: the clear button is there for a box with text, and not for an empty or read only one", found == [False, True, False], found)
+    page.locator("#first").press_sequentially("rye")
+    found = page.evaluate(shown)
+    check("search: typing brings the clear button, only in its own box", found == [True, True, False], found)
+    page.keyboard.press("Tab")
+    check("search: Tab goes from the box to the clear button", page.evaluate("document.activeElement.getAttribute('aria-label')") == "Clear first")
+    page.keyboard.press("Enter")
+    found = page.evaluate("[document.querySelector('#first').value, document.activeElement.id, heard.at(-1), sent, document.querySelector('#second').value]")
+    check("search: the button empties its own box, keeps the keyboard there, says so with an input event and sends nothing", found == ["", "first", "first:", 0, "Oats"], found)
+    check("search: an empty box has no clear button", page.evaluate(shown) == [False, True, False])
+    page.locator("#first").press_sequentially("x")
+    page.locator('[aria-label="Clear first"]').click()
+    check("search: a click empties it too", page.evaluate("document.querySelector('#first').value") == "")
+    page.locator("#first").press_sequentially("rye")
+    page.keyboard.press("Enter")
+    check("search: Enter sends the form", page.evaluate("sent") == 1)
+    page.evaluate("document.querySelector('#second').form.reset()")
+    page.evaluate("document.querySelector('#first').form.reset()")
+    page.wait_for_timeout(50)
+    found = page.evaluate(shown)
+    check("search: after a reset the button matches what is in the box", found == [False, True, False], found)
+    page.evaluate("(box) => { document.querySelector('main').insertAdjacentHTML('beforeend', box); }", search_box("late", "Later"))
+    page.evaluate("import('/dist/js/depth-ui.js').then((dp) => dp.refresh(document.body))")
+    page.wait_for_timeout(100)
+    check("search: a box added later is picked up by refresh()", page.evaluate(shown) == [False, True, False, True])
+    page.context.close()
+
+    for scripted, expected in ((True, False), (False, True)):
+        page = open_page(browser, path, java_script_enabled=scripted)
+        hidden = page.locator('[data-doc-example="search-main"] [data-dp-search-clear]')
+        if scripted:
+            page.locator("#search-main").fill("rye")
+        check(f"search docs {'with' if scripted else 'without'} the script: the clear button is {'shown' if scripted else 'left out'}", hidden.is_hidden() == expected)
+        page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, search=search)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
