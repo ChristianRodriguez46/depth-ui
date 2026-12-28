@@ -5952,6 +5952,7 @@ BOXES = {
     "a centered flex column": '<div style="display: flex; flex-direction: column; align-items: center">PART</div>',
     "an inline-block": '<div style="display: inline-block">PART</div>',
     "a table cell": "<table><tr><td>PART</td></tr></table>",
+    "a cell beside a long one": f"<table><tr><td>PART</td><td>{'Sample words. ' * 60}</td></tr></table>",
     "a fit-content box": '<div style="inline-size: fit-content">PART</div>',
     "an absolute box": '<div style="position: relative; block-size: 30rem"><div style="position: absolute">PART</div></div>',
     "a fieldset": "<fieldset>PART</fieldset>",
