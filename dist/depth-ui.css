@@ -4313,7 +4313,7 @@ textarea.dp-input {
     .dp-alert--banner > .dp-actions {
         grid-area: 1 / 3 / span 2;
         align-self: center;
-        margin-block: 0;
+        margin-block: calc(-1 * var(--dp-space-3)); /* a button is taller than a line: it reaches into the padding, so the line keeps its height */
         margin-inline-start: var(--dp-space-4);
     }
 }

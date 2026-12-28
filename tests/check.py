@@ -6658,7 +6658,8 @@ def find_spills(page, parts, box=None):
     An avatar's picture reaches past the avatar, which cuts it off, so the avatar itself is what is measured."""
     return page.evaluate("""([parts, box]) => [Math.max(0, document.documentElement.scrollWidth - innerWidth), [...document.querySelectorAll(parts)]
         .filter((el) => el.getClientRects().length && !el.closest('.dp-hidden, .dp-avatar > img'))
-        .filter((el) => { const own = el.getBoundingClientRect(), around = (box ? document.querySelector(box) : el.parentElement).getBoundingClientRect(); return own.right > around.right + 1 || own.left < around.left - 1; })
+        .filter((el) => { const own = el.getBoundingClientRect(), around = (box ? document.querySelector(box) : el.parentElement).getBoundingClientRect(), slack = box ? 0.5 : 1;
+            return own.right > around.right + slack || own.left < around.left - slack; })
         .map((el) => el.outerHTML.slice(0, 80))]""", [parts, box])
 
 
@@ -6691,6 +6692,57 @@ BANNER_BOXES = {
     "a grid": "display: grid; grid-template-columns: 1fr",
     "an inline box": "display: inline-block",
 }
+
+BANNER_ACTIONS = {
+    "no action": "",
+    "a link": '<div class="dp-actions"><a class="dp-link" href="#a">See the sample hours</a></div>',
+    "a button": '<div class="dp-actions"><button class="dp-button">Try again</button></div>',
+}
+
+# For each banner: its height, and the top, middle and bottom of its words, its action and its close button
+BANNER_LINES = """() => [...document.querySelectorAll('.dp-alert')].map((banner) => {
+    const span = (...parts) => {
+        const boxes = parts.map((part) => part.getBoundingClientRect());
+        const top = Math.min(...boxes.map((box) => box.top)), bottom = Math.max(...boxes.map((box) => box.bottom));
+        return { top, middle: (top + bottom) / 2, bottom };
+    };
+    const action = banner.querySelector('.dp-actions > *');
+    return { name: banner.dataset.case, height: banner.offsetHeight, words: span(...banner.querySelectorAll('p')),
+        action: action && span(action), close: span(banner.querySelector('.dp-close')) };
+})"""
+
+
+def sample_banners():
+    """Banners with one line of words, by themselves, with an icon, and with an icon and a title, each with every action"""
+    icon = '<span class="dp-alert-icon"><span class="dp-hidden">Done:</span></span>'
+    starts = {"words": "", "an icon": icon, "a title": f'{icon}<p class="dp-alert-title">Sample holiday</p>'}
+    return "".join(f'<div class="dp-alert dp-alert--banner dp-alert--ok" data-case="{start}, {action}">{before}<p class="dp-alert-text">Closed on Monday.</p>'
+                   f'{actions}<button type="button" class="dp-close" aria-label="Dismiss"></button></div>'
+                   for start, before in starts.items() for action, actions in BANNER_ACTIONS.items())
+
+
+def check_banner_lines(browser):
+    """A wide banner's words, action and close button share one line, and the action adds no empty strip"""
+    # 34rem is where the action moves beside the words, measured inside the banner's padding and edges
+    for version in VERSIONS:
+        for room, beside in (("320px", False), ("33rem", False), ("35rem", True), ("60rem", True)):
+            fixture = f'<main style="inline-size: calc({room} + 2 * var(--dp-space-4) + 4px)">{sample_banners()}</main>'
+            page = show_fixture(browser, "docs/alert.html", fixture, 1280, saved={"version": version})
+            page.evaluate("document.fonts.ready")
+            banners = page.evaluate(BANNER_LINES)
+            plain = {one["name"].split(",")[0]: one["height"] for one in banners if not one["action"]}
+            wrong = []
+            for one in banners:
+                start, action = one["name"].split(",")[0], one["action"]
+                if start != "a title" and abs(one["words"]["middle"] - one["close"]["middle"]) > 1:
+                    wrong.append((one["name"], "close button", one["words"]["middle"] - one["close"]["middle"]))
+                if action and beside and (abs(one["words"]["middle"] - action["middle"]) > 1 or one["height"] - plain[start] > 1):
+                    wrong.append((one["name"], "action", one["words"]["middle"] - action["middle"], one["height"] - plain[start]))
+                if action and not beside and action["top"] < one["words"]["bottom"]:
+                    wrong.append((one["name"], "action over the words", action["top"] - one["words"]["bottom"]))
+            check(f"alert {version}: in a banner with {room} of room the action is {'level with' if beside else 'under'} the words", len(banners) == 9 and not wrong, wrong)
+            page.context.close()
+
 
 ALERT_SHAPES = """() => {
     const at = (name) => document.querySelector(`[data-case="${name}"]`);
@@ -6755,6 +6807,8 @@ def alert(browser):
         found = find_spills(page, ".dp-alert, .dp-alert *")
         check(f"alert, {width}px: a banner keeps a readable width in {', '.join(boxes)}", min(widths) >= 200 and found == [0, []], [widths, found])
         page.context.close()
+
+    check_banner_lines(browser)
 
     page = show_fixture(browser, "docs/alert.html", f'<div id="box" style="padding: 1rem">{sample_alert("edge", "dp-alert--banner")}</div>', 800)
     widths = page.evaluate("""() => {
