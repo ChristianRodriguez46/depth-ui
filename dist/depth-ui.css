@@ -3328,7 +3328,6 @@ textarea.dp-input {
     }
 }
 
-
 .dp-toast-text {
     grid-area: text;
     margin: 0;
@@ -4672,7 +4671,8 @@ textarea.dp-input {
 }
 
 /* WebKit draws that icon on any box with a set height, so there the height
-   follows the picture's own shape, up to the avatar's */
+   follows the picture's own shape, up to the avatar's. Only WebKit still needs
+   -webkit-hyphens. */
 @supports (-webkit-hyphens: none) {
     .dp-avatar > img {
         max-block-size: calc(100% + 4px);
