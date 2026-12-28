@@ -1015,6 +1015,14 @@
           "description": "A dialog that fills the screen in a narrow window. Use with dp-dialog."
         },
         {
+          "name": "dp-tooltip",
+          "description": "A few words of help on a control. Add popover=manual, role=tooltip and an id, and name it from the control with aria-describedby or aria-labelledby."
+        },
+        {
+          "name": "dp-tooltip-word",
+          "description": "A button that reads as a word with a dotted line, for a tooltip on a word or a table head."
+        },
+        {
           "name": "dp-input-group",
           "description": "One box holding an input with text, an icon or a button before or after it."
         },

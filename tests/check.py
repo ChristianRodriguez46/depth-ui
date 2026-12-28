@@ -904,7 +904,7 @@ ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "J
 NOT_PART_PAGES = {"javascript.html"}
 # A page that is a playground: its examples come first, one at a time, and what you look up is folded
 PLAYGROUND_PAGES = {f"{name}.html" for name in ("tiles", "alert", "states", "progress-ring", "meter", "chip", "avatar", "timeline",
-                                              "description-list", "tabs", "pagination", "steps")}
+                                              "description-list", "tabs", "pagination", "steps", "tooltip")}
 
 
 def docs_sections(browser, groups):
@@ -1758,7 +1758,8 @@ DRAWN_KIT = f"""<h3 class="dp-card-title">Title 1,234</h3><p class="dp-card-text
 # What fills its own background with its card's color, and the badges on it
 DRAWN_HEAD = '<table class="dp-table dp-table--sticky"><thead><tr><th>Sticky head</th></tr></thead></table>'
 DRAWN_MENU = """<div class="dp-menu" role="menu" style="position: static"><button class="dp-menu-item">Item</button><button class="dp-menu-item dp-menu-item--danger">Delete</button></div>
-  <dialog class="dp-dialog" open style="position: static; margin: 0"><div class="dp-dialog-body"><p>Dialog words</p></div></dialog>"""
+  <dialog class="dp-dialog" open style="position: static; margin: 0"><div class="dp-dialog-body"><p>Dialog words</p></div></dialog>
+  <span class="dp-tooltip" style="position: static; display: block">Tooltip words</span>"""
 DRAWN_FILLED = f"""{DRAWN_MENU}{DRAWN_HEAD}
   <p class="dp-actions"><span class="dp-badge">4</span><span class="dp-badge dp-badge--subtle">9</span></p>"""
 
@@ -7356,7 +7357,150 @@ def chip(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs)
+def sample_tip(key, control, words, more=""):
+    return f'{control}<span class="dp-tooltip" id="{key}" role="tooltip" popover="manual"{more}>{words}</span>'
+
+
+TOOLTIP_USES = f"""<main id="box" class="dp-stack">
+  <div class="dp-cluster">{sample_tip("on-button", '<button type="button" class="dp-button" aria-describedby="on-button">Save</button>', "Keeps a draft")}
+    {sample_tip("on-icon", '<button type="button" class="dp-button dp-button--icon" aria-labelledby="on-icon"><span aria-hidden="true">B</span></button>', "Bold")}</div>
+  <p>A {sample_tip("on-word", '<button type="button" class="dp-tooltip-word" aria-describedby="on-word">deposit</button>', "Paid back with the cup")} is added.</p>
+  <table class="dp-table"><thead><tr><th scope="col">{sample_tip("on-head", '<button type="button" class="dp-tooltip-word" aria-describedby="on-head">Wait</button>', "From order to counter")}</th></tr></thead>
+    <tbody><tr><td>4 min</td></tr></tbody></table>
+  <dialog class="dp-dialog" id="asks" aria-label="Sample question"><div class="dp-dialog-body">
+    {sample_tip("in-dialog", '<button type="button" class="dp-button" aria-describedby="in-dialog">In a dialog</button>', "Help in a dialog")}</div></dialog></main>"""
+
+# One control against each edge of the window
+TOOLTIP_EDGES = "".join(sample_tip(f"edge-{name}",
+    f'<button type="button" class="dp-button" aria-describedby="edge-{name}" style="position: fixed; {where}">{name}</button>',
+    "Sample words that run to a few lines in a small window") for name, where in (
+        ("top-left", "top: 0; left: 0"), ("top-right", "top: 0; right: 0"), ("middle", "top: 50%; left: 40%"), ("bottom-right", "bottom: 0; right: 0")))
+
+# Takes the anchor positioning away, as in a browser without it
+NO_ANCHOR = """() => {
+    CSS.supports = () => false;
+    document.head.insertAdjacentHTML('beforeend', '<style>.dp-tooltip { position-anchor: auto; inset: auto; justify-self: auto; margin: 0; position-try-fallbacks: none }</style>');
+}"""
+
+TOOLTIP_PLACE = """(key) => {
+    const tip = document.getElementById(key).getBoundingClientRect();
+    const at = document.querySelector(`[aria-describedby="${key}"]`).getBoundingClientRect();
+    return { above: tip.bottom <= at.top + 0.5, below: tip.top >= at.bottom - 0.5, gap: Math.min(Math.abs(at.top - tip.bottom), Math.abs(tip.top - at.bottom)),
+             inside: tip.left >= -0.5 && tip.top >= -0.5 && tip.right <= document.documentElement.clientWidth + 0.5 && tip.bottom <= innerHeight + 0.5,
+             off: Math.abs((tip.left + tip.right) / 2 - (at.left + at.right) / 2) };
+}"""
+
+
+def tooltip(browser):
+    """The tooltip: hover, keyboard focus and Escape, the pointer resting on it, taps, names, its place, and without a script"""
+    check_part_page(browser, "tooltip")
+    check_uses(browser, "tooltip", TOOLTIP_USES, ".dp-button, .dp-tooltip-word", start=True)
+
+    page = part_page(browser, TOOLTIP_USES, start=True)
+    shows = lambda key: page.locator(f"#{key}").is_visible()
+    button, words = page.get_by_role("button", name="Save", exact=True), page.locator("#on-button")
+    check("tooltip: hidden until asked for", not page.locator(".dp-tooltip:visible").count())
+    check("tooltip: it is the icon button's name, also while hidden", page.get_by_role("button", name="Bold", exact=True).count() == 1)
+    check("tooltip: it is the button's description, also while hidden", page.get_by_role("button", name="Save", description="Keeps a draft").count() == 1)
+
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    found = page.evaluate(TOOLTIP_PLACE, "on-button")
+    check("tooltip: hover shows it beside its button", found["inside"] and (found["above"] or found["below"]) and found["gap"] < 8, found)
+    words.hover()
+    page.wait_for_timeout(400)
+    check("tooltip: it stays while the pointer is on it", shows("on-button"))
+    page.mouse.move(900, 700)
+    page.wait_for_timeout(400)
+    check("tooltip: it goes when the pointer leaves", not shows("on-button"))
+    check("tooltip: the control's own anchor name is put back", button.evaluate("(el) => !el.style.anchorName"))
+
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    page.keyboard.press("Escape")
+    page.mouse.move(*[v + 3 for v in (button.bounding_box()["x"], button.bounding_box()["y"])])
+    page.wait_for_timeout(400)
+    check("tooltip: Escape closes it, and it stays closed while the pointer rests", not shows("on-button"))
+    page.mouse.move(900, 700)
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    button.click()
+    page.wait_for_timeout(100)
+    check("tooltip: a press on its button puts it away", not shows("on-button"))
+    page.mouse.move(900, 700)
+    page.evaluate("document.activeElement.blur()")
+
+    page.evaluate("document.body.tabIndex = -1; document.body.focus()")
+    page.keyboard.press("Tab")
+    check("tooltip: keyboard focus shows it", shows("on-button"))
+    page.keyboard.press("Escape")
+    check("tooltip: Escape closes it and focus stays", not shows("on-button") and button.evaluate("(el) => el === document.activeElement"))
+    page.keyboard.press("Tab")
+    check("tooltip: focus moving on shows the next one only", shows("on-icon") and page.locator(".dp-tooltip:visible").count() == 1)
+
+    page.locator("[aria-describedby=on-word]").click()
+    check("tooltip: a press on a word shows its tooltip", shows("on-word"))
+    page.mouse.click(900, 700)
+    check("tooltip: a press elsewhere closes it", not shows("on-word"))
+
+    page.evaluate("document.getElementById('asks').showModal(); document.querySelector('[aria-describedby=in-dialog]').blur()")
+    page.locator("[aria-describedby=in-dialog]").focus()
+    page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Tab")
+    check("tooltip: it shows inside a dialog", shows("in-dialog"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(100)
+    check("tooltip: Escape closes the tooltip and leaves the dialog open", not shows("in-dialog") and page.locator("#asks").is_visible())
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(100)
+    check("tooltip: the next Escape closes the dialog", not page.locator("#asks").is_visible())
+
+    page.evaluate("document.getElementById('box').insertAdjacentHTML('beforeend', `" + sample_tip("later", '<button type="button" class="dp-button" aria-describedby="later">Later</button>', "Added later") + "`)")
+    page.get_by_role("button", name="Later").hover()
+    page.locator("#later").wait_for(state="visible", timeout=2000)
+    check("tooltip: one added later works, with no errors", shows("later") and not page.problems, page.problems[:2])
+    page.context.close()
+
+    for width, rtl, anchored in ((1280, False, True), (320, False, True), (320, True, True), (320, False, False)):
+        page = part_page(browser, TOOLTIP_EDGES, width, start=True)
+        if rtl:
+            page.evaluate("document.documentElement.dir = 'rtl'")
+        if not anchored:
+            page.evaluate(NO_ANCHOR)
+        wrong = []
+        for name in ("top-left", "top-right", "middle", "bottom-right"):
+            page.locator(f"[aria-describedby=edge-{name}]").hover()
+            page.locator(f"#edge-{name}").wait_for(state="visible", timeout=2000)
+            found = page.evaluate(TOOLTIP_PLACE, f"edge-{name}")
+            beside = found["below"] if name.startswith("top") else found["above"]
+            if not (found["inside"] and beside and found["gap"] < 8 and (name != "middle" or found["off"] < 2)):
+                wrong.append((name, found))
+            page.mouse.move(width / 2, 200)
+            page.locator(f"#edge-{name}").wait_for(state="hidden", timeout=2000)
+        check(f"tooltip at {width}{' rtl' if rtl else ''}{'' if anchored else ' without anchor positioning'}: beside its button, centered where there is room, and in the window", not wrong, wrong)
+        page.context.close()
+
+    page = part_page(browser, TOOLTIP_USES, 320, start=True, has_touch=True)
+    page.locator("[aria-describedby=on-word]").tap()
+    check("tooltip: a tap on a word shows it", page.locator("#on-word").is_visible())
+    page.touchscreen.tap(300, 700)  # the tooltip lies over the button above
+    page.get_by_role("button", name="Save", exact=True).tap()
+    page.wait_for_timeout(400)
+    check("tooltip: a tap on a button shows none", not page.locator(".dp-tooltip:visible").count())
+    page.context.close()
+
+    page = part_page(browser, TOOLTIP_USES, forced_colors="active", start=True)
+    page.get_by_role("button", name="Save", exact=True).hover()
+    page.locator("#on-button").wait_for(state="visible", timeout=2000)
+    check("tooltip in forced colors: it keeps a border", page.locator("#on-button").evaluate("(el) => parseFloat(getComputedStyle(el).borderTopWidth) > 0"))
+    page.context.close()
+
+    page = open_page(browser, "docs/tooltip.html", java_script_enabled=False)
+    check("tooltip: without JavaScript they stay hidden", not page.locator(".dp-tooltip:visible").count())
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, tooltip=tooltip)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

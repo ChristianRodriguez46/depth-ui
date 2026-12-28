@@ -25,6 +25,7 @@ Where everything is.
 | Tabs | `src/css/components/tabs.css`, `src/js/tabs.js`, `docs/tabs.html`, `tests/unit/tabs.test.js` |
 | Pagination and steps | `src/css/components/pagination.css` and `steps.css`, `docs/pagination.html`, `docs/steps.html` |
 | Table sorting and stacking | `src/js/table.js`, `src/css/components/list.css` |
+| Tooltips | `src/css/components/tooltip.css`, `src/js/tooltip.js`, `docs/tooltip.html` |
 | Dropdown menus | `src/css/components/menu.css`, `src/js/menu.js`, `docs/menu.html` |
 | Where the menu and the popover open, and their motion | `src/css/components/popover.css` |
 | Alerts and banners; the tones they share with toasts | `src/css/components/alert.css`, `src/css/components/tone.css` (`src/js/dialog.js` closes one), `docs/alert.html` |
