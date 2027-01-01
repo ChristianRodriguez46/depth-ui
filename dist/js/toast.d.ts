@@ -13,10 +13,10 @@
  * @param {'neutral' | 'ok' | 'danger'} [options.tone] - 'danger' is for errors. 'neutral' if left out or unknown.
  * @param {{ label: string, onClick: () => void }} [options.action] - One button, such as Undo. Pressing it runs onClick and closes the toast.
  * @param {boolean | number | null} [options.timed] - A number closes it after that many
- *   milliseconds, true after the time from setToastTime() (5 seconds and 60 ms
- *   for each character if none was set), false keeps it. Left out, undefined or
- *   null: the page decides. A number over 2147483647 keeps it. Anything else
- *   warns in the console and counts as true.
+ *   milliseconds, true after the time from setToastTime() (30 seconds if none
+ *   was set), false keeps it. Left out, undefined or null: the page decides. A
+ *   number over 2147483647 keeps it. Anything else warns in the console and
+ *   keeps it.
  * @returns {HTMLElement} The toast. Close it yourself with dp.hide().
  * @throws {TypeError} When message is empty or not text, or action lacks a label or an onClick function.
  */
@@ -38,18 +38,19 @@ export declare function toast(message: string, options?: {
  *
  * @param {number | ((message: string) => number) | null} time - Milliseconds for
  *   every timed message, or a function that gets the message text and gives
- *   them, or null for the default: 5 seconds and 60 ms for each character. A
- *   time over 2147483647 keeps the message until it is closed. The function is
- *   called once for each timed message; a toast it shows itself gets the
- *   default. Another value, or a function that throws or gives no positive
- *   number, warns in the console and leaves the default.
+ *   them, or null for the default of 30 seconds. A time over 2147483647 keeps
+ *   the message until it is closed. The function is called once for each timed
+ *   message; a toast it shows itself gets 30 seconds. Another value warns in the
+ *   console and sets the default. A function that throws or gives no positive
+ *   number warns, and that message stays 30 seconds.
  * @returns {void}
  *
  * @example
  * dp.setToastTime(12000); // 12 seconds
  *
  * @example
- * dp.setToastTime((message) => 4000 + message.length * 80);
- * dp.setToastTime(null); // back to the default
+ * // 30 seconds is short for a very long text, so give it more by its length
+ * dp.setToastTime((message) => Math.max(30000, message.length * 120));
+ * dp.setToastTime(null); // back to 30 seconds
  */
 export declare function setToastTime(time: number | ((message: string) => number) | null): void;

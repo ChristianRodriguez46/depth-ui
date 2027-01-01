@@ -3963,9 +3963,10 @@ def toast(browser):
     check("toast: choosing stay keeps one that was counting down", page.locator(".dp-toasts .dp-toast").count() == 1)
     page.context.close()
 
-    # A time of your own: on the message, from setToastTime(), and one too long for the browser's timer
-    everything = ["Plain", "Eight seconds", "Site time", "Too long"]
-    for attribute, early, late in (("", everything, ["Plain", "Too long"]), ("timed", everything[1:], ["Too long"]), ("stay", everything, everything)):
+    # A time of your own: on the message, the default, from setToastTime(), too long for the browser's timer, and wrong
+    everything = ["Plain", "Eight seconds", "Site time", "Too long", "Wrong time"]
+    lasting = ["Plain", "Too long", "Wrong time"]
+    for attribute, early, late in (("", lasting, lasting), ("timed", lasting, ["Too long", "Wrong time"]), ("stay", everything, everything)):
         page = ready(before=lambda page: page.clock.install())
         page.evaluate("""(choice) => {
             if (choice) document.documentElement.setAttribute('data-dp-toasts', choice);
@@ -3974,11 +3975,12 @@ def toast(browser):
             dp.setToastTime(() => 20000);
             dp.toast('Site time', { timed: true });
             dp.toast('Too long', { timed: 2147483648 });
+            dp.toast('Wrong time', { timed: '8000' });
         }""", attribute)
         texts = page.locator(".dp-toasts .dp-toast-text")
-        page.clock.run_for(7000)
+        page.clock.run_for(25000)
         found = [texts.all_inner_texts()]
-        page.clock.run_for(30000)
+        page.clock.run_for(10000)
         found.append(texts.all_inner_texts())
         check(f"toast: times of your own, data-dp-toasts {attribute or 'not set'}", found == [early, late] and not page.problems, (found, page.problems[:2]))
         page.context.close()
@@ -4002,10 +4004,15 @@ def toast(browser):
     found.append(left.count())
     page.clock.run_for(2000)
     found.append(left.count())
+    show_for("The default, 30 seconds")
+    page.clock.run_for(28000)
+    found.append(left.count())
+    page.clock.run_for(3000)
+    found.append(left.count())
     show_for("Until it is closed")
     page.clock.run_for(60000)
     found.append(left.count())
-    check("toast: the docs example really uses the chosen time", found == [1, 0, 1, 0, 1] and not page.problems, (found, page.problems[:2]))
+    check("toast: the docs example really uses the chosen time", found == [1, 0, 1, 0, 1, 0, 1] and not page.problems, (found, page.problems[:2]))
     page.context.close()
 
     page = ready()

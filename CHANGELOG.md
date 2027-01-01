@@ -13,8 +13,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 For pages that update from 0.7.0.
 
-- A long timed toast can stay more than 30 seconds. The default time, 5 seconds and 60 ms for each character, no longer has an upper limit.
-- A `timed` value that isn't `true`, `false`, `null`, `undefined` or a positive number, such as `'yes'` or `0`, now warns in the console and counts as `true`. Before, the toast stayed.
+- A timed toast stays 30 seconds by default. Before, it was 5 seconds plus 60 ms for each character, up to 30 seconds.
 - A positive number as `timed` now closes the toast after that many milliseconds. Before, the toast stayed.
 
 ## 0.7.0 (2026-12-28)

@@ -364,7 +364,7 @@
             "description": "Put it on the html element to say how toasts close. Errors and toasts with a button always stay.",
             "values": {
                 "stay": "Toasts stay until closed, also those that ask for time.",
-                "timed": "Toasts close by themselves, later for longer text. dp.setToastTime() changes how long."
+                "timed": "Toasts close by themselves after 30 seconds, or the time given to dp.setToastTime()."
             }
         },
         "data-dp-theme": {

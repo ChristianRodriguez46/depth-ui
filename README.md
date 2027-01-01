@@ -208,7 +208,7 @@ dp.start();
 | `dp.enhanceForm(form, { send, sent, failed })` | Checks a form's answers in the page and shows sending, sent and failed. |
 | `dp.addSettingsPanel(options)` | Adds the accessibility panel, if `start()` left it out. |
 | `dp.toast(message, { tone, action, timed })` | Shows a short message in a corner and reads it out. It stays until it is closed, unless you pass `timed` (`true` or milliseconds) or the `toasts` setting is `'timed'`. An error, or a toast with an `action` such as Undo, always stays. |
-| `dp.setToastTime(time)` | Sets how long timed toasts stay: milliseconds, a function of the message, or `null` for the default (5 seconds and 60 ms for each character). |
+| `dp.setToastTime(time)` | Sets how long timed toasts stay: milliseconds, a function of the message, or `null` for the default of 30 seconds. |
 | `dp.announce(message)` | Reads a short message out to screen readers, from inside an open modal dialog too. |
 | `dp.settings.get(name)`, `.set(choices)`, `.reset()` | Reads and changes the visitor's settings, such as theme, look, text size and motion. `toasts` is `'stay'` to keep every toast until it is closed, or `'timed'` to let them close by themselves. |
 | `dp.isDark()`, `dp.prefersReducedMotion()` | Whether the page is dark now, and whether things should stay still. |
