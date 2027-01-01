@@ -184,7 +184,8 @@ function clearProblems(form) {
  * Makes a form check its answers, show each problem next to its field, and
  * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
  * A reset takes the messages, the marks and the state back. A button with
- * formnovalidate, such as Save draft, sends without the checks.
+ * formnovalidate, such as Save draft, sends without the checks. Where its method
+ * is dialog, such as Cancel, it only closes the dialog.
  * Calling it again on the same form changes its options and adds nothing twice.
  * While it sends, the pressed button shows that it is busy. fetch() does not fail
  * on a 404 or 500, so send must check response.ok and throw, or the form says
@@ -244,6 +245,7 @@ export function enhanceForm(
         }
     });
 
+    const isSending = () => element.dataset.dpState === 'sending';
     /** Takes back what a failed try left */
     const startOver = () => {
         clearProblems(element);
@@ -253,21 +255,28 @@ export function enhanceForm(
 
     element.addEventListener('reset', (event) => {
         // While it sends, the state stays: without it, a second press would send again
-        if (!event.defaultPrevented && element.dataset.dpState !== 'sending') {
-            startOver();
+        if (isSending()) {
+            return;
         }
+        // a listener that comes after this one can still stop the reset
+        setTimeout(() => event.defaultPrevented || isSending() || startOver());
     });
 
     element.addEventListener('submit', async (event) => {
-        if (element.dataset.dpState === 'sending') {
+        if (isSending()) {
             event.preventDefault();
             return;
         }
         status.textContent = '';
         // A button with formnovalidate, such as Save draft, asks for no checks
-        const skipsChecks = /** @type {HTMLButtonElement | null} */ (event.submitter)?.formNoValidate;
+        const pressed = /** @type {HTMLButtonElement | null} */ (event.submitter);
+        const skipsChecks = pressed?.formNoValidate;
         if (skipsChecks) {
             startOver();
+            // form.method could be a field with that name
+            if ((pressed.formMethod || element.getAttribute('method'))?.toLowerCase() === 'dialog') {
+                return; // a Cancel: the browser closes the dialog, and nothing is sent
+            }
         }
         const wrong = skipsChecks ? [] : controlsOf(element).filter(check);
         if (wrong.length) {
@@ -294,12 +303,12 @@ export function enhanceForm(
         event.preventDefault();
         element.dataset.dpState = 'sending';
         // A script's requestSubmit() presses none, so the first one stands in. A form may have none at all.
-        const button = event.submitter ?? [...element.elements].find((one) => /** @type {HTMLButtonElement} */ (one).type === 'submit');
+        const button = pressed ?? [...element.elements].find((one) => /** @type {HTMLButtonElement} */ (one).type === 'submit');
         button?.setAttribute('data-dp-busy', '');
         button?.setAttribute('aria-disabled', 'true');
         announce('Sending');
         try {
-            await send(new FormData(element, event.submitter)); // with the pressed button's name and value
+            await send(new FormData(element, pressed)); // with the pressed button's name and value
             element.reset(); // still 'sending', so it clears no words: send() may have written some
             element.dataset.dpState = 'sent';
             status.textContent = sent;

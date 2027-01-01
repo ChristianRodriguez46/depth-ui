@@ -308,6 +308,23 @@ const leftovers = (page) => ({
 });
 const emptyTwice = () => formPage(field(label('Name'), ['input', { 'data-wrong': '' }]), field(label('Phone'), ['input', { 'data-wrong': '' }]));
 
+test('a button that only closes the dialog around the form, without the checks, sends nothing', async () => {
+    for (const [method, formMethod, sent] of [
+        ['dialog', '', 0],
+        ['post', 'dialog', 0],
+        ['dialog', 'post', 1]
+    ]) {
+        const page = sendingPage();
+        page.form.setAttribute('method', method);
+        const submitter = { formMethod, formNoValidate: true, setAttribute() {}, removeAttribute() {} };
+        const event = Object.assign(new Event('submit', { cancelable: true }), { submitter });
+        page.form.dispatchEvent(event);
+        assert.equal(page.sends.length, sent, `${method} ${formMethod}`);
+        assert.equal(event.defaultPrevented, Boolean(sent), 'the browser closes the dialog');
+        await wait(0);
+    }
+});
+
 test('a button with formnovalidate sends without the checks, and takes back what a failed try left', () => {
     for (const send of [undefined, async () => {}]) {
         const page = emptyTwice();
@@ -323,20 +340,22 @@ test('a button with formnovalidate sends without the checks, and takes back what
     }
 });
 
-test('reset takes back the messages, the red marks, the summary and the state', () => {
+test('reset takes back the messages, the red marks, the summary and the state', async () => {
     const page = emptyTwice();
     enhanceForm(page.form);
     page.submit();
     page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    await wait(0);
     assert.deepEqual(leftovers(page), { lines: ['', ''], marks: 0, described: [], summary: '', state: null });
 });
 
-test('a reset the page stops changes nothing', () => {
+test('a reset the page stops changes nothing, also when its listener comes last', async () => {
     const page = emptyTwice();
-    page.form.addEventListener('reset', (event) => event.preventDefault());
     enhanceForm(page.form);
+    page.form.addEventListener('reset', (event) => event.preventDefault());
     page.submit();
     page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    await wait(0);
     assert.equal(leftovers(page).state, 'invalid');
     assert.equal(leftovers(page).marks, 2);
 });
@@ -349,6 +368,7 @@ test('the form emptying itself keeps its sent words, and a later reset takes the
     assert.equal(page.form.dataset.dpState, 'sent');
     assert.equal(page.find('.dp-form-status').textContent, 'Sent. Thank you.');
     page.form.reset();
+    await wait(0);
     assert.equal(page.form.getAttribute('data-dp-state'), null);
     assert.equal(page.find('.dp-form-status').textContent, '');
 });
@@ -363,10 +383,13 @@ test('an error line that send() wrote is still there after sending', async () =>
     assert.equal(page.find('.dp-field-error').textContent, 'Only 2 left');
 });
 
-test('a reset while it sends does not let it be sent twice', () => {
+test('a reset while it sends, or just before, does not let it be sent twice', async () => {
     const page = sendingPage();
+    enhanceForm(page.form, { send: (data) => new Promise(() => page.sends.push(data)) });
+    page.form.dispatchEvent(new Event('reset', { cancelable: true }));
     page.press();
     page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    await wait(0);
     page.press();
     assert.equal(page.sends.length, 1);
 });

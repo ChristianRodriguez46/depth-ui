@@ -93,7 +93,8 @@ function readCell(row, column) {
 
 /**
  * Puts the rows of a header's table in the order of its column. Rows already in
- * order are not touched, and focus stays in a row that moves.
+ * order are not touched, and the row with focus stays where it is while the
+ * others move around it, as a browser takes focus from a row that moves.
  * @param {HTMLTableCellElement} header
  * @param {'ascending' | 'descending'} direction
  */
@@ -111,12 +112,13 @@ function orderRows(header, direction) {
         if (order.every((from, to) => from === to)) {
             continue;
         }
-        const focused = /** @type {HTMLElement | null} */ (document.activeElement);
-        body.append(...order.map((i) => rows[i]));
-        // a browser takes focus from a row as it moves
-        if (focused && document.activeElement !== focused && body.contains(focused)) {
-            focused.focus({ preventScroll: true });
-        }
+        const sorted = order.map((i) => rows[i]);
+        const at = Math.max(
+            0,
+            sorted.findIndex((row) => row.contains(document.activeElement))
+        );
+        sorted[at].before(...sorted.slice(0, at));
+        sorted[at].after(...sorted.slice(at + 1));
     }
 }
 

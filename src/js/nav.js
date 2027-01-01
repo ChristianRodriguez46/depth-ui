@@ -35,7 +35,7 @@ const markers = new WeakMap();
 /**
  * Marks the link of the section in view.
  * @param {HTMLElement} nav
- * @returns {() => void} Looks for the sections again: watches new ones and lets go of removed ones.
+ * @returns {() => void} Looks for the sections and links again: watches new ones and lets go of removed ones.
  */
 function makeSectionMarker(nav) {
     /** @type {Map<Element, HTMLAnchorElement>} */
@@ -64,7 +64,7 @@ function makeSectionMarker(nav) {
             }
         }
         for (const [section, link] of sections) {
-            if (!found.has(section)) {
+            if (found.get(section) !== link) {
                 watcher.unobserve(section);
                 link.removeAttribute('aria-current');
                 sections.delete(section);
@@ -72,9 +72,9 @@ function makeSectionMarker(nav) {
         }
         for (const [section, link] of found) {
             if (!sections.has(section)) {
-                watcher.observe(section);
+                sections.set(section, link);
+                watcher.observe(section); // it reports at once whether the section is in view
             }
-            sections.set(section, link);
         }
     };
 }

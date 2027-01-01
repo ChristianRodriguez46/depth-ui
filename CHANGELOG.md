@@ -8,7 +8,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 - A form with `send` now sends when it has no submit button inside, and the button that was pressed shows busy, also one outside with `form="id"`.
 - `send` gets the pressed button's name and value with the answers, so two submit buttons can be told apart.
-- A submit button with `formnovalidate`, such as "Save draft", sends without the checks, as in a form without the script.
+- A submit button with `formnovalidate`, such as "Save draft", sends without the checks. One that only closes a dialog, such as "Cancel", sends nothing.
 - `dp.refresh()` sorts a table's new rows by the column the visitor chose. Focus and the chosen rows stay.
 - A very long toast opens at its first words, with its close button in view.
 - A reset button now also clears a form's error messages, red marks, summary and state.

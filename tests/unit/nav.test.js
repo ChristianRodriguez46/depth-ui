@@ -41,6 +41,17 @@ test('a section added later is marked after refresh, once, and a removed one is 
     report(visit, true);
     assert.equal(visitLink.getAttribute('aria-current'), 'location');
 
+    const second = build(document, link('visit'));
+    second.hash = '#visit';
+    nav.querySelector('.dp-nav-links').append(second);
+    dp.refresh();
+    assert.deepEqual(watched, [menu, visit], 'still once');
+    report(visit, true); // as the browser does for one it starts to watch
+    report(visit, false);
+    assert.equal(nav.querySelectorAll('[aria-current]').length, 0, 'no link stays marked when a new one takes over');
+    second.remove();
+    dp.refresh();
+
     visit.remove();
     dp.refresh();
     assert.deepEqual(watched, [menu]);

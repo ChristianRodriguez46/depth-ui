@@ -544,7 +544,8 @@ SKIP_FORMS = """async () => {
     dp.enhanceForm(document.getElementById('sends'), { send: async (data) => void window.went.push(data.get('do')) });
     dp.enhanceForm(document.getElementById('goes'));
     document.addEventListener('submit', (event) => {
-        if (event.target.id === 'goes' && !event.defaultPrevented) window.went.push(event.submitter.value);
+        if (event.target.id !== 'goes') return;
+        if (!event.defaultPrevented) window.went.push(event.submitter.value);
         event.preventDefault();
     });
 }"""
@@ -566,6 +567,19 @@ def form_button_skips_checks(browser):
             found = page.evaluate(left, form)
             check(f"form: a button that asks for no checks {name} skips them, and only that one: {form}",
                   failed["went"] == [] and failed["invalid"] and failed["words"] and found == {"went": [value], "invalid": False, "words": ""}, (failed, found))
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.body.innerHTML = `<dialog id="box" class="dp-dialog" aria-label="Sample"><form class="dp-form">
+            <input class="dp-input" name="method" aria-label="Method" required>
+            <button type="submit" class="dp-button">Send</button>
+            <button type="submit" formmethod="dialog" formnovalidate class="dp-button">Cancel</button></form></dialog>`;
+        dp.enhanceForm(document.querySelector('form'), { send: async () => void window.went.push('sent') });
+        document.getElementById('box').showModal();
+    }""")
+    page.get_by_role("button", name="Cancel").click()
+    page.wait_for_timeout(100)
+    found = page.evaluate("[document.getElementById('box').open, went.length]")
+    check("form: Cancel closes its dialog and sends nothing", found == [False, 0], found)
     check("form: no errors while skipping the checks", not page.problems, page.problems[:2])
     page.context.close()
 
@@ -4331,10 +4345,12 @@ def table_keeps_sort(browser):
         const box = body.querySelector('[value="3"]');
         box.checked = true;
         box.focus();
+        let left = 0; // a site may save an answer as focus leaves its field
+        box.addEventListener('blur', () => { left += 1; });
         dp.refresh();
-        return [[...body.rows].map((one) => one.textContent.trim()), document.activeElement === box, box.checked];
+        return [[...body.rows].map((one) => one.textContent.trim()), document.activeElement === box, box.checked, left];
     }""")
-    check("table: new rows are sorted again, and focus and the chosen row stay", found == [["0", "1", "2", "3"], True, True], found)
+    check("table: new rows are sorted again, and focus never leaves the chosen row", found == [["0", "1", "2", "3"], True, True, 0], found)
     page.context.close()
 
 
