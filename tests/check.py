@@ -7532,6 +7532,17 @@ def tooltip(browser):
     page.wait_for_timeout(400)
     check("tooltip: Escape closes it, and it stays closed while the pointer rests", not shows("on-button"))
     page.mouse.move(900, 700)
+    page.wait_for_timeout(200)
+
+    # Started a second time while one shows, as a page with two bundles does
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    page.evaluate("import('/dist/js/tooltip.js').then(({ startTooltip }) => startTooltip())")
+    page.mouse.move(900, 700)
+    page.wait_for_timeout(400)
+    page.evaluate("document.body.append(document.createElement('p'))")
+    page.wait_for_timeout(100)
+    check("tooltip: a second start leaves nothing watching the page", not shows("on-button") and not page.problems, page.problems[:2])
     button.hover()
     words.wait_for(state="visible", timeout=2000)
     button.click()

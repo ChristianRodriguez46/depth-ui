@@ -14,7 +14,7 @@ let showTimer = 0;
 let hideTimer = 0;
 /** The control whose tooltip was closed by hand, quiet until the pointer or focus leaves it. @type {Element | null} */
 let dismissed = null;
-/** Watches for the shown control leaving the page. @type {MutationObserver} */
+/** Watches for the shown control leaving the page. Made once, by the first tooltip. @type {MutationObserver | undefined} */
 let removal;
 
 /** The control around an element that has a tooltip, with that tooltip. @param {EventTarget | null} element */
@@ -85,6 +85,11 @@ function show({ control, tooltip }) {
     control.style.setProperty('anchor-name', anchorName ? `${anchorName}, ${ANCHOR}` : ANCHOR);
     tooltip.showPopover();
     shown = { control, tooltip, anchorName };
+    removal ??= new MutationObserver(() => {
+        if (!shown.control.isConnected) {
+            hide();
+        }
+    });
     removal.observe(control.ownerDocument, { childList: true, subtree: true });
     place();
 }
@@ -183,11 +188,6 @@ function onKey(event) {
  * @returns {void}
  */
 export function startTooltip() {
-    removal = new MutationObserver(() => {
-        if (!shown.control.isConnected) {
-            hide();
-        }
-    });
     document.addEventListener('pointerover', onPointerOver);
     document.addEventListener('pointerout', onPointerOut);
     document.addEventListener('focusin', onFocusIn);
