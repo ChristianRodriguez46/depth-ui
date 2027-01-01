@@ -196,6 +196,7 @@
         let lastRequest = 0;
         let formDone = () => {};
         let searchRun = 0;
+        let pressed = null; // the button that sent the answers
 
         /** A new element. Text only, never HTML: the words may come from a visitor. */
         function make(tag, className, text) {
@@ -393,8 +394,15 @@
         }
 
         function sayWhenFailed(error) {
-            const again = () => makeButton('dp-button dp-button--small', 'Send again', () => orderForm.requestSubmit(byId('send')));
+            const button = pressed;
+            const isDraft = button.id === 'draft';
+            const thing = isDraft ? 'draft' : 'order';
+            const again = () => makeButton('dp-button dp-button--small', isDraft ? 'Save draft again' : 'Send again', () => orderForm.requestSubmit(button));
             if (!error.cause) {
+                if (isDraft) {
+                    showAlert('danger', 'No answer', 'Your answers are still here.', again());
+                    return "No answer came, so we can't tell if your draft was saved. Your answers are still here.";
+                }
                 const load = makeButton('dp-button dp-button--plain dp-button--small', 'Load the saved orders', () => {
                     showPart('list');
                     loadOrders('table');
@@ -407,12 +415,12 @@
                 return showFieldErrors(errors);
             }
             if (status === 401) {
-                showAlert('danger', 'Sign in, then send again', 'Sign in on another tab and come back. Your answers stay here.');
-                return 'You are not signed in, so your order was not saved.';
+                showAlert('danger', 'Sign in, then try again', 'Sign in on another tab and come back. Your answers stay here.');
+                return `You are not signed in, so your ${thing} was not saved.`;
             }
             if (status >= 500) {
-                showAlert('danger', 'Not saved', 'Wait a moment, then send it again.', again());
-                return 'The server failed, so your order was not saved. Your answers are still here.';
+                showAlert('danger', 'Not saved', 'Wait a moment, then try again.', again());
+                return `The server failed, so your ${thing} was not saved. Your answers are still here.`;
             }
             return `${message} Your answers are still here.`;
         }
@@ -572,7 +580,8 @@
         // Capture, so this runs before the form's own listener calls send()
         orderForm.addEventListener(
             'submit',
-            () => {
+            (event) => {
+                pressed = event.submitter ?? byId('send');
                 byId('notices').replaceChildren();
                 if (!isRunning) {
                     startStep();

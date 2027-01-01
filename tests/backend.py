@@ -42,6 +42,7 @@ MOST_BODY_BYTES = 4096
 MOST_BYTES_READ = 65536
 LONGEST_WAIT_MS = 5000
 WRITING = ("POST", "PUT", "PATCH", "DELETE")
+ELSEWHERE = ("cross-site", "same-site")   # what a browser says of a request another website makes
 FILE_TYPES = {".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2"}
 POLICY = ("default-src 'none'; script-src 'self' 'nonce-{nonce}'; style-src 'self'; font-src 'self'; img-src data:; "
           "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
@@ -131,20 +132,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def refuse(self, status: int, message: str) -> None:
         self.send(reply(status, {"message": message}))
 
-    def is_allowed(self) -> bool:
+    def is_allowed(self, path: str) -> bool:
         """The server checks this itself, before anything is read or written: hiding an answer from a page is not enough."""
         # A name on the internet can be pointed at this computer, so the Host has to be the server's own address
         if self.headers.get("Host") != self.server.url.removeprefix("http://"):
             return False
         origin = self.headers.get("Origin")
         if origin is None:
-            return self.command not in WRITING
+            # A picture or a script on another website sends no Origin, and could still fill up the spaces
+            is_foreign = path.startswith("/api/") and self.headers.get("Sec-Fetch-Site") in ELSEWHERE
+            return self.command not in WRITING and not is_foreign
         return origin in self.server.origins
 
-    def take_body(self) -> bytes:
-        """Reads what was sent, also for a request that is then refused: closing on unread bytes would lose the answer."""
-        size = self.headers.get("Content-Length", "0")
-        return self.rfile.read(min(int(size), MOST_BYTES_READ)) if size.isdigit() else b""
+    def take_body(self) -> bytes | None:
+        """Reads what was sent, also for a request that is then refused: closing on unread bytes would lose the answer. None when its length is no number."""
+        size = backend_data.read_number(self.headers.get("Content-Length", "0"))
+        return None if size is None else self.rfile.read(min(size, MOST_BYTES_READ))
 
     def read_answers(self, sent: bytes) -> dict[str, str] | None:
         """The answers of a form sent URL-encoded, or None after refusing a body that is too large or of another kind."""
@@ -171,8 +174,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def handle_request(self) -> None:
         address = urlsplit(self.path)
         sent = self.take_body()
-        if not self.is_allowed():
+        if not self.is_allowed(address.path):
             self.refuse(403, "This page may not use this server.")
+        elif sent is None:
+            self.refuse(400, "The length of the body is not a number.")
         elif self.command == "GET" and address.path == "/":
             self.send_page()
         elif self.command == "GET" and address.path.startswith("/dist/"):
@@ -206,16 +211,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         shop = self.server.shop
         entry = shop.log(space, method=self.command, path=self.path, body=body)
-        wait, wish = query.get("wait", ""), query.get("answer")
-        if wait.isdigit():
-            time.sleep(min(int(wait), LONGEST_WAIT_MS) / 1000)   # before the database is locked, so others go on
-        answer = self.run_route(route, space, query, body, wish)
-        if wish == "drop":
-            # The work is done and saved, then the answer is lost: the case in which a page can't know
-            shop.finish(entry, "none", "The connection was closed without an answer.")
-            self.close_connection = True
-            return
-        shop.finish(entry, answer.status, json.loads(answer.content) if answer.kind == "application/json" else "A part of a page.")
+        status, told = "none", "The connection was closed without an answer."
+        try:
+            wait = backend_data.read_number(query.get("wait", ""))
+            if wait:
+                time.sleep(min(wait, LONGEST_WAIT_MS) / 1000)   # before the database is locked, so others go on
+            answer = self.run_route(route, space, query, body, query.get("answer"))
+            if query.get("answer") == "drop":
+                # The work is done and saved, then the answer is lost: the case in which a page can't know
+                self.close_connection = True
+                return
+            status, told = answer.status, json.loads(answer.content) if answer.kind == "application/json" else "A part of a page."
+        finally:
+            shop.finish(entry, status, told)   # however the request went, its line gets an end
         self.send(answer)
 
     def run_route(self, route: Callable[[Ask], Reply], space: str, query: dict[str, str], body: dict[str, str], wish: str | None) -> Reply:
@@ -239,7 +247,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_OPTIONS(self) -> None:
         """What a browser asks before a PUT from another origin."""
-        if not self.is_allowed() or not self.headers.get("Origin"):
+        if not self.is_allowed(self.path) or not self.headers.get("Origin"):
             self.refuse(403, "This page may not use this server.")
             return
         self.send(Reply(204, b""), Access_Control_Allow_Methods="GET, POST, PUT", Access_Control_Allow_Headers="Content-Type")

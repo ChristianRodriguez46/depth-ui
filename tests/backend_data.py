@@ -33,6 +33,11 @@ NOT_SAVED = "so your order was not saved."
 NO_ANSWER = "No answer came, so we can't tell if your order was saved. Look at the saved orders before you send it again."
 
 
+def read_number(text: str) -> int | None:
+    """A number written in plain digits, at most six of them, or None."""
+    return int(text) if re.fullmatch("[0-9]{1,6}", text) else None
+
+
 def situation(key: str, title: str, answers: str, shows: str, said: list[str], part: str = "order", press: str = "send",
               wish: str = "", added: int = 0, **fields: str) -> dict:
     """One row of the table: what to do, and what must then be true."""
@@ -170,8 +175,7 @@ def say_left(item: str, left: int) -> str:
 def read_answers(answers: dict[str, str]) -> tuple[str, str, int, str]:
     """The checked name, item, quantity and note of an order. Raises Refused with a message for each field."""
     name, item, note = answers.get("name", "").strip(), answers.get("item", ""), answers.get("note", "").strip()
-    asked = answers.get("quantity", "")
-    quantity = int(asked) if asked.isascii() and asked.isdigit() and len(asked) < 4 else 0
+    quantity = read_number(answers.get("quantity", "")) or 0
     errors = {}
     if not 0 < len(name) <= MOST_NAME:
         errors["name"] = "Tell us whose order it is." if not name else f"Use at most {MOST_NAME} characters."

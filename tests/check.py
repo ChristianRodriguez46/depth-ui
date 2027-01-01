@@ -8607,10 +8607,52 @@ def ask_backend(server, method, path, answers=None, **headers):
         connection.request(method, path, body, {name: value for name, value in sent.items() if value is not None})
         answer = connection.getresponse()
         return answer.status, answer.read().decode()
-    except (http.client.RemoteDisconnected, ConnectionResetError):
+    except (http.client.RemoteDisconnected, ConnectionResetError, ConnectionAbortedError):
         return None, ""
     finally:
         connection.close()
+
+
+def check_backend_draft(page, server):
+    """A draft that fails is saved again, never sent as an order"""
+    for wish, said in (("500", "your draft was not saved"), ("drop", "your draft was saved")):
+        start_backend_over(page)
+        rows = server.shop.view(backend_data.SPACE)["rows"]
+        page.locator("#answer").select_option(wish)
+        page.get_by_label("Name on the order").fill("Sample Draft")
+        page.get_by_role("button", name="Save draft", exact=True).click()
+        page.wait_for_selector("#order-form[data-dp-state=error]")
+        words = page.locator(".dp-form-status").inner_text()
+        page.locator("#answer").select_option("")
+        page.locator("#notices button", has_text="again").click()
+        page.wait_for_selector("#order-form[data-dp-state=sent]")
+        found = server.shop.view(backend_data.SPACE)
+        check(f"backend draft, answer={wish}: trying again saves the draft and sends no order, and the words are about a draft",
+              said in words and found["rows"] == rows and (found["draft"] or {}).get("name") == "Sample Draft", (words, found["rows"][len(rows):], found["draft"]))
+
+
+def check_backend_numbers(server):
+    """A number nobody can read neither breaks a request nor leaves its line in the log open"""
+    for name, path, headers, status in (("wait=\u00b2", "/api/orders?wait=%C2%B2", {}, 200), ("a wait of 5000 digits", f"/api/orders?wait={'9' * 5000}", {}, 200),
+                                        ("a Content-Length of \u00b2", "/api/orders", {"Content-Length": "\u00b2"}, 400)):
+        found = ask_backend(server, "GET", path, **headers)[0]
+        open_lines = [entry["path"][:30] for entry in server.shop.view(backend_data.SPACE)["log"] if entry["status"] is None]
+        check(f"backend server: {name} is answered {status}, and no line in the log stays open", found == status and not open_lines, (found, open_lines))
+
+
+def check_backend_foreign(browser, server):
+    """Another website, which sends no Origin with a picture, makes no space and no line in the log"""
+    for site in ("cross-site", "same-site"):
+        found = ask_backend(server, "GET", f"/api/orders?space={site}", Origin=None, **{"Sec-Fetch-Site": site})[0]
+        check(f"backend server: a {site} request without an Origin is refused before a space is made",
+              found == 403 and site not in server.shop.spaces and site not in server.shop.logs, (found, sorted(server.shop.spaces)))
+    found = ask_backend(server, "GET", "/", Origin=None, **{"Sec-Fetch-Site": "cross-site"})[0]
+    check("backend server: the page still opens from a link on another website", found == 200, found)
+    page = browser.new_page()
+    page.goto(f"http://127.0.0.1:{elsewhere.server_port}/docs/form.html")
+    page.evaluate("(url) => new Promise((done) => { const picture = new Image(); picture.onload = picture.onerror = done; picture.src = `${url}/api/orders?space=filled`; })", server.url)
+    check("backend: a picture on another origin makes no space", "filled" not in server.shop.spaces, sorted(server.shop.spaces))
+    page.close()
 
 
 def check_backend_server(server):
@@ -8872,14 +8914,17 @@ def backend_checks(browser):
         check_backend_situations(page, server)
         check_backend_attack(page, server)
         check_backend_races(page, server)
+        check_backend_draft(page, server)
         blocked = page.evaluate("window.blocked")
         strict = page.headers and "unsafe-inline" not in page.headers[0] and "script-src" in page.headers[0]
         check("backend: everything ran under a Content-Security-Policy without unsafe-inline", strict and not blocked and not page.problems,
               (page.headers, blocked, page.problems))
         page.context.close()
         check_backend_origin(browser, server)
+        check_backend_foreign(browser, server)
         check_backend_looks(browser, server)
         check_backend_server(server)
+        check_backend_numbers(server)
 
 
 PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, tooltip=tooltip, popover=popover, search=search, backend=backend_checks)
