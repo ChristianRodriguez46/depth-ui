@@ -269,3 +269,72 @@ test('after a dismiss button, dp:close says the visitor closed it', async () => 
     await done();
     assert.deepEqual(reasons, ['close']);
 });
+
+/* Which button closed it: the button's own value becomes the dialog's answer */
+function question(attributes = {}) {
+    const dialog = openDialog({ id: 'ask', class: 'dp-dialog', ...attributes });
+    dialog.close();
+    dialog.returnValue = '';
+    const open = add(['button', { 'data-dp-dialog': 'ask', value: 'opener' }]);
+    const answer = (more) => {
+        const button = build(document, ['button', { 'data-dp-dialog': 'ask', ...more }]);
+        dialog.append(button);
+        return button;
+    };
+    return { dialog, open, answer };
+}
+
+test('a closing button with a value gives it to the dialog, before close', async () => {
+    const { dialog, open, answer } = question();
+    let heard;
+    const close = dialog.close.bind(dialog);
+    dialog.close = () => ((heard = dialog.returnValue), close());
+    click(open);
+    assert.equal(dialog.returnValue, '', 'the opener gives no answer');
+    click(answer({ value: 'delete' }));
+    await done();
+    assert.equal(heard, 'delete');
+});
+
+for (const [what, attributes, expected] of [
+    ['no value leaves the answer alone', {}, 'before'],
+    ['an empty value counts', { value: '' }, '']
+]) {
+    test(`a closing button with ${what}`, async () => {
+        const { dialog, open, answer } = question();
+        click(open);
+        dialog.returnValue = 'before';
+        click(answer(attributes));
+        await done();
+        assert.equal(dialog.returnValue, expected);
+    });
+}
+
+test('opening with our button clears the old answer', () => {
+    const { dialog, open } = question();
+    dialog.returnValue = 'delete';
+    click(open);
+    assert.equal(dialog.returnValue, '');
+});
+
+for (const [what, options] of [
+    ['Escape or a click outside', {}],
+    ['a cancel the browser will not let be prevented', { cancelable: false }]
+]) {
+    test(`leaving by ${what} clears the answer`, async () => {
+        const dialog = openDialog();
+        dialog.returnValue = 'delete';
+        escape(dialog, options);
+        await done();
+        assert.equal(dialog.returnValue, '');
+    });
+}
+
+test('a page that keeps its dialog open in cancel keeps the answer too', async () => {
+    const dialog = openDialog();
+    dialog.returnValue = 'delete';
+    dialog.addEventListener('cancel', (event) => event.preventDefault());
+    escape(dialog);
+    await done();
+    assert.equal(dialog.returnValue, 'delete');
+});

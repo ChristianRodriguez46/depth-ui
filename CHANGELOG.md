@@ -9,12 +9,14 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 For pages that update from 0.7.
 
 - A timed toast stays 30 seconds by default. Before, it was 5 seconds plus 60 ms for each character, up to 30 seconds.
+- A `value` on a closing `data-dp-dialog` button is now the dialog's answer, its `returnValue`. Opening with our button clears the old answer, and so does Escape or a click outside.
 - A positive number as `timed` now closes the toast after that many milliseconds. Before, the toast stayed.
 
 ### New
 
 - `dp:close`: an alert, a chip or anything else closed by `data-dp-dismiss` or `dp.hide()` says so once it is gone, with `'close'` or `'code'` as `detail.reason`.
 - The JavaScript reference has a table of all events.
+- Which button closed a dialog: a button's `value` is its `returnValue` when `close` comes.
 - `onClose` on `dp.toast()` runs once when that message is over, with why: `'time'`, `'close'`, `'action'` or `'code'`.
 - Tooltips (`dp-tooltip`, `dp-tooltip-word`): a few words on hover and keyboard focus, closed with Escape. `dp.start()` runs them.
 - Popovers (`dp-popover`, `dp-popover-title`): a small box with real content on the browser's own `popover` attribute, placed like the dropdown menu. It needs no script.

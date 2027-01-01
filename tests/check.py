@@ -4329,6 +4329,39 @@ def dismiss_close(browser):
     page.context.close()
 
 
+def dialog_answers(browser):
+    """The dialog page's sample on an empty page: the answer is the pressed button's value, and never a stale one"""
+    page = open_sample(browser, "dialog.html", "dialog-answer", reduced_motion="no-preference")
+    opener = page.get_by_role("button", name="Delete order 1042")
+
+    def answer(leave):
+        opener.click()
+        page.wait_for_timeout(400)
+        leave()
+        page.wait_for_timeout(600)
+        return page.evaluate("[document.querySelector('#ask').open, document.querySelector('#ask').returnValue, document.querySelector('#result').textContent]")
+
+    press = lambda name: lambda: page.get_by_role("button", name=name, exact=True).press("Enter")
+    escape = lambda: page.keyboard.press("Escape")
+    found = [answer(press("Delete")), answer(escape), answer(press("Keep")), answer(press("Delete")), answer(escape)]
+    check("dialog: the pressed button's value is the answer, and Escape after Delete gives an empty one",
+          found == [[False, "delete", "Order 1042 deleted."], [False, "", "Order 1042 kept."], [False, "keep", "Order 1042 kept."],
+                    [False, "delete", "Order 1042 deleted."], [False, "", "Order 1042 kept."]] and not page.problems, (found, page.problems[:2]))
+    page.evaluate("document.querySelector('#ask').addEventListener('cancel', (event) => event.preventDefault())")
+    page.evaluate("document.querySelector('#ask').addEventListener('close', () => { window.closes = (window.closes || 0) + 1 })")
+    opener.click()
+    page.evaluate("document.querySelector('#ask').returnValue = 'draft'")
+    escape()
+    page.wait_for_timeout(300)
+    found = page.evaluate("[document.querySelector('#ask').open, document.querySelector('#ask').returnValue]")
+    check("dialog: one kept open in cancel keeps its answer too", found == [True, "draft"], found)
+    press("Delete")()
+    page.wait_for_timeout(600)
+    found = page.evaluate("[document.activeElement.textContent, window.closes]")
+    check("dialog: after an answer, focus is back on the opener and close came once", found == ["Delete order 1042", 1], found)
+    page.context.close()
+
+
 def toast(browser):
     """Toasts: the region and its names, narrow and right-to-left screens, keyboard, modal dialogs, motion, time and colors"""
     load = "async () => { window.dp = await import('/dist/js/depth-ui.js') }"
@@ -4804,6 +4837,8 @@ def dialog(browser):
         check("dialog without scripts: the form closes it", not page.locator("#cancel-order").is_visible())
     check("dismiss without scripts: no button that does nothing", not page.locator("#sample-notice [data-dp-dismiss]").is_visible())
     page.context.close()
+
+    dialog_answers(browser)
 
     out = ROOT / "tests" / "shots" / "dialog"
     out.mkdir(parents=True, exist_ok=True)
