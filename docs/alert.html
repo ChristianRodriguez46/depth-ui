@@ -252,7 +252,10 @@
 
 dp.start();
 document.addEventListener('dp:dismiss', (event) =&gt; {
-    localStorage.setItem('hours-notice', 'seen'); // your own memory of it
+    // it bubbles, so check which element is about to go
+    if (event.target.id === 'hours-notice') {
+        console.log('The opening hours notice was dismissed.');
+    }
 });</code></pre></div></div></details>
 <details class="dp-fold doc-lookup"><summary><h2 id="restyle">Restyle it</h2></summary><div class="dp-fold-body"><p class="doc-prose">Set these on <code>:root</code> for the whole site, or on the part to change only that. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-raised</code>, <code>--dp-ink</code></th><td data-label="Changes">Surface, text and edge</td></tr><tr><th scope="row"><code>--dp-ok</code>, <code>--dp-danger</code></th><td data-label="Changes">The mark and the start edge of each tone</td></tr><tr><th scope="row"><code>--dp-radius</code></th><td data-label="Changes">Corners. A banner is square.</td></tr><tr><th scope="row"><code>--dp-space-4</code></th><td data-label="Changes">Room inside</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS code for restyling this part" data-doc-code><code>.dp-alert {
     --dp-radius: 0.25rem;
