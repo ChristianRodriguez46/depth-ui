@@ -107,7 +107,10 @@ export function glass() {
     });
     return () => {
         watchers.forEach((watcher) => watcher.disconnect());
-        parts.forEach((part) => part.classList.remove('dp-bend'));
+        parts.forEach((part) => {
+            part.classList.remove('dp-bend');
+            part.style.removeProperty('--dp-bend');
+        });
         defs.remove();
     };
 }

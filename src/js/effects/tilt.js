@@ -6,6 +6,7 @@ import { prefersReducedMotion } from '../settings.js';
 const MOST = 6; // degrees, at the edge of the card
 const EASE = 0.14; // how quickly the card follows
 
+/* Follows the pointer over one card. Gives back a function that levels it at once. */
 function add(card, signal) {
     let box = null;
     let goal = [0, 0];
@@ -28,6 +29,14 @@ function add(card, signal) {
         request ||= requestAnimationFrame(frame);
     }
 
+    function level() {
+        cancelAnimationFrame(request);
+        request = 0;
+        goal = now = [0, 0];
+        card.style.removeProperty('--dp-tilt-x');
+        card.style.removeProperty('--dp-tilt-y');
+    }
+
     const on = (name, run) => card.addEventListener(name, run, { signal });
     on('pointerenter', () => {
         // Measured once, because the tilt changes the measurements
@@ -43,6 +52,7 @@ function add(card, signal) {
     on('focusin', (event) => event.target.matches(':focus-visible') && turn(1.5, -3));
     on('focusout', () => turn(0, 0));
     card.classList.add('dp-tilt');
+    return level;
 }
 
 /**
@@ -54,12 +64,17 @@ export function tilt() {
         return () => {};
     }
     const stop = new AbortController();
+    /** @type {WeakMap<Element, () => void>} */
+    const levels = new WeakMap();
+    const levelAll = () => document.querySelectorAll('.dp-tilt').forEach((card) => levels.get(card)?.());
     const scan = () =>
         document.querySelectorAll('.dp-cards .dp-card:not(.dp-tilt)').forEach((card) => {
             if (!card.closest('[data-dp-state="loading"]')) {
-                add(card, stop.signal);
+                levels.set(card, add(card, stop.signal));
             }
         });
+    // Stop motion, chosen while a card leans, levels it
+    document.addEventListener('dp:settings', () => prefersReducedMotion() && levelAll(), { signal: stop.signal });
     scan();
     // Cards that arrive later, after loading
     const watcher = new MutationObserver(scan);
@@ -67,6 +82,7 @@ export function tilt() {
     return () => {
         stop.abort();
         watcher.disconnect();
+        levelAll();
         document.querySelectorAll('.dp-tilt').forEach((card) => card.classList.remove('dp-tilt'));
     };
 }

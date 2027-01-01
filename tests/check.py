@@ -2493,6 +2493,98 @@ def spinner(browser):
                 page.context.close()
 
 
+# Counts the listeners on the page itself, also those taken off by an AbortSignal
+COUNT_LISTENERS = """
+    window.heard = new Map();
+    const add = document.addEventListener.bind(document);
+    const remove = document.removeEventListener.bind(document);
+    const key = (type, listener) => { const kept = heard.get(listener) ?? new Set(); heard.set(listener, kept); return [kept, type]; };
+    document.addEventListener = (type, listener, options) => {
+        const [kept] = key(type, listener);
+        kept.add(type);
+        options?.signal?.addEventListener('abort', () => kept.delete(type));
+        add(type, listener, options);
+    };
+    document.removeEventListener = (type, listener, options) => { heard.get(listener)?.delete(type); remove(type, listener, options); };
+"""
+
+# What the effects put on the page: all 0 in Basic, and the same after every switch back
+EFFECT_MARKS = """() => {
+    const count = (selector) => document.querySelectorAll(selector).length;
+    const styled = (name) => [...document.querySelectorAll('[style]')].filter((part) => part.style.getPropertyValue(name)).length;
+    return {
+        canvases: count('.dp-object canvas'), live: count('.dp-object[data-dp-live]'), tilting: count('.dp-tilt'),
+        bent: count('.dp-bend'), bends: styled('--dp-bend'), leans: styled('--dp-tilt-x'), lenses: count('body > svg[aria-hidden]'),
+    };
+}"""
+
+
+def effects_stop(browser):
+    """Rendered gives back everything it changed, also when it is switched off or stilled halfway"""
+    page = open_page(browser, "examples/coffee-shop/about.html", reduced_motion="no-preference",
+                     before=lambda p: p.add_init_script(COUNT_LISTENERS))
+    switch = """async (version) => {
+        const { settings } = await import('/dist/js/depth-ui.js');
+        settings.set({ version });
+    }"""
+    frames = """async () => {
+        let count = 0;
+        const real = window.requestAnimationFrame;
+        window.requestAnimationFrame = (step) => { count += 1; return real(step); };
+        await new Promise((done) => setTimeout(done, 300));
+        window.requestAnimationFrame = real;
+        return count;
+    }"""
+    listeners = "() => [...heard.values()].reduce((sum, types) => sum + types.size, 0)"
+    seen = []
+    for _ in range(10):
+        page.evaluate(switch, "rendered")
+        page.wait_for_selector("[data-dp-sway][data-dp-live]", timeout=10000)
+        page.wait_for_selector(".dp-tilt")
+        on = (page.evaluate(EFFECT_MARKS), page.evaluate(listeners))
+        page.hover(".dp-cards .dp-card.dp-tilt")  # a card and the object are moving as it goes off
+        page.evaluate(switch, "basic")
+        off = (page.evaluate(EFFECT_MARKS), page.evaluate(listeners))
+        seen.append((on, off, page.evaluate(frames)))
+        page.mouse.move(0, 0)
+    first_on, first_off, _ = seen[0]
+    check("motion: Basic keeps nothing of the effects", not any(first_off[0].values()) and all(s[2] == 0 for s in seen), seen[0])
+    check("motion: ten switches leave one of each", all(s[0] == first_on and s[1] == first_off for s in seen), [seen[0], seen[-1]])
+
+    page.evaluate(switch, "rendered")
+    page.wait_for_selector(".dp-tilt")
+    card = page.locator(".dp-cards .dp-card.dp-tilt").first
+    card.scroll_into_view_if_needed()
+    box = card.bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.move(box["x"] + box["width"] - 4, box["y"] + 4)
+    page.wait_for_function("document.querySelector('.dp-tilt').style.getPropertyValue('--dp-tilt-y')")
+    page.evaluate("""async () => {
+        const { settings } = await import('/dist/js/depth-ui.js');
+        settings.set({ motion: 'off' });
+    }""")
+    still = (page.evaluate(frames), page.evaluate(EFFECT_MARKS))
+    check("motion: Stop motion halfway stills the card and the object", still[0] == 0 and not still[1]["leans"] and not still[1]["live"], still)
+    check("motion: no errors while switching effects", not page.problems, page.problems[:2])
+    page.context.close()
+
+    # One effect file is slow: the others must still stop when Basic is chosen meanwhile
+    held = []
+    page = open_page(browser, "examples/coffee-shop/about.html", saved={"version": "basic"}, reduced_motion="no-preference",
+                     before=lambda p: p.route("**/js/effects/glass.js", held.append))
+    page.evaluate(switch, "rendered")
+    page.wait_for_selector("[data-dp-sway][data-dp-live]", timeout=10000)
+    page.evaluate(switch, "basic")
+    left = page.evaluate(EFFECT_MARKS)
+    check("motion: switching off stops effects while another still downloads", held and not any(left.values()), (len(held), left))
+    for route in held:
+        route.continue_()
+    page.wait_for_timeout(300)
+    left = page.evaluate(EFFECT_MARKS)
+    check("motion: a late file starts nothing in Basic", not any(left.values()), left)
+    page.context.close()
+
+
 def motion(browser):
     """settled() waits for a real transition only where motion is allowed; hide() keeps focus where the part was"""
     for name, reduce, saved in (("motion on", "no-preference", None), ("reduced motion", "reduce", None), ("Stop motion", "no-preference", {"motion": "off"})):
@@ -2593,6 +2685,7 @@ def motion(browser):
     check("motion: hide() closes a modal inside the part and keeps focus", found["inside"] == {"open": False, "hidden": True, "modal": False, "focused": True}, found["inside"])
     check("motion: no errors from hide()", not page.problems, page.problems[:2])
     page.context.close()
+    effects_stop(browser)
 
 
 # One list, table or grid at a time; the button named "go" holds focus, and [data-x] is hidden

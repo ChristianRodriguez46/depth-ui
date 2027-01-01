@@ -7,25 +7,28 @@ import { get } from './settings.js';
 const GLASS = '.dp-nav, .dp-hero-note, .dp-panel-button';
 
 let on = false;
-let round = 0; // goes up each time the effects go off, so a late start knows it is late
 /** @type {Map<Element | string, () => void>} What runs now: an element, or 'glass' and 'tilt' for the whole page */
-let running = new Map();
+const running = new Map();
 /** @type {WeakSet<Element>} */
 let glassed = new WeakSet(); // the parts the glass effect already covers
 
+/** Stops one effect and forgets it. One that fails is reported, and the others go on. */
+function stopEffect(key) {
+    const stop = running.get(key);
+    running.delete(key);
+    try {
+        stop?.();
+    } catch (error) {
+        console.error('[depth-ui] An effect did not stop cleanly.', error);
+    }
+}
+
 /** @param {Document | Element | DocumentFragment} part */
-async function turnOn(part) {
-    const now = round;
-    const jobs = [];
+function turnOn(part) {
     // Stop the effects of parts taken off the page, so they don't keep running or stay in memory
-    for (const [key, stop] of running) {
+    for (const key of running.keys()) {
         if (key instanceof Element && !key.isConnected) {
-            running.delete(key);
-            try {
-                stop();
-            } catch (error) {
-                console.error('[depth-ui] An effect did not stop cleanly.', error); // the others still start
-            }
+            stopEffect(key);
         }
     }
     /** @param {string} selector @returns {Element[]} */
@@ -41,14 +44,26 @@ async function turnOn(part) {
         }
         const ticket = () => {};
         fresh.forEach((key) => running.set(key, ticket));
-        jobs.push(
-            load()
-                .then((module) => fresh.map((key) => [key, ticket, begin(module, key)]))
-                .catch((error) => {
-                    console.error('[depth-ui] An effect did not start.', error);
-                    fresh.forEach((key) => running.get(key) === ticket && running.delete(key));
-                    return [];
-                })
+        const fail = (error, key) => {
+            console.error('[depth-ui] An effect did not start.', error);
+            if (running.get(key) === ticket) {
+                running.delete(key);
+            }
+        };
+        load().then(
+            (module) =>
+                fresh.forEach((key) => {
+                    if (running.get(key) !== ticket) {
+                        return; // switched off, or started again, while loading
+                    }
+                    // Kept at once, so it can be stopped while other files still load
+                    try {
+                        running.set(key, begin(module, key));
+                    } catch (error) {
+                        fail(error, key);
+                    }
+                }),
+            (error) => fresh.forEach((key) => fail(error, key))
         );
     };
 
@@ -56,8 +71,7 @@ async function turnOn(part) {
     const newGlass = all(GLASS).filter((element) => !glassed.has(element));
     if (newGlass.length) {
         newGlass.forEach((element) => glassed.add(element));
-        running.get('glass')?.();
-        running.delete('glass');
+        stopEffect('glass');
         use(
             ['glass'],
             () => import('./effects/glass.js'),
@@ -79,22 +93,10 @@ async function turnOn(part) {
         () => import('./effects/knot.js'),
         ({ knot }, holder) => knot(holder)
     );
-
-    for (const started of await Promise.all(jobs)) {
-        for (const [key, ticket, stop] of started) {
-            if (now === round && running.get(key) === ticket) {
-                running.set(key, stop);
-            } else {
-                stop(); // switched back, or started again, while loading
-            }
-        }
-    }
 }
 
 function turnOff() {
-    round += 1;
-    running.forEach((stop) => stop());
-    running = new Map();
+    [...running.keys()].forEach(stopEffect);
     glassed = new WeakSet();
 }
 

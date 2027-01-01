@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### Fixes
+
+- Changing to Basic stops every Rendered effect, also when one of them fails, fails to start or is still downloading. The error shows in the console.
+- A stopped effect leaves nothing behind, and choosing Stop motion levels a card that is tilting.
+
 ## 0.7.0 (2026-12-28)
 
 Everyday parts for a page: messages, tabs, pagination, steps, chips, avatars, a timeline, description lists, a progress ring and a meter. Each has its own docs page, which shows one example at a time.

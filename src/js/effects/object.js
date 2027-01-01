@@ -75,6 +75,7 @@ export function sway(holder) {
     let time = 0;
     let now = 0; // -1 to 1, where 0 is the still picture
     let pointer = null;
+    let stopped = false;
 
     function draw() {
         const at = MIDDLE + now * MIDDLE;
@@ -110,6 +111,9 @@ export function sway(holder) {
     }
 
     async function refresh() {
+        if (stopped) {
+            return; // asked for before the effect was taken off
+        }
         const address = themed(holder.dataset.dpSway);
         if (prefersReducedMotion()) {
             delete holder.dataset.dpLive;
@@ -128,7 +132,7 @@ export function sway(holder) {
             } catch {
                 return; // no frames for this theme: the still picture stays
             }
-            if (address !== wanted) {
+            if (stopped || address !== wanted) {
                 return;
             }
             sheet = image;
@@ -181,7 +185,7 @@ export function sway(holder) {
         cancelAnimationFrame(request);
         unwatch();
         onScreen = false;
-        wanted = '-';
+        stopped = true;
         stage.removeEventListener('pointermove', lean);
         stage.removeEventListener('pointerleave', leave);
         document.removeEventListener('dp:settings', changed);
