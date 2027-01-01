@@ -188,7 +188,7 @@ await dp.hide(sending); // close it from your own code</code></pre></div><sectio
                     <option value="3000">3 seconds</option>
                     <option value="8000" selected>8 seconds</option>
                     <option value="20000">20 seconds</option>
-                    <option value="true">The default, 30 seconds</option>
+                    <option value="true">Default, 30 seconds</option>
                     <option value="false">Until it is closed</option>
                 </select>
             </div>
@@ -204,7 +204,7 @@ await dp.hide(sending); // close it from your own code</code></pre></div><sectio
                     &lt;option value="3000"&gt;3 seconds&lt;/option&gt;
                     &lt;option value="8000" selected&gt;8 seconds&lt;/option&gt;
                     &lt;option value="20000"&gt;20 seconds&lt;/option&gt;
-                    &lt;option value="true"&gt;The default, 30 seconds&lt;/option&gt;
+                    &lt;option value="true"&gt;Default, 30 seconds&lt;/option&gt;
                     &lt;option value="false"&gt;Until it is closed&lt;/option&gt;
                 &lt;/select&gt;
             &lt;/div&gt;
@@ -260,7 +260,8 @@ document.querySelector('#doc-toast-show').addEventListener('click', () => {
 <h2 id="versions">Versions</h2><p class="doc-prose">A toast has a tone, shown in <a href="#toast-tones-title">Tones</a>, and may have one action button. Inside a deep or spark card it takes the card's colors, shown in <a href="#toast-blocks-title">On deep and spark cards</a>.</p>
 <h2 id="sizes">Sizes</h2><p class="doc-prose">There is one size. A toast is at most 24rem wide, which <code>--dp-toast-width</code> changes, and narrower on a small screen. When the corner that holds the toasts is under 15rem wide, as on a small phone with large text, the message and the button move below the icon and the close button.</p>
 <h2 id="states">States</h2><p class="doc-prose">A toast stays until it is closed, unless it is timed. While it leaves it carries <code>data-dp-leaving</code>, for your own CSS.</p><h3 id="timed">Closing by itself</h3><p class="doc-prose">By default nothing disappears while someone is still reading. Turn timed toasts on for one toast with <code>timed: true</code> or a number of milliseconds, or for the page with <code>data-dp-toasts="timed"</code> on <code>html</code>. A visitor chooses for themselves under Messages in the <a href="panel.html">accessibility panel</a>: stay until closed, or close by themselves. Stay until closed wins over <code>timed</code>. New in 0.6.0: the Messages choice, <code>dp.settings.set({ toasts: 'stay' })</code> and <code>data-dp-toasts="stay"</code>. The time stands still while the pointer or focus is on the toast, and while the tab is hidden. Errors and toasts with a button always stay. A screen reader hears each message when it appears, and its text stays in the status line until the next one.</p><h3 id="time">Setting the time</h3><p class="doc-prose">New in 0.8.0: a timed message stays 30 seconds, and <a href="javascript.html#setToastTime"><code>dp.setToastTime()</code></a> changes that for every timed message from then on. Give it milliseconds, a function that gets the message text and gives milliseconds, or <code>null</code> for the default. It sets how long, not whether: a message is timed only by <code>timed</code> or <code>data-dp-toasts="timed"</code>. Messages already showing keep their time. 30 seconds is short for a very long text, so give a function that works the time out from its length.</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript to set the time of every timed toast" data-doc-code><code>dp.setToastTime(12000); // 12 seconds
-dp.setToastTime((message) =&gt; Math.max(30000, message.length * 120)); // more for a very long text
+// 30 seconds, and more for a very long text
+dp.setToastTime((message) =&gt; Math.max(30000, message.length * 120));
 dp.setToastTime(null); // 30 seconds again</code></pre></div><p class="doc-prose">A time can come from your server. The library calls no server itself, so ask and pass it on. When the answer has no <code>showFor</code>, <code>timed</code> is <code>undefined</code>, which is the same as leaving it out: the message stays, unless the page has <code>data-dp-toasts="timed"</code>.</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript to use a time from a server" data-doc-code><code>const response = await fetch('/api/booking', { method: 'POST' });
 if (response.ok) {
     const { message, showFor } = await response.json(); // such as 'Saved' and 8000

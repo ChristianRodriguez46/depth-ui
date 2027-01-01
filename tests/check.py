@@ -4004,7 +4004,7 @@ def toast(browser):
     found.append(left.count())
     page.clock.run_for(2000)
     found.append(left.count())
-    show_for("The default, 30 seconds")
+    show_for("Default, 30 seconds")
     page.clock.run_for(28000)
     found.append(left.count())
     page.clock.run_for(3000)
