@@ -4058,6 +4058,26 @@ def toast(browser):
     check("toast: the hand-written examples show without scripts", page.locator("[data-doc-preview] .dp-toast").first.is_visible())
     page.context.close()
 
+    # A message too tall for the corner opens at its first words; short ones keep showing the newest
+    for width, height in ((1280, 800), (320, 568)):
+        page = ready(width, height)
+        found = page.evaluate("""async () => {
+            const shown = (item) => {
+                const region = document.querySelector('.dp-toasts').getBoundingClientRect();
+                const box = item.getBoundingClientRect(), x = item.querySelector('.dp-close').getBoundingClientRect();
+                return [box.top >= region.top - 1, x.top >= region.top - 1 && x.bottom <= region.bottom + 1, box.bottom <= region.bottom + 1];
+            };
+            dp.toast('A first short message');
+            const long = dp.toast('A sample word. '.repeat(270));
+            const first = shown(long);
+            let newest;
+            for (let i = 0; i < 12; i++) newest = dp.toast(`Short message ${i}`);
+            return [first, shown(newest)];
+        }""")
+        check(f"toast: a very long message opens at its first words, with its close button: {width}px", found[0][:2] == [True, True], found)
+        check(f"toast: after several short ones the newest is in view: {width}px", found[1] == [True, True, True], found)
+        page.context.close()
+
     folder = SHOTS / "toast"
     folder.mkdir(parents=True, exist_ok=True)
     for version in ("basic", "rendered"):

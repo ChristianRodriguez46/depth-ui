@@ -9,6 +9,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 - A form with `send` now sends when it has no submit button inside, and the button that was pressed shows busy, also one outside with `form="id"`.
 - `send` gets the pressed button's name and value with the answers, so two submit buttons can be told apart.
 - `dp.refresh()` sorts a table's new rows by the column the visitor chose. Focus and the chosen rows stay.
+- A very long toast opens at its first words, with its close button in view.
 
 ## 0.7.0 (2026-12-28)
 
