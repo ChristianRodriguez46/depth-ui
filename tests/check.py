@@ -7480,9 +7480,9 @@ TOOLTIP_USES = f"""<main id="box" class="dp-stack">
     {sample_tip("in-dialog", '<button type="button" class="dp-button" aria-describedby="in-dialog">In a dialog</button>', "Help in a dialog")}</div></dialog></main>"""
 
 # One control against each edge of the window
-TOOLTIP_EDGES = "".join(sample_tip(f"edge-{name}",
-    f'<button type="button" class="dp-button" aria-describedby="edge-{name}" style="position: fixed; {where}">{name}</button>',
-    "Sample words that run to a few lines in a small window") for name, where in (
+TOOLTIP_EDGES = "".join(f'<div style="position: fixed; {where}">' + sample_tip(f"edge-{name}",
+    f'<button type="button" class="dp-button" aria-describedby="edge-{name}">{name}</button>',
+    "Sample words that run to a few lines in a small window") + "</div>" for name, where in (
         ("top-left", "top: 0; left: 0"), ("top-right", "top: 0; right: 0"), ("middle", "top: 50%; left: 40%"), ("bottom-right", "bottom: 0; right: 0")))
 
 # Takes the anchor positioning away, as in a browser without it
@@ -7496,6 +7496,7 @@ TOOLTIP_PLACE = """(key) => {
     const at = document.querySelector(`[aria-describedby="${key}"]`).getBoundingClientRect();
     return { above: tip.bottom <= at.top + 0.5, below: tip.top >= at.bottom - 0.5, gap: Math.min(Math.abs(at.top - tip.bottom), Math.abs(tip.top - at.bottom)),
              inside: tip.left >= -0.5 && tip.top >= -0.5 && tip.right <= document.documentElement.clientWidth + 0.5 && tip.bottom <= innerHeight + 0.5,
+             width: tip.width,
              off: Math.abs((tip.left + tip.right) / 2 - (at.left + at.right) / 2) };
 }"""
 
@@ -7564,6 +7565,22 @@ def tooltip(browser):
     page.wait_for_timeout(100)
     check("tooltip: the next Escape closes the dialog", not page.locator("#asks").is_visible())
 
+    page.mouse.move(900, 700)
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    crossed = page.get_by_role("button", name="Bold", exact=True).bounding_box()
+    page.mouse.move(crossed["x"] + 5, crossed["y"] + 5)
+    page.mouse.move(900, 700)
+    page.wait_for_timeout(500)
+    check("tooltip: crossing another control on the way out leaves none open", not page.locator(".dp-tooltip:visible").count())
+
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    button.evaluate("(el) => el.remove()")
+    page.wait_for_timeout(100)
+    check("tooltip: it goes with a control taken off the page", not shows("on-button"))
+    page.mouse.move(900, 700)
+
     page.evaluate("document.getElementById('box').insertAdjacentHTML('beforeend', `" + sample_tip("later", '<button type="button" class="dp-button" aria-describedby="later">Later</button>', "Added later") + "`)")
     page.get_by_role("button", name="Later").hover()
     page.locator("#later").wait_for(state="visible", timeout=2000)
@@ -7577,17 +7594,34 @@ def tooltip(browser):
         if not anchored:
             page.evaluate(NO_ANCHOR)
         wrong = []
-        for name in ("top-left", "top-right", "middle", "bottom-right"):
+        # Without anchors, shown wide and then narrow, so what the script set before can't count
+        for width, name in [(at, name) for at in ([width] if anchored else [1280, width]) for name in ("top-left", "top-right", "middle", "bottom-right")]:
+            page.set_viewport_size({"width": width, "height": 800})
             page.locator(f"[aria-describedby=edge-{name}]").hover()
             page.locator(f"#edge-{name}").wait_for(state="visible", timeout=2000)
             found = page.evaluate(TOOLTIP_PLACE, f"edge-{name}")
             beside = found["below"] if name.startswith("top") else found["above"]
-            if not (found["inside"] and beside and found["gap"] < 8 and (name != "middle" or found["off"] < 2)):
+            if not (found["inside"] and beside and found["gap"] < 8 and found["width"] > 180 and (name != "middle" or found["off"] < 2)):
                 wrong.append((name, found))
             page.mouse.move(width / 2, 200)
             page.locator(f"#edge-{name}").wait_for(state="hidden", timeout=2000)
         check(f"tooltip at {width}{' rtl' if rtl else ''}{'' if anchored else ' without anchor positioning'}: beside its button, centered where there is room, and in the window", not wrong, wrong)
         page.context.close()
+
+    page = part_page(browser, '<main><button type="button">First</button><div style="block-size: 150vh"></div>'
+                     + sample_tip("far", '<button type="button" class="dp-button" aria-describedby="far">Far down</button>', "Below the fold")
+                     + '<div style="block-size: 150vh"></div></main>', start=True)
+    page.evaluate(NO_ANCHOR)
+    page.get_by_role("button", name="First").focus()
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(300)
+    found = page.locator("#far").is_visible() and page.evaluate(TOOLTIP_PLACE, "far")
+    check("tooltip without anchor positioning: tabbing to a control off the screen shows it beside the control", found and found["inside"] and found["gap"] < 8, found)
+    page.mouse.wheel(0, 60)
+    page.wait_for_timeout(300)
+    found = page.locator("#far").is_visible() and page.evaluate(TOOLTIP_PLACE, "far")
+    check("tooltip without anchor positioning: it follows as the page scrolls", found and found["gap"] < 8, found)
+    page.context.close()
 
     page = part_page(browser, TOOLTIP_USES, 320, start=True, has_touch=True)
     page.locator("[aria-describedby=on-word]").tap()
@@ -7601,7 +7635,7 @@ def tooltip(browser):
     page = part_page(browser, TOOLTIP_USES, forced_colors="active", start=True)
     page.get_by_role("button", name="Save", exact=True).hover()
     page.locator("#on-button").wait_for(state="visible", timeout=2000)
-    check("tooltip in forced colors: it keeps a border", page.locator("#on-button").evaluate("(el) => parseFloat(getComputedStyle(el).borderTopWidth) > 0"))
+    check("tooltip in forced colors: it keeps a border", page.locator("#on-button").evaluate(HAS_FORCED_BORDER))
     page.context.close()
 
     page = open_page(browser, "docs/tooltip.html", java_script_enabled=False)

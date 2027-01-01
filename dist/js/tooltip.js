@@ -10,9 +10,12 @@ const ANCHOR = '--dp-tooltip';
 
 /** The tooltip on screen. @type {{ control: HTMLElement, tooltip: HTMLElement, anchorName: string } | null} */
 let shown = null;
-let timer = 0;
+let showTimer = 0;
+let hideTimer = 0;
 /** The control whose tooltip was closed by hand, quiet until the pointer or focus leaves it. @type {Element | null} */
 let dismissed = null;
+/** Watches for the shown control leaving the page. @type {MutationObserver} */
+let removal;
 
 /** The control around an element that has a tooltip, with that tooltip. @param {EventTarget | null} element */
 function findPair(element) {
@@ -28,11 +31,16 @@ function findPair(element) {
     return tooltip && 'showPopover' in tooltip ? { control, tooltip } : null;
 }
 
-/** Above the control, or below where there is no room, for browsers without anchor positioning. */
-function place(control, tooltip) {
-    if (CSS.supports('top: anchor(bottom)')) {
+/* Above the control, or below where there is no room, for browsers without
+   anchor positioning. With it, popover.css's way does this and follows the page. */
+function place() {
+    if (!shown || CSS.supports('top: anchor(bottom)')) {
         return;
     }
+    const { control, tooltip } = shown;
+    // Measured from the corner, as wherever it stood before would limit its width
+    tooltip.style.top = '0';
+    tooltip.style.left = '0';
     const around = control.getBoundingClientRect();
     const { width, height } = tooltip.getBoundingClientRect();
     const above = around.top - height - GAP_PX;
@@ -42,21 +50,30 @@ function place(control, tooltip) {
 }
 
 function hide() {
-    clearTimeout(timer);
+    clearTimeout(hideTimer);
     if (!shown) {
         return;
     }
     const { control, tooltip, anchorName } = shown;
     shown = null;
+    removal.disconnect();
     control.style.setProperty('anchor-name', anchorName);
     if (tooltip.isConnected && tooltip.matches(':popover-open')) {
         tooltip.hidePopover();
     }
 }
 
+/** Closes the tooltip by the visitor's own act, which also stops one about to show. @param {Element} control */
+function dismiss(control) {
+    clearTimeout(showTimer);
+    dismissed = control;
+    hide();
+}
+
 /** @param {{ control: HTMLElement, tooltip: HTMLElement }} pair */
 function show({ control, tooltip }) {
-    clearTimeout(timer);
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
     if (shown?.tooltip === tooltip && shown.control === control) {
         return;
     }
@@ -68,45 +85,48 @@ function show({ control, tooltip }) {
     control.style.setProperty('anchor-name', anchorName ? `${anchorName}, ${ANCHOR}` : ANCHOR);
     tooltip.showPopover();
     shown = { control, tooltip, anchorName };
-    place(control, tooltip);
+    removal.observe(control.ownerDocument, { childList: true, subtree: true });
+    place();
 }
 
-/** @param {PointerEvent} event */
+/** @param {Element | undefined} part @param {EventTarget | null} node */
+const holds = (part, node) => Boolean(part && node instanceof Node && part.contains(node));
+
+/** Whether a node is on the shown tooltip or its control. @param {EventTarget | null} node */
+const isOnShown = (node) => holds(shown?.control, node) || holds(shown?.tooltip, node);
+
+/* Showing and hiding wait on their own timers: passing over another control on
+   the way out must not keep the shown tooltip open */
 function onPointerOver(event) {
     if (event.pointerType === 'touch') {
         return; // a finger has no hover; a tap on a word is a click
     }
-    if (shown && event.target instanceof Node && shown.tooltip.contains(event.target)) {
-        clearTimeout(timer);
+    if (isOnShown(event.target)) {
+        clearTimeout(hideTimer);
         return;
     }
     const pair = findPair(event.target);
     if (pair && pair.control !== dismissed) {
-        clearTimeout(timer);
-        if (shown?.control !== pair.control) {
-            timer = window.setTimeout(() => show(pair), SHOW_DELAY_MS);
-        }
+        clearTimeout(showTimer);
+        showTimer = window.setTimeout(() => show(pair), SHOW_DELAY_MS);
     }
 }
 
 /** @param {PointerEvent} event */
-function onPointerOut(event) {
-    if (event.pointerType === 'touch') {
+function onPointerOut({ pointerType, target, relatedTarget }) {
+    if (pointerType === 'touch') {
         return;
     }
-    const from = event.target;
-    const to = event.relatedTarget;
-    const stays = (part) => part && to instanceof Node && part.contains(to);
-    const left = findPair(from)?.control;
-    if (left && !stays(left) && left === dismissed) {
-        dismissed = null;
+    const control = findPair(target)?.control;
+    if (control && !holds(control, relatedTarget)) {
+        clearTimeout(showTimer);
+        if (control === dismissed) {
+            dismissed = null;
+        }
     }
-    if (stays(shown?.control) || stays(shown?.tooltip)) {
-        return;
-    }
-    clearTimeout(timer); // a tooltip still waiting to show is not wanted
-    if (shown && from instanceof Node && (shown.control.contains(from) || shown.tooltip.contains(from))) {
-        timer = window.setTimeout(hide, HIDE_DELAY_MS);
+    if (isOnShown(target) && !isOnShown(relatedTarget)) {
+        clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(hide, HIDE_DELAY_MS);
     }
 }
 
@@ -136,15 +156,14 @@ function onClick(event) {
         dismissed = null;
         show(pair);
     } else if (pair) {
-        dismissed = pair.control;
-        hide();
+        dismiss(pair.control);
     }
 }
 
 /** A press anywhere else closes it. @param {Event} event */
 function onPointerDown(event) {
     const target = event.target;
-    if (shown && target instanceof Node && !shown.control.contains(target) && !shown.tooltip.contains(target)) {
+    if (!isOnShown(target)) {
         hide();
     }
 }
@@ -153,15 +172,7 @@ function onPointerDown(event) {
 function onKey(event) {
     if (event.key === 'Escape' && shown) {
         event.preventDefault(); // so a dialog or menu around the control stays open
-        dismissed = shown.control;
-        hide();
-    }
-}
-
-/* Placed by the script, so it can't follow the page as it scrolls */
-function onScroll() {
-    if (shown && !CSS.supports('top: anchor(bottom)')) {
-        hide();
+        dismiss(shown.control);
     }
 }
 
@@ -172,6 +183,11 @@ function onScroll() {
  * @returns {void}
  */
 export function startTooltip() {
+    removal = new MutationObserver(() => {
+        if (!shown.control.isConnected) {
+            hide();
+        }
+    });
     document.addEventListener('pointerover', onPointerOver);
     document.addEventListener('pointerout', onPointerOut);
     document.addEventListener('focusin', onFocusIn);
@@ -179,5 +195,6 @@ export function startTooltip() {
     document.addEventListener('click', onClick);
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('keydown', onKey, true);
-    document.addEventListener('scroll', onScroll, true);
+    document.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
 }
