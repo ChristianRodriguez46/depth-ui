@@ -4790,9 +4790,10 @@ a.dp-chip {
 }
 
 /* Parts as wide as the room they get, also in a flex row, so they can tell when
-   it is short: pagination, steps and tabs. Not 100%, which would add their
-   margins. */
+   it is short: pagination, search, steps and tabs. Not 100%, which would add
+   their margins. */
 .dp-pagination,
+.dp-search,
 .dp-steps,
 .dp-tabs {
     inline-size: -webkit-fill-available;
@@ -4804,6 +4805,7 @@ a.dp-chip {
 /* These don't size themselves by what they hold, so a box that shrinks to its
    content counts this width instead */
 .dp-pagination,
+.dp-search,
 .dp-steps,
 .dp-tabs-list {
     contain-intrinsic-inline-size: min(15rem, 70vw);
@@ -5135,13 +5137,7 @@ a.dp-chip {
    The results are yours. */
 .dp-search {
     display: block;
-    /* As wide as the room, also in a flex row or a table cell */
-    inline-size: -webkit-fill-available;
-    inline-size: -moz-available;
-    inline-size: stretch;
-    contain: inline-size;
-    contain-intrinsic-inline-size: min(15rem, 70vw);
-    min-inline-size: 0;
+    contain: inline-size; /* a long text can't push its box wider; fill.css gives the width */
 
     /* A bar or a color card sets its own text color, and the box has its own surface */
     & .dp-input-group { color: var(--dp-ink); }
@@ -5165,7 +5161,7 @@ a.dp-chip {
 
 /* Where the page has its own button for emptying the field, and the script runs
    it, the browser's own would be a second one. Without the script it stays. */
-:root[data-dp-field-ready] .dp-input-group:has(> [data-dp-search-clear]) > .dp-input::-webkit-search-cancel-button { display: none; }
+:root[data-dp-field-ready] .dp-input-group:has([data-dp-search-clear]) .dp-input::-webkit-search-cancel-button { display: none; }
 }
 
 @layer depth.utilities {

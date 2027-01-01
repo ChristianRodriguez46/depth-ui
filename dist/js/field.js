@@ -1,12 +1,12 @@
 /* Fields: ties each hint, unit and count to its control for screen readers,
    and runs the show password button, the clear button of a search, the
-   character counter and the length of a one-time code. One set of listeners on the page serves every field, also the
-   ones added later.
+   character counter and the length of a one-time code. One set of listeners
+   on the page serves every field, also the ones added later.
 
      <input class="dp-one-time-code-input" maxlength="6">           keeps digits only, so a paste with spaces or dashes fits
      <button type="button" data-dp-password-toggle aria-pressed="false">   shows the password of its field
      <p class="dp-field-count">                                            counts the field's maxlength
-     <button type="button" data-dp-search-clear hidden>                    empties the input beside it
+     <button type="button" data-dp-search-clear hidden>                    empties the input of its group
 
    The input group is CSS only, and so are the boxes of a code. */
 import { describeField, findField, findOwn } from './field-parts.js';
@@ -89,20 +89,25 @@ function showPassword(button, input, show) {
     }
 }
 
-/** @param {Element} button @returns {HTMLInputElement | null} The input a clear button empties. */
-const findCleared = (button) => button.closest('.dp-input-group, .dp-field')?.querySelector('input') ?? null;
+/** @param {Element} button @returns {HTMLInputElement | null} The input a clear button empties: the one in its group that takes text now. */
+const findCleared = (button) => button.closest('.dp-input-group')?.querySelector('input:read-write') ?? null;
 
 /** @param {Element} button Shows the clear button only while there is something to empty. */
 function showClear(button) {
-    const input = findCleared(button);
-    /** @type {HTMLElement} */ (button).hidden = !input?.value || input.disabled || input.readOnly;
+    /** @type {HTMLElement} */ (button).hidden = !findCleared(button)?.value;
+}
+
+/** @param {Document | Element | DocumentFragment} part Matches the counters and clear buttons in it to the text that is there now. */
+function matchText(part) {
+    findAll(/** @type {Element} */ (part), '.dp-field-count').forEach((counter) => showCount(counter, false));
+    findAll(/** @type {Element} */ (part), '[data-dp-search-clear]').forEach(showClear);
 }
 
 /** @param {Event} event */
 function clearFromClick(event) {
     const button = /** @type {Element} */ (event.target)?.closest?.('[data-dp-search-clear]');
     const input = button && findCleared(button);
-    if (!input || input.disabled || input.readOnly) {
+    if (!input) {
         return;
     }
     event.preventDefault(); // a button written without type="button" must not send the form
@@ -188,7 +193,7 @@ function countFromInput(event) {
 function handleInput(event) {
     cleanCode(event);
     countFromInput(event);
-    const group = /** @type {Element} */ (event.target)?.closest?.('.dp-input-group, .dp-field');
+    const group = /** @type {Element} */ (event.target)?.closest?.('.dp-input-group');
     group?.querySelectorAll('[data-dp-search-clear]').forEach(showClear);
 }
 
@@ -210,16 +215,13 @@ function hideOnSubmit(event) {
 function resetFields(event) {
     const form = /** @type {Element} */ (event.target);
     hidePasswords(form);
-    // the values change after this event
-    setTimeout(() => {
-        form.querySelectorAll('.dp-field-count').forEach((counter) => showCount(counter, false));
-        form.querySelectorAll('[data-dp-search-clear]').forEach(showClear);
-    });
+    setTimeout(() => matchText(form)); // the values change after this event
 }
 
 /**
  * Sets up the fields in a part of the page: listens once for the whole page,
- * fills the counters in that part and ties each field's hints to its controls.
+ * fills the counters in that part, shows the clear button of each search that
+ * has text and ties each field's hints to its controls.
  * start() and refresh() use it.
  * @example startFields(document)
  * @param {Document | Element | DocumentFragment} part
@@ -233,10 +235,10 @@ export function startFields(part) {
         document.addEventListener('input', describeFromInput); // no capture: after the page's own listeners
         document.addEventListener('submit', hideOnSubmit, true);
         document.addEventListener('reset', resetFields, true);
+        window.addEventListener('pageshow', () => matchText(document)); // after Back, the text can come back later than this script
         document.documentElement.setAttribute('data-dp-field-ready', ''); // the password buttons show from here on
     }
     findAll(/** @type {Element} */ (part), '.dp-one-time-code-input[maxlength]').forEach(takeOverLength);
-    findAll(/** @type {Element} */ (part), '.dp-field-count').forEach((counter) => showCount(counter, false));
-    findAll(/** @type {Element} */ (part), '[data-dp-search-clear]').forEach(showClear);
+    matchText(part);
     findAll(/** @type {Element} */ (part), '.dp-field').forEach(describeField);
 }

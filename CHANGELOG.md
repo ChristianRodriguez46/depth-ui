@@ -8,6 +8,10 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 - A search box (`dp-search`) for a bar or above a list, with a button that empties it (`data-dp-search-clear`).
 
+### Fixes
+
+- After the browser's Back button, a character counter (`dp-field-count`) shows the count of the text that came back. Chrome showed 0.
+
 ## 0.7.0 (2026-12-28)
 
 Everyday parts for a page: messages, tabs, pagination, steps, chips, avatars, a timeline, description lists, a progress ring and a meter. Each has its own docs page, which shows one example at a time.

@@ -7517,6 +7517,55 @@ def search(browser):
     check("search: a box added later is picked up by refresh()", page.evaluate(shown) == [False, True, False, True])
     page.context.close()
 
+    # The button empties the box a visitor can type in, and only inside its own group
+    odd = {
+        "a hidden input comes first": search_box("scoped", "Oats").replace('<input', '<input type="hidden" name="scope" value="shop"><input', 1),
+        "a fieldset that is off": f'<fieldset disabled>{search_box("off", "Oats")}</fieldset>',
+        "outside the group": '<div class="dp-field"><div class="dp-input-group"><input class="dp-input" type="search" aria-label="Apart" value="Oats"></div>'
+                             '<button type="button" data-dp-search-clear>Clear</button></div>',
+    }
+    page = show_fixture(browser, path, f"<main>{''.join(odd.values())}</main>")
+    page.evaluate("import('/dist/js/depth-ui.js').then((dp) => { dp.start({ panel: false }); dp.refresh(document.body); })")
+    page.wait_for_timeout(200)
+    found = dict(zip(odd, page.evaluate(shown)))
+    check("search: the clear button shows only where there is a box it can empty", list(found.values()) == [True, False, False], found)
+    page.locator('[aria-label="Clear scoped"]').click()
+    found = page.evaluate("[document.querySelector('[name=scope]').value, document.querySelector('#scoped').value, document.activeElement.id]")
+    check("search: a hidden input in the group keeps its value", found == ["shop", "", "scoped"], found)
+    page.context.close()
+
+    # The browser's own clear button sits at the end of the text: a click there tells whether it is still drawn
+    page = show_fixture(browser, path, f'<main>{search_box("one", "Oats")}</main>')
+    page.evaluate("import('/dist/js/depth-ui.js').then((dp) => { dp.start({ panel: false }); dp.refresh(document.body); })")
+    page.wait_for_timeout(200)
+    kept = []
+    for ready in (True, False):
+        page.evaluate("(ready) => document.documentElement.toggleAttribute('data-dp-field-ready', ready)", ready)
+        box = page.locator("#one").evaluate("(one) => { const at = one.getBoundingClientRect(), style = getComputedStyle(one); return [at.right - parseFloat(style.paddingRight) - 6, at.top + at.height / 2]; }")
+        page.mouse.move(*box)
+        page.mouse.click(*box)
+        kept.append(page.evaluate("document.querySelector('#one').value"))
+    check("search: one clear button, not the browser's own beside it, which stays where no script runs", kept == ["Oats", ""], kept)
+    page.context.close()
+
+    # Back: some browsers put the text in again after the scripts ran
+    page = browser.new_context().new_page()
+    page.route("**/back.html", lambda route: route.fulfill(content_type="text/html", body=f"""<!DOCTYPE html><html lang="en"><title>Back</title>
+        <link rel="stylesheet" href="/dist/depth-ui.css"><script type="module" src="/dist/js/auto.js"></script>
+        <main>{search_box("again")}<div class="dp-field"><label class="dp-label" for="note">Note</label><input class="dp-input" id="note" maxlength="20">
+        <p class="dp-field-count">Up to 20</p></div></main>"""))
+    page.goto(f"{BASE}back.html")
+    page.locator("#again").fill("rye")
+    page.locator("#note").fill("seeded")
+    page.goto(f"{BASE}docs/search.html")
+    page.go_back()
+    page.wait_for_timeout(300)
+    found = page.evaluate("""[document.querySelector('#again').value, document.querySelector('[data-dp-search-clear]').hidden,
+        document.querySelector('#note').value, document.querySelector('.dp-field-count').textContent]""")
+    check("search: after Back, the clear button and the character count match the text that came back",
+          found in (["rye", False, "seeded", "6 / 20"], ["", True, "", "0 / 20"]), found)
+    page.context.close()
+
     for scripted, expected in ((True, False), (False, True)):
         page = open_page(browser, path, java_script_enabled=scripted)
         hidden = page.locator('[data-doc-example="search-main"] [data-dp-search-clear]')
