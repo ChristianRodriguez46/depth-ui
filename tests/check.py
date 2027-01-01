@@ -2893,8 +2893,29 @@ BAR_BOXES = """(names) => names.map((name) => {
 }).filter(([, over, out]) => over > 0 || out.length)"""
 
 
+def navbar_marks_later_sections(browser):
+    """A section that arrives after the start is marked once refresh() has run"""
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.body.innerHTML = `<nav class="dp-nav" aria-label="Sample"><div class="dp-nav-menu"><ul class="dp-nav-links"><li><a href="#later">Later</a></li></ul></div></nav>
+            <main><div style="block-size: 150vh"></div></main>`;
+        dp.refresh();
+        document.querySelector('main').insertAdjacentHTML('beforeend', '<section id="later" style="block-size: 150vh"><h2>Later</h2></section>');
+        dp.refresh(document.getElementById('later'));
+    }""")
+    link = page.locator(".dp-nav-links a")
+    for name, step, marked in (("in view", "document.getElementById('later').scrollIntoView()", "location"),
+                               ("scrolled away", "scrollTo(0, 0)", None)):
+        page.evaluate(step)
+        page.wait_for_timeout(500)
+        check(f"navbar: a section added later is marked while {name}", link.get_attribute("aria-current") == marked, link.get_attribute("aria-current"))
+    page.context.close()
+
+
 def navbar(browser):
     """The navigation bar's versions: narrow and wide, right to left, large text, forced colors, the tab bar"""
+    navbar_marks_later_sections(browser)
     names = ["nav", "nav-full", "nav-center", "nav-plain", "nav-bottom", "nav-shop", "nav-app"]
     for width, text, direction in ((1280, "", "ltr"), (1280, "", "rtl"), (375, "", "ltr"), (320, "150", "ltr"), (320, "150", "rtl")):
         page = open_page(browser, "docs/navigation.html", width, saved={"text": text}, reduced_motion="reduce")

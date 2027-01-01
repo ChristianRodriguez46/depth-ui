@@ -11,6 +11,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 - `dp.refresh()` sorts a table's new rows by the column the visitor chose. Focus and the chosen rows stay.
 - A very long toast opens at its first words, with its close button in view.
 - A reset button now also clears a form's error messages, red marks, summary and state.
+- After `dp.refresh()` the navigation also marks sections added later, and stops watching removed ones.
 
 ## 0.7.0 (2026-12-28)
 
