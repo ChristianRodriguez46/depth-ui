@@ -4233,6 +4233,29 @@ def dialog(browser):
                 page.context.close()
 
 
+def table_keeps_sort(browser):
+    """New rows are sorted as the visitor chose, and the row they are in keeps focus and stays chosen"""
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.body.insertAdjacentHTML('afterbegin', `<table class="dp-table" id="sorted"><thead><tr><th scope="col" data-dp-sort>Number</th></tr></thead>
+            <tbody></tbody></table>`);
+        const table = document.getElementById('sorted'), body = table.tBodies[0];
+        const row = (n) => `<tr><td><input type="checkbox" aria-label="Row ${n}" value="${n}"> ${n}</td></tr>`;
+        body.innerHTML = [2, 3, 1].map(row).join('');
+        dp.refresh(table);
+        table.querySelector('.dp-table-sort').click();
+        body.insertAdjacentHTML('beforeend', row(0));
+        const box = body.querySelector('[value="3"]');
+        box.checked = true;
+        box.focus();
+        dp.refresh();
+        return [[...body.rows].map((one) => one.textContent.trim()), document.activeElement === box, box.checked];
+    }""")
+    check("table: new rows are sorted again, and focus and the chosen row stay", found == [["0", "1", "2", "3"], True, True], found)
+    page.context.close()
+
+
 def table(browser):
     """Data tables: aligned numbers, width and spacing, sorting, the sticky header, stacking, right to left and no script"""
     page = open_page(browser, "docs/list.html", reduced_motion="reduce")
@@ -4380,6 +4403,7 @@ def table(browser):
     found = page.evaluate("[document.querySelectorAll('.dp-table-sort').length, document.querySelector('th[data-dp-sort]').textContent]")
     check("table: without script the headers are plain text, with no dead buttons", found == [0, "Customer"], found)
     page.context.close()
+    table_keeps_sort(browser)
 
 
 def sidebar(browser):
