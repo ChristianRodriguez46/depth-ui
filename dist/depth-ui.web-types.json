@@ -303,6 +303,14 @@
           }
         },
         {
+          "name": "data-dp-remember",
+          "description": "On a dp-sidebar, with a name such as main: this browser keeps whether the visitor left it collapsed or open.",
+          "value": {
+            "kind": "plain",
+            "type": "string"
+          }
+        },
+        {
           "name": "data-dp-coming",
           "description": "On a dp-timeline-item that hasn't happened yet: a hollow, dashed mark and a dashed line.",
           "value": {

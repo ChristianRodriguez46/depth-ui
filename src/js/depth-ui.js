@@ -21,7 +21,7 @@ import { startFields } from './field.js';
 import { startTables } from './table.js';
 import { addSettingsPanel } from './panel.js';
 import { startDialogs, revealDismiss } from './dialog.js';
-import { startSidebar } from './sidebar.js';
+import { startSidebar, restoreSidebar } from './sidebar.js';
 import { startTabFocus } from './tab-focus.js';
 import { describeValue } from './describe-value.js';
 
@@ -54,6 +54,7 @@ function setUp(part) {
     [...(around ? [around] : []), ...all('.dp-tabs')].forEach(startTabs);
     all('form[data-dp-form]').forEach(startForm);
     all('.dp-object').forEach(watchPicture);
+    all('.dp-sidebar[data-dp-remember]').forEach(restoreSidebar);
     all('[data-dp-dismiss]').forEach(revealDismiss);
     all('[popovertarget]').forEach(markMenuButton);
     startFields(part);
@@ -97,7 +98,7 @@ export function start(options = {}) {
 
 /**
  * Sets up Depth UI in content added after start(): navigation, tabs, menu buttons,
- * forms with data-dp-form, fields, tables, data-dp-dismiss buttons, 3D objects
+ * forms with data-dp-form, fields, tables, remembered sidebars, data-dp-dismiss buttons, 3D objects
  * and the Rendered effects. Safe to call as often as you like: what is set up
  * already is left as it is. Call it once the content is on the page; effects
  * skip content that is not. It also stops the effects of parts you took off

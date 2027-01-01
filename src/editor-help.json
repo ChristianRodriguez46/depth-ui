@@ -2,7 +2,16 @@
     "//": "The one list the editor help is made from (tools/build.py writes dist/depth-ui.web-types.json, dist/vscode.html-data.json and dist/vscode.css-data.json). A test fails when a class, data attribute or token in src is missing here. 'internal' names are used by Depth UI itself and are not offered in the editor.",
     "internal": {
         "classes": [],
-        "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready", "data-dp-shown", "data-dp-field-ready"],
+        "attributes": [
+            "data-dp-busy",
+            "data-dp-in-menu",
+            "data-dp-last",
+            "data-dp-live",
+            "data-dp-ready",
+            "data-dp-restoring",
+            "data-dp-shown",
+            "data-dp-field-ready"
+        ],
         "tokens": [
             "--dp-button-size",
             "--dp-tooltip",
@@ -453,6 +462,7 @@
         "data-dp-over": { "description": "Set by the script on a dp-field-count when the text is longer than maxlength." },
         "data-dp-sidebar-toggle": { "description": "On a button inside a dp-sidebar: collapses it to icons and expands it again." },
         "data-dp-collapsed": { "description": "On a dp-sidebar: shows icons only. The collapse button sets it; you can set it too." },
+        "data-dp-remember": { "description": "On a dp-sidebar, with a name such as main: this browser keeps whether the visitor left it collapsed or open." },
         "data-dp-coming": { "description": "On a dp-timeline-item that hasn't happened yet: a hollow, dashed mark and a dashed line." }
     },
     "tokens": {

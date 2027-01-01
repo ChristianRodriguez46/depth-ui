@@ -1,5 +1,5 @@
 /* dp:state, the one event for a part whose state changed. Internal: used by
-   loading.js. */
+   loading.js and sidebar.js. */
 
 /**
  * Sends dp:state from the part that changed. It bubbles and can't be stopped.

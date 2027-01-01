@@ -5062,6 +5062,94 @@ def table(browser):
     table_keeps_sort(browser)
 
 
+# What each frame shows, from the first one the sidebar is in: its width, and where the content beside it starts
+WATCH_SIDEBAR = """window.widths = []; window.moved = []; window.shift = 0;
+try { new PerformanceObserver((list) => { for (const entry of list.getEntries()) window.shift += entry.value; }).observe({ type: 'layout-shift', buffered: true }); } catch {}
+addEventListener('transitionrun', (event) => { if (event.target.closest?.('.dp-sidebar')) window.moved.push(event.propertyName); }, true);
+const look = () => {
+    const side = document.querySelector('.dp-sidebar'), card = document.querySelector('.dp-sidebar ~ *');
+    const sheet = side && getComputedStyle(side).display === 'flex';
+    if (sheet && card) window.widths.push(`${Math.round(side.getBoundingClientRect().width)} ${Math.round(card.getBoundingClientRect().left)}`);
+    requestAnimationFrame(look);
+};
+requestAnimationFrame(look);"""
+
+
+def sidebar_memory(browser):
+    """data-dp-remember: the sample on an empty page, the first paint with and without head.js, and one added later"""
+    page = open_sample(browser, "sidebar.html", "sidebar-remember")
+    side, button = page.locator(".dp-sidebar"), page.get_by_role("button", name="Sidebar")
+    button.press("Enter")
+    said = [page.locator("#said").inner_text()]
+    kept = page.evaluate("localStorage.getItem('depth-ui-sidebar:main')")
+    page.reload()
+    page.wait_for_timeout(500)
+    found = [said, kept, side.evaluate("(el) => el.hasAttribute('data-dp-collapsed')"), button.get_attribute("aria-expanded"),
+             page.locator("#said").inner_text().startswith("Collapse")]
+    check("sidebar: the sample keeps the choice over a new page, the button matches, and putting it back says nothing",
+          found == [["The sidebar is collapsed."], "collapsed", True, "false", True] and not page.problems, (found, page.problems[:2]))
+    button.press("Enter")
+    page.reload()
+    page.wait_for_timeout(500)
+    found = [page.evaluate("localStorage.getItem('depth-ui-sidebar:main')"), button.get_attribute("aria-expanded"), side.bounding_box()["width"] > 150]
+    check("sidebar: open is kept too", found == ["open", "true", True], found)
+    page.context.close()
+
+    # The sidebar is painted while the rest of the page is still on its way: a script after it answers late
+    source = (ROOT / "docs" / "sidebar.html").read_text(encoding="utf-8")
+    sample = unescape(re.search(r'data-doc-sample="sidebar-remember"[^>]*><code>(.*?)</code>', source, re.DOTALL)[1])
+    sample = sample.replace("./depth-ui/js/", "/dist/js/")
+    markup = sample[sample.index("<div"):].replace("</aside>", '</aside>\n    <script src="/slow.js"></script>')
+
+    def visit(head):
+        body = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+                f'<title>Sample</title><link rel="icon" href="data:,">{head}<link rel="stylesheet" href="/dist/depth-ui.css"></head><body>{markup}</body></html>')
+
+        def slow(route):
+            time.sleep(0.6)
+            route.fulfill(body="", content_type="text/javascript")
+
+        def serve(page):
+            page.add_init_script("localStorage.setItem('depth-ui-sidebar:main', 'collapsed');" + WATCH_SIDEBAR)
+            page.route("**/sample-copy.html", lambda route: route.fulfill(body=body, content_type="text/html; charset=utf-8"))
+            page.route("**/slow.js", slow)
+            page.route("**/*.woff2", lambda route: route.abort())  # a late font would shift the words by itself
+
+        page = open_page(browser, "sample-copy.html", before=serve)
+        page.wait_for_timeout(600)
+        found = page.evaluate("[[...new Set(widths)], widths.length, shift, moved, document.querySelector('[data-dp-sidebar-toggle]').getAttribute('aria-expanded')]")
+        page.context.close()
+        return found
+
+    looks, frames, shift, moved, expanded = visit('<script src="/dist/js/head.js"></script>')
+    check("sidebar: with head.js it is collapsed from the first frame, nothing shifts and nothing moves",
+          len(looks) == 1 and int(looks[0].split()[0]) < 80 and frames > 5 and shift == 0 and not moved and expanded == "false", (looks, frames, shift, moved, expanded))
+    looks, frames, shift, moved, expanded = visit("")
+    check("sidebar: without head.js dp.start() puts it back with no motion",
+          len(looks) == 2 and int(looks[-1].split()[0]) < 80 and not moved and expanded == "false", (looks, frames, shift, moved, expanded))
+
+    page = open_sample(browser, "sidebar.html", "sidebar-remember")
+    page.get_by_role("button", name="Sidebar").click()
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const later = document.querySelector('.dp-sidebar-layout').cloneNode(true);
+        const side = later.querySelector('.dp-sidebar');
+        side.removeAttribute('data-dp-collapsed');
+        later.querySelector('button').setAttribute('aria-expanded', 'true');
+        later.querySelector('#said').removeAttribute('id');
+        document.body.append(later);
+        dp.refresh(later);
+        const heard = [];
+        document.addEventListener('dp:state', ({ target, detail }) => heard.push([target === side, detail.state]));
+        const put = [side.hasAttribute('data-dp-collapsed'), later.querySelector('button').getAttribute('aria-expanded'), heard.length];
+        later.querySelector('button').click();
+        return [put, heard];
+    }""")
+    check("sidebar: dp.refresh() puts back one that came later, and only its own button's click is news",
+          found == [[True, "false", 0], [[True, "open"]]], found)
+    page.context.close()
+
+
 def sidebar(browser):
     """Beside or above its content, collapsing, the rail, sticky, RTL, big text, forced colors and no script"""
     page_path = "docs/sidebar.html"
@@ -5214,6 +5302,8 @@ def sidebar(browser):
     check("sidebar: without scripts the links show and the button does not",
           example.locator(".dp-sidebar-link").first.is_visible() and not example.locator(".dp-sidebar-toggle").is_visible())
     page.context.close()
+
+    sidebar_memory(browser)
 
     folder = SHOTS / "sidebar"
     folder.mkdir(parents=True, exist_ok=True)

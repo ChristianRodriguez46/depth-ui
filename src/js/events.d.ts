@@ -6,6 +6,7 @@
 // @sentBy, and with @stoppable when preventDefault() stops what it announces.
 
 import type { RegionState } from './loading.js';
+import type { SidebarState } from './sidebar.js';
 import type { CloseReason } from './toast.js';
 
 declare global {
@@ -27,10 +28,10 @@ declare global {
          */
         'dp:close': CustomEvent<{ reason: Extract<CloseReason, 'close' | 'code'> }>;
         /**
-         * A loading region changed. detail.state is 'loading', 'ready', 'empty' or 'error'. With 'ready' from dp.fill(), detail.count is what its count gave, and with 'error' from dp.fill(), detail.error is what was thrown. dp.showState() sends it only when the state changes, and dp.fill() sends each of its own. It bubbles, so check event.target where parts sit inside each other.
-         * @sentBy The loading region
+         * A loading region or a sidebar changed, and detail.state says to what. From a sidebar it is 'collapsed' or 'open', when the visitor presses its button. From a region it is 'loading', 'ready', 'empty' or 'error': with 'ready' from dp.fill(), detail.count is what its count gave, and with 'error' from dp.fill(), detail.error is what was thrown. dp.showState() sends it only when the state changes, and dp.fill() sends each of its own. It bubbles and can sit inside another, so check event.target.
+         * @sentBy The loading region, or the sidebar
          */
-        'dp:state': CustomEvent<{ state: RegionState; count?: number; error?: unknown }>;
+        'dp:state': CustomEvent<{ state: RegionState | SidebarState; count?: number; error?: unknown }>;
     }
 
     interface DocumentEventMap {
