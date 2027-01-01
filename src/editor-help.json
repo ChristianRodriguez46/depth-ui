@@ -5,6 +5,7 @@
         "attributes": ["data-dp-busy", "data-dp-in-menu", "data-dp-last", "data-dp-live", "data-dp-ready", "data-dp-shown", "data-dp-field-ready"],
         "tokens": [
             "--dp-button-size",
+            "--dp-tooltip",
             "--dp-steps-mark-size",
             "--dp-card-side-picture",
             "--dp-card-side-room",
@@ -114,6 +115,7 @@
             "--dp-menu-surface",
             "--dp-menu-danger",
             "--dp-menu-across",
+            "--dp-menu-low",
             "--dp-timeline-fill",
             "--dp-timeline-on",
             "--dp-timeline-rim",
@@ -287,6 +289,7 @@
         "dp-progress": "A progress bar. Put it on a progress element with a label.",
         "dp-progress--ring": "Draws a progress element as a ring. Set --dp-progress-percent to the share filled.",
         "dp-progress-dial": "Holds a progress ring, with anything else in it shown in the middle.",
+        "dp-search": "A search box. Put it on a search element around a form with a dp-input-group.",
         "dp-meter": "A measure in a known range. Put it on a meter element with a label.",
         "dp-meter-label": "The row above a meter, holding its label and the value in words.",
         "dp-progress-label": "The row above a progress bar, holding its label and the value as text.",
@@ -302,6 +305,10 @@
         "dp-dialog-foot": "The row of buttons at the bottom of a dp-dialog. Use with dp-actions.",
         "dp-dialog--side": "A dialog that sits as a full-height panel at the end edge. Use with dp-dialog.",
         "dp-dialog--sheet": "A dialog that fills the screen in a narrow window. Use with dp-dialog.",
+        "dp-tooltip": "A few words of help on a control. Add popover=manual, role=tooltip and an id, and name it from the control with aria-describedby or aria-labelledby.",
+        "dp-tooltip-word": "A button that reads as a word with a dotted line, for a tooltip on a word or a table head.",
+        "dp-popover": "A small box with real content, opened by a button with popovertarget. Add popover, role=dialog and a name.",
+        "dp-popover-title": "The heading of a dp-popover.",
         "dp-input-group": "One box holding an input with text, an icon or a button before or after it.",
         "dp-input-group-text": "Text inside a dp-input-group, such as a unit or a currency sign. Point to it from the input with aria-describedby.",
         "dp-input-group-icon": "An icon inside a dp-input-group. Set aria-hidden on it.",
@@ -364,7 +371,7 @@
             "description": "Put it on the html element to say how toasts close. Errors and toasts with a button always stay.",
             "values": {
                 "stay": "Toasts stay until closed, also those that ask for time.",
-                "timed": "Toasts close after a few seconds, longer for longer text."
+                "timed": "Toasts close by themselves after 30 seconds, or the time given to dp.setToastTime()."
             }
         },
         "data-dp-theme": {
@@ -433,6 +440,9 @@
         "data-dp-dialog": { "description": "On a button, the id of a dialog. The button opens it, or closes it from inside." },
         "data-dp-dismiss": {
             "description": "On a button, the id of the element to hide, or empty for the alert or chip around it. Ship the button with hidden."
+        },
+        "data-dp-search-clear": {
+            "description": "A button that empties the input of its dp-input-group. Give it type button and hidden; the script shows it while there is text."
         },
         "data-dp-password-toggle": {
             "description": "A button that shows and hides the password in its dp-input-group. Give it type button and aria-pressed false."

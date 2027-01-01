@@ -12,6 +12,8 @@ import { startStatus } from './status.js';
 import { startNav, followSections } from './nav.js';
 import { startTabs } from './tabs.js';
 import { startMenu, markMenuButton } from './menu.js';
+import { startTooltip } from './tooltip.js';
+import { startPopovers } from './popover.js';
 import { startRendered, refreshRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
 import { startForm } from './form.js';
@@ -28,7 +30,7 @@ export { enhanceForm } from './form.js';
 export { addSettingsPanel } from './panel.js';
 export { announce } from './status.js';
 export { settled, hide } from './motion.js';
-export { toast } from './toast.js';
+export { toast, setToastTime } from './toast.js';
 export * as settings from './settings-api.js';
 export { isDark, prefersReducedMotion } from './settings.js';
 export { version } from './version.js';
@@ -59,7 +61,8 @@ function setUp(part) {
 
 /**
  * Starts everything on the page once: saved settings, the status line for
- * screen readers, the navigation, tabs, forms with data-dp-form, 3D objects, the
+ * screen readers, the navigation, tabs, tooltips,
+ * popovers, forms with data-dp-form, 3D objects, the
  * accessibility panel and Rendered. Calling it again does nothing; use
  * refresh() for content that comes later.
  * @example dp.start()
@@ -79,6 +82,8 @@ export function start(options = {}) {
     startDialogs();
     startSidebar();
     startMenu();
+    startTooltip();
+    startPopovers();
     startTabFocus();
     setUp(document);
     if (options.panel !== false) {

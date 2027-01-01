@@ -4,12 +4,36 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ## Unreleased
 
+### What looks or works differently
+
+For pages that update from 0.7.
+
+- A timed toast stays 30 seconds by default. Before, it was 5 seconds plus 60 ms for each character, up to 30 seconds.
+- A positive number as `timed` now closes the toast after that many milliseconds. Before, the toast stayed.
+
 ### New
 
+- Tooltips (`dp-tooltip`, `dp-tooltip-word`): a few words on hover and keyboard focus, closed with Escape. `dp.start()` runs them.
+- Popovers (`dp-popover`, `dp-popover-title`): a small box with real content on the browser's own `popover` attribute, placed like the dropdown menu. It needs no script.
+- `dp.setToastTime()` sets how long timed toasts stay: milliseconds, a function that gets the message, or `null` for the default.
+- `timed` also takes a number of milliseconds, which times that toast, also without `data-dp-toasts` on the page.
+- A search box (`dp-search`) for a bar or above a list, with a button that empties it (`data-dp-search-clear`).
 - `sent` and `failed` of `dp.enhanceForm()` can be functions, to show the server's own words. `sent` gets what `send` gave back and the FormData it got, `failed` what `send` threw. The words go in as text, and a function that gives none leaves the usual sentence.
 - `data-dp-keep-answers` on a submit button, such as "Save draft", leaves the answers in the form after sending. The next change takes the sent words away.
+
+### Fixes
+
+- On a short screen, such as a phone on its side or at 400% zoom, a dropdown menu can be 16rem tall. It was as low as 84px.
+- The navigation menu and the accessibility panel stay open when focus goes to something around them, or into a popover or menu opened from them, also one written elsewhere in the page.
+- After the browser's Back button, a character counter (`dp-field-count`) shows the count of the text that came back. Chrome showed 0.
 - A very long word in a form's message wraps instead of scrolling the page sideways.
 - A field outside its form, with `form="id"`, loses its message as soon as its answer is right, and the summary follows.
+
+## 0.7.1 (2027-01-01)
+
+Fixes for forms, tables, messages and the navigation bar. Nothing to change in your HTML: load 0.7.1, or keep `@0.7` in the CDN links and it comes by itself.
+
+If you copied the `dp.enhanceForm()` example from the docs, change your copy too: check `response.ok` and throw when it is false, as the new example does. Without that, a form says "Sent" when the server refused.
 
 ### Fixes
 

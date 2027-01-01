@@ -7,6 +7,11 @@ import * as dp from 'depth-ui';
 import type { Choices, Setting } from 'depth-ui';
 
 dp.start({ panel: { versions: true } });
+dp.setToastTime((message) => 4000 + message.length * 80);
+dp.setToastTime(null);
+dp.toast('Saved', { timed: 8000 });
+// @ts-expect-error: a time is a number, not text
+dp.toast('Saved', { timed: '8000' });
 dp.settings.set({ theme: 'ocean', look: 'dark' });
 // @ts-expect-error: not a look Depth UI has
 dp.settings.set({ look: 'dim' });
