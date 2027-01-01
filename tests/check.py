@@ -513,6 +513,116 @@ def field_structure(browser):
         page.context.close()
 
 
+# Forms to send with no button inside, one outside, and two to choose between. send() waits until the test answers it.
+SEND_FORMS = """async () => {
+    const dp = await import('/dist/js/depth-ui.js');
+    document.body.insertAdjacentHTML('afterbegin', `
+        <form id="none" class="dp-form"><input class="dp-input" name="q" aria-label="Question"></form>
+        <form id="far" class="dp-form"><input class="dp-input" name="q" aria-label="Note"></form>
+        <button type="submit" form="far" id="outside" class="dp-button">Send note</button>
+        <form id="two" class="dp-form"><input class="dp-input" name="title" aria-label="Title">
+            <button type="submit" name="do" value="draft" id="draft" class="dp-button">Save draft</button>
+            <button type="submit" name="do" value="publish" id="publish" class="dp-button">Publish</button></form>`);
+    window.sends = [];
+    for (const id of ['none', 'far', 'two']) {
+        dp.enhanceForm(document.getElementById(id), { send: (data) => new Promise((done) => window.sends.push({ data: [...data], done })) });
+    }
+}"""
+
+
+# Two forms with an answer missing, one with send() and one that goes to its own action. In each, and outside it, a
+# button that asks for no checks.
+SKIP_FORMS = """async () => {
+    const dp = await import('/dist/js/depth-ui.js');
+    const form = (id) => `<form id="${id}" class="dp-form" action="/never">
+            <div class="dp-field"><label class="dp-label" for="${id}-title">Title</label><input class="dp-input" id="${id}-title" name="title" required></div>
+            <button type="submit" name="do" value="publish" class="dp-button">Publish</button>
+            <button type="submit" name="do" value="draft" formnovalidate class="dp-button">Save draft</button></form>
+        <button type="submit" form="${id}" name="do" value="far" formnovalidate class="dp-button" data-of="${id}">Save from here</button>`;
+    document.body.innerHTML = `<main>${form('sends')}${form('goes')}</main>`;
+    window.went = [];
+    dp.enhanceForm(document.getElementById('sends'), { send: async (data) => void window.went.push(data.get('do')) });
+    dp.enhanceForm(document.getElementById('goes'));
+    document.addEventListener('submit', (event) => {
+        if (event.target.id !== 'goes') return;
+        if (!event.defaultPrevented) window.went.push(event.submitter.value);
+        event.preventDefault();
+    });
+}"""
+
+
+def form_button_skips_checks(browser):
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.evaluate(SKIP_FORMS)
+    left = """(id) => { const form = document.getElementById(id); return {
+        went: window.went.splice(0), invalid: form.dataset.dpState === 'invalid' || form.querySelectorAll('[aria-invalid]').length > 0,
+        words: [...form.querySelectorAll('.dp-field-error')].map((line) => line.textContent).join('') }; }"""
+    for form in ("sends", "goes"):
+        inside, outside = page.locator(f"#{form} [value=draft]"), page.locator(f"[data-of={form}]")
+        for name, button, value in (("in the form", inside, "draft"), ("outside it", outside, "far")):
+            page.click(f"#{form} [value=publish]")
+            failed = page.evaluate(left, form)
+            button.click()
+            page.wait_for_timeout(100)
+            found = page.evaluate(left, form)
+            check(f"form: a button that asks for no checks {name} skips them, and only that one: {form}",
+                  failed["went"] == [] and failed["invalid"] and failed["words"] and found == {"went": [value], "invalid": False, "words": ""}, (failed, found))
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.body.innerHTML = `<dialog id="box" class="dp-dialog" aria-label="Sample"><form class="dp-form">
+            <input class="dp-input" name="method" aria-label="Method" required>
+            <button type="submit" class="dp-button">Send</button>
+            <button type="submit" formmethod="dialog" formnovalidate class="dp-button">Cancel</button></form></dialog>`;
+        dp.enhanceForm(document.querySelector('form'), { send: async () => void window.went.push('sent') });
+        document.getElementById('box').showModal();
+    }""")
+    page.get_by_role("button", name="Cancel").click()
+    page.wait_for_timeout(100)
+    found = page.evaluate("[document.getElementById('box').open, went.length]")
+    check("form: Cancel closes its dialog and sends nothing", found == [False, 0], found)
+    check("form: no errors while skipping the checks", not page.problems, page.problems[:2])
+    page.context.close()
+
+
+def form_sends_without_saved_button(browser):
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.evaluate(SEND_FORMS)
+    seen = """(id) => ({ sends: window.sends.length, state: document.getElementById(id).dataset.dpState,
+        busy: [...document.querySelectorAll('[data-dp-busy]')].map((button) => button.id),
+        data: window.sends.at(-1)?.data })"""
+
+    def answer(form):
+        page.evaluate("window.sends.at(-1)?.done()")
+        page.wait_for_selector(f"#{form}[data-dp-state=sent]", timeout=2000)
+        page.evaluate("window.sends.length = 0")
+
+    for form, button in (("none", []), ("far", ["outside"])):
+        page.press(f"#{form} input", "Enter")
+        page.press(f"#{form} input", "Enter")
+        found = page.evaluate(seen, form)
+        check(f"form: Enter sends once, and only the button there is shows busy: {form}", found["sends"] == 1 and found["state"] == "sending" and found["busy"] == button, (found, page.problems))
+        if found["sends"]:
+            answer(form)
+    page.click("#outside")
+    page.click("#outside", force=True)  # it says it is disabled while it sends
+    found = page.evaluate(seen, "far")
+    check("form: a button outside the form sends once and shows busy", found["sends"] == 1 and found["busy"] == ["outside"], found)
+    if found["sends"]:
+        answer("far")
+    page.click("#publish")
+    page.click("#draft", force=True)
+    found = page.evaluate(seen, "two")
+    check("form: the pressed button's value goes along and it alone shows busy",
+          found["sends"] == 1 and found["busy"] == ["publish"] and found["data"] == [["title", ""], ["do", "publish"]], found)
+    answer("two")
+    page.press("#two input", "Enter")
+    found = page.evaluate(seen, "two")
+    check("form: Enter counts as the first button", found["busy"] == ["draft"] and found["data"] == [["title", ""], ["do", "draft"]], found)
+    answer("two")
+    check("form: no button is left busy", page.locator("[data-dp-busy]").count() == 0 and not page.problems, page.problems)
+    page.context.close()
+
+
 def forms(browser):
     # Fields, choices and errors on a deep or spark card take the card's colors and stay readable
     page = open_page(browser, SHOP, reduced_motion="reduce")
@@ -564,6 +674,8 @@ def forms(browser):
     field_structure(browser)
     field_keeps_old_forms(browser)
     field_ties_what_shows(browser)
+    form_sends_without_saved_button(browser)
+    form_button_skips_checks(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)
@@ -904,7 +1016,7 @@ ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "J
 NOT_PART_PAGES = {"javascript.html"}
 # A page that is a playground: its examples come first, one at a time, and what you look up is folded
 PLAYGROUND_PAGES = {f"{name}.html" for name in ("tiles", "alert", "states", "progress-ring", "meter", "chip", "avatar", "timeline",
-                                              "description-list", "tabs", "pagination", "steps")}
+                                              "description-list", "tabs", "pagination", "steps", "tooltip", "popover")}
 
 
 def docs_sections(browser, groups):
@@ -1791,6 +1903,12 @@ def drawn_glass(tone, behind, theme=""):
 DRAWN_GLASS = "".join(drawn_glass(tone, behind, theme) for theme in ("", "harbor") for tone, behind in (("deep", "#fff"), ("spark", "#000")))
 
 
+# The boxes that open over the page, on surfaces of their own: in the kit they would
+# make the page too tall to draw
+DRAWN_BOXES = """<div class="dp-popover" style="position: static; display: block"><h4 class="dp-popover-title">Popover title</h4><p>Words with <a href="#a">a link</a></p></div>
+  <span class="dp-tooltip" style="position: static; display: block">Tooltip words</span>"""
+
+
 def drawn_fixtures():
     """The kit on the page, on each surface and nested, then at each depth level:
     two pages, because Chrome leaves parts of one very tall screenshot unpainted.
@@ -1804,6 +1922,8 @@ def drawn_fixtures():
     for tone in ("deep", "spark"):
         surfaces.append(surface(tone, f'class="dp-card dp-card--{tone}"'))
         surfaces.append(surface(f"card in {tone}", f'class="dp-card dp-card--{tone}"', f'<div class="dp-card">{DRAWN_KIT}</div>'))
+    for name, attributes in (("boxes", ""), ("boxes in deep", 'class="dp-card dp-card--deep"'), ("boxes in spark", 'class="dp-card dp-card--spark"')):
+        surfaces.append(surface(name, attributes, DRAWN_BOXES))
     nested = f'<p class="dp-card-text">Muted <a href="#a">link</a></p><p class="dp-actions">{DRAWN_BUTTONS}</p>{DRAWN_FILLED}{DRAWN_FIELDS}'
     for tone, other in (("deep", "spark"), ("spark", "deep")):
         surfaces.append(surface(f"themed box in {tone}", f'class="dp-card dp-card--{tone}"', DRAWN_THEMED))
@@ -2836,8 +2956,29 @@ BAR_BOXES = """(names) => names.map((name) => {
 }).filter(([, over, out]) => over > 0 || out.length)"""
 
 
+def navbar_marks_later_sections(browser):
+    """A section that arrives after the start is marked once refresh() has run"""
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.body.innerHTML = `<nav class="dp-nav" aria-label="Sample"><div class="dp-nav-menu"><ul class="dp-nav-links"><li><a href="#later">Later</a></li></ul></div></nav>
+            <main><div style="block-size: 150vh"></div></main>`;
+        dp.refresh();
+        document.querySelector('main').insertAdjacentHTML('beforeend', '<section id="later" style="block-size: 150vh"><h2>Later</h2></section>');
+        dp.refresh(document.getElementById('later'));
+    }""")
+    link = page.locator(".dp-nav-links a")
+    for name, step, marked in (("in view", "document.getElementById('later').scrollIntoView()", "location"),
+                               ("scrolled away", "scrollTo(0, 0)", None)):
+        page.evaluate(step)
+        page.wait_for_timeout(500)
+        check(f"navbar: a section added later is marked while {name}", link.get_attribute("aria-current") == marked, link.get_attribute("aria-current"))
+    page.context.close()
+
+
 def navbar(browser):
     """The navigation bar's versions: narrow and wide, right to left, large text, forced colors, the tab bar"""
+    navbar_marks_later_sections(browser)
     names = ["nav", "nav-full", "nav-center", "nav-plain", "nav-bottom", "nav-shop", "nav-app"]
     for width, text, direction in ((1280, "", "ltr"), (1280, "", "rtl"), (375, "", "ltr"), (320, "150", "ltr"), (320, "150", "rtl")):
         page = open_page(browser, "docs/navigation.html", width, saved={"text": text}, reduced_motion="reduce")
@@ -4059,6 +4200,26 @@ def toast(browser):
     check("toast: the hand-written examples show without scripts", page.locator("[data-doc-preview] .dp-toast").first.is_visible())
     page.context.close()
 
+    # A message too tall for the corner opens at its first words; short ones keep showing the newest
+    for width, height in ((1280, 800), (320, 568)):
+        page = ready(width, height)
+        found = page.evaluate("""async () => {
+            const shown = (item) => {
+                const region = document.querySelector('.dp-toasts').getBoundingClientRect();
+                const box = item.getBoundingClientRect(), x = item.querySelector('.dp-close').getBoundingClientRect();
+                return [box.top >= region.top - 1, x.top >= region.top - 1 && x.bottom <= region.bottom + 1, box.bottom <= region.bottom + 1];
+            };
+            dp.toast('A first short message');
+            const long = dp.toast('A sample word. '.repeat(270));
+            const first = shown(long);
+            let newest;
+            for (let i = 0; i < 12; i++) newest = dp.toast(`Short message ${i}`);
+            return [first, shown(newest)];
+        }""")
+        check(f"toast: a very long message opens at its first words, with its close button: {width}px", found[0][:2] == [True, True], found)
+        check(f"toast: after several short ones the newest is in view: {width}px", found[1] == [True, True, True], found)
+        page.context.close()
+
     folder = SHOTS / "toast"
     folder.mkdir(parents=True, exist_ok=True)
     for version in ("basic", "rendered"):
@@ -4234,6 +4395,31 @@ def dialog(browser):
                 page.context.close()
 
 
+def table_keeps_sort(browser):
+    """New rows are sorted as the visitor chose, and the row they are in keeps focus and stays chosen"""
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.body.insertAdjacentHTML('afterbegin', `<table class="dp-table" id="sorted"><thead><tr><th scope="col" data-dp-sort>Number</th></tr></thead>
+            <tbody></tbody></table>`);
+        const table = document.getElementById('sorted'), body = table.tBodies[0];
+        const row = (n) => `<tr><td><input type="checkbox" aria-label="Row ${n}" value="${n}"> ${n}</td></tr>`;
+        body.innerHTML = [2, 3, 1].map(row).join('');
+        dp.refresh(table);
+        table.querySelector('.dp-table-sort').click();
+        body.insertAdjacentHTML('beforeend', row(0));
+        const box = body.querySelector('[value="3"]');
+        box.checked = true;
+        box.focus();
+        let left = 0; // a site may save an answer as focus leaves its field
+        box.addEventListener('blur', () => { left += 1; });
+        dp.refresh();
+        return [[...body.rows].map((one) => one.textContent.trim()), document.activeElement === box, box.checked, left];
+    }""")
+    check("table: new rows are sorted again, and focus never leaves the chosen row", found == [["0", "1", "2", "3"], True, True, 0], found)
+    page.context.close()
+
+
 def table(browser):
     """Data tables: aligned numbers, width and spacing, sorting, the sticky header, stacking, right to left and no script"""
     page = open_page(browser, "docs/list.html", reduced_motion="reduce")
@@ -4381,6 +4567,7 @@ def table(browser):
     found = page.evaluate("[document.querySelectorAll('.dp-table-sort').length, document.querySelector('th[data-dp-sort]').textContent]")
     check("table: without script the headers are plain text, with no dead buttons", found == [0, "Customer"], found)
     page.context.close()
+    table_keeps_sort(browser)
 
 
 def sidebar(browser):
@@ -7505,7 +7692,403 @@ def chip(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs)
+# The box's border is the system's text color by its own rule, with the browser's forcing turned off
+HAS_FORCED_BORDER = """(el) => {
+    el.style.forcedColorAdjust = 'none';
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.cssText = 'forced-color-adjust: none; color: CanvasText';
+    const wanted = getComputedStyle(probe).color;
+    probe.remove();
+    return parseFloat(getComputedStyle(el).borderTopWidth) > 0 && getComputedStyle(el).borderTopColor === wanted;
+}"""
+
+
+def sample_tip(key, control, words, more=""):
+    return f'{control}<span class="dp-tooltip" id="{key}" role="tooltip" popover="manual"{more}>{words}</span>'
+
+
+TOOLTIP_USES = f"""<main id="box" class="dp-stack">
+  <div class="dp-cluster">{sample_tip("on-button", '<button type="button" class="dp-button" aria-describedby="on-button">Save</button>', "Keeps a draft")}
+    {sample_tip("on-icon", '<button type="button" class="dp-button dp-button--icon" aria-labelledby="on-icon"><span aria-hidden="true">B</span></button>', "Bold")}</div>
+  <p>A {sample_tip("on-word", '<button type="button" class="dp-tooltip-word" aria-describedby="on-word">deposit</button>', "Paid back with the cup")} is added.</p>
+  <table class="dp-table"><thead><tr><th scope="col">{sample_tip("on-head", '<button type="button" class="dp-tooltip-word" aria-describedby="on-head">Wait</button>', "From order to counter")}</th></tr></thead>
+    <tbody><tr><td>4 min</td></tr></tbody></table>
+  <dialog class="dp-dialog" id="asks" aria-label="Sample question"><div class="dp-dialog-body">
+    {sample_tip("in-dialog", '<button type="button" class="dp-button" aria-describedby="in-dialog">In a dialog</button>', "Help in a dialog")}</div></dialog></main>"""
+
+# One control against each edge of the window
+TOOLTIP_EDGES = "".join(f'<div style="position: fixed; {where}">' + sample_tip(f"edge-{name}",
+    f'<button type="button" class="dp-button" aria-describedby="edge-{name}">{name}</button>',
+    "Sample words that run to a few lines in a small window") + "</div>" for name, where in (
+        ("top-left", "top: 0; left: 0"), ("top-right", "top: 0; right: 0"), ("middle", "top: 50%; left: 40%"), ("bottom-right", "bottom: 0; right: 0")))
+
+# Takes the anchor positioning away, as in a browser without it
+NO_ANCHOR = """() => {
+    CSS.supports = () => false;
+    document.head.insertAdjacentHTML('beforeend', '<style>.dp-tooltip { position-anchor: auto; inset: auto; justify-self: auto; margin: 0; position-try-fallbacks: none }</style>');
+}"""
+
+TOOLTIP_PLACE = """(key) => {
+    const tip = document.getElementById(key).getBoundingClientRect();
+    const at = document.querySelector(`[aria-describedby="${key}"]`).getBoundingClientRect();
+    return { above: tip.bottom <= at.top + 0.5, below: tip.top >= at.bottom - 0.5, gap: Math.min(Math.abs(at.top - tip.bottom), Math.abs(tip.top - at.bottom)),
+             inside: tip.left >= -0.5 && tip.top >= -0.5 && tip.right <= document.documentElement.clientWidth + 0.5 && tip.bottom <= innerHeight + 0.5,
+             width: tip.width,
+             off: Math.abs((tip.left + tip.right) / 2 - (at.left + at.right) / 2) };
+}"""
+
+
+def tooltip(browser):
+    """The tooltip: hover, keyboard focus and Escape, the pointer resting on it, taps, names, its place, and without a script"""
+    check_part_page(browser, "tooltip")
+    check_uses(browser, "tooltip", TOOLTIP_USES, ".dp-button, .dp-tooltip-word", start=True)
+
+    page = part_page(browser, TOOLTIP_USES, start=True)
+    shows = lambda key: page.locator(f"#{key}").is_visible()
+    button, words = page.get_by_role("button", name="Save", exact=True), page.locator("#on-button")
+    check("tooltip: hidden until asked for", not page.locator(".dp-tooltip:visible").count())
+    check("tooltip: it is the icon button's name, also while hidden", page.get_by_role("button", name="Bold", exact=True).count() == 1)
+    check("tooltip: it is the button's description, also while hidden", page.get_by_role("button", name="Save", description="Keeps a draft").count() == 1)
+
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    found = page.evaluate(TOOLTIP_PLACE, "on-button")
+    check("tooltip: hover shows it beside its button", found["inside"] and (found["above"] or found["below"]) and found["gap"] < 8, found)
+    words.hover()
+    page.wait_for_timeout(400)
+    check("tooltip: it stays while the pointer is on it", shows("on-button"))
+    page.mouse.move(900, 700)
+    page.wait_for_timeout(400)
+    check("tooltip: it goes when the pointer leaves", not shows("on-button"))
+    check("tooltip: the control's own anchor name is put back", button.evaluate("(el) => !el.style.anchorName"))
+
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    page.keyboard.press("Escape")
+    page.mouse.move(*[v + 3 for v in (button.bounding_box()["x"], button.bounding_box()["y"])])
+    page.wait_for_timeout(400)
+    check("tooltip: Escape closes it, and it stays closed while the pointer rests", not shows("on-button"))
+    page.mouse.move(900, 700)
+    page.wait_for_timeout(200)
+
+    # Started a second time while one shows, as a page with two bundles does
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    page.evaluate("import('/dist/js/tooltip.js').then(({ startTooltip }) => startTooltip())")
+    page.mouse.move(900, 700)
+    page.wait_for_timeout(400)
+    page.evaluate("document.body.append(document.createElement('p'))")
+    page.wait_for_timeout(100)
+    check("tooltip: a second start leaves nothing watching the page", not shows("on-button") and not page.problems, page.problems[:2])
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    button.click()
+    page.wait_for_timeout(100)
+    check("tooltip: a press on its button puts it away", not shows("on-button"))
+    page.mouse.move(900, 700)
+    page.evaluate("document.activeElement.blur()")
+
+    page.evaluate("document.body.tabIndex = -1; document.body.focus()")
+    page.keyboard.press("Tab")
+    check("tooltip: keyboard focus shows it", shows("on-button"))
+    page.keyboard.press("Escape")
+    check("tooltip: Escape closes it and focus stays", not shows("on-button") and button.evaluate("(el) => el === document.activeElement"))
+    page.keyboard.press("Tab")
+    check("tooltip: focus moving on shows the next one only", shows("on-icon") and page.locator(".dp-tooltip:visible").count() == 1)
+
+    page.locator("[aria-describedby=on-word]").click()
+    check("tooltip: a press on a word shows its tooltip", shows("on-word"))
+    page.mouse.click(900, 700)
+    check("tooltip: a press elsewhere closes it", not shows("on-word"))
+
+    page.evaluate("document.getElementById('asks').showModal(); document.querySelector('[aria-describedby=in-dialog]').blur()")
+    page.locator("[aria-describedby=in-dialog]").focus()
+    page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Tab")
+    check("tooltip: it shows inside a dialog", shows("in-dialog"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(100)
+    check("tooltip: Escape closes the tooltip and leaves the dialog open", not shows("in-dialog") and page.locator("#asks").is_visible())
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(100)
+    check("tooltip: the next Escape closes the dialog", not page.locator("#asks").is_visible())
+
+    page.mouse.move(900, 700)
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    crossed = page.get_by_role("button", name="Bold", exact=True).bounding_box()
+    page.mouse.move(crossed["x"] + 5, crossed["y"] + 5)
+    page.mouse.move(900, 700)
+    page.wait_for_timeout(500)
+    check("tooltip: crossing another control on the way out leaves none open", not page.locator(".dp-tooltip:visible").count())
+
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    button.evaluate("(el) => el.remove()")
+    page.wait_for_timeout(100)
+    check("tooltip: it goes with a control taken off the page", not shows("on-button"))
+    page.mouse.move(900, 700)
+
+    page.evaluate("document.getElementById('box').insertAdjacentHTML('beforeend', `" + sample_tip("later", '<button type="button" class="dp-button" aria-describedby="later">Later</button>', "Added later") + "`)")
+    page.get_by_role("button", name="Later").hover()
+    page.locator("#later").wait_for(state="visible", timeout=2000)
+    check("tooltip: one added later works, with no errors", shows("later") and not page.problems, page.problems[:2])
+    page.context.close()
+
+    for width, rtl, anchored in ((1280, False, True), (320, False, True), (320, True, True), (320, False, False)):
+        page = part_page(browser, TOOLTIP_EDGES, width, start=True)
+        if rtl:
+            page.evaluate("document.documentElement.dir = 'rtl'")
+        if not anchored:
+            page.evaluate(NO_ANCHOR)
+        wrong = []
+        # Without anchors, shown wide and then narrow, so what the script set before can't count
+        for width, name in [(at, name) for at in ([width] if anchored else [1280, width]) for name in ("top-left", "top-right", "middle", "bottom-right")]:
+            page.set_viewport_size({"width": width, "height": 800})
+            page.locator(f"[aria-describedby=edge-{name}]").hover()
+            page.locator(f"#edge-{name}").wait_for(state="visible", timeout=2000)
+            found = page.evaluate(TOOLTIP_PLACE, f"edge-{name}")
+            beside = found["below"] if name.startswith("top") else found["above"]
+            if not (found["inside"] and beside and found["gap"] < 8 and found["width"] > 180 and (name != "middle" or found["off"] < 2)):
+                wrong.append((name, found))
+            page.mouse.move(width / 2, 200)
+            page.locator(f"#edge-{name}").wait_for(state="hidden", timeout=2000)
+        check(f"tooltip at {width}{' rtl' if rtl else ''}{'' if anchored else ' without anchor positioning'}: beside its button, centered where there is room, and in the window", not wrong, wrong)
+        page.context.close()
+
+    page = part_page(browser, '<main><button type="button">First</button><div style="block-size: 150vh"></div>'
+                     + sample_tip("far", '<button type="button" class="dp-button" aria-describedby="far">Far down</button>', "Below the fold")
+                     + '<div style="block-size: 150vh"></div></main>', start=True)
+    page.evaluate(NO_ANCHOR)
+    page.get_by_role("button", name="First").focus()
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(300)
+    found = page.locator("#far").is_visible() and page.evaluate(TOOLTIP_PLACE, "far")
+    check("tooltip without anchor positioning: tabbing to a control off the screen shows it beside the control", found and found["inside"] and found["gap"] < 8, found)
+    page.mouse.wheel(0, 60)
+    page.wait_for_timeout(300)
+    found = page.locator("#far").is_visible() and page.evaluate(TOOLTIP_PLACE, "far")
+    check("tooltip without anchor positioning: it follows as the page scrolls", found and found["gap"] < 8, found)
+    page.context.close()
+
+    page = part_page(browser, TOOLTIP_USES, 320, start=True, has_touch=True)
+    page.locator("[aria-describedby=on-word]").tap()
+    check("tooltip: a tap on a word shows it", page.locator("#on-word").is_visible())
+    page.touchscreen.tap(300, 700)  # the tooltip lies over the button above
+    page.get_by_role("button", name="Save", exact=True).tap()
+    page.wait_for_timeout(400)
+    check("tooltip: a tap on a button shows none", not page.locator(".dp-tooltip:visible").count())
+    page.context.close()
+
+    page = part_page(browser, TOOLTIP_USES, forced_colors="active", start=True)
+    page.get_by_role("button", name="Save", exact=True).hover()
+    page.locator("#on-button").wait_for(state="visible", timeout=2000)
+    check("tooltip in forced colors: it keeps a border", page.locator("#on-button").evaluate(HAS_FORCED_BORDER))
+    page.context.close()
+
+    page = open_page(browser, "docs/tooltip.html", java_script_enabled=False)
+    check("tooltip: without JavaScript they stay hidden", not page.locator(".dp-tooltip:visible").count())
+    page.context.close()
+
+
+def sample_popover(key, button, body, title=True, close=True):
+    head = f'<h4 class="dp-popover-title" id="{key}-title">Sample heading</h4>' if title else ""
+    name = f'aria-labelledby="{key}-title"' if title else 'aria-label="Sample box"'
+    shut = f'<button type="button" class="dp-close" popovertarget="{key}" popovertargetaction="hide" aria-label="Close"></button>' if close else ""
+    return (f'<button type="button" class="dp-button" popovertarget="{key}">{button}</button>'
+            f'<div class="dp-popover" id="{key}" popover role="dialog" {name}>{head}{shut}{body}</div>')
+
+
+POPOVER_BODY = '<p>Sample words with <a href="#a">a link</a>.</p><div class="dp-actions"><button type="button" class="dp-button dp-button--small">Change</button></div>'
+
+POPOVER_USES = f"""<main id="box" class="dp-stack">
+  <div class="dp-cluster">{sample_popover("from-button", "Full", POPOVER_BODY)}<a href="#after">After</a></div>
+  <p>A word {sample_popover("from-word", "About", '<p>Words alone.</p>', title=False, close=False)}</p>
+  <table class="dp-table"><thead><tr><th scope="col">{sample_popover("from-head", "Wait", "<p>From order to counter.</p>", close=False)}</th></tr></thead><tbody><tr><td>4 min</td></tr></tbody></table>
+  <div class="dp-card dp-card--deep">{sample_popover("in-card", "In a card", POPOVER_BODY)}</div>
+  <dialog class="dp-dialog" id="asks" aria-label="Sample question"><div class="dp-dialog-body">{sample_popover("in-dialog", "In a dialog", POPOVER_BODY)}</div></dialog></main>"""
+
+POPOVER_EDGES = "".join(
+    f'<div style="position: fixed; {where}">{sample_popover("edge-" + name, name, "<p>" + "Sample words that run on. " * 40 + "</p>")}</div>'
+    for name, where in (("top-left", "top: 0; left: 0"), ("top-right", "top: 0; right: 0"), ("middle", "top: 50%; left: 35%"), ("bottom-right", "bottom: 0; right: 0")))
+
+POPOVER_PLACE = """(key) => {
+    const box = document.getElementById(key), own = box.getBoundingClientRect();
+    const at = document.querySelector(`[popovertarget="${key}"]`).getBoundingClientRect();
+    const x = box.querySelector('.dp-close').getBoundingClientRect(), title = box.querySelector('.dp-popover-title').getBoundingClientRect();
+    return { beside: own.top >= at.bottom - 0.5 || own.bottom <= at.top + 0.5,
+             inside: own.left >= -0.5 && own.top >= -0.5 && own.right <= document.documentElement.clientWidth + 0.5 && own.bottom <= innerHeight + 0.5,
+             scrolls: box.scrollHeight > box.clientHeight, sideways: box.scrollWidth - box.clientWidth,
+             head: x.right <= own.right && x.left >= own.left && x.top >= own.top && x.top < title.bottom && (x.left >= title.right - 0.5 || x.right <= title.left + 0.5) };
+}"""
+
+
+# A popover in a box that takes focus itself, with more that open from it but are written outside it
+POPOVER_NESTED = """<main id="box" tabindex="-1">
+  <button type="button" popovertarget="outer">Outer</button>
+  <div class="dp-popover" id="outer" popover role="dialog" aria-label="Outer"><p>Own words</p><input aria-label="Name">
+    <button type="button" popovertarget="inner">Inner</button></div>
+  <div class="dp-popover" id="inner" popover role="dialog" aria-label="Inner"><p>Inner words</p>
+    <button type="button" popovertarget="deep" aria-haspopup="menu">More</button></div>
+  <div class="dp-menu" id="deep" popover role="menu"><button type="button" class="dp-menu-item" role="menuitem">Rename</button></div>
+  <a href="#a">Away</a>
+  <header class="dp-nav"><button type="button" class="dp-nav-toggle" popovertarget="sheet">Menu</button>
+    <nav class="dp-nav-menu" id="sheet" popover aria-label="Main"><button type="button" popovertarget="from-sheet">From the menu</button></nav></header>
+  <div class="dp-popover" id="from-sheet" popover role="dialog" aria-label="From the menu"><input aria-label="In the box"></div>
+  <dialog class="dp-dialog" id="asks" aria-label="Sample question"><button type="button" popovertarget="boxed">Boxed</button>
+    <div class="dp-popover" id="boxed" popover role="dialog" aria-label="Boxed"><p>Boxed words</p><input aria-label="Note"></div></dialog></main>"""
+
+
+def check_popover_nesting(browser):
+    """Focus that goes around a popover, or into one opened from it, has not left it"""
+    page = part_page(browser, POPOVER_NESTED, 320, start=True)
+    open_ones = lambda: page.evaluate("[...document.querySelectorAll('[popover]:popover-open')].map((el) => el.id)")
+    press = lambda name: (page.get_by_role("button", name=name, exact=True).focus(), page.keyboard.press("Enter"), page.wait_for_timeout(150))
+    away = lambda: (page.get_by_role("link", name="Away").focus(), page.wait_for_timeout(150))
+    for key, opener, field, words in (("outer", "Outer", "Name", "Own words"), ("boxed", "Boxed", "Note", "Boxed words")):
+        if key == "boxed":
+            page.evaluate("document.getElementById('asks').showModal()")
+        press(opener)
+        page.get_by_role("textbox", name=field).click()
+        page.get_by_text(words).click()
+        page.wait_for_timeout(150)
+        check(f"popover: a click on its own words keeps it open, {'in a dialog' if key == 'boxed' else 'in a box that takes focus'}", key in open_ones(), open_ones())
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(150)
+    page.evaluate("document.getElementById('asks').close()")
+
+    press("Outer")
+    press("Inner")
+    page.get_by_role("button", name="Inner", exact=True).focus()
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(150)
+    check("popover: Tab from the button of one written outside keeps both open", open_ones() == ["outer", "inner"], open_ones())
+    press("More")
+    check("popover: a menu two steps in, written outside, keeps them all open", set(open_ones()) == {"outer", "inner", "deep"}, open_ones())
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(150)
+    away()
+    check("popover: focus leaving from one written outside closes them all", not open_ones(), open_ones())
+
+    press("Menu")
+    press("From the menu")
+    page.get_by_role("textbox", name="In the box").focus()
+    page.wait_for_timeout(150)
+    check("popover: one opened from the bar's menu keeps the menu open", set(open_ones()) == {"sheet", "from-sheet"}, open_ones())
+    away()
+    check("popover: focus leaving both closes the menu too", not open_ones(), open_ones())
+    page.context.close()
+
+
+def popover(browser):
+    """The popover: opening, closing and where focus goes, its place beside the button and on a phone, scrolling, and without a script"""
+    check_part_page(browser, "popover")
+    check_uses(browser, "popover", POPOVER_USES, ".dp-button", start=True)
+    check_popover_nesting(browser)
+
+    # A short screen: a phone on its side, or 400% zoom. Half of it is too little to read in.
+    rows = "".join(f"<p>Sample line {number} of a longer text.</p>" for number in range(12))
+    items = "".join(f'<li><button type="button" class="dp-menu-item">Sample action {number}</button></li>' for number in range(12))
+    tall = f"""<div style="padding-block: 4rem"><button type="button" class="dp-button" popovertarget="tall">Text</button>
+        <div class="dp-popover" id="tall" popover role="dialog" aria-label="Sample">{rows}</div>
+        <button type="button" class="dp-button" popovertarget="long">Actions</button><ul class="dp-menu" id="long" popover>{items}</ul></div>"""
+    for width, height, rtl in ((320, 256, False), (700, 340, True)):
+        page = show_fixture(browser, "docs/popover.html", tall, width, rtl=rtl)
+        page.set_viewport_size({"width": width, "height": height})
+        found = {}
+        for name, ident in (("Text", "tall"), ("Actions", "long")):
+            page.get_by_role("button", name=name, exact=True).click()
+            page.wait_for_timeout(300)
+            found[ident] = page.evaluate("(id) => { const at = document.getElementById(id).getBoundingClientRect(); return [at.left, at.top, at.right, at.bottom, at.height].map(Math.round); }", ident)
+            page.keyboard.press("Escape")
+        check(f"popover and menu on a screen of {width} by {height}: tall enough to read in, and all of it on the screen",
+              all(left >= 0 and top >= 0 and right <= width and bottom <= height and tallness >= 200 for left, top, right, bottom, tallness in found.values()), found)
+        page.context.close()
+
+    page = part_page(browser, POPOVER_USES, start=True)
+    opener, box = page.get_by_role("button", name="Full"), page.locator("#from-button")
+    focused = lambda: page.evaluate("document.activeElement.textContent || document.activeElement.getAttribute('aria-label')")
+    check("popover: closed until asked for", not page.locator(".dp-popover:visible").count())
+    opener.focus()
+    page.keyboard.press("Enter")
+    check("popover: Enter on its button opens it, with its name", page.get_by_role("dialog", name="Sample heading").is_visible())
+    page.keyboard.press("Tab")
+    check("popover: Tab goes on into it", box.evaluate("(el) => el.contains(document.activeElement)"), focused())
+    page.keyboard.press("Escape")
+    check("popover: Escape closes it and focus returns to the button", not box.is_visible() and opener.evaluate("(el) => el === document.activeElement"), focused())
+
+    for _ in range(2):
+        opener.click()
+    check("popover: a second press on its button closes it", not box.is_visible())
+    opener.click()
+    box.get_by_role("button", name="Change").focus()
+    opener.click()
+    check("popover: also with focus inside it", not box.is_visible())
+    opener.click()
+    box.get_by_role("button", name="Close").click()
+    check("popover: the close button closes it", not box.is_visible())
+    opener.click()
+    page.mouse.click(1000, 700)
+    check("popover: a press outside closes it", not box.is_visible())
+
+    opener.click()
+    box.get_by_role("button", name="Change").focus()
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(100)
+    check("popover: Tab past its end closes it", not box.is_visible(), focused())
+
+    page.evaluate("document.getElementById('asks').showModal()")
+    page.get_by_role("button", name="In a dialog").click()
+    check("popover: it opens over a dialog", page.locator("#in-dialog").is_visible())
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(100)
+    check("popover: Escape closes the popover and leaves the dialog open", not page.locator("#in-dialog").is_visible() and page.locator("#asks").is_visible())
+    page.evaluate("document.getElementById('asks').close()")
+
+    page.evaluate("document.getElementById('box').insertAdjacentHTML('beforeend', `" + sample_popover("later", "Later", POPOVER_BODY) + "`)")
+    def leave_later():
+        page.get_by_role("button", name="Later").click()
+        page.locator("#later").get_by_role("button", name="Change").focus()
+        page.get_by_role("link", name="After").focus()
+
+    leave_later()
+    check("popover: one added later also closes when focus leaves, with no errors", not page.locator("#later").is_visible() and not page.problems, page.problems[:2])
+    page.evaluate("document.getElementById('later').popover = 'manual'")
+    leave_later()
+    check("popover: one with popover=manual stays open", page.locator("#later").is_visible())
+    page.context.close()
+
+    for width, rtl in ((1280, False), (320, False), (320, True)):
+        page = part_page(browser, POPOVER_EDGES, width, start=True)
+        if rtl:
+            page.evaluate("document.documentElement.dir = 'rtl'")
+        wrong = []
+        for name in ("top-left", "top-right", "middle", "bottom-right"):
+            page.locator(f"[popovertarget=edge-{name}]").first.click()
+            page.wait_for_timeout(150)
+            found = page.evaluate(POPOVER_PLACE, f"edge-{name}")
+            # in the middle of a phone neither side may hold it: then it covers the button and still fits
+            if not (found["inside"] and found["scrolls"] and found["sideways"] <= 0 and found["head"] and (found["beside"] or (width == 320 and name == "middle"))):
+                wrong.append((name, found))
+            page.keyboard.press("Escape")
+        check(f"popover at {width}{' rtl' if rtl else ''}: beside its button, in the window, long words scroll inside, the close button by the heading", not wrong, wrong)
+        page.context.close()
+
+    page = part_page(browser, POPOVER_USES, forced_colors="active")
+    page.get_by_role("button", name="Full").click()
+    check("popover in forced colors: it keeps a border", page.locator("#from-button").evaluate(HAS_FORCED_BORDER))
+    page.context.close()
+
+    page = open_page(browser, "docs/popover.html", java_script_enabled=False, reduced_motion="reduce")
+    button = page.locator("[popovertarget=delivery]").first
+    button.click()
+    check("popover: without JavaScript it opens and closes", page.locator("#delivery").is_visible())
+    page.locator("#delivery .dp-close").click()
+    check("popover: without JavaScript the close button works", not page.locator("#delivery").is_visible())
+    page.context.close()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, tooltip=tooltip, popover=popover)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
