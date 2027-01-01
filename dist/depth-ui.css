@@ -2372,13 +2372,11 @@ textarea.dp-input {
 }
 
 .dp-panel {
-    /* Room at the sides stops growing with the text on a narrow screen */
-    --dp-panel-pad: min(var(--dp-space-5), 7.5vw);
-
     inline-size: min(25rem, 100vw - 2rem);
     max-block-size: calc(100dvh - 2rem);
     margin: 0;
-    padding: var(--dp-panel-pad);
+    /* Room at the sides stops growing with the text on a narrow screen */
+    padding: var(--dp-space-5) min(var(--dp-space-5), 7.5vw);
     overflow-y: auto;
     box-shadow: 0 1.5rem 4rem -1rem rgb(0 0 0 / 0.5);
     overflow-wrap: anywhere; /* with large text a long word breaks rather than being cut off */
@@ -2406,7 +2404,7 @@ textarea.dp-input {
         inset: auto 0 0;
         inline-size: auto;
         max-block-size: 85dvh;
-        padding-block-end: calc(var(--dp-panel-pad) + env(safe-area-inset-bottom));
+        padding-block-end: calc(var(--dp-space-5) + env(safe-area-inset-bottom));
         border-radius: var(--dp-radius-l) var(--dp-radius-l) 0 0;
     }
 }
@@ -2414,7 +2412,7 @@ textarea.dp-input {
 /* Stays in view on a short screen, so Close is always in reach */
 .dp-panel-head {
     position: sticky;
-    inset-block-start: calc(-1 * var(--dp-panel-pad));
+    inset-block-start: calc(-1 * var(--dp-space-5));
     z-index: var(--dp-layer-lift);
     margin-block-start: calc(-1 * var(--dp-space-3));
     padding-block: var(--dp-space-3);
