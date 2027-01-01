@@ -2494,18 +2494,36 @@ def spinner(browser):
 
 
 # Counts the listeners on the page itself, also those taken off by an AbortSignal
-COUNT_LISTENERS = """
-    window.heard = new Map();
-    const add = document.addEventListener.bind(document);
-    const remove = document.removeEventListener.bind(document);
-    const key = (type, listener) => { const kept = heard.get(listener) ?? new Set(); heard.set(listener, kept); return [kept, type]; };
-    document.addEventListener = (type, listener, options) => {
-        const [kept] = key(type, listener);
-        kept.add(type);
-        options?.signal?.addEventListener('abort', () => kept.delete(type));
-        add(type, listener, options);
+# Counts what waits for something on the page: listeners on any element, and observers
+COUNT_WAITING = """
+    window.waiting = new Set();
+    const { addEventListener, removeEventListener } = EventTarget.prototype;
+    const ids = new WeakMap();
+    let given = 0;
+    const idOf = (thing) => {
+        if (!ids.has(thing)) ids.set(thing, given += 1);
+        return ids.get(thing);
     };
-    document.removeEventListener = (type, listener, options) => { heard.get(listener)?.delete(type); remove(type, listener, options); };
+    const keyOf = (target, type, listener, options) =>
+        [idOf(target ?? window), type, idOf(listener), Boolean(options?.capture ?? options === true)].join();
+    EventTarget.prototype.addEventListener = function (type, listener, options) {
+        if (listener && !options?.once && !options?.signal?.aborted) {
+            const key = keyOf(this, type, listener, options);
+            waiting.add(key);
+            if (options?.signal) addEventListener.call(options.signal, 'abort', () => waiting.delete(key));
+        }
+        return addEventListener.call(this, type, listener, options);
+    };
+    EventTarget.prototype.removeEventListener = function (type, listener, options) {
+        if (listener) waiting.delete(keyOf(this, type, listener, options));
+        return removeEventListener.call(this, type, listener, options);
+    };
+    for (const name of ['MutationObserver', 'ResizeObserver', 'IntersectionObserver']) {
+        window[name] = class extends window[name] {
+            observe(...target) { waiting.add(this); super.observe(...target); }
+            disconnect() { waiting.delete(this); super.disconnect(); }
+        };
+    }
 """
 
 # What the effects put on the page: all 0 in Basic, and the same after every switch back
@@ -2522,7 +2540,7 @@ EFFECT_MARKS = """() => {
 def effects_stop(browser):
     """Rendered gives back everything it changed, also when it is switched off or stilled halfway"""
     page = open_page(browser, "examples/coffee-shop/about.html", reduced_motion="no-preference",
-                     before=lambda p: p.add_init_script(COUNT_LISTENERS))
+                     before=lambda p: p.add_init_script(COUNT_WAITING))
     switch = """async (version) => {
         const { settings } = await import('/dist/js/depth-ui.js');
         settings.set({ version });
@@ -2535,16 +2553,16 @@ def effects_stop(browser):
         window.requestAnimationFrame = real;
         return count;
     }"""
-    listeners = "() => [...heard.values()].reduce((sum, types) => sum + types.size, 0)"
+    waiting = "waiting.size"
     seen = []
     for _ in range(10):
         page.evaluate(switch, "rendered")
         page.wait_for_selector("[data-dp-sway][data-dp-live]", timeout=10000)
         page.wait_for_selector(".dp-tilt")
-        on = (page.evaluate(EFFECT_MARKS), page.evaluate(listeners))
+        on = (page.evaluate(EFFECT_MARKS), page.evaluate(waiting))
         page.hover(".dp-cards .dp-card.dp-tilt")  # a card and the object are moving as it goes off
         page.evaluate(switch, "basic")
-        off = (page.evaluate(EFFECT_MARKS), page.evaluate(listeners))
+        off = (page.evaluate(EFFECT_MARKS), page.evaluate(waiting))
         seen.append((on, off, page.evaluate(frames)))
         page.mouse.move(0, 0)
     first_on, first_off, _ = seen[0]

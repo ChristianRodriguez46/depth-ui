@@ -144,7 +144,7 @@ export function sway(holder) {
             draw();
             holder.dataset.dpLive = '';
             delete holder.dataset.dpState; // the frames can arrive before the still picture
-            last = performance.now();
+            last = 0;
             run();
         }
     }
@@ -158,7 +158,7 @@ export function sway(holder) {
         if (!wanted) {
             start();
         }
-        last = performance.now();
+        last = 0;
         run();
     });
     watcher.observe(holder);

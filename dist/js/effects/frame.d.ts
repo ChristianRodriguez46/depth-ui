@@ -1,8 +1,8 @@
 /**
  * How long the last frame took, to move something by time instead of by frames.
- * Never below 0, and never above 0.05, so a hidden tab causes no jump.
+ * Never above 0.05, so a hidden tab causes no jump.
  * @param {number} stamp - The time of this frame, as requestAnimationFrame gives it.
- * @param {number} last - The time of the frame before.
+ * @param {number} last - The time of the frame before, or 0 for the first one, which counts as 1/60.
  * @returns {number} Seconds.
  */
 export declare const secondsBetween: (stamp: number, last: number) => number;

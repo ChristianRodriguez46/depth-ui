@@ -7,8 +7,10 @@ import { secondsBetween, shareOfWay } from './frame.js';
 const MOST = 6; // degrees, at the edge of the card
 const EASE = 9; // how quickly the card follows: 14% of the way in a frame at 60 Hz
 
-/* Follows the pointer over one card. Gives back a function that levels it at once. */
-function add(card, signal) {
+/* Follows the pointer over one card. Gives back a function that levels it at
+   once, and one that takes the tilt off it. */
+function add(card) {
+    const ended = new AbortController();
     let box = null;
     let goal = [0, 0];
     let now = [0, 0];
@@ -31,7 +33,7 @@ function add(card, signal) {
     function turn(x, y) {
         goal = prefersReducedMotion() ? [0, 0] : [x, y];
         if (!request) {
-            last = performance.now();
+            last = 0;
             request = requestAnimationFrame(frame);
         }
     }
@@ -44,7 +46,7 @@ function add(card, signal) {
         card.style.removeProperty('--dp-tilt-y');
     }
 
-    const on = (name, run) => card.addEventListener(name, run, { signal });
+    const on = (name, run) => card.addEventListener(name, run, { signal: ended.signal });
     on('pointerenter', () => {
         // Measured once, because the tilt changes the measurements
         const { left, top, width, height } = card.getBoundingClientRect();
@@ -59,7 +61,13 @@ function add(card, signal) {
     on('focusin', (event) => event.target.matches(':focus-visible') && turn(1.5, -3));
     on('focusout', () => turn(0, 0));
     card.classList.add('dp-tilt');
-    return level;
+
+    function takeOff() {
+        ended.abort();
+        level();
+        card.classList.remove('dp-tilt');
+    }
+    return { level, takeOff };
 }
 
 /**
@@ -70,26 +78,30 @@ export function tilt() {
     if (!matchMedia('(hover: hover) and (pointer: fine)').matches) {
         return () => {};
     }
-    const stop = new AbortController();
-    /** @type {WeakMap<Element, () => void>} */
-    const levels = new WeakMap();
-    const levelAll = () => document.querySelectorAll('.dp-tilt').forEach((card) => levels.get(card)?.());
-    const scan = () =>
-        document.querySelectorAll('.dp-cards .dp-card:not(.dp-tilt)').forEach((card) => {
-            if (!card.closest('[data-dp-state="loading"]')) {
-                levels.set(card, add(card, stop.signal));
+    /** @type {Map<Element, ReturnType<typeof add>>} */
+    const tilted = new Map();
+    const drop = (card) => {
+        tilted.get(card)?.takeOff();
+        tilted.delete(card);
+    };
+    const scan = () => {
+        [...tilted.keys()].filter((card) => !card.isConnected).forEach(drop);
+        document.querySelectorAll('.dp-cards .dp-card').forEach((card) => {
+            if (!tilted.has(card) && !card.closest('[data-dp-state="loading"]')) {
+                tilted.set(card, add(card));
             }
         });
+    };
     // Stop motion, chosen while a card leans, levels it
-    document.addEventListener('dp:settings', () => prefersReducedMotion() && levelAll(), { signal: stop.signal });
+    const levelAll = () => prefersReducedMotion() && tilted.forEach((card) => card.level());
+    document.addEventListener('dp:settings', levelAll);
     scan();
-    // Cards that arrive later, after loading
+    // Cards that arrive later, after loading, and cards taken off the page
     const watcher = new MutationObserver(scan);
     watcher.observe(document.body, { childList: true, subtree: true, attributeFilter: ['data-dp-state'] });
     return () => {
-        stop.abort();
+        document.removeEventListener('dp:settings', levelAll);
         watcher.disconnect();
-        levelAll();
-        document.querySelectorAll('.dp-tilt').forEach((card) => card.classList.remove('dp-tilt'));
+        [...tilted.keys()].forEach(drop);
     };
 }

@@ -12,8 +12,25 @@ let asked = 0;
 let clock = 0;
 globalThis.requestAnimationFrame = (run) => (frames.set(++asked, run), asked);
 globalThis.cancelAnimationFrame = (request) => frames.delete(request);
-performance.now = () => clock;
+performance.now = () => clock + 20; // in an event it is already later than the time its frame gets
 Object.assign(globalThis, { scrollX: 0, scrollY: 0 });
+
+/* The fake page doesn't notice its own changes: changePage() tells the code */
+const watchers = new Set();
+globalThis.MutationObserver = /** @type {any} */ (
+    class {
+        constructor(run) {
+            this.run = run;
+        }
+        observe() {
+            watchers.add(this.run);
+        }
+        disconnect() {
+            watchers.delete(this.run);
+        }
+    }
+);
+const changePage = () => watchers.forEach((run) => run([]));
 
 function runFrame(passedMs) {
     clock += passedMs;
@@ -34,15 +51,16 @@ function setting(name, value) {
 /** A card in a grid, with the pointer just over its top right corner */
 function hoveredCard() {
     const card = build(document, ['article', { class: 'dp-card' }]);
-    document.body.replaceChildren(build(document, ['div', { class: 'dp-cards' }]));
-    document.body.querySelector('.dp-cards').append(card);
+    const grid = build(document, ['div', { class: 'dp-cards' }]);
+    document.body.replaceChildren(grid);
+    grid.append(card);
     card.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100 });
     const stop = tilt();
     const point = () => {
         card.dispatchEvent(new Event('pointerenter'));
         card.dispatchEvent(Object.assign(new Event('pointermove'), { pageX: 100, pageY: 0, pointerType: 'mouse' }));
     };
-    return { card, stop, point };
+    return { card, grid, stop, point };
 }
 const leanOf = (card) => parseFloat(card.style['--dp-tilt-y'] ?? '0');
 
@@ -54,6 +72,7 @@ test('a card tilts as far in the same time at 30, 60, 120 and 240 Hz', () => {
         const reached = [30, 60, 120, 240].map((rate) => {
             const { card, stop, point } = hoveredCard();
             point();
+            runFrame(1000 / rate); // the first one counts the same everywhere
             for (let i = 0; i < (milliseconds / 1000) * rate; i++) {
                 runFrame(1000 / rate);
             }
@@ -65,7 +84,7 @@ test('a card tilts as far in the same time at 30, 60, 120 and 240 Hz', () => {
     }
 });
 
-test('at 60 Hz a card still moves about 14 percent of the way in a frame', () => {
+test('a card moves about 14 percent of the way in its first frame', () => {
     const { card, stop, point } = hoveredCard();
     point();
     runFrame(1000 / 60);
@@ -76,6 +95,7 @@ test('at 60 Hz a card still moves about 14 percent of the way in a frame', () =>
 test('a long pause does not make a card jump or overshoot', () => {
     const { card, stop, point } = hoveredCard();
     point();
+    runFrame(16);
     runFrame(60000);
     assert.ok(leanOf(card) > 0 && leanOf(card) < FULL_LEAN / 2, `${leanOf(card)}`);
     stop();
@@ -90,6 +110,36 @@ test('stopping tilt halfway leaves no frame, style or class', () => {
     assert.equal(card.style['--dp-tilt-x'], undefined);
     assert.equal(card.style['--dp-tilt-y'], undefined);
     assert.equal(card.classList.contains('dp-tilt'), false);
+});
+
+test('a card taken off the page while it leans comes back level, and follows the pointer again', () => {
+    const { card, grid, stop, point } = hoveredCard();
+    point();
+    runFrame(16);
+    card.remove();
+    changePage();
+    assert.equal(frames.size, 0, 'no frame waits');
+    assert.equal(leanOf(card), 0);
+    assert.equal(card.classList.contains('dp-tilt'), false);
+
+    grid.append(card);
+    changePage();
+    point();
+    runFrame(16);
+    assert.ok(leanOf(card) > 0);
+    stop();
+});
+
+test('a card moved within the page keeps its tilt', () => {
+    const { card, stop, point } = hoveredCard();
+    point();
+    runFrame(16);
+    const grid = build(document, ['div', { class: 'dp-cards' }]);
+    document.body.append(grid);
+    grid.append(card);
+    changePage();
+    assert.ok(leanOf(card) > 0);
+    stop();
 });
 
 test('Stop motion levels a tilting card at once', () => {
