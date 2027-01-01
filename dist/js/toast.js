@@ -200,7 +200,7 @@ const isTime = (value) => Number.isFinite(value) && value > 0;
 
 /* The type is named too, so the text '8000' doesn't read as the number */
 const warnBadTime = (expected, outcome, value) =>
-    console.warn(`[depth-ui] ${expected} a positive number of milliseconds. ${outcome}, not this ${typeof value}:`, value);
+    console.warn(`[depth-ui] ${expected} a positive number of milliseconds, not this ${typeof value}:`, value, `\n${outcome}.`);
 
 /* The time of a timed message that brings none of its own */
 function readSiteTime(message) {

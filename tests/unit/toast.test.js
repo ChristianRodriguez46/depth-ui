@@ -333,8 +333,9 @@ function assertStaysWithWarning(t, timed) {
     const warn = t.mock.method(console, 'warn', () => {});
     const item = showOnClock(t, 'Saved', { timed });
     assert.equal(warn.mock.callCount(), 1);
-    const [message, value] = warn.mock.calls[0].arguments;
-    assert.match(message, new RegExp(`true, false or a positive number of milliseconds.*stays until it is closed.*this ${typeof timed}`));
+    const [message, value, outcome] = warn.mock.calls[0].arguments;
+    assert.match(message, new RegExp(`true, false or a positive number of milliseconds, not this ${typeof timed}:$`));
+    assert.match(outcome, /stays until it is closed/);
     assert.ok(Object.is(value, timed), 'the warning carries the value');
     t.mock.timers.tick(600000);
     assert.equal(isLeaving(item), false);
