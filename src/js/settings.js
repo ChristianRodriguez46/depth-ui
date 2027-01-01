@@ -61,8 +61,13 @@ const attribute = (name) => `data-dp-${name}`;
 /** @type {Record<string, string> | null} */
 let defaults = null; // what the page's own HTML says
 let started = false;
+/** @type {Record<string, string> | null} */
+let unsaved = null; // the choices, while storage won't take them
 
 function read() {
+    if (unsaved) {
+        return unsaved;
+    }
     try {
         return known(JSON.parse(localStorage.getItem(KEY)));
     } catch {
@@ -73,8 +78,9 @@ function read() {
 function write(saved) {
     try {
         localStorage.setItem(KEY, JSON.stringify(saved));
+        unsaved = null;
     } catch {
-        /* the choice lasts until the page closes */
+        unsaved = saved; // so the next choice is added to it
     }
 }
 

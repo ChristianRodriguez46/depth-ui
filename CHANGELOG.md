@@ -20,6 +20,7 @@ For pages that update from 0.7.0.
 ### Fixed
 
 - The accessibility panel no longer gets wider than a phone screen with large text or wider text spacing, which cut off its Close button, choices and switches. With normal text it looks as before.
+- With storage blocked or full, each choice no longer drops the one before. They all last until the page closes, or until `reset()`.
 - On a page without `head.js`, `dp.settings.set()` before `dp.start()` no longer makes the saved choice count as the page's own, so `reset()` goes back to what the HTML says.
 
 ## 0.7.0 (2026-12-28)
