@@ -1,6 +1,6 @@
 # Roadmap
 
-What's built, what's next, and in what order. Updated 31 December 2026, after 0.7.0.
+What's built, what's next, and in what order. Updated 1 January 2027, after 0.7.1.
 
 The order is simple: finish and refine the parts there are, then add more parts, then give them more looks. A variant of a part that isn't solid yet only copies its problems. Each step ends in a small release, so the site and the CDN links keep working. Version numbers below are the plan, not a promise.
 
@@ -50,7 +50,7 @@ flowchart TD
     class rendered,theme,script extra
 ```
 
-## Where it stands (0.7.0)
+## Where it stands (0.7.1)
 
 | Area | What's there |
 |---|---|

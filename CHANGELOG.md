@@ -2,7 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
-## Unreleased
+## 0.7.1 (2027-01-01)
+
+Fixes for forms, tables, messages and the navigation bar. Nothing to change in your HTML: load 0.7.1, or keep `@0.7` in the CDN links and it comes by itself.
+
+If you copied the `dp.enhanceForm()` example from the docs, change your copy too: check `response.ok` and throw when it is false, as the new example does. Without that, a form says "Sent" when the server refused.
 
 ### Fixes
 
