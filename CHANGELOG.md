@@ -12,6 +12,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 - A very long toast opens at its first words, with its close button in view.
 - A reset button now also clears a form's error messages, red marks, summary and state.
 - After `dp.refresh()` the navigation also marks sections added later, and stops watching removed ones.
+- The `dp.enhanceForm()` example now checks `response.ok`: copied as it was, it said "Sent" when the server refused.
 
 ## 0.7.0 (2026-12-28)
 
