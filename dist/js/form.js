@@ -281,7 +281,7 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
     element.querySelectorAll('.dp-field').forEach(describeField);
 
     // After the first try, a message goes as soon as its answer is right
-    element.addEventListener('input', (event) => {
+    const followAnswer = (event) => {
         const target = /** @type {Control} */ (event.target);
         const field = findField(target);
         if (field && findOwn(field, '.dp-field-error')[0]?.textContent) {
@@ -299,7 +299,16 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
         } else if (status.textContent) {
             status.textContent = summary(wrong).text; // kept true as answers get fixed, without speaking each time
         }
-    });
+    };
+    element.addEventListener('input', followAnswer);
+    // A control outside the form, with form="id", is heard on its own: its input never reaches the form
+    const followOutside = () => {
+        for (const control of element.elements) {
+            if (!element.contains(control)) {
+                control.addEventListener('input', followAnswer); // added again, the browser still keeps one
+            }
+        }
+    };
 
     const isSending = () => element.dataset.dpState === 'sending';
     /** Takes back what a failed try left */
@@ -338,6 +347,7 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
         if (wrong.length) {
             event.preventDefault();
             element.dataset.dpState = 'invalid';
+            followOutside();
             // With more than one problem, name them, so nobody stops after fixing the first
             const asked = summary(wrong);
             if (asked.count > 1) {

@@ -8,6 +8,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 - `sent` and `failed` of `dp.enhanceForm()` can be functions, to show the server's own words. `sent` gets what `send` gave back and the FormData it got, `failed` what `send` threw. The words go in as text, and a function that gives none leaves the usual sentence.
 - A very long word in a form's message wraps instead of scrolling the page sideways.
+- A field outside its form, with `form="id"`, loses its message as soon as its answer is right, and the summary follows.
 
 ### Fixes
 

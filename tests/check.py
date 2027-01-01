@@ -663,6 +663,29 @@ def form_shows_server_words(browser):
     page.context.close()
 
 
+def form_follows_outside_field(browser):
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.body.innerHTML = `<main><form id="split" class="dp-form">
+                <div class="dp-field"><label class="dp-field-label" for="near">Name</label><input class="dp-input" id="near" required></div>
+                <button type="submit" class="dp-button">Send</button></form>
+            <div class="dp-field"><label class="dp-field-label" for="away">Phone</label><input class="dp-input" id="away" form="split" required></div></main>`;
+        dp.enhanceForm(document.querySelector('form'));
+    }""")
+    seen = """() => ({ line: document.getElementById('away').closest('.dp-field').querySelector('.dp-field-error').textContent,
+        marked: document.getElementById('away').hasAttribute('aria-invalid'), summary: document.querySelector('.dp-form-status').textContent })"""
+    page.click("#split [type=submit]")
+    page.click("#split [type=submit]")
+    before = page.evaluate(seen)
+    page.fill("#away", "555 0100")
+    after = page.evaluate(seen)
+    check("form: a field outside the form loses its message once its answer is right", bool(before["line"]) and before["marked"]
+          and after["line"] == "" and not after["marked"], (before, after))
+    check("form: the summary follows a field outside the form", before["summary"].startswith("2 answers") and after["summary"].startswith("1 answer needs"), (before, after))
+    page.context.close()
+
+
 def forms(browser):
     # Fields, choices and errors on a deep or spark card take the card's colors and stay readable
     page = open_page(browser, SHOP, reduced_motion="reduce")
@@ -717,6 +740,7 @@ def forms(browser):
     form_sends_without_saved_button(browser)
     form_button_skips_checks(browser)
     form_shows_server_words(browser)
+    form_follows_outside_field(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)

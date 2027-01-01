@@ -503,3 +503,35 @@ for (const [option, ownWords, send] of [
         assert.equal(page.busy, false);
     });
 }
+
+/** A sending page with one more control, which stands outside the form, as one with form="id" does. */
+function outsidePage() {
+    const page = sendingPage(button('go'));
+    const outside = build(page.document, ['div', { class: 'dp-field' }, ['input', { 'data-wrong': '' }]]);
+    page.document.body.append(outside);
+    const control = outside.querySelector('input');
+    Object.defineProperty(control, 'validity', {
+        get: () => ({ valid: !control.hasAttribute('data-wrong'), valueMissing: control.hasAttribute('data-wrong') })
+    });
+    Object.assign(control, { value: '', willValidate: true, type: 'text', labels: [] });
+    page.form.elements = [...page.form.elements, control];
+    /** What typing in the outside control does: its event never reaches the form */
+    const type = () => control.dispatchEvent(new Event('input'));
+    return { ...page, control, line: () => outside.querySelector('.dp-field-error').textContent, type };
+}
+
+test('a field outside the form loses its message as soon as its answer is right, and the summary follows', () => {
+    const page = outsidePage();
+    const inside = page.find('input');
+    inside.setAttribute('data-wrong', '');
+    page.press();
+    page.press();
+    assert.equal(page.line(), 'Please fill this in.');
+    assert.equal(page.find('.dp-form-status').textContent.startsWith('2 answers need a look'), true);
+    page.control.removeAttribute('data-wrong');
+    page.type();
+    assert.equal(page.line(), '');
+    assert.equal(page.control.getAttribute('aria-invalid'), null);
+    assert.equal(page.find('.dp-form-status').textContent.startsWith('1 answer needs a look'), true);
+    assert.equal(inside.listening.input, undefined, 'a field inside is still heard on the form, after its own listeners');
+});
