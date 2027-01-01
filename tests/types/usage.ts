@@ -7,11 +7,11 @@ import * as dp from 'depth-ui';
 import type { Choices, Setting } from 'depth-ui';
 
 dp.start({ panel: { versions: true } });
-dp.start({ panel: { show: ['look', 'text', 'version'] } });
+dp.start({ panel: { controls: ['look', 'text', 'version'] } });
 const listed = ['look', 'text'] as const;
-dp.start({ panel: { show: listed } });
+dp.start({ panel: { controls: listed } });
 // @ts-expect-error: the panel has no control with this name
-dp.start({ panel: { show: ['size'] } });
+dp.start({ panel: { controls: ['size'] } });
 dp.setToastTime((message) => 4000 + message.length * 80);
 dp.setToastTime(null);
 dp.toast('Saved', { timed: 8000 });

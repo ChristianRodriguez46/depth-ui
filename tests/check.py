@@ -748,8 +748,8 @@ NEW_PANEL = """async (options) => {
 
 def panel_choices(browser):
     """The panel holds the listed controls, and a saved choice keeps a way back"""
-    listed = {"show": ["motion", "text", "look"]}
-    short = {"show": ["look"]}
+    listed = {"controls": ["motion", "text", "look"]}
+    short = {"controls": ["look"]}
     page = open_page(browser, SHOP)
     page.wait_for_timeout(300)
     found = page.evaluate(NEW_PANEL, listed)
@@ -766,7 +766,7 @@ def panel_choices(browser):
     page.wait_for_timeout(300)
     found = page.evaluate(NEW_PANEL, short)
     check("panel: set back, its control is gone", found == ["look"], found)
-    page.evaluate(NEW_PANEL, {"show": []})
+    page.evaluate(NEW_PANEL, {"controls": []})
     left = page.locator("#dp-panel, .dp-panel-button, .dp-panel-line").count()
     check("panel: an empty list makes no panel and no button", left == 0, left)
     check("panel: no errors with a list", not page.problems, page.problems[:2])

@@ -30,7 +30,7 @@ export async function openPanelPage(attributes) {
     const save = (choices) => localStorage.setItem('depth-ui', JSON.stringify(choices));
 
     /** Loads a new page's panel and lists its controls in the order they show, or null with no panel. */
-    const controls = (options) => {
+    const listControls = (options) => {
         document.body.replaceChildren();
         const box = addSettingsPanel(options);
         if (!box) {
@@ -39,5 +39,5 @@ export async function openPanelPage(attributes) {
         return [...new Set([...box.innerHTMLWrites[0].matchAll(/name="dp-([a-z]+)"/g)].map((found) => found[1]))];
     };
 
-    return { document, controls, save, addSettingsPanel, settings };
+    return { document, listControls, save, addSettingsPanel, settings };
 }
