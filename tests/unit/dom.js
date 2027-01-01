@@ -2,6 +2,7 @@
    selectors and the observers, so fill(), showState() and refresh() run in
    Node. Not a real browser: HTML given to innerHTML is kept as it is, not
    read. The browser tests (tests/check.py) check the real thing. */
+import assert from 'node:assert/strict';
 import { FakeElement as Tagged } from './browser.js';
 
 class FakeNode extends EventTarget {
@@ -429,6 +430,14 @@ export function fakePage({ media = {} } = {}) {
         }
     });
     return document;
+}
+
+/** Waits until check() is true, for effects that download their file first */
+export async function until(check, what) {
+    for (let i = 0; i < 200 && !check(); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.ok(check(), what);
 }
 
 /** How many observers the code made so far */

@@ -1,17 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fakePage, build, observersMade } from './dom.js';
+import { fakePage, build, observersMade, until } from './dom.js';
 
 let document = fakePage();
 const dp = await import('../../src/js/depth-ui.js');
 
-/** Waits until check() is true, for effects that download their file first */
-async function until(check, what) {
-    for (let i = 0; i < 200 && !check(); i++) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    assert.ok(check(), what);
-}
 const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
 
 /** Content like the coffee shop's: a bar, a form and a 3D object */

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fakePage, build } from './dom.js';
+import { fakePage, build, until } from './dom.js';
 
 const document = fakePage({ media: { hover: true } });
 /* Nothing is drawn here: sway only needs a context to exist */
@@ -25,14 +25,6 @@ function runFrame(passedMs) {
 const { tilt } = await import('../../src/js/effects/tilt.js');
 const { sway } = await import('../../src/js/effects/object.js');
 const { startRendered, refreshRendered } = await import('../../src/js/rendered.js');
-
-/** Waits until check() is true, for effects that download their file first */
-async function until(check, what) {
-    for (let i = 0; i < 200 && !check(); i++) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    assert.ok(check(), what);
-}
 
 function setting(name, value) {
     document.documentElement.setAttribute(`data-dp-${name}`, value);
