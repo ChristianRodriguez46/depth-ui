@@ -19,6 +19,8 @@ from pathlib import Path
 from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import sync_playwright
 
+import backend_data
+
 ROOT = Path(__file__).resolve().parent.parent
 SHOP = "examples/coffee-shop/index.html"
 DOCS = [f"docs/{p.name}" for p in sorted((ROOT / "docs").glob("*.html"))]
@@ -8543,7 +8545,60 @@ def popover(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, tooltip=tooltip, popover=popover, search=search)
+def backend_refusal(shop, **answers):
+    """The status and answer of an order the test backend's shop turns down, or None when it takes it"""
+    try:
+        with shop.transaction() as db:
+            backend_data.save_order(db, backend_data.SPACE, {**backend_data.PERSON, **answers})
+    except backend_data.Refused as refused:
+        return refused.status, refused.answer
+    return None
+
+
+def backend_rows(shop):
+    return shop.view(backend_data.SPACE)["rows"]
+
+
+def check_backend_data():
+    shop = backend_data.Shop()
+    samples = backend_rows(shop)
+    check("backend data: a new one holds the sample orders", [row["number"] for row in samples] == [1001, 1002, 1003], samples)
+
+    status, answer = backend_refusal(shop, name="   ", item="cake", quantity="12", note="x" * 201)
+    check("backend data: every wrong field gets its own message", status == 422 and sorted(answer["errors"]) == ["item", "name", "note", "quantity"], answer)
+    check("backend data: a quantity that isn't a plain number is refused", all(backend_refusal(shop, quantity=bad) for bad in ("", "-1", "1.5", "2e1", "\u00b2", "9" * 5000)))
+    check("backend data: a sold out item is a 409", backend_refusal(shop, item="roll") == (409, {"message": "Seeded rolls are sold out. Nothing was saved."}))
+    check("backend data: more than is left is a 409", backend_refusal(shop, item="bun", quantity="4") == (409, {"message": "Only 3 cinnamon buns are left. Nothing was saved."}))
+    check("backend data: a refused order leaves the rows as they were", backend_rows(shop) == samples, backend_rows(shop))
+
+    with shop.transaction() as db:
+        saved = backend_data.save_order(db, backend_data.SPACE, {**backend_data.PERSON, "item": "bun"})
+    check("backend data: an order gets the next number and says when few are left",
+          saved["number"] == 1004 and saved["left"] == 2 and saved["notice"] == "Only 2 cinnamon buns are left.", saved)
+    try:
+        with shop.transaction() as db:
+            backend_data.save_order(db, backend_data.SPACE, backend_data.PERSON)
+            raise RuntimeError("after the write")
+    except RuntimeError:
+        pass
+    check("backend data: an error takes back what the request wrote", [row["number"] for row in backend_rows(shop)] == [1001, 1002, 1003, 1004], backend_rows(shop))
+
+    attack = "Robert'); DROP TABLE orders;-- <img src=x onerror=alert(1)>"
+    with shop.transaction() as db:
+        backend_data.save_order(db, backend_data.SPACE, {**backend_data.PERSON, "name": attack})
+        found = backend_data.list_orders(db, backend_data.SPACE, "DROP TABLE")
+    check("backend data: a name is kept word for word, and found by search", [row["name"] for row in found] == [attack], found)
+    with shop.transaction() as db:
+        backend_data.start_over(db, backend_data.SPACE, empty=True)
+    check("backend data: started over empty, it holds nothing", not backend_rows(shop), backend_rows(shop))
+
+
+def backend(browser):
+    """The test backend in tests/: its data, its server, and what a page made with the library shows for each answer"""
+    check_backend_data()
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, tooltip=tooltip, popover=popover, search=search, backend=backend)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout
