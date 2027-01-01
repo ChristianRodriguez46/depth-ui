@@ -623,6 +623,46 @@ def form_sends_without_saved_button(browser):
     page.context.close()
 
 
+# A form whose words come from the server's answer. "long" is one word wider than any phone.
+ANSWER_FORM = """async () => {
+    const dp = await import('/dist/js/depth-ui.js');
+    document.body.innerHTML = `<main class="dp-card"><form class="dp-form">
+        <div class="dp-field"><label class="dp-field-label" for="pick">Pick</label>
+            <select class="dp-input" id="pick" name="pick"><option>ok</option><option>sold out</option><option>long</option></select></div>
+        <button type="submit" class="dp-button">Send</button></form></main>`;
+    const long = '<b>' + 'Cardamom'.repeat(12) + '</b>';
+    dp.enhanceForm(document.querySelector('form'), {
+        send: async (data) => {
+            if (data.get('pick') === 'sold out') throw new Error('Refused', { cause: { message: 'The oat cookie is <b>sold out</b>.' } });
+            return { words: data.get('pick') === 'long' ? long : 'Order 1042 received.' };
+        },
+        sent: (answer) => answer.words,
+        failed: (error) => error.cause?.message
+    });
+    window.said = [];
+    new MutationObserver(() => window.said.push(document.getElementById('dp-status').textContent))
+        .observe(document.getElementById('dp-status') ?? (dp.announce(''), document.getElementById('dp-status')), { childList: true });
+}"""
+
+
+def form_shows_server_words(browser):
+    page = open_page(browser, SHOP, 320, reduced_motion="reduce", expect_errors=True)
+    page.evaluate(ANSWER_FORM)
+    shown = """() => { const status = document.querySelector('.dp-form-status'); return [status.textContent, status.children.length,
+        window.said.splice(0).filter((words) => words && words !== 'Sending')]; }"""
+    for pick, words in (("ok", "Order 1042 received."), ("sold out", "The oat cookie is <b>sold out</b>."), ("long", "<b>" + "Cardamom" * 12 + "</b>")):
+        page.select_option("#pick", pick)
+        page.wait_for_timeout(200)
+        page.evaluate("window.said.length = 0")
+        page.click("form [type=submit]")
+        page.wait_for_timeout(300)
+        found = page.evaluate(shown)
+        check(f"form: the server's words show as text and are read out once: {pick}", found == [words, 0, [words]], found)
+    wide = page.evaluate("[document.documentElement.scrollWidth, innerWidth]")
+    check("form: a long answer without spaces does not scroll the page sideways", wide[0] <= wide[1], wide)
+    page.context.close()
+
+
 def forms(browser):
     # Fields, choices and errors on a deep or spark card take the card's colors and stay readable
     page = open_page(browser, SHOP, reduced_motion="reduce")
@@ -676,6 +716,7 @@ def forms(browser):
     field_ties_what_shows(browser)
     form_sends_without_saved_button(browser)
     form_button_skips_checks(browser)
+    form_shows_server_words(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)

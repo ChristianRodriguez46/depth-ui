@@ -3,6 +3,8 @@
 
      dp.enhanceForm(element, { send: async (data) => { ... }, sent: 'Thanks. We will write back.' });
 
+   "sent" and "failed" are text, or a function that picks it from the server's answer.
+
    Without "send" the form goes to its own action the normal way, after the
    same checks. <form data-dp-form> gets that from start() and refresh()
    without any script of yours. Own wording: data-dp-missing and data-dp-wrong
@@ -14,6 +16,52 @@ import { announce } from './status.js';
 
 /** @type {WeakMap<HTMLFormElement, FormOptions>} */
 const forms = new WeakMap(); // form -> its newest options; the listeners go on once
+
+/** What a form says when the site has no words of its own. */
+const OWN_WORDS = {
+    sent: 'Sent. Thank you.',
+    failed: 'That did not go through. Your answers are still here, so please try again.'
+};
+
+/** @param {unknown} value @returns {string} What a value is, such as "a number". */
+function kindOf(value) {
+    if (Array.isArray(value)) {
+        return 'an array';
+    }
+    if (value instanceof Promise) {
+        return 'a promise';
+    }
+    return typeof value === 'object' ? 'an object' : `a ${typeof value}`;
+}
+
+/**
+ * The words a form shows after sending, or after failing to.
+ * @param {'sent' | 'failed'} name - The option they come from.
+ * @param {unknown} option - What the site set: text, a function that gives it, or nothing.
+ * @param {...unknown} given - What the function gets.
+ * @returns {string} The site's words, or our own sentence where it has none to give.
+ */
+function pickWords(name, option, ...given) {
+    if (option === undefined) {
+        return OWN_WORDS[name];
+    }
+    if (typeof option !== 'function') {
+        return /** @type {string} */ (option);
+    }
+    try {
+        const words = option(...given);
+        if (typeof words === 'string' && words.trim()) {
+            return words;
+        }
+        // Nothing, or an empty string, is how a site says it has no words for this one
+        if (words !== undefined && words !== null && typeof words !== 'string') {
+            console.warn(`[depth-ui] The "${name}" function of enhanceForm() gave ${kindOf(words)}, not text, so the form uses its own words.`);
+        }
+    } catch (error) {
+        console.error(`[depth-ui] The "${name}" function of enhanceForm() failed, so the form uses its own words.`, error);
+    }
+    return OWN_WORDS[name];
+}
 
 /**
  * The controls of a form that the browser checks, without its submit buttons.
@@ -174,10 +222,11 @@ function clearProblems(form) {
 }
 
 /**
+ * @template [Answer=unknown] What send() gives back, such as an order.
  * @typedef {object} FormOptions
- * @property {(data: FormData) => Promise<unknown>} [send] - Sends the answers, with the pressed button's name and value. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
- * @property {string} [sent] - The message after sending. 'Sent. Thank you.' if left out.
- * @property {string} [failed] - The message when sending fails. The answers always stay.
+ * @property {(data: FormData) => Promise<Answer>} [send] - Sends the answers, with the pressed button's name and value. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
+ * @property {string | ((answer: Answer, data: FormData) => string | null | undefined)} [sent] - The message after sending, as text or as a function of what send() gave back and the FormData it got. 'Sent. Thank you.' if left out, or if the function gives no text.
+ * @property {string | ((error: any) => string | null | undefined)} [failed] - The message when sending fails, as text or as a function of what send() threw. Our own sentence if left out, or if the function gives no text. The answers always stay.
  */
 
 /**
@@ -190,22 +239,29 @@ function clearProblems(form) {
  * While it sends, the pressed button shows that it is busy. fetch() does not fail
  * on a 404 or 500, so send must check response.ok and throw, or the form says
  * "Sent" when the server refused.
+ * What send() gives back or throws never shows by itself. To show the server's
+ * own words, make sent or failed a function that returns them. They go in as
+ * text, never as HTML. A function that gives undefined, null or an empty string
+ * leaves our sentence. One that throws, or gives something other than text, does
+ * too, and says so in the console.
+ * @template [Answer=unknown] What send() gives back.
  * @param {HTMLFormElement} element - The form to check and send.
- * @param {FormOptions} [options] - How it sends, and what it says afterwards.
+ * @param {FormOptions<Answer>} [options] - How it sends, and what it says afterwards.
  * @returns {void}
  * @throws {TypeError} When element is not a form.
  * @example
  * dp.enhanceForm(document.querySelector('form'), {
  *     send: async (data) => {
  *         const response = await fetch('/order', { method: 'POST', body: data });
- *         if (!response.ok) throw new Error(`The server answered ${response.status}`);
- *     }
+ *         const answer = await response.json();
+ *         if (!response.ok) throw new Error('Refused', { cause: answer });
+ *         return answer;
+ *     },
+ *     sent: (answer) => `Order ${answer.number} received.`,
+ *     failed: (error) => error.cause?.message // a lost connection has none, so our sentence shows
  * })
  */
-export function enhanceForm(
-    element,
-    { send, sent = 'Sent. Thank you.', failed = 'That did not go through. Your answers are still here, so please try again.' } = {}
-) {
+export function enhanceForm(element, { send, sent, failed } = {}) {
     if (!(element instanceof Element) || element.localName !== 'form') {
         const kind = element === null ? 'null' : element instanceof Element ? `<${element.localName}>` : typeof element;
         throw new TypeError(`[depth-ui] enhanceForm() needs a <form>, and got ${kind}.`);
@@ -308,14 +364,15 @@ export function enhanceForm(
         button?.setAttribute('aria-disabled', 'true');
         announce('Sending');
         try {
-            await send(new FormData(element, pressed)); // with the pressed button's name and value
+            const data = new FormData(element, pressed); // with the pressed button's name and value
+            const answer = await send(data);
             element.reset(); // still 'sending', so it clears no words: send() may have written some
             element.dataset.dpState = 'sent';
-            status.textContent = sent;
+            status.textContent = pickWords('sent', sent, answer, data);
         } catch (error) {
             console.error('[depth-ui] Sending the form failed.', error);
             element.dataset.dpState = 'error';
-            status.textContent = failed;
+            status.textContent = pickWords('failed', failed, error);
         }
         element.querySelectorAll('.dp-field').forEach(describeField); // send() may have shown an error of its own
         button?.removeAttribute('data-dp-busy');

@@ -1,23 +1,24 @@
 export type Control = import('./field-parts.js').Control;
-export type FormOptions = {
+export type FormOptions<Answer = unknown> = {
     /**
      * - Sends the answers, with the pressed button's name and value. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
      */
-    send?: (data: FormData) => Promise<unknown>;
+    send?: (data: FormData) => Promise<Answer>;
     /**
-     * - The message after sending. 'Sent. Thank you.' if left out.
+     * - The message after sending, as text or as a function of what send() gave back and the FormData it got. 'Sent. Thank you.' if left out, or if the function gives no text.
      */
-    sent?: string;
+    sent?: string | ((answer: Answer, data: FormData) => string | null | undefined);
     /**
-     * - The message when sending fails. The answers always stay.
+     * - The message when sending fails, as text or as a function of what send() threw. Our own sentence if left out, or if the function gives no text. The answers always stay.
      */
-    failed?: string;
+    failed?: string | ((error: any) => string | null | undefined);
 };
 /**
+ * @template [Answer=unknown] What send() gives back, such as an order.
  * @typedef {object} FormOptions
- * @property {(data: FormData) => Promise<unknown>} [send] - Sends the answers, with the pressed button's name and value. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
- * @property {string} [sent] - The message after sending. 'Sent. Thank you.' if left out.
- * @property {string} [failed] - The message when sending fails. The answers always stay.
+ * @property {(data: FormData) => Promise<Answer>} [send] - Sends the answers, with the pressed button's name and value. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
+ * @property {string | ((answer: Answer, data: FormData) => string | null | undefined)} [sent] - The message after sending, as text or as a function of what send() gave back and the FormData it got. 'Sent. Thank you.' if left out, or if the function gives no text.
+ * @property {string | ((error: any) => string | null | undefined)} [failed] - The message when sending fails, as text or as a function of what send() threw. Our own sentence if left out, or if the function gives no text. The answers always stay.
  */
 /**
  * Makes a form check its answers, show each problem next to its field, and
@@ -29,19 +30,29 @@ export type FormOptions = {
  * While it sends, the pressed button shows that it is busy. fetch() does not fail
  * on a 404 or 500, so send must check response.ok and throw, or the form says
  * "Sent" when the server refused.
+ * What send() gives back or throws never shows by itself. To show the server's
+ * own words, make sent or failed a function that returns them. They go in as
+ * text, never as HTML. A function that gives undefined, null or an empty string
+ * leaves our sentence. One that throws, or gives something other than text, does
+ * too, and says so in the console.
+ * @template [Answer=unknown] What send() gives back.
  * @param {HTMLFormElement} element - The form to check and send.
- * @param {FormOptions} [options] - How it sends, and what it says afterwards.
+ * @param {FormOptions<Answer>} [options] - How it sends, and what it says afterwards.
  * @returns {void}
  * @throws {TypeError} When element is not a form.
  * @example
  * dp.enhanceForm(document.querySelector('form'), {
  *     send: async (data) => {
  *         const response = await fetch('/order', { method: 'POST', body: data });
- *         if (!response.ok) throw new Error(`The server answered ${response.status}`);
- *     }
+ *         const answer = await response.json();
+ *         if (!response.ok) throw new Error('Refused', { cause: answer });
+ *         return answer;
+ *     },
+ *     sent: (answer) => `Order ${answer.number} received.`,
+ *     failed: (error) => error.cause?.message // a lost connection has none, so our sentence shows
  * })
  */
-export declare function enhanceForm(element: HTMLFormElement, { send, sent, failed }?: FormOptions): void;
+export declare function enhanceForm<Answer = unknown>(element: HTMLFormElement, { send, sent, failed }?: FormOptions<Answer>): void;
 /**
  * Sets up a <form data-dp-form> with the usual options, unless it already is.
  * start() and refresh() use it.

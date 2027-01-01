@@ -205,7 +205,7 @@ dp.start();
 | `dp.fetchJson(url, signal)` | Gets a JSON file, and fails clearly on a server error. |
 | `dp.fetchHtml(url, selector, signal)` | Takes one part out of another page of your site. |
 | `dp.skeletons.cards()`, `.list()`, `.table()`, `.form()`, `.nav()`, `.gallery()`, `.hero()` | Ready-made skeletons. |
-| `dp.enhanceForm(form, { send, sent, failed })` | Checks a form's answers in the page and shows sending, sent and failed. |
+| `dp.enhanceForm(form, { send, sent, failed })` | Checks a form's answers in the page and shows sending, sent and failed. `sent` and `failed` are text, or a function of the server's answer. |
 | `dp.addSettingsPanel(options)` | Adds the accessibility panel, if `start()` left it out. |
 | `dp.toast(message, { tone, action, timed })` | Shows a short message in a corner and reads it out. It stays until it is closed, unless you pass `timed: true` or the `toasts` setting is `'timed'`. An error, or a toast with an `action` such as Undo, always stays. |
 | `dp.announce(message)` | Reads a short message out to screen readers, from inside an open modal dialog too. |

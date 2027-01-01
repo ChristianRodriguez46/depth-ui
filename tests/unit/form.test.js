@@ -393,3 +393,113 @@ test('a reset while it sends, or just before, does not let it be sent twice', as
     page.press();
     assert.equal(page.sends.length, 1);
 });
+
+const OWN_SENT = 'Sent. Thank you.';
+const OWN_FAILED = 'That did not go through. Your answers are still here, so please try again.';
+
+/** Sends a form once with these options, waits for it to finish and gives back what it shows. */
+async function answered(t, options) {
+    const errors = t.mock.method(console, 'error', () => {});
+    const warnings = t.mock.method(console, 'warn', () => {});
+    const page = sendingPage(button('go'));
+    let resets = 0;
+    page.form.reset = () => resets++;
+    enhanceForm(page.form, { send: async () => {}, ...options });
+    page.press(page.find('button'));
+    await wait(0);
+    const status = page.find('.dp-form-status');
+    const said = (calls) => calls.mock.calls.map((call) => call.arguments.map(String).join(' '));
+    const shown = { words: status.textContent, state: page.form.dataset.dpState, errors: said(errors), warnings: said(warnings) };
+    return { ...page, status, shown, resets, busy: isBusy(page.find('button')) };
+}
+const refusing = (error) => async () => {
+    throw error;
+};
+
+test('sent and failed as text, or left out, show as before', async (t) => {
+    const no = refusing(new Error('no'));
+    assert.equal((await answered(t, { sent: 'All done.' })).shown.words, 'All done.');
+    assert.equal((await answered(t, {})).shown.words, OWN_SENT);
+    assert.equal((await answered(t, { send: no, failed: 'Try later.' })).shown.words, 'Try later.');
+    assert.equal((await answered(t, { send: no })).shown.words, OWN_FAILED);
+});
+
+test('what send() gives back or throws never shows by itself', async (t) => {
+    assert.equal((await answered(t, { send: async () => 'internal 0x1f' })).shown.words, OWN_SENT);
+    assert.equal((await answered(t, { send: refusing(new Error('internal 0x1f')) })).shown.words, OWN_FAILED);
+});
+
+test('a sent function gets the answer and the same FormData as send()', async (t) => {
+    let given;
+    let data;
+    const page = await answered(t, {
+        send: async (sentData) => {
+            data = sentData;
+            return { number: 1042 };
+        },
+        sent: (answer, answers) => {
+            given = answers;
+            return `Order ${answer.number} received.`;
+        }
+    });
+    assert.equal(page.shown.words, 'Order 1042 received.');
+    assert.equal(given, data);
+    assert.equal(data.submitter, page.find('button'));
+});
+
+test('a failed function gets what send() threw, and its words are read out', async (t) => {
+    const error = new Error('Refused', { cause: { message: 'The oat cookie is sold out.' } });
+    const page = await answered(t, { send: refusing(error), failed: (thrown) => (thrown === error ? thrown.cause.message : 'another') });
+    assert.deepEqual([page.shown.words, page.shown.state], ['The oat cookie is sold out.', 'error']);
+    await wait(150);
+    assert.equal(page.document.getElementById('dp-status').textContent, 'The oat cookie is sold out.');
+});
+
+test('words with HTML in them go in as text', async (t) => {
+    const page = await answered(t, { sent: () => '<b>Done</b>' });
+    assert.equal(page.status.textContent, '<b>Done</b>');
+    assert.equal(page.status.children.length, 0);
+});
+
+for (const [option, ownWords, send] of [
+    ['sent', OWN_SENT, async () => {}],
+    ['failed', OWN_FAILED, refusing(new Error('no'))]
+]) {
+    test(`a ${option} function that gives nothing leaves our sentence, without a warning`, async (t) => {
+        for (const nothing of [undefined, null, '', '   \n ']) {
+            const page = await answered(t, { send, [option]: () => nothing });
+            assert.deepEqual([page.shown.words, page.shown.warnings], [ownWords, []], JSON.stringify(nothing));
+            t.mock.restoreAll();
+        }
+    });
+
+    test(`a ${option} function that gives something else leaves our sentence, with one warning`, async (t) => {
+        for (const [other, kind] of [
+            [5, 'a number'],
+            [false, 'a boolean'],
+            [{ message: 'x' }, 'an object'],
+            [['x'], 'an array'],
+            [Promise.resolve('x'), 'a promise']
+        ]) {
+            const page = await answered(t, { send, [option]: () => other });
+            assert.equal(page.shown.words, ownWords, kind);
+            assert.equal(page.shown.warnings.length, 1, kind);
+            assert.match(page.shown.warnings[0], new RegExp(`"${option}" .*gave ${kind}`));
+            t.mock.restoreAll();
+        }
+    });
+
+    test(`a ${option} function that throws leaves our sentence, and the error goes to the console`, async (t) => {
+        const page = await answered(t, {
+            send,
+            [option]: () => {
+                throw new Error('broken words');
+            }
+        });
+        assert.equal(page.shown.words, ownWords);
+        assert.ok(page.shown.errors.some((line) => line.includes('broken words')));
+        assert.equal(page.shown.state, option === 'sent' ? 'sent' : 'error', 'a sent form never turns into a failed one');
+        assert.equal(page.resets, option === 'sent' ? 1 : 0);
+        assert.equal(page.busy, false);
+    });
+}
