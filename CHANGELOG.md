@@ -8,6 +8,12 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 - A search box (`dp-search`) for a bar or above a list, with a button that empties it (`data-dp-search-clear`).
 
+### What looks or works differently
+
+For pages that update from 0.7.0.
+
+- Every `<input type="search" class="dp-input">` now looks like the other fields in Safari, also outside a `dp-search`. Before, it kept parts of Safari's own look.
+
 ### Fixes
 
 - After the browser's Back button, a character counter (`dp-field-count`) shows the count of the text that came back. Chrome showed 0.
