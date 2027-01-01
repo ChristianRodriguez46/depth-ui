@@ -244,11 +244,50 @@ def running(port: int = 0) -> Iterator[Backend]:
         thread.join()
 
 
+def take_pictures(folder: Path) -> None:
+    """Runs every situation and saves a picture of its four views, wide and on a phone, then the whole page twice."""
+    from playwright.sync_api import sync_playwright   # only this command needs it
+
+    def open_page(server: Backend, width: int, **saved: str):
+        context = browser.new_context(viewport={"width": width, "height": 900}, color_scheme="light", reduced_motion="reduce")
+        context.add_init_script(f"localStorage.setItem('depth-ui', JSON.stringify({json.dumps(saved)}))")
+        page = context.new_page()
+        page.goto(server.url)
+        page.wait_for_selector("body[data-ready]")
+        page.evaluate("document.querySelector('.dp-panel-button').hidden = true")   # it floats over the views
+        return page
+
+    def play(page, situation: dict) -> None:
+        page.get_by_role("button", name=situation["title"], exact=True).click()
+        page.wait_for_selector(f"body[data-ran={situation['name']}]")
+
+    folder.mkdir(parents=True, exist_ok=True)
+    with running() as server, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome")
+        for suffix, width in (("", 1440), ("-phone", 375)):
+            page = open_page(server, width)
+            for situation in backend_data.SITUATIONS:
+                play(page, situation)
+                page.locator("#step").screenshot(path=folder / f"{situation['name']}{suffix}.png")
+        for name, saved in (("dark", {"look": "dark"}), ("rendered", {"version": "rendered"})):
+            page = open_page(server, 1440, **saved)
+            play(page, backend_data.SITUATIONS[1])
+            # a window as tall as the page: a stitched full-page picture cuts the background off after one window
+            page.set_viewport_size({"width": 1440, "height": page.evaluate("document.documentElement.scrollHeight")})
+            page.screenshot(path=folder / f"whole-page-{name}.png")
+        browser.close()
+    print(f"Pictures saved in {folder}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="The test backend of Depth UI.")
     parser.add_argument("--port", type=int, default=0, help="a free one if left out")
-    port = parser.parse_args().port
-    with running(port) as server:
+    parser.add_argument("--pictures", type=Path, metavar="FOLDER", help="save a picture of every situation, then stop (needs Playwright)")
+    asked = parser.parse_args()
+    if asked.pictures:
+        take_pictures(asked.pictures)
+        return
+    with running(asked.port) as server:
         print(f"Test backend at {server.url}/  (Ctrl+C stops it)", flush=True)
         with contextlib.suppress(KeyboardInterrupt):
             while True:

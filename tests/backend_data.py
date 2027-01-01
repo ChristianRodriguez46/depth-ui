@@ -182,7 +182,8 @@ def save_order(db: sqlite3.Connection, space: str, answers: dict[str, str]) -> d
         raise Refused(429, message="The list is full. Start over to empty it.")
     db.execute("INSERT INTO orders VALUES (?, ?, ?, ?, ?, ?)", (space, number, name, item, quantity, note))
     left -= quantity
-    return {"number": number, "name": name, "left": left, "notice": say_left(item, left) if left <= LOW_STOCK else None}
+    notice = {"notice": say_left(item, left)} if left <= LOW_STOCK else {}
+    return {"number": number, "name": name, "left": left, **notice}
 
 
 def save_draft(db: sqlite3.Connection, space: str, answers: dict[str, str]) -> None:
