@@ -3963,6 +3963,51 @@ def toast(browser):
     check("toast: choosing stay keeps one that was counting down", page.locator(".dp-toasts .dp-toast").count() == 1)
     page.context.close()
 
+    # A time of your own: on the message, from setToastTime(), and one too long for the browser's timer
+    everything = ["Plain", "Eight seconds", "Site time", "Too long"]
+    for attribute, early, late in (("", everything, ["Plain", "Too long"]), ("timed", everything[1:], ["Too long"]), ("stay", everything, everything)):
+        page = ready(before=lambda page: page.clock.install())
+        page.evaluate("""(choice) => {
+            if (choice) document.documentElement.setAttribute('data-dp-toasts', choice);
+            dp.toast('Plain');
+            dp.toast('Eight seconds', { timed: 8000 });
+            dp.setToastTime(() => 20000);
+            dp.toast('Site time', { timed: true });
+            dp.toast('Too long', { timed: 2147483648 });
+        }""", attribute)
+        texts = page.locator(".dp-toasts .dp-toast-text")
+        page.clock.run_for(7000)
+        found = [texts.all_inner_texts()]
+        page.clock.run_for(30000)
+        found.append(texts.all_inner_texts())
+        check(f"toast: times of your own, data-dp-toasts {attribute or 'not set'}", found == [early, late] and not page.problems, (found, page.problems[:2]))
+        page.context.close()
+
+    page = ready(before=lambda page: page.clock.install(), whole=True)
+    example = page.locator('[data-doc-example="toast-time"]')
+    left = page.locator(".dp-toasts .dp-toast")
+
+    def show_for(choice):
+        example.get_by_label("Time it stays").select_option(label=choice)
+        example.get_by_role("button", name="Show a message").click()
+        page.mouse.move(1270, 10)
+
+    show_for("3 seconds")
+    page.clock.run_for(2000)
+    found = [left.count()]
+    page.clock.run_for(2000)
+    found.append(left.count())
+    show_for("8 seconds")
+    page.clock.run_for(7000)
+    found.append(left.count())
+    page.clock.run_for(2000)
+    found.append(left.count())
+    show_for("Until it is closed")
+    page.clock.run_for(60000)
+    found.append(left.count())
+    check("toast: the docs example really uses the chosen time", found == [1, 0, 1, 0, 1] and not page.problems, (found, page.problems[:2]))
+    page.context.close()
+
     page = ready()
     example = page.locator('[data-doc-example="toast-main"]')
     for choice in ("Error", "Hidden"):

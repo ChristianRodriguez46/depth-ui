@@ -2,6 +2,21 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### New
+
+- `dp.setToastTime()` sets how long timed toasts stay: milliseconds, a function that gets the message, or `null` for the default.
+- `timed` also takes a number of milliseconds, which times that toast, also without `data-dp-toasts` on the page.
+
+### What looks or works differently
+
+For pages that update from 0.7.0.
+
+- A long timed toast can stay more than 30 seconds. The default time, 5 seconds and 60 ms for each character, no longer has an upper limit.
+- A `timed` value that isn't `true`, `false`, `null`, `undefined` or a positive number, such as `'yes'` or `0`, now warns in the console and counts as `true`. Before, the toast stayed.
+- A positive number as `timed` now closes the toast after that many milliseconds. Before, the toast stayed.
+
 ## 0.7.0 (2026-12-28)
 
 Everyday parts for a page: messages, tabs, pagination, steps, chips, avatars, a timeline, description lists, a progress ring and a meter. Each has its own docs page, which shows one example at a time.
