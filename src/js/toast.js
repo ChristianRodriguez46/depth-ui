@@ -268,7 +268,8 @@ export function toast(message, options) {
     sizes.observe(region);
     const item = buildToast(message, tone, action);
     region.append(item);
-    region.scrollTop = region.scrollHeight;
+    // down to the newest, but one taller than the region shows its start and its close button
+    region.scrollTop = item.offsetTop;
     speak(TONES[tone] ? `${TONES[tone]}: ${message}` : message);
     const choice = chosenTiming();
     const asksForTime = choice !== 'stay' && (timed ?? choice === 'timed') === true;

@@ -2,6 +2,19 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### Fixes
+
+- A form with `send` now sends when it has no submit button inside, and the button that was pressed shows busy, also one outside with `form="id"`.
+- `send` gets the pressed button's name and value with the answers, so two submit buttons can be told apart.
+- A submit button with `formnovalidate`, such as "Save draft", sends without the checks. One that only closes a dialog, such as "Cancel", sends nothing.
+- `dp.refresh()` sorts a table's new rows by the column the visitor chose. Focus and the chosen rows stay.
+- A very long toast opens at its first words, with its close button in view.
+- A reset button now also clears a form's error messages, red marks, summary and state.
+- After `dp.refresh()` the navigation also marks sections added later, and stops watching removed ones.
+- The `dp.enhanceForm()` example now checks `response.ok`: copied as it was, it said "Sent" when the server refused.
+
 ## 0.7.0 (2026-12-28)
 
 Everyday parts for a page: messages, tabs, pagination, steps, chips, avatars, a timeline, description lists, a progress ring and a meter. Each has its own docs page, which shows one example at a time.
