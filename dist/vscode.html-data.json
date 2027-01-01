@@ -943,7 +943,7 @@
         },
         {
           "name": "timed",
-          "description": "Toasts close after a few seconds, longer for longer text."
+          "description": "Toasts close by themselves, later for longer text. dp.setToastTime() changes how long."
         }
       ]
     },
