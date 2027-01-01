@@ -99,7 +99,7 @@ export function glass() {
         part.classList.add('dp-bend');
     };
 
-    const parts = [...document.querySelectorAll(PARTS)];
+    const parts = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(PARTS)]);
     const watchers = parts.map((part, i) => {
         const watcher = new ResizeObserver(() => build(part, `dp-glass-${i}`));
         watcher.observe(part);
