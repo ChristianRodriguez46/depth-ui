@@ -263,6 +263,7 @@ textarea.dp-input {
 
 /* What happened after sending */
 .dp-form-status {
+    overflow-wrap: anywhere; /* a server's answer may be one long word, and break-word still widens the grid */
     padding: var(--dp-space-4);
     font-weight: 600;
     color: var(--dp-ink); /* its own, to go with its own fill */

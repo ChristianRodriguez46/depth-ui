@@ -52,12 +52,16 @@ class FakeNode extends EventTarget {
         this.append(...items);
     }
 
-    /* Puts the items right after this node, under the same parent */
+    before(...items) {
+        const others = this.parentNode.childNodes.filter((node) => !items.includes(node));
+        const at = others.indexOf(this);
+        this.parentNode.replaceChildren(...others.slice(0, at), ...items, ...others.slice(at));
+    }
+
     after(...items) {
-        const parent = this.parentNode;
-        const rest = parent.childNodes.splice(parent.childNodes.indexOf(this) + 1);
-        rest.forEach((node) => (node.parentNode = null)); // already out of the list
-        parent.append(...items, ...rest);
+        const others = this.parentNode.childNodes.filter((node) => !items.includes(node));
+        const at = others.indexOf(this) + 1;
+        this.parentNode.replaceChildren(...others.slice(0, at), ...items, ...others.slice(at));
     }
 
     remove() {

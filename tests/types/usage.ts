@@ -38,3 +38,17 @@ dp.fill(document.body, {
     isEmpty: (items) => items.length === 0,
     render: (items) => items.map((item) => item.title).join(', ')
 });
+
+// The words after sending are text, or a function of the server's answer
+declare const orderForm: HTMLFormElement;
+dp.enhanceForm(orderForm, { send: async () => {}, sent: 'Thanks.', failed: 'Try again.' });
+dp.enhanceForm(orderForm, {
+    send: async () => ({ number: 1042 }),
+    sent: (answer, data) => (data.get('do') === 'draft' ? 'Draft saved.' : `Order ${answer.number} received.`),
+    failed: (error) => error.cause?.message
+});
+dp.enhanceForm(orderForm, {
+    send: async () => ({ number: 1042 }),
+    // @ts-expect-error: the answer has no such field
+    sent: (answer) => answer.total
+});

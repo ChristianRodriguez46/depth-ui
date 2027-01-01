@@ -1,6 +1,6 @@
 # Roadmap
 
-What's built, what's next, and in what order. Updated 28 December 2026, after 0.7.0.
+What's built, what's next, and in what order. Updated 1 January 2027, after 0.7.1.
 
 The order is simple: finish and refine the parts there are, then add more parts, then give them more looks. A variant of a part that isn't solid yet only copies its problems. Each step ends in a small release, so the site and the CDN links keep working. Version numbers below are the plan, not a promise.
 
@@ -11,10 +11,10 @@ flowchart TD
     v050["<b>0.5.0</b> · Released<br/>Sidebar, dropdown menu, data tables"]
     v060["<b>0.6.0</b> · Released<br/>Tiles, cards, depth levels, buttons, fields,<br/>contrast, focus, toasts, docs"]
     v070["<b>0.7.0</b> · Released<br/>Tabs, pagination, steps, alert, banner,<br/>chips, avatars, timeline, meter, ring"]
-    v080["<b>0.8.0</b> · More parts and forms<br/>Tooltip, popover, drawer, search, date,<br/>forms to copy, step form"]
-    v090["<b>0.9.0</b> · Shape, light and motion<br/>Cutouts, corners, glass, materials"]
-    v0100["<b>0.10.0</b> · Themes and whole pages<br/>Four looks, builder, starter pages, framework guides"]
-    v100["<b>1.0.0</b> · Stable<br/>Names frozen, nothing new"]
+    v080["<b>0.8.0</b> · Parts, forms, shape and motion<br/>Tooltip, popover, drawer, search, date,<br/>forms to copy, cutouts, complete files"]
+    v090["<b>0.9.0</b> · Looks, themes and whole pages<br/>Glass and other looks in Basic, builder,<br/>starter pages, framework guides"]
+    v0100["<b>0.10.0</b> · Pictures and site templates<br/>3D pictures as an optional package,<br/>live 3D in our own code, maps"]
+    v100["<b>1.0.0</b> · Stable<br/>Names frozen, only checks"]
     v050 --> v060 --> v070 --> v080 --> v090 --> v0100 --> v100
 
     classDef done fill:#1f6f4a,stroke:#1f6f4a,color:#ffffff
@@ -50,7 +50,7 @@ flowchart TD
     class rendered,theme,script extra
 ```
 
-## Where it stands (0.7.0)
+## Where it stands (0.7.1)
 
 | Area | What's there |
 |---|---|
@@ -114,22 +114,29 @@ Done.
 - **Content:** chips, avatars and avatar stacks, timeline and description list.
 - **Docs you can play with:** every new page, and the tiles page, open with the part itself and one example at a time, with what you look up folded below. Old links still open the right example.
 
-## 0.8.0: the rest of the everyday parts, and forms
+## 0.8.0: everyday parts, forms, shape and motion
 
-Two stages, each tested as a whole before the next one starts.
+Four stages, each tested as a whole before the next one starts.
 
-### Stage 1: the rest of the everyday parts
+### Stage 1: finish and fix what exists
+
+- **Message time.** You decide how long a timed message stays: for one message, for the whole site, or from your server's answer. The library only brings a good default.
+- **Panel choices.** Every choice in the accessibility panel can be left out on its own.
+- **Complete files.** `depth-ui-rendered.css` works by itself, so a page loads one style file, never two. Pages that load both keep working and look the same.
+- **New parts that are ready:** tooltip, popover and search.
+
+### Stage 2: the rest of the everyday parts
 
 - **Navigation:** a menu inside a menu that stays open while the pointer moves to it
-- **Overlays:** tooltip, popover, drawer, action sheet, all sharing one way to place and close themselves
-- **Fields everyone uses:** search, date and time
+- **Overlays:** drawer and action sheet, which place and close themselves like the tooltip and popover
+- **Fields everyone uses:** date and time
 - **Content:** list group
 - **Cards:** selectable, metric, product, profile, ticket, pricing
 - **Utilities:** an optional file with spacing, sizing, flex, grid, type, color and border classes. Pages that don't load it pay nothing.
 - **Tiles, an idea:** `dp-tiles--cols-2` for two columns, set once on the grid instead of `dp-tile--half` on every tile.
 - **Docs:** the older part pages get the same one-example-at-a-time layout, a few at a time.
 
-### Stage 2: forms
+### Stage 3: forms
 
 - **New fields:** slider, rating, file upload that shows the progress you give it, and more field looks (filled, underline, recessed, raised, pill).
 - **Form types,** layouts that any form can use:
@@ -167,29 +174,37 @@ Two stages, each tested as a whole before the next one starts.
 
 - **Forms get their own group in the docs menu:** fields, form layouts, step by step, forms to copy, the payment form, and checking and errors. Old links keep working.
 
-## 0.9.0: shape, light and motion
+### Stage 4: shape, light and motion
 
 This is what should make a page recognizable as Depth UI.
 
 - **Cutouts.** A card whose edge wraps around a round control sitting in its corner, such as the check on a card you can select. Move the control inward and the cut turns from a corner into an edge and then into a full opening. It's a shape any card can use, not one special card. It stays a real checkbox, the text moves out of its way, and browsers without the shape get a normal corner.
 - **Corners.** Notch, bevel, scoop and ticket shapes. The inner radius follows the outer one, so nested corners look right.
-- **Glass.** Thinner and clearer, with a bright edge like a drop of water and a highlight that answers the pointer. Built on the lens that's already in Rendered. Text on it always stays readable.
 - **Materials.** A few finishes done well, such as brushed metal, clay and paper, before any long list.
 - **Motion.** A small set to choose from: fade, slide, spring, fold, flip, and growing out of the button that was pressed. Each can be interrupted, and each has a still version.
 - **Effects.** Folds and hills, grain, glow and reveal, drawn in the browser in the theme's colors.
 
-## 0.10.0: themes, a builder and whole pages
+## 0.9.0: looks, themes and whole pages
 
+- **Two versions, two jobs.** If CSS can draw it, it belongs in Basic. If it has to be rendered, it belongs in Rendered. Planned: glass and the other strong styles become looks you choose in Basic. A site looks the same after the update unless you change something.
+- **Glass.** Planned as a look in Basic: thinner and clearer, with a bright edge like a drop of water and a highlight that answers the pointer. Built on the lens that's already in Rendered. Text on it always stays readable.
 - **Themes from one color,** light and dark, that check their own contrast. More font pairs, each font credited to its source.
 - **Looks.** Presets that change type, shape, surface and motion, not only the color. Start with four that are far apart: Swiss, neo-brutalist, soft clay and hardware. Each loads separately, and nothing is forced on a page.
 - **Builder.** A docs page to mix colors, fonts, shape and depth on real parts, and to move, resize and swap the parts themselves, by mouse or keyboard. Then copy the code.
 - **Starter pages** made only from public parts: sign in, checkout, settings, dashboard, store, restaurant, event, local service, portfolio. Any part can be moved, swapped or taken out.
 - **Node projects.** A guide for React first, then Astro, Next.js and Svelte. Each is published only once the tests build it.
+
+## 0.10.0: pictures and site templates
+
+- **3D pictures.** Planned: pictures made in Blender, as an optional package from npm or the CDN. A site that shows none downloads none.
+- **Live 3D in our own code,** relying on other libraries as little as possible. Where it can't run, a still picture takes its place.
+- **Site templates.** Whole sites to start from, such as a booking site, a research story and a launch page.
+- **Maps.** A guide that shows how to use Leaflet and its marker cluster plugin with Depth UI, with links to their docs.
 - **Names.** Old names are removed. This is the last release that can break anything.
 
 ## 1.0.0: stable
 
-No new features. Every public name is frozen and documented, and an upgrade guide covers the changes since 0.x.
+No new features, only checks: code, names, looks, functions and docs, read and tested again until nothing turns up. Every public name is frozen and documented, and an upgrade guide covers the changes since 0.x.
 
 ## Later
 
