@@ -189,23 +189,24 @@ Anyone can check out any commit, and it builds, runs and passes the checks. A co
 |---|---|---|
 | `main` | What is released and live | `testing`, and `fix/<name>` branches for urgent fixes |
 | `testing` | The next release, being checked | `development`, and `fix/<name>` branches |
-| `development` | Finished work for the next release | `feature/<name>` branches and pull requests from forks |
+| `development` | Finished work for the next release | The maintainers' `feature/<name>` branches, and pull requests from forks |
 
 - **Features, refactors, docs and experiments** start from `development` on a `feature/<name>` branch. Fixing what you find while building is part of the feature.
-- **Before its pull request,** a branch merges the latest `development` into itself, so the checks run on the code as it will be.
-- **Two features that change the same code** don't open two pull requests. At a safe point, where both work, one branch is merged into the other. The later one then checks the combined code: all the tests, code nothing uses any more, and the same thing written twice. Then one pull request brings both in.
+- **The maintainers merge their own branches locally,** with a merge commit (`git merge --no-ff feature/<name>`), and push the result. Pull requests are for forks and Dependabot.
+- **Before it is merged,** a branch merges the latest `development` into itself, so the checks run on the code as it will be.
+- **Two features that change the same code** aren't merged one by one. At a safe point, where both work, one branch is merged into the other. The later one then checks the combined code: all the tests, code nothing uses any more, and the same thing written twice. Then one merge brings both in.
 - **A fix goes back to the branch where the problem was found.** A failing check on `development` is fixed on `development`, and its tests run again. `testing` is the last line of defense, so nothing broken is expected there; if something slips through, it is fixed on a `fix/<name>` branch from `testing` and merged back into `testing`, not into `development`.
 - **An urgent fix to the live release** starts from `main` on a `fix/<name>` branch, with a patch version and a changelog line, and goes back into `main`. It is the only change that skips `testing`.
-- Everything else moves up through pull requests: development → testing → main. Nobody pushes to these three branches directly.
+- Everything else moves up by merges: development → testing → main, each only after its tests pass on GitHub. Nobody commits new work to these three branches directly.
 - Only `main` flows back down. After a release, `main` is merged into `development` once, so the next work starts from the released code, fixes made on `testing` included. `development` is not updated each time `testing` changes, which would only run the tests again for nothing. When `main` changes, the flow-down workflow opens pull requests from `main` into `testing` and into `development`, and skips a branch that already has the same files (`testing` after a normal release). Merge them soon, so every branch stays up to date.
-- Merge your own branches with a **merge commit**, so every commit is kept. Pull requests from forks are **squashed** into one commit. Rebase is turned off. Delete a `feature/` or `fix/` branch once it is merged.
+- A merge commit keeps every commit. Pull requests from forks are **squashed** into one. Rebase is turned off. Delete a `feature/` or `fix/` branch once it is merged.
 
 ## Releases
 
-1. When `development` has enough for a release and its tests pass on GitHub, a pull request brings it into `testing`. A failing test on `development` is fixed there first.
+1. When `development` has enough for a release and its tests pass on GitHub, it is merged into `testing`. A failing test on `development` is fixed there first.
 2. `testing` is checked: the tests, and the pages in Chrome, Firefox and Safari. Anything found is fixed on a `fix/<name>` branch from `testing`, merged back into `testing` and checked again, until everything passes.
-3. When everything passes, one commit on `testing` sets the version. It is made on `testing`, never prepared on `development`, because a version is only decided once `testing` passes. It sets the number in `package.json`, and "Unreleased" in `CHANGELOG.md` becomes the number and the date. Then run `python tools/build.py`. It writes the new number into the docs, the README and every CDN link (`@0.3` and `@0.3.0` forms), so nothing still points at the old release. In docs text, write a version as `<span data-doc-version>` or `<span data-doc-release>` so the build keeps it current.
-4. Once the tests pass on `testing` with the version commit, a pull request brings `testing` into `main`. GitHub then publishes the release, its zip and the website on its own. The release page lists an integrity hash for every file in `dist/` (`tools/hashes.py`). Check that the release page and the website show the new version.
+3. When everything passes, one commit on `testing` sets the version. It is made on `testing`, never prepared on `development`, because a version is only decided once `testing` passes. It sets the number in `package.json`, and "Unreleased" in `CHANGELOG.md` becomes the number and the date. Then run `npm run build`, not `tools/build.py` alone, which leaves out the type files. It writes the new number into the docs, the README and every CDN link (`@0.3` and `@0.3.0` forms), so nothing still points at the old release. In docs text, write a version as `<span data-doc-version>` or `<span data-doc-release>` so the build keeps it current.
+4. Once the tests pass on `testing` with the version commit, `testing` is merged into `main`. GitHub then publishes the release, its zip and the website on its own. The release page lists an integrity hash for every file in `dist/` (`tools/hashes.py`). Check that the release page and the website show the new version.
 5. The same workflow stages the version on npm. Staged means npm holds it back until a maintainer approves it with two-factor, on the package's page on npmjs.com or with `npm stage list depth-ui` and then `npm stage approve <id>`. Only then does `npm install depth-ui` get it. The workflow can stage but not publish, so nothing reaches npm users without a person saying yes.
 6. `main` is merged into `development`, so it has the released code. The next change on `development` starts a new "Unreleased" heading at the top of the changelog.
 
@@ -219,7 +220,7 @@ Choosing the number, from the "Unreleased" list:
 |---|---|---|
 | A change that can break a site using Depth UI, such as a renamed class or function | 0.2.0 | 2.0.0 |
 | Something new that breaks nothing | 0.2.0 | 1.2.0 |
-| Only fixes | 0.1.2 | 1.1.2 |
+| Only fixes, or only docs that ship with the library | 0.1.2 | 1.1.2 |
 
 Mark a breaking change in the changelog and say how to update, so people know before they move to the new version.
 
