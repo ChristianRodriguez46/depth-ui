@@ -12,6 +12,7 @@
    on a control. */
 import { describeField, findControls, findField, findOwn, giveId, setDescribed } from './field-parts.js';
 import { announce } from './status.js';
+import { describeValue } from './describe-value.js';
 
 /** @typedef {import('./field-parts.js').Control} Control */
 
@@ -23,17 +24,6 @@ const OWN_WORDS = {
     sent: 'Sent. Thank you.',
     failed: 'That did not go through. Your answers are still here, so please try again.'
 };
-
-/** @param {unknown} value @returns {string} What a value is, such as "a number". */
-function kindOf(value) {
-    if (Array.isArray(value)) {
-        return 'an array';
-    }
-    if (value instanceof Promise) {
-        return 'a promise';
-    }
-    return typeof value === 'object' ? 'an object' : `a ${typeof value}`;
-}
 
 /**
  * The words a form shows after sending, or after failing to.
@@ -56,7 +46,9 @@ function pickWords(name, option, ...given) {
         }
         // Nothing, or an empty string, is how a site says it has no words for this one
         if (words !== undefined && words !== null && typeof words !== 'string') {
-            console.warn(`[depth-ui] The "${name}" function of enhanceForm() gave ${kindOf(words)}, not text, so the form uses its own words.`);
+            console.warn(
+                `[depth-ui] The "${name}" function of enhanceForm() gave ${describeValue(words, { withArticle: true, listAs: 'an array' })}, not text, so the form uses its own words.`
+            );
         }
     } catch (error) {
         console.error(`[depth-ui] The "${name}" function of enhanceForm() failed, so the form uses its own words.`, error);
@@ -268,7 +260,7 @@ function clearProblems(form) {
  */
 export function enhanceForm(element, { send, sent, failed } = {}) {
     if (!(element instanceof Element) || element.localName !== 'form') {
-        const kind = element === null ? 'null' : element instanceof Element ? `<${element.localName}>` : typeof element;
+        const kind = element instanceof Element ? `<${element.localName}>` : describeValue(element, { listAs: 'object' });
         throw new TypeError(`[depth-ui] enhanceForm() needs a <form>, and got ${kind}.`);
     }
     const already = forms.has(element);

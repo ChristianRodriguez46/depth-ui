@@ -16,18 +16,16 @@
    The skeleton shows only when the wait is longer than --dp-skeleton-delay,
    and goes the moment the content is there. Nothing is held back on purpose. */
 import { announce } from './status.js';
+import { describeValue } from './describe-value.js';
 
 const runs = new WeakMap(); // region -> its newest request, so an old answer can't win
 
 const STATES = ['loading', 'ready', 'empty', 'error'];
 
-/** @param {unknown} value @returns {string} What a wrong value is, for error messages. */
-const kind = (value) => (value === null ? 'null' : Array.isArray(value) ? 'a list' : typeof value);
-
 /** @param {unknown} region @param {string} name */
 function needElement(region, name) {
     if (!(region instanceof Element)) {
-        throw new TypeError(`[depth-ui] ${name}() needs an element, and got ${kind(region)}.`);
+        throw new TypeError(`[depth-ui] ${name}() needs an element, and got ${describeValue(region)}.`);
     }
 }
 
@@ -52,7 +50,7 @@ export function showState(region, state) {
     needElement(region, 'showState');
     if (!STATES.includes(state)) {
         const hint = /** @type {unknown} */ (state) === 'loaded' ? " 'loaded' is now 'ready'." : '';
-        const given = typeof state === 'string' ? JSON.stringify(state) : kind(state);
+        const given = typeof state === 'string' ? JSON.stringify(state) : describeValue(state);
         throw new TypeError(`[depth-ui] showState() knows ${STATES.join(', ')}, not ${given}.${hint}`);
     }
     const box = contentOf(region);
@@ -325,7 +323,7 @@ const OWN_HTML = Symbol.for('depth-ui.own-html');
  */
 export function html(markup) {
     if (typeof markup !== 'string') {
-        throw new TypeError(`[depth-ui] html() needs a string, and got ${kind(markup)}.`);
+        throw new TypeError(`[depth-ui] html() needs a string, and got ${describeValue(markup)}.`);
     }
     return Object.freeze({ [OWN_HTML]: markup });
 }
@@ -350,7 +348,7 @@ function put(box, made) {
     const items = Array.isArray(made) ? made : [made];
     for (const item of items) {
         if (!(item instanceof Node) && typeof item !== 'string' && typeof item !== 'number') {
-            throw new TypeError(`[depth-ui] render() gave back ${kind(item)}. Give back text, elements, or dp.html('...') for your own HTML.`);
+            throw new TypeError(`[depth-ui] render() gave back ${describeValue(item)}. Give back text, elements, or dp.html('...') for your own HTML.`);
         }
     }
     box.replaceChildren(...items.map((item) => (typeof item === 'number' ? String(item) : item)));
@@ -416,7 +414,7 @@ export async function fill(region, options) {
     const { name: given, source, skeleton, render = (data) => data, isEmpty = isNothing, count = howMany } = options ?? {};
     for (const [key, value] of Object.entries({ source, skeleton, render, isEmpty, count })) {
         if (typeof value !== 'function' && (key === 'source' || value !== undefined)) {
-            throw new TypeError(`[depth-ui] fill() needs ${key} to be a function, and got ${kind(value)}.`);
+            throw new TypeError(`[depth-ui] fill() needs ${key} to be a function, and got ${describeValue(value)}.`);
         }
     }
     const name = typeof given === 'string' && given.trim() ? given : 'this part';

@@ -23,6 +23,7 @@ import { addSettingsPanel } from './panel.js';
 import { startDialogs, revealDismiss } from './dialog.js';
 import { startSidebar } from './sidebar.js';
 import { startTabFocus } from './tab-focus.js';
+import { describeValue } from './describe-value.js';
 
 export * as skeletons from './skeletons.js';
 export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
@@ -107,8 +108,7 @@ export function start(options = {}) {
  */
 export function refresh(part = document) {
     if (!(part instanceof Node) || typeof (/** @type {any} */ (part).querySelectorAll) !== 'function') {
-        const kind = part === null ? 'null' : typeof part;
-        throw new TypeError(`[depth-ui] refresh() needs an element or the document, and got ${kind}.`);
+        throw new TypeError(`[depth-ui] refresh() needs an element or the document, and got ${describeValue(part, { listAs: 'object' })}.`);
     }
     setUp(part);
 }
