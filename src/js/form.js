@@ -244,15 +244,13 @@ export function enhanceForm(
     });
 
     element.addEventListener('reset', (event) => {
-        if (event.defaultPrevented) {
+        // While it sends, the state stays: without it, a second press would send again
+        if (event.defaultPrevented || element.dataset.dpState === 'sending') {
             return;
         }
         clearProblems(element);
-        // While it sends, the state stays: without it, a second press would send again
-        if (element.dataset.dpState !== 'sending') {
-            status.textContent = '';
-            delete element.dataset.dpState;
-        }
+        status.textContent = '';
+        delete element.dataset.dpState;
     });
 
     element.addEventListener('submit', async (event) => {
@@ -292,7 +290,7 @@ export function enhanceForm(
         announce('Sending');
         try {
             await send(new FormData(element, event.submitter)); // with the pressed button's name and value
-            element.reset(); // first: a reset during 'sending' leaves the words written next
+            element.reset(); // still 'sending', so it clears no words: send() may have written some
             element.dataset.dpState = 'sent';
             status.textContent = sent;
         } catch (error) {

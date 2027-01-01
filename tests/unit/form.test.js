@@ -338,6 +338,16 @@ test('the form emptying itself keeps its sent words, and a later reset takes the
     assert.equal(page.find('.dp-form-status').textContent, '');
 });
 
+test('an error line that send() wrote is still there after sending', async () => {
+    const page = sendingPage();
+    page.form.reset = () => page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    enhanceForm(page.form, { send: async () => void (page.find('.dp-field-error').textContent = 'Only 2 left') });
+    page.press();
+    await wait(0);
+    assert.equal(page.form.dataset.dpState, 'sent');
+    assert.equal(page.find('.dp-field-error').textContent, 'Only 2 left');
+});
+
 test('a reset while it sends does not let it be sent twice', () => {
     const page = sendingPage();
     page.press();
