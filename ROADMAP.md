@@ -124,6 +124,15 @@ Four stages, each tested as a whole before the next one starts.
 - **Panel choices.** Every choice in the accessibility panel can be left out on its own.
 - **Complete files.** `depth-ui-rendered.css` works by itself, so a page loads one style file, never two. Pages that load both keep working and look the same.
 - **New parts that are ready:** tooltip, popover and search.
+- **Know what happened.** Your code can tell when something closed, loaded or changed, and why.
+- **Update without starting over.** A message or a list can change while it shows.
+- **Your server's answer and your language.** Forms can show the server's own words, and every word of the library can be translated.
+- **Clean to remove.** Any part can be stopped and taken out.
+- **Small looks, planned:**
+  - a theme of your own works out its hover and background colors from its own colors
+  - tabs on a narrow screen show that there are more
+  - small text in badges and chips is never under 13px
+- **Docs:** how to keep the settings button off a bar at the bottom of the screen.
 
 ### Stage 2: the rest of the everyday parts
 
