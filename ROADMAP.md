@@ -13,7 +13,7 @@ flowchart TD
     v070["<b>0.7.0</b> · Released<br/>Tabs, pagination, steps, alert, banner,<br/>chips, avatars, timeline, meter, ring"]
     v080["<b>0.8.0</b> · Parts, forms, shape and motion<br/>Tooltip, popover, drawer, search, date,<br/>forms to copy, cutouts, complete files"]
     v090["<b>0.9.0</b> · Looks, themes and whole pages<br/>Glass and other looks in Basic, builder,<br/>starter pages, framework guides"]
-    v0100["<b>0.10.0</b> · Pictures and site templates<br/>3D pictures as an optional package,<br/>live 3D in our own code"]
+    v0100["<b>0.10.0</b> · Pictures and site templates<br/>3D pictures as an optional package,<br/>live 3D in our own code, maps"]
     v100["<b>1.0.0</b> · Stable<br/>Names frozen, only checks"]
     v050 --> v060 --> v070 --> v080 --> v090 --> v0100 --> v100
 
@@ -199,6 +199,7 @@ This is what should make a page recognizable as Depth UI.
 - **3D pictures.** Planned: pictures made in Blender, as an optional package from npm or the CDN. A site that shows none downloads none.
 - **Live 3D in our own code,** relying on other libraries as little as possible. Where it can't run, a still picture takes its place.
 - **Site templates.** Whole sites to start from, such as a booking site, a research story and a launch page.
+- **Maps.** A guide that shows how to use Leaflet and its marker cluster plugin with Depth UI, with links to their docs.
 - **Names.** Old names are removed. This is the last release that can break anything.
 
 ## 1.0.0: stable
