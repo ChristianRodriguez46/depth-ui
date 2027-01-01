@@ -2,41 +2,9 @@
    saved choice whose control was left out. */
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { fakePage } from './dom.js';
+import { openPanelPage } from './panel-page.js';
 
-const document = fakePage();
-HTMLElement.prototype.popover = null; // the panel needs a browser with popovers
-// What the page's own HTML says
-document.documentElement.setAttribute('data-dp-theme', 'fig');
-document.documentElement.setAttribute('data-dp-text', '130');
-
-/* The fake page keeps innerHTML as text, so the panel's own heading and reset
-   button aren't there to find. A stand-in is enough to set it up. */
-const create = document.createElement.bind(document);
-document.createElement = (tag) => {
-    const element = create(tag);
-    if (tag === 'section') {
-        element.querySelector = () => create('span');
-    }
-    return element;
-};
-
-document.body.prepend = (node) => document.body.replaceChildren(node, ...document.body.childNodes);
-
-const { addSettingsPanel } = await import('../../src/js/panel.js');
-const settings = await import('../../src/js/settings.js');
-
-const save = (choices) => localStorage.setItem('depth-ui', JSON.stringify(choices));
-
-/** Loads a new page's panel and lists its controls in the order they show, or null with no panel. */
-function controls(options) {
-    document.body.replaceChildren();
-    const box = addSettingsPanel(options);
-    if (!box) {
-        return null;
-    }
-    return [...new Set([...box.innerHTMLWrites[0].matchAll(/name="dp-([a-z]+)"/g)].map((found) => found[1]))];
-}
+const { document, controls, save, addSettingsPanel, settings } = await openPanelPage({ 'data-dp-theme': 'fig', 'data-dp-text': '130' });
 
 /** Runs action and gives back what it warned about. */
 function warnings(action) {
@@ -139,6 +107,12 @@ test('a saved version brings its control, and a single theme stays hidden', () =
     save({ version: 'rendered', theme: 'harbor' });
     assert.deepEqual(controls({ show: ['look'], themes: { fig: 'Fig' } }), ['version', 'look']);
     assert.deepEqual(controls({ show: ['look'] }), ['theme', 'version', 'look']);
+});
+
+test('the Colors choice comes back only when it offers the theme of the page', () => {
+    save({ theme: 'harbor' });
+    assert.deepEqual(controls({ show: ['look'], themes: { orchard: 'Orchard', harbor: 'Harbor' } }), ['look']);
+    assert.deepEqual(controls({ show: ['look'], themes: { fig: 'Fig', orchard: 'Orchard' } }), ['theme', 'look']);
 });
 
 test('what the page shows without saying is not a change', () => {

@@ -4,7 +4,7 @@
      addSettingsPanel({ themes: { fig: 'Fig', orchard: 'Orchard' }, versions: false });
 
    Any other button can open it too: <button popovertarget="dp-panel">. */
-import { get, set, reset, isTheme, findChangedSettings, NAMES, USUAL } from './settings.js';
+import { get, set, reset, isTheme, findChangedSettings, findPageValue, NAMES, USUAL } from './settings.js';
 import { closeWhenLeft } from './popover.js';
 import { pageBar } from './nav.js';
 import { THEMES } from './themes.js';
@@ -33,7 +33,7 @@ const toggle = ([name, value, label]) =>
 /* Says whether a control belongs in the panel. With a show list, that is what it
    names, plus the way back to every saved choice that differs from the page. A
    list with no known name asks for no panel, so nothing belongs. */
-function chooseControls(show, versions) {
+function chooseControls(show, versions, offeredThemes) {
     if (!Array.isArray(show)) {
         if (show !== undefined) {
             console.warn(`Depth UI: panel show takes a list of names, such as ['look', 'text']; the names are ${NAMES.join(', ')}`);
@@ -44,13 +44,15 @@ function chooseControls(show, versions) {
     if (unknown.length) {
         console.warn(`Depth UI: panel show does not know ${unknown.map(String).join(', ')}; the names are ${NAMES.join(', ')}`);
     }
-    const wanted = new Set(show.some((name) => NAMES.includes(name)) ? [...show, ...findChangedSettings()] : []);
+    // Colors is a way back only when it offers the page's own theme
+    const leadsBack = (name) => name !== 'theme' || offeredThemes.some(([value]) => value === findPageValue('theme'));
+    const wanted = new Set(show.some((name) => NAMES.includes(name)) ? [...show, ...findChangedSettings().filter(leadsBack)] : []);
     return (name) => wanted.has(name);
 }
 
 /**
  * @typedef {object} PanelOptions
- * @property {Array<keyof import('./settings.js').Choices>} [show] - The controls the panel holds, by their names in dp.settings. Left out, it holds all of them, and Version only with versions. The order is always the panel's own. A visitor's saved choice that differs from the page's HTML brings its control too, so they can change it back. A list with no known name makes no panel and no button.
+ * @property {ReadonlyArray<keyof import('./settings.js').Choices>} [show] - The controls the panel holds, by their names in dp.settings. Left out, it holds all of them, and Version only with versions. The order is always the panel's own. A visitor's saved choice that differs from the page's HTML brings its control too, so they can change it back; the theme choice only when themes offers the page's own theme. A list with no known name makes no panel and no button.
  * @property {string} [title] - The panel's heading and the button's name. 'Accessibility and colors' if left out.
  * @property {Record<string, string>} [themes] - Themes to offer, as value and name, such as { fig: 'Fig' }. Values are lowercase letters, numbers and dashes; others are left out. One or none hides the choice.
  * @property {boolean} [versions] - Also offer Basic and Rendered. With show, the list decides instead: name 'version' there.
@@ -77,7 +79,7 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
     if (refused.length) {
         console.warn(`Depth UI: these themes are left out of the panel; use lowercase letters, numbers and dashes: ${refused.join(', ')}`);
     }
-    const belongs = chooseControls(show, versions);
+    const belongs = chooseControls(show, versions, offered);
     const isShown = (entry) => belongs(entry[0]);
     const groups = [
         offered.length > 1 && ['theme', 'Colors', offered],

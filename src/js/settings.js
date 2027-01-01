@@ -201,14 +201,21 @@ function swapPictures() {
 }
 
 /**
+ * What the page shows for one setting before the visitor chooses: what its own
+ * HTML says, or else the usual value.
+ * @param {string} name - A name from NAMES.
+ * @returns {string} The value, or '' when there is none.
+ */
+export const findPageValue = (name) => pageDefaults()[name] || USUAL[name] || '';
+
+/**
  * Lists the settings this visitor has saved that differ from what the page's
  * own HTML says. Choosing what the page already shows is no difference.
  * @returns {string[]} Names from NAMES, empty when nothing differs.
  */
 export function findChangedSettings() {
     const saved = read();
-    const page = pageDefaults();
-    return NAMES.filter((name) => Object.hasOwn(saved, name) && (saved[name] || USUAL[name] || '') !== (page[name] || USUAL[name] || ''));
+    return NAMES.filter((name) => Object.hasOwn(saved, name) && (saved[name] || USUAL[name] || '') !== findPageValue(name));
 }
 
 /**

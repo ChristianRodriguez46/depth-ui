@@ -6,7 +6,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### New
 
-- The accessibility panel takes `show`, a list of the controls it holds: `dp.start({ panel: { show: ['look', 'text', 'motion'] } })`. A saved choice that differs from your HTML brings its control too, so a visitor can change it back. That includes visitors who used a theme switch of your own: without `theme` in the list, they get the Colors choice in the panel.
+- The accessibility panel takes `show`, a list of the controls it holds: `dp.start({ panel: { show: ['look', 'text', 'motion'] } })`. A saved choice that differs from your HTML brings its control too, so a visitor can change it back. That includes visitors who used a theme switch of your own: without `theme` in the list, they get the Colors choice in the panel, as long as `themes` offers your page's own theme.
 - `dp.setToastTime()` sets how long timed toasts stay: milliseconds, a function that gets the message, or `null` for the default.
 - `timed` also takes a number of milliseconds, which times that toast, also without `data-dp-toasts` on the page.
 

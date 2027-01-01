@@ -733,6 +733,44 @@ def keyboard(browser):
           offered == [["fig", "Fig"], ["night-sky", "Salt &amp; &lt;b&gt;pepper&lt;/b&gt;"]], offered)
     page.context.close()
 
+    panel_choices(browser)
+
+
+# Makes the panel again with other options and lists its controls, in the order they show
+NEW_PANEL = """async (options) => {
+    const dp = await import('../../dist/js/depth-ui.js');
+    document.querySelectorAll('#dp-panel, .dp-panel-button, .dp-panel-line').forEach((e) => e.remove());
+    dp.addSettingsPanel(options);
+    return [...new Set([...document.querySelectorAll('#dp-panel input')].map((i) => i.name.slice(3)))];
+}"""
+
+
+def panel_choices(browser):
+    """The panel holds the listed controls, and a saved choice keeps a way back"""
+    listed = {"show": ["motion", "text", "look"]}
+    short = {"show": ["look"]}
+    page = open_page(browser, SHOP)
+    page.wait_for_timeout(300)
+    found = page.evaluate(NEW_PANEL, listed)
+    check("panel: only the listed controls, in its own order", found == ["look", "text", "motion"], found)
+    page.click(".dp-panel-button")
+    page.check("input[name=dp-text][value='150']", force=True)
+    page.reload()
+    page.wait_for_timeout(300)
+    found = page.evaluate(NEW_PANEL, short)
+    check("panel: a saved choice brings its control", found == ["look", "text"], found)
+    page.click(".dp-panel-button")
+    page.check("input[name=dp-text][value='']", force=True)
+    page.reload()
+    page.wait_for_timeout(300)
+    found = page.evaluate(NEW_PANEL, short)
+    check("panel: set back, its control is gone", found == ["look"], found)
+    page.evaluate(NEW_PANEL, {"show": []})
+    left = page.locator("#dp-panel, .dp-panel-button, .dp-panel-line").count()
+    check("panel: an empty list makes no panel and no button", left == 0, left)
+    check("panel: no errors with a list", not page.problems, page.problems[:2])
+    page.context.close()
+
 
 def fallbacks(browser):
     waits["menu.html"] = 1.2

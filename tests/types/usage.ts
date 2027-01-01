@@ -8,6 +8,8 @@ import type { Choices, Setting } from 'depth-ui';
 
 dp.start({ panel: { versions: true } });
 dp.start({ panel: { show: ['look', 'text', 'version'] } });
+const listed = ['look', 'text'] as const;
+dp.start({ panel: { show: listed } });
 // @ts-expect-error: the panel has no control with this name
 dp.start({ panel: { show: ['size'] } });
 dp.setToastTime((message) => 4000 + message.length * 80);

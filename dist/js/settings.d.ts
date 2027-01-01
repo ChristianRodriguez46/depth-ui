@@ -112,6 +112,13 @@ export declare const prefersReducedMotion: () => boolean;
  */
 export declare const themed: (address: string) => string;
 /**
+ * What the page shows for one setting before the visitor chooses: what its own
+ * HTML says, or else the usual value.
+ * @param {string} name - A name from NAMES.
+ * @returns {string} The value, or '' when there is none.
+ */
+export declare const findPageValue: (name: string) => string;
+/**
  * Lists the settings this visitor has saved that differ from what the page's
  * own HTML says. Choosing what the page already shows is no difference.
  * @returns {string[]} Names from NAMES, empty when nothing differs.
