@@ -288,3 +288,12 @@ test('the button that was pressed shows busy, also one outside the form', async 
     await wait(0);
     assert.equal(isBusy(outside), false);
 });
+
+test("the pressed button's name and value go along, and it alone is busy", async () => {
+    const page = sendingPage(button('draft'), button('publish'));
+    const [draft, publish] = page.findAll('button');
+    page.press(publish);
+    assert.equal(page.sends[0].submitter, publish);
+    assert.deepEqual([isBusy(draft), isBusy(publish)], [false, true]);
+    await wait(0);
+});

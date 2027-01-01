@@ -555,6 +555,16 @@ def form_sends_without_saved_button(browser):
     check("form: a button outside the form sends once and shows busy", found["sends"] == 1 and found["busy"] == ["outside"], found)
     if found["sends"]:
         answer("far")
+    page.click("#publish")
+    page.click("#draft", force=True)
+    found = page.evaluate(seen, "two")
+    check("form: the pressed button's value goes along and it alone shows busy",
+          found["sends"] == 1 and found["busy"] == ["publish"] and found["data"] == [["title", ""], ["do", "publish"]], found)
+    answer("two")
+    page.press("#two input", "Enter")
+    found = page.evaluate(seen, "two")
+    check("form: Enter counts as the first button", found["busy"] == ["draft"] and found["data"] == [["title", ""], ["do", "draft"]], found)
+    answer("two")
     check("form: no button is left busy", page.locator("[data-dp-busy]").count() == 0 and not page.problems, page.problems)
     page.context.close()
 

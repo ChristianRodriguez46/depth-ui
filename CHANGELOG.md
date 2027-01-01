@@ -7,6 +7,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 ### Fixes
 
 - A form with `send` now sends when it has no submit button inside, and the button that was pressed shows busy, also one outside with `form="id"`.
+- `send` gets the pressed button's name and value with the answers, so two submit buttons can be told apart.
 
 ## 0.7.0 (2026-12-28)
 

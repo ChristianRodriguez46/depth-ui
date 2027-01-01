@@ -255,7 +255,7 @@ export function enhanceForm(
         button?.setAttribute('aria-disabled', 'true');
         announce('Sending');
         try {
-            await send(new FormData(element));
+            await send(new FormData(element, event.submitter)); // with the pressed button's name and value
             element.dataset.dpState = 'sent';
             status.textContent = sent;
             element.reset();
