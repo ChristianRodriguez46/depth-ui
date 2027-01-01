@@ -52,3 +52,8 @@ dp.enhanceForm(orderForm, {
     // @ts-expect-error: the answer has no such field
     sent: (answer) => answer.total
 });
+
+// onClose gets one of the reasons by name
+dp.toast('Order removed', { onClose: (reason: dp.CloseReason) => reason !== 'action' });
+// @ts-expect-error: not a reason a message closes for
+dp.toast('Saved', { onClose: (reason) => reason === 'gone' });

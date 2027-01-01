@@ -8,6 +8,7 @@ export { toast, setToastTime } from './toast.js';
 export * as settings from './settings-api.js';
 export { isDark, prefersReducedMotion } from './settings.js';
 export { version } from './version.js';
+export type CloseReason = import('./toast.js').CloseReason;
 export type Choices = import('./settings.js').Choices;
 export type Setting = keyof Choices;
 export type DpEventName = import('./events.js').DpEventName;

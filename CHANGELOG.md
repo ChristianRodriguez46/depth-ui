@@ -13,6 +13,7 @@ For pages that update from 0.7.
 
 ### New
 
+- `onClose` on `dp.toast()` runs once when that message is over, with why: `'time'`, `'close'`, `'action'` or `'code'`.
 - Tooltips (`dp-tooltip`, `dp-tooltip-word`): a few words on hover and keyboard focus, closed with Escape. `dp.start()` runs them.
 - Popovers (`dp-popover`, `dp-popover-title`): a small box with real content on the browser's own `popover` attribute, placed like the dropdown menu. It needs no script.
 - `dp.setToastTime()` sets how long timed toasts stay: milliseconds, a function that gets the message, or `null` for the default.

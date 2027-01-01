@@ -1,3 +1,4 @@
+export type CloseReason = 'time' | 'close' | 'action' | 'replaced' | 'code';
 /**
  * Shows a short message in a corner of the screen and reads it out. It stays
  * until the visitor closes it. It closes by itself only when you pass timed, or
@@ -7,6 +8,7 @@
  * pointer or focus is on the toast, and while the tab is hidden.
  * @example dp.toast('Saved', { tone: 'ok' })
  * @example dp.toast('Item removed', { action: { label: 'Undo', onClick: restore } })
+ * @example dp.toast('Order removed', { action: { label: 'Undo', onClick: putBack }, onClose: (reason) => reason !== 'action' && deleteOnServer() })
  * @example dp.toast('Saved', { timed: 8000 }) // closes after 8 seconds
  * @param {string} message - Plain text. It is shown as text, never as HTML.
  * @param {object} [options] - All optional.
@@ -17,8 +19,14 @@
  *   was set), false keeps it. Left out, undefined or null: the page decides. A
  *   number over 2147483647 keeps it. Anything else warns in the console and
  *   keeps it.
+ * @param {((reason: CloseReason) => void) | null} [options.onClose] - Runs once
+ *   when this message is over, with why: 'time', 'close' or 'action' as soon as
+ *   it starts to leave ('action' before the button's onClick), 'code' once
+ *   dp.hide() or your own code has taken it away. It does not run when the
+ *   visitor leaves the page. An error it throws goes to the console, and the
+ *   message still closes. null is as if left out.
  * @returns {HTMLElement} The toast. Close it yourself with dp.hide().
- * @throws {TypeError} When message is empty or not text, or action lacks a label or an onClick function.
+ * @throws {TypeError} When message is empty or not text, action lacks a label or an onClick function, or onClose is not a function.
  */
 export declare function toast(message: string, options?: {
     tone?: 'neutral' | 'ok' | 'danger';
@@ -27,6 +35,7 @@ export declare function toast(message: string, options?: {
         onClick: () => void;
     };
     timed?: boolean | number | null;
+    onClose?: ((reason: CloseReason) => void) | null;
 }): HTMLElement;
 /**
  * Sets how long timed messages stay, from the next toast() on.

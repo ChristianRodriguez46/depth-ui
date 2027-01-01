@@ -14,6 +14,7 @@ import http.server
 import sys
 import threading
 import time
+from html import unescape
 from pathlib import Path
 
 from axe_playwright_python.sync_playwright import Axe
@@ -4200,6 +4201,86 @@ def close(browser):
                 page.context.close()
 
 
+def open_sample(browser, docs_page, sample, **options):
+    """A docs example copied into an empty page: its markup and its script, with our stylesheet"""
+    source = (ROOT / "docs" / docs_page).read_text(encoding="utf-8")
+    found = re.search(rf'data-doc-sample="{sample}"[^>]*><code>(.*?)</code>', source, re.DOTALL)
+    code = unescape(found[1]).replace("./depth-ui/js/", "/dist/js/")
+    body = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>Sample</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/dist/depth-ui.css"></head><body>{code}</body></html>')
+    page = open_page(browser, "sample-copy.html", before=lambda p: p.route("**/sample-copy.html", lambda route: route.fulfill(
+        body=body, content_type="text/html; charset=utf-8")), **options)
+    page.wait_for_timeout(300)
+    return page
+
+
+def toast_reasons(ready, browser):
+    """onClose: when each reason comes, and what is not a reason to run it"""
+    page = ready(before=lambda page: page.clock.install(), reduced_motion="no-preference")
+    page.evaluate("""() => {
+        window.told = [];
+        window.show = (name, options) => dp.toast(name, { ...options, onClose: (reason) => {
+            const item = [...document.querySelectorAll('.dp-toast')].find((one) => one.textContent.includes(name));
+            told.push([name, reason, item ? item.hasAttribute('data-dp-leaving') : 'gone']);
+        } });
+        show('Sample timed', { timed: 2000 });
+        show('Sample closed');
+        window.taken = show('Sample taken out');
+        window.hidden_ = show('Sample hidden');
+    }""")
+    page.clock.run_for(2100)
+    page.locator(".dp-toast", has_text="Sample closed").get_by_role("button", name="Close").click()
+    page.evaluate("() => { taken.remove(); hidden_.getAnimations(); window.done = dp.hide(hidden_); dp.hide(hidden_); }")
+    page.clock.run_for(2000)
+    page.wait_for_timeout(500)
+    found = page.evaluate("told")
+    check("toast: onClose gets time and close as the message starts to leave, code once it is gone",
+          sorted(found) == [["Sample closed", "close", True], ["Sample hidden", "code", "gone"], ["Sample taken out", "code", "gone"], ["Sample timed", "time", True]], found)
+    page.context.close()
+
+    page = ready()
+    found = page.evaluate("""async () => {
+        const told = [];
+        const show = (name) => dp.toast(name, { onClose: (reason) => told.push(`${name} ${reason}`) });
+        const frame = () => new Promise((resolve) => setTimeout(resolve, 60));
+        const inDialog = show('dialog');
+        const dialog = document.body.appendChild(document.createElement('dialog'));
+        dialog.innerHTML = '<button type="button">OK</button>';
+        dialog.showModal();
+        await frame();
+        const moved = dialog.contains(inDialog);
+        dialog.close();
+        await frame();
+        const elsewhere = show('elsewhere');
+        document.querySelector('.doc-main').append(elsewhere);
+        await frame();
+        const before = [...told];
+        elsewhere.remove();
+        await frame();
+        return [moved, before, told];
+    }""")
+    check("toast: a message that moves into a dialog, out again or elsewhere is not gone, until it is taken out", found == [True, [], ["elsewhere code"]], found)
+    page.context.close()
+
+    page = open_sample(browser, "toast.html", "toast-close")
+    remove = page.get_by_role("button", name="Remove order 1042")
+    remove.focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(400)
+    said = page.locator("#dp-status").inner_text()
+    page.get_by_role("button", name="Undo").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(600)
+    undone = [remove.is_visible(), page.locator("#server").inner_text()]
+    remove.click()
+    page.get_by_role("button", name="Close").click()
+    page.wait_for_timeout(600)
+    found = [said, undone, remove.is_visible(), page.locator("#server").inner_text()]
+    check("toast: the docs example for onClose works on an empty page: Undo keeps the order, closing deletes it",
+          found == ["Order 1042 removed", [True, ""], False, "The server was told to delete order 1042."] and not page.problems, (found, page.problems[:2]))
+    page.context.close()
+
+
 def toast(browser):
     """Toasts: the region and its names, narrow and right-to-left screens, keyboard, modal dialogs, motion, time and colors"""
     load = "async () => { window.dp = await import('/dist/js/depth-ui.js') }"
@@ -4516,6 +4597,8 @@ def toast(browser):
         check(f"toast: a very long message opens at its first words, with its close button: {width}px", found[0][:2] == [True, True], found)
         check(f"toast: after several short ones the newest is in view: {width}px", found[1] == [True, True, True], found)
         page.context.close()
+
+    toast_reasons(ready, browser)
 
     folder = SHOTS / "toast"
     folder.mkdir(parents=True, exist_ok=True)
