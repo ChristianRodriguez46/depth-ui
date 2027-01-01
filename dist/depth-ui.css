@@ -5115,7 +5115,8 @@ a.dp-chip {
     .dp-popover {
         position-anchor: auto; /* the button that opened it */
         inset: anchor(bottom) auto auto anchor(left);
-        /* The last two are for a menu wider than the room on either side of its button */
+        /* The last two are for a menu wider than the room on either side of its
+           button. Chrome reads only five. */
         position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --dp-menu-across, --dp-menu-across flip-block;
         margin: var(--dp-space-1) 0;
         /* Half the screen less the button, so it fits on one side or the other and can flip there */
@@ -5146,6 +5147,18 @@ a.dp-chip {
         right: var(--dp-space-2);
         left: var(--dp-space-2);
     }
+
+    /* On a phone on its side, or at 400% zoom, half the screen is too little to
+       read in. A tall one goes to the bottom of the screen, over its button. */
+    @media (max-height: 37.5rem) {
+        .dp-menu,
+        .dp-popover {
+            max-block-size: min(16rem, 100dvh - 2 * var(--dp-space-1));
+            position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --dp-menu-low;
+        }
+    }
+
+    @position-try --dp-menu-low { inset: auto var(--dp-space-2) 0; }
 }
 
 @supports not (top: anchor(bottom)) {

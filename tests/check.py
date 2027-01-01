@@ -7738,6 +7738,25 @@ def popover(browser):
     check_uses(browser, "popover", POPOVER_USES, ".dp-button", start=True)
     check_popover_nesting(browser)
 
+    # A short screen: a phone on its side, or 400% zoom. Half of it is too little to read in.
+    rows = "".join(f"<p>Sample line {number} of a longer text.</p>" for number in range(12))
+    items = "".join(f'<li><button type="button" class="dp-menu-item">Sample action {number}</button></li>' for number in range(12))
+    tall = f"""<div style="padding-block: 4rem"><button type="button" class="dp-button" popovertarget="tall">Text</button>
+        <div class="dp-popover" id="tall" popover role="dialog" aria-label="Sample">{rows}</div>
+        <button type="button" class="dp-button" popovertarget="long">Actions</button><ul class="dp-menu" id="long" popover>{items}</ul></div>"""
+    for width, height, rtl in ((320, 256, False), (700, 340, True)):
+        page = show_fixture(browser, "docs/popover.html", tall, width, rtl=rtl)
+        page.set_viewport_size({"width": width, "height": height})
+        found = {}
+        for name, ident in (("Text", "tall"), ("Actions", "long")):
+            page.get_by_role("button", name=name, exact=True).click()
+            page.wait_for_timeout(300)
+            found[ident] = page.evaluate("(id) => { const at = document.getElementById(id).getBoundingClientRect(); return [at.left, at.top, at.right, at.bottom, at.height].map(Math.round); }", ident)
+            page.keyboard.press("Escape")
+        check(f"popover and menu on a screen of {width} by {height}: tall enough to read in, and all of it on the screen",
+              all(left >= 0 and top >= 0 and right <= width and bottom <= height and tallness >= 200 for left, top, right, bottom, tallness in found.values()), found)
+        page.context.close()
+
     page = part_page(browser, POPOVER_USES, start=True)
     opener, box = page.get_by_role("button", name="Full"), page.locator("#from-button")
     focused = lambda: page.evaluate("document.activeElement.textContent || document.activeElement.getAttribute('aria-label')")

@@ -11,6 +11,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ### Fixes
 
+- On a short screen, such as a phone on its side or at 400% zoom, a dropdown menu can be 16rem tall. It was as low as 84px.
 - The navigation menu and the accessibility panel stay open when focus goes to something around them, or into a popover or menu opened from them, also one written elsewhere in the page.
 
 ## 0.7.0 (2026-12-28)

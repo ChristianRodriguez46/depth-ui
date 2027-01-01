@@ -115,6 +115,7 @@
             "--dp-menu-surface",
             "--dp-menu-danger",
             "--dp-menu-across",
+            "--dp-menu-low",
             "--dp-timeline-fill",
             "--dp-timeline-on",
             "--dp-timeline-rim",
