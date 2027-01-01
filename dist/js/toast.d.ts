@@ -49,8 +49,7 @@ export declare function toast(message: string, options?: {
  * dp.setToastTime(12000); // 12 seconds
  *
  * @example
- * // 30 seconds is short for a very long text, so give it more by its length
+ * // or 30 seconds, and more for a very long text
  * dp.setToastTime((message) => Math.max(30000, message.length * 120));
- * dp.setToastTime(null); // back to 30 seconds
  */
 export declare function setToastTime(time: number | ((message: string) => number) | null): void;

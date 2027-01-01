@@ -3963,6 +3963,12 @@ def toast(browser):
     check("toast: choosing stay keeps one that was counting down", page.locator(".dp-toasts .dp-toast").count() == 1)
     page.context.close()
 
+    page = ready(before=lambda page: page.clock.install())
+    page.evaluate("() => { window.taken = dp.toast('Taken away', { timed: 2000 }); taken.remove(); }")
+    page.clock.run_for(5000)
+    check("toast: one your own code takes away stops counting", not page.evaluate("taken.hasAttribute('hidden') || taken.hasAttribute('data-dp-leaving')"))
+    page.context.close()
+
     # A time of your own: on the message, the default, from setToastTime(), too long for the browser's timer, and wrong
     everything = ["Plain", "Eight seconds", "Site time", "Too long", "Wrong time"]
     lasting = ["Plain", "Too long", "Wrong time"]
