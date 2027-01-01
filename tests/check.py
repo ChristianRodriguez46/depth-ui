@@ -7542,18 +7542,20 @@ def search(browser):
     check("search: a hidden input in the group keeps its value", found == ["shop", "", "scoped"], found)
     page.context.close()
 
-    # The browser's own clear button sits at the end of the text: a click there tells whether it is still drawn
-    page = show_fixture(browser, path, f'<main>{search_box("one", "Oats")}</main>')
+    # The browser's own clear button sits at the end of the text: a click there tells whether it is still drawn.
+    # Firefox has none, so a plain field tells what this browser does.
+    page = show_fixture(browser, path, f'<main>{search_box("one", "Oats")}<input type="search" id="plain" aria-label="Plain" value="Oats"></main>')
     page.evaluate("import('/dist/js/depth-ui.js').then((dp) => { dp.start({ panel: false }); dp.refresh(document.body); })")
     page.wait_for_timeout(200)
-    kept = []
-    for ready in (True, False):
+    kept = {}
+    for name, field, ready in (("plain", "#plain", True), ("with the script", "#one", True), ("without it", "#one", False)):
         page.evaluate("(ready) => document.documentElement.toggleAttribute('data-dp-field-ready', ready)", ready)
-        box = page.locator("#one").evaluate("(one) => { const at = one.getBoundingClientRect(), style = getComputedStyle(one); return [at.right - parseFloat(style.paddingRight) - 6, at.top + at.height / 2]; }")
-        page.mouse.move(*box)
-        page.mouse.click(*box)
-        kept.append(page.evaluate("document.querySelector('#one').value"))
-    check("search: one clear button, not the browser's own beside it, which stays where no script runs", kept == ["Oats", ""], kept)
+        end = page.locator(field).evaluate("(one) => { const at = one.getBoundingClientRect(), style = getComputedStyle(one); return [at.right - parseFloat(style.paddingRight) - 6, at.top + at.height / 2]; }")
+        page.mouse.move(*end)
+        page.mouse.click(*end)
+        kept[name] = page.locator(field).input_value()
+    check("search: one clear button, not the browser's own beside it, which stays where no script runs",
+          kept["with the script"] == "Oats" and kept["without it"] == kept["plain"], kept)
     page.context.close()
 
     # Back: some browsers put the text in again after the scripts ran
