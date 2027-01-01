@@ -22,7 +22,8 @@ export type FormOptions = {
 /**
  * Makes a form check its answers, show each problem next to its field, and
  * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
- * A reset takes the messages, the marks and the state back.
+ * A reset takes the messages, the marks and the state back. A button with
+ * formnovalidate, such as Save draft, sends without the checks.
  * Calling it again on the same form changes its options and adds nothing twice.
  * While it sends, the pressed button shows that it is busy. fetch() does not fail
  * on a 404 or 500, so send must check response.ok and throw, or the form says

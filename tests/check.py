@@ -530,6 +530,46 @@ SEND_FORMS = """async () => {
 }"""
 
 
+# Two forms with an answer missing, one with send() and one that goes to its own action. In each, and outside it, a
+# button that asks for no checks.
+SKIP_FORMS = """async () => {
+    const dp = await import('/dist/js/depth-ui.js');
+    const form = (id) => `<form id="${id}" class="dp-form" action="/never">
+            <div class="dp-field"><label class="dp-label" for="${id}-title">Title</label><input class="dp-input" id="${id}-title" name="title" required></div>
+            <button type="submit" name="do" value="publish" class="dp-button">Publish</button>
+            <button type="submit" name="do" value="draft" formnovalidate class="dp-button">Save draft</button></form>
+        <button type="submit" form="${id}" name="do" value="far" formnovalidate class="dp-button" data-of="${id}">Save from here</button>`;
+    document.body.innerHTML = `<main>${form('sends')}${form('goes')}</main>`;
+    window.went = [];
+    dp.enhanceForm(document.getElementById('sends'), { send: async (data) => void window.went.push(data.get('do')) });
+    dp.enhanceForm(document.getElementById('goes'));
+    document.addEventListener('submit', (event) => {
+        if (event.target.id === 'goes' && !event.defaultPrevented) window.went.push(event.submitter.value);
+        event.preventDefault();
+    });
+}"""
+
+
+def form_button_skips_checks(browser):
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.evaluate(SKIP_FORMS)
+    left = """(id) => { const form = document.getElementById(id); return {
+        went: window.went.splice(0), invalid: form.dataset.dpState === 'invalid' || form.querySelectorAll('[aria-invalid]').length > 0,
+        words: [...form.querySelectorAll('.dp-field-error')].map((line) => line.textContent).join('') }; }"""
+    for form in ("sends", "goes"):
+        inside, outside = page.locator(f"#{form} [value=draft]"), page.locator(f"[data-of={form}]")
+        for name, button, value in (("in the form", inside, "draft"), ("outside it", outside, "far")):
+            page.click(f"#{form} [value=publish]")
+            failed = page.evaluate(left, form)
+            button.click()
+            page.wait_for_timeout(100)
+            found = page.evaluate(left, form)
+            check(f"form: a button that asks for no checks {name} skips them, and only that one: {form}",
+                  failed["went"] == [] and failed["invalid"] and failed["words"] and found == {"went": [value], "invalid": False, "words": ""}, (failed, found))
+    check("form: no errors while skipping the checks", not page.problems, page.problems[:2])
+    page.context.close()
+
+
 def form_sends_without_saved_button(browser):
     page = open_page(browser, SHOP, reduced_motion="reduce")
     page.evaluate(SEND_FORMS)
@@ -621,6 +661,7 @@ def forms(browser):
     field_keeps_old_forms(browser)
     field_ties_what_shows(browser)
     form_sends_without_saved_button(browser)
+    form_button_skips_checks(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)

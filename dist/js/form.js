@@ -183,7 +183,8 @@ function clearProblems(form) {
 /**
  * Makes a form check its answers, show each problem next to its field, and
  * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
- * A reset takes the messages, the marks and the state back.
+ * A reset takes the messages, the marks and the state back. A button with
+ * formnovalidate, such as Save draft, sends without the checks.
  * Calling it again on the same form changes its options and adds nothing twice.
  * While it sends, the pressed button shows that it is busy. fetch() does not fail
  * on a 404 or 500, so send must check response.ok and throw, or the form says
@@ -243,14 +244,18 @@ export function enhanceForm(
         }
     });
 
-    element.addEventListener('reset', (event) => {
-        // While it sends, the state stays: without it, a second press would send again
-        if (event.defaultPrevented || element.dataset.dpState === 'sending') {
-            return;
-        }
+    /** Takes back what a failed try left */
+    const startOver = () => {
         clearProblems(element);
         status.textContent = '';
         delete element.dataset.dpState;
+    };
+
+    element.addEventListener('reset', (event) => {
+        // While it sends, the state stays: without it, a second press would send again
+        if (!event.defaultPrevented && element.dataset.dpState !== 'sending') {
+            startOver();
+        }
     });
 
     element.addEventListener('submit', async (event) => {
@@ -259,7 +264,12 @@ export function enhanceForm(
             return;
         }
         status.textContent = '';
-        const wrong = controlsOf(element).filter(check);
+        // A button with formnovalidate, such as Save draft, asks for no checks
+        const skipsChecks = /** @type {HTMLButtonElement | null} */ (event.submitter)?.formNoValidate;
+        if (skipsChecks) {
+            startOver();
+        }
+        const wrong = skipsChecks ? [] : controlsOf(element).filter(check);
         if (wrong.length) {
             event.preventDefault();
             element.dataset.dpState = 'invalid';

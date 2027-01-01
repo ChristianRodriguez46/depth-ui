@@ -308,6 +308,21 @@ const leftovers = (page) => ({
 });
 const emptyTwice = () => formPage(field(label('Name'), ['input', { 'data-wrong': '' }]), field(label('Phone'), ['input', { 'data-wrong': '' }]));
 
+test('a button with formnovalidate sends without the checks, and takes back what a failed try left', () => {
+    for (const send of [undefined, async () => {}]) {
+        const page = emptyTwice();
+        enhanceForm(page.form, { send });
+        page.submit();
+        assert.equal(leftovers(page).marks, 2);
+        const event = Object.assign(new Event('submit', { cancelable: true }), {
+            submitter: { formNoValidate: true, setAttribute() {}, removeAttribute() {} }
+        });
+        page.form.dispatchEvent(event);
+        assert.equal(event.defaultPrevented, Boolean(send), 'without send it goes to its own action');
+        assert.deepEqual(leftovers(page), { lines: ['', ''], marks: 0, described: [], summary: '', state: send ? 'sending' : null });
+    }
+});
+
 test('reset takes back the messages, the red marks, the summary and the state', () => {
     const page = emptyTwice();
     enhanceForm(page.form);
