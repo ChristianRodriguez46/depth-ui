@@ -15,7 +15,7 @@ feature/<name> ──> development ──> testing ──> main ──> developm
 2. **`development` is tested** on GitHub. If a test fails, it is fixed on `development` and tested again.
 3. **When `development` passes,** it is merged into `testing`, and `testing` is tested.
 4. **If `testing` fails,** the fix is made on a `fix/<name>` branch from `testing` and merged back into `testing`. Test again, and repeat until everything passes.
-5. **When `testing` passes,** the release commit is made on `testing`: the version in `package.json`, the dated `CHANGELOG.md` heading, and `python tools/build.py`, which writes the version into the docs, the README and every CDN link.
+5. **When `testing` passes,** the release commit is made on `testing`: the version in `package.json`, the dated `CHANGELOG.md` heading, and `npm run build`, which writes the version into the docs, the README and every CDN link.
 6. **Once `testing` passes again,** it is merged into `main`. GitHub publishes the release, the zip and the website, and stages the version on npm for a maintainer to approve. Check that the release page and the website show the new version.
 7. **`main` is merged into `development`,** so the next work starts from the released code.
 

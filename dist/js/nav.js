@@ -29,6 +29,64 @@ function measureTabBar(nav, style) {
     }
 }
 
+/** @type {WeakMap<Element, () => void>} Bar -> looks again for the sections its links point at */
+const markers = new WeakMap();
+
+/**
+ * Marks the link of the section in view.
+ * @param {HTMLElement} nav
+ * @returns {() => void} Looks for the sections and links again: watches new ones and lets go of removed ones.
+ */
+function makeSectionMarker(nav) {
+    /** @type {Map<Element, HTMLAnchorElement>} */
+    const sections = new Map();
+    const watcher = new IntersectionObserver(
+        (entries) => {
+            for (const entry of entries) {
+                const link = sections.get(entry.target); // none for one just removed
+                if (entry.isIntersecting) {
+                    link?.setAttribute('aria-current', 'location'); // a place on this page
+                } else {
+                    link?.removeAttribute('aria-current');
+                }
+            }
+        },
+        { rootMargin: '-45% 0px -54% 0px' }
+    ); // a thin line across the middle of the window
+
+    return () => {
+        /** @type {Map<Element, HTMLAnchorElement>} */
+        const found = new Map();
+        for (const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (nav.querySelectorAll('.dp-nav-links a[href^="#"]'))) {
+            const section = document.getElementById(link.hash.slice(1));
+            if (section) {
+                found.set(section, link);
+            }
+        }
+        for (const [section, link] of sections) {
+            if (found.get(section) !== link) {
+                watcher.unobserve(section);
+                link.removeAttribute('aria-current');
+                sections.delete(section);
+            }
+        }
+        for (const [section, link] of found) {
+            if (!sections.has(section)) {
+                sections.set(section, link);
+                watcher.observe(section); // it reports at once whether the section is in view
+            }
+        }
+    };
+}
+
+/**
+ * Brings every started bar up to date with the sections now on the page.
+ * @returns {void}
+ */
+export function followSections() {
+    document.querySelectorAll('.dp-nav').forEach((nav) => markers.get(nav)?.());
+}
+
 /**
  * Starts the navigation bar: closes the phone menu after a choice and marks the
  * link of the section in view. Runs once for each bar.
@@ -70,26 +128,7 @@ export function startNav(nav = pageBar() ?? document.querySelector('.dp-nav')) {
         document.documentElement.style.setProperty('--dp-nav-space', coversTop ? `calc(${end}px + 2rem)` : '1rem');
     }).observe(nav);
 
-    /** @type {Map<Element, HTMLAnchorElement>} */
-    const sections = new Map();
-    for (const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (nav.querySelectorAll('.dp-nav-links a[href^="#"]'))) {
-        const section = document.getElementById(link.hash.slice(1));
-        if (section) {
-            sections.set(section, link);
-        }
-    }
-    const watcher = new IntersectionObserver(
-        (entries) => {
-            for (const entry of entries) {
-                const link = sections.get(entry.target);
-                if (entry.isIntersecting) {
-                    link.setAttribute('aria-current', 'location'); // a place on this page
-                } else {
-                    link.removeAttribute('aria-current');
-                }
-            }
-        },
-        { rootMargin: '-45% 0px -54% 0px' }
-    ); // a thin line across the middle of the window
-    sections.forEach((_link, section) => watcher.observe(section));
+    const follow = makeSectionMarker(nav);
+    markers.set(nav, follow);
+    follow();
 }

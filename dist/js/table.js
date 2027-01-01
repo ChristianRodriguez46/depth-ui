@@ -18,6 +18,8 @@ const ROLES = [
 ];
 
 const listening = new WeakSet();
+/** @type {WeakMap<HTMLTableElement, HTMLTableCellElement>} The header each table was last sorted by */
+const chosen = new WeakMap();
 
 /** @param {Element} element @param {string} selector @returns {Element[]} The matches in element, itself included. */
 const findAll = (element, selector) => [...(element instanceof Element && element.matches(selector) ? [element] : []), ...element.querySelectorAll(selector)];
@@ -89,10 +91,15 @@ function readCell(row, column) {
     return '';
 }
 
-/** @param {HTMLTableCellElement} header Sorts its table by this column, the other way when it already is sorted by it. */
-function sortBy(header) {
+/**
+ * Puts the rows of a header's table in the order of its column. Rows already in
+ * order are not touched, and the row with focus stays where it is while the
+ * others move around it, as a browser takes focus from a row that moves.
+ * @param {HTMLTableCellElement} header
+ * @param {'ascending' | 'descending'} direction
+ */
+function orderRows(header, direction) {
     const table = header.closest('table');
-    const direction = header.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
     const column = findColumn(header);
     const language = /** @type {HTMLElement | null} */ (table.closest('[lang]'))?.lang;
     for (const body of table.tBodies) {
@@ -102,8 +109,25 @@ function sortBy(header) {
             direction,
             language
         );
-        body.append(...order.map((i) => rows[i]));
+        if (order.every((from, to) => from === to)) {
+            continue;
+        }
+        const sorted = order.map((i) => rows[i]);
+        const at = Math.max(
+            0,
+            sorted.findIndex((row) => row.contains(document.activeElement))
+        );
+        sorted[at].before(...sorted.slice(0, at));
+        sorted[at].after(...sorted.slice(at + 1));
     }
+}
+
+/** @param {HTMLTableCellElement} header Sorts its table by this column, the other way when it already is sorted by it. */
+function sortBy(header) {
+    const table = header.closest('table');
+    const direction = header.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+    orderRows(header, direction);
+    chosen.set(table, header);
     for (const row of table.tHead.rows) {
         for (const cell of row.cells) {
             cell.removeAttribute('aria-sort');
@@ -111,6 +135,16 @@ function sortBy(header) {
     }
     header.setAttribute('aria-sort', direction);
     announce(`Sorted by ${header.textContent.trim()}, ${direction}`);
+}
+
+/** @param {Element} table Sorts the rows again by the column the visitor chose, as new ones may have come. */
+function keepSorted(table) {
+    const header = chosen.get(/** @type {HTMLTableElement} */ (table));
+    const direction = /** @type {'ascending' | 'descending' | null} */ (header?.getAttribute('aria-sort'));
+    // the page may have replaced the header, or taken its order back
+    if (direction && table.contains(header)) {
+        orderRows(header, direction);
+    }
 }
 
 /** @param {Event} event */
@@ -150,8 +184,8 @@ function keepRoles(table) {
 
 /**
  * Sets up the tables in a part of the page: listens once for the whole page,
- * adds the sort buttons and names the parts of stacking tables. start() and
- * refresh() use it.
+ * adds the sort buttons, names the parts of stacking tables and sorts new rows
+ * as the visitor chose. start() and refresh() use it.
  * @example startTables(document)
  * @param {Document | Element | DocumentFragment} part
  * @returns {void}
@@ -163,4 +197,7 @@ export function startTables(part) {
     }
     findAll(/** @type {Element} */ (part), 'thead th[data-dp-sort]').forEach(addSortButton);
     findAll(/** @type {Element} */ (part), '.dp-table--stack').forEach(keepRoles);
+    // the part may be a whole table, or only some of its rows
+    const around = /** @type {Element} */ (part).closest?.('table');
+    [...(around ? [around] : []), ...findAll(/** @type {Element} */ (part), 'table')].forEach(keepSorted);
 }
