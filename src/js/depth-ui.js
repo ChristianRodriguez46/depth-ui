@@ -9,7 +9,7 @@
    without scripts of its own can load auto.js instead. */
 import { startSettings } from './settings.js';
 import { startStatus } from './status.js';
-import { startNav } from './nav.js';
+import { startNav, followSections } from './nav.js';
 import { startTabs } from './tabs.js';
 import { startMenu, markMenuButton } from './menu.js';
 import { startTooltip } from './tooltip.js';
@@ -46,6 +46,7 @@ let started = false;
 function setUp(part) {
     const all = (selector) => [...(part instanceof Element && part.matches(selector) ? [part] : []), ...part.querySelectorAll(selector)];
     all('.dp-nav').forEach((nav) => startNav(nav));
+    followSections(); // a section may arrive far from the bar that links to it
     // A tab added to a set that was already there is picked up with its set
     const around = part instanceof Element ? part.parentElement?.closest('.dp-tabs') : null;
     [...(around ? [around] : []), ...all('.dp-tabs')].forEach(startTabs);

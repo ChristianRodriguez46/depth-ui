@@ -513,6 +513,116 @@ def field_structure(browser):
         page.context.close()
 
 
+# Forms to send with no button inside, one outside, and two to choose between. send() waits until the test answers it.
+SEND_FORMS = """async () => {
+    const dp = await import('/dist/js/depth-ui.js');
+    document.body.insertAdjacentHTML('afterbegin', `
+        <form id="none" class="dp-form"><input class="dp-input" name="q" aria-label="Question"></form>
+        <form id="far" class="dp-form"><input class="dp-input" name="q" aria-label="Note"></form>
+        <button type="submit" form="far" id="outside" class="dp-button">Send note</button>
+        <form id="two" class="dp-form"><input class="dp-input" name="title" aria-label="Title">
+            <button type="submit" name="do" value="draft" id="draft" class="dp-button">Save draft</button>
+            <button type="submit" name="do" value="publish" id="publish" class="dp-button">Publish</button></form>`);
+    window.sends = [];
+    for (const id of ['none', 'far', 'two']) {
+        dp.enhanceForm(document.getElementById(id), { send: (data) => new Promise((done) => window.sends.push({ data: [...data], done })) });
+    }
+}"""
+
+
+# Two forms with an answer missing, one with send() and one that goes to its own action. In each, and outside it, a
+# button that asks for no checks.
+SKIP_FORMS = """async () => {
+    const dp = await import('/dist/js/depth-ui.js');
+    const form = (id) => `<form id="${id}" class="dp-form" action="/never">
+            <div class="dp-field"><label class="dp-label" for="${id}-title">Title</label><input class="dp-input" id="${id}-title" name="title" required></div>
+            <button type="submit" name="do" value="publish" class="dp-button">Publish</button>
+            <button type="submit" name="do" value="draft" formnovalidate class="dp-button">Save draft</button></form>
+        <button type="submit" form="${id}" name="do" value="far" formnovalidate class="dp-button" data-of="${id}">Save from here</button>`;
+    document.body.innerHTML = `<main>${form('sends')}${form('goes')}</main>`;
+    window.went = [];
+    dp.enhanceForm(document.getElementById('sends'), { send: async (data) => void window.went.push(data.get('do')) });
+    dp.enhanceForm(document.getElementById('goes'));
+    document.addEventListener('submit', (event) => {
+        if (event.target.id !== 'goes') return;
+        if (!event.defaultPrevented) window.went.push(event.submitter.value);
+        event.preventDefault();
+    });
+}"""
+
+
+def form_button_skips_checks(browser):
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.evaluate(SKIP_FORMS)
+    left = """(id) => { const form = document.getElementById(id); return {
+        went: window.went.splice(0), invalid: form.dataset.dpState === 'invalid' || form.querySelectorAll('[aria-invalid]').length > 0,
+        words: [...form.querySelectorAll('.dp-field-error')].map((line) => line.textContent).join('') }; }"""
+    for form in ("sends", "goes"):
+        inside, outside = page.locator(f"#{form} [value=draft]"), page.locator(f"[data-of={form}]")
+        for name, button, value in (("in the form", inside, "draft"), ("outside it", outside, "far")):
+            page.click(f"#{form} [value=publish]")
+            failed = page.evaluate(left, form)
+            button.click()
+            page.wait_for_timeout(100)
+            found = page.evaluate(left, form)
+            check(f"form: a button that asks for no checks {name} skips them, and only that one: {form}",
+                  failed["went"] == [] and failed["invalid"] and failed["words"] and found == {"went": [value], "invalid": False, "words": ""}, (failed, found))
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.body.innerHTML = `<dialog id="box" class="dp-dialog" aria-label="Sample"><form class="dp-form">
+            <input class="dp-input" name="method" aria-label="Method" required>
+            <button type="submit" class="dp-button">Send</button>
+            <button type="submit" formmethod="dialog" formnovalidate class="dp-button">Cancel</button></form></dialog>`;
+        dp.enhanceForm(document.querySelector('form'), { send: async () => void window.went.push('sent') });
+        document.getElementById('box').showModal();
+    }""")
+    page.get_by_role("button", name="Cancel").click()
+    page.wait_for_timeout(100)
+    found = page.evaluate("[document.getElementById('box').open, went.length]")
+    check("form: Cancel closes its dialog and sends nothing", found == [False, 0], found)
+    check("form: no errors while skipping the checks", not page.problems, page.problems[:2])
+    page.context.close()
+
+
+def form_sends_without_saved_button(browser):
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.evaluate(SEND_FORMS)
+    seen = """(id) => ({ sends: window.sends.length, state: document.getElementById(id).dataset.dpState,
+        busy: [...document.querySelectorAll('[data-dp-busy]')].map((button) => button.id),
+        data: window.sends.at(-1)?.data })"""
+
+    def answer(form):
+        page.evaluate("window.sends.at(-1)?.done()")
+        page.wait_for_selector(f"#{form}[data-dp-state=sent]", timeout=2000)
+        page.evaluate("window.sends.length = 0")
+
+    for form, button in (("none", []), ("far", ["outside"])):
+        page.press(f"#{form} input", "Enter")
+        page.press(f"#{form} input", "Enter")
+        found = page.evaluate(seen, form)
+        check(f"form: Enter sends once, and only the button there is shows busy: {form}", found["sends"] == 1 and found["state"] == "sending" and found["busy"] == button, (found, page.problems))
+        if found["sends"]:
+            answer(form)
+    page.click("#outside")
+    page.click("#outside", force=True)  # it says it is disabled while it sends
+    found = page.evaluate(seen, "far")
+    check("form: a button outside the form sends once and shows busy", found["sends"] == 1 and found["busy"] == ["outside"], found)
+    if found["sends"]:
+        answer("far")
+    page.click("#publish")
+    page.click("#draft", force=True)
+    found = page.evaluate(seen, "two")
+    check("form: the pressed button's value goes along and it alone shows busy",
+          found["sends"] == 1 and found["busy"] == ["publish"] and found["data"] == [["title", ""], ["do", "publish"]], found)
+    answer("two")
+    page.press("#two input", "Enter")
+    found = page.evaluate(seen, "two")
+    check("form: Enter counts as the first button", found["busy"] == ["draft"] and found["data"] == [["title", ""], ["do", "draft"]], found)
+    answer("two")
+    check("form: no button is left busy", page.locator("[data-dp-busy]").count() == 0 and not page.problems, page.problems)
+    page.context.close()
+
+
 def forms(browser):
     # Fields, choices and errors on a deep or spark card take the card's colors and stay readable
     page = open_page(browser, SHOP, reduced_motion="reduce")
@@ -564,6 +674,8 @@ def forms(browser):
     field_structure(browser)
     field_keeps_old_forms(browser)
     field_ties_what_shows(browser)
+    form_sends_without_saved_button(browser)
+    form_button_skips_checks(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)
@@ -2844,8 +2956,29 @@ BAR_BOXES = """(names) => names.map((name) => {
 }).filter(([, over, out]) => over > 0 || out.length)"""
 
 
+def navbar_marks_later_sections(browser):
+    """A section that arrives after the start is marked once refresh() has run"""
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.body.innerHTML = `<nav class="dp-nav" aria-label="Sample"><div class="dp-nav-menu"><ul class="dp-nav-links"><li><a href="#later">Later</a></li></ul></div></nav>
+            <main><div style="block-size: 150vh"></div></main>`;
+        dp.refresh();
+        document.querySelector('main').insertAdjacentHTML('beforeend', '<section id="later" style="block-size: 150vh"><h2>Later</h2></section>');
+        dp.refresh(document.getElementById('later'));
+    }""")
+    link = page.locator(".dp-nav-links a")
+    for name, step, marked in (("in view", "document.getElementById('later').scrollIntoView()", "location"),
+                               ("scrolled away", "scrollTo(0, 0)", None)):
+        page.evaluate(step)
+        page.wait_for_timeout(500)
+        check(f"navbar: a section added later is marked while {name}", link.get_attribute("aria-current") == marked, link.get_attribute("aria-current"))
+    page.context.close()
+
+
 def navbar(browser):
     """The navigation bar's versions: narrow and wide, right to left, large text, forced colors, the tab bar"""
+    navbar_marks_later_sections(browser)
     names = ["nav", "nav-full", "nav-center", "nav-plain", "nav-bottom", "nav-shop", "nav-app"]
     for width, text, direction in ((1280, "", "ltr"), (1280, "", "rtl"), (375, "", "ltr"), (320, "150", "ltr"), (320, "150", "rtl")):
         page = open_page(browser, "docs/navigation.html", width, saved={"text": text}, reduced_motion="reduce")
@@ -4009,6 +4142,26 @@ def toast(browser):
     check("toast: the hand-written examples show without scripts", page.locator("[data-doc-preview] .dp-toast").first.is_visible())
     page.context.close()
 
+    # A message too tall for the corner opens at its first words; short ones keep showing the newest
+    for width, height in ((1280, 800), (320, 568)):
+        page = ready(width, height)
+        found = page.evaluate("""async () => {
+            const shown = (item) => {
+                const region = document.querySelector('.dp-toasts').getBoundingClientRect();
+                const box = item.getBoundingClientRect(), x = item.querySelector('.dp-close').getBoundingClientRect();
+                return [box.top >= region.top - 1, x.top >= region.top - 1 && x.bottom <= region.bottom + 1, box.bottom <= region.bottom + 1];
+            };
+            dp.toast('A first short message');
+            const long = dp.toast('A sample word. '.repeat(270));
+            const first = shown(long);
+            let newest;
+            for (let i = 0; i < 12; i++) newest = dp.toast(`Short message ${i}`);
+            return [first, shown(newest)];
+        }""")
+        check(f"toast: a very long message opens at its first words, with its close button: {width}px", found[0][:2] == [True, True], found)
+        check(f"toast: after several short ones the newest is in view: {width}px", found[1] == [True, True, True], found)
+        page.context.close()
+
     folder = SHOTS / "toast"
     folder.mkdir(parents=True, exist_ok=True)
     for version in ("basic", "rendered"):
@@ -4184,6 +4337,31 @@ def dialog(browser):
                 page.context.close()
 
 
+def table_keeps_sort(browser):
+    """New rows are sorted as the visitor chose, and the row they are in keeps focus and stays chosen"""
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.body.insertAdjacentHTML('afterbegin', `<table class="dp-table" id="sorted"><thead><tr><th scope="col" data-dp-sort>Number</th></tr></thead>
+            <tbody></tbody></table>`);
+        const table = document.getElementById('sorted'), body = table.tBodies[0];
+        const row = (n) => `<tr><td><input type="checkbox" aria-label="Row ${n}" value="${n}"> ${n}</td></tr>`;
+        body.innerHTML = [2, 3, 1].map(row).join('');
+        dp.refresh(table);
+        table.querySelector('.dp-table-sort').click();
+        body.insertAdjacentHTML('beforeend', row(0));
+        const box = body.querySelector('[value="3"]');
+        box.checked = true;
+        box.focus();
+        let left = 0; // a site may save an answer as focus leaves its field
+        box.addEventListener('blur', () => { left += 1; });
+        dp.refresh();
+        return [[...body.rows].map((one) => one.textContent.trim()), document.activeElement === box, box.checked, left];
+    }""")
+    check("table: new rows are sorted again, and focus never leaves the chosen row", found == [["0", "1", "2", "3"], True, True, 0], found)
+    page.context.close()
+
+
 def table(browser):
     """Data tables: aligned numbers, width and spacing, sorting, the sticky header, stacking, right to left and no script"""
     page = open_page(browser, "docs/list.html", reduced_motion="reduce")
@@ -4331,6 +4509,7 @@ def table(browser):
     found = page.evaluate("[document.querySelectorAll('.dp-table-sort').length, document.querySelector('th[data-dp-sort]').textContent]")
     check("table: without script the headers are plain text, with no dead buttons", found == [0, "Customer"], found)
     page.context.close()
+    table_keeps_sort(browser)
 
 
 def sidebar(browser):

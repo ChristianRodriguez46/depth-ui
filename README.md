@@ -54,7 +54,7 @@ Pick one of three ways: the CDN (below), the zip, or npm. They all give you the 
 
 `auto.js` already calls `dp.start()` for you and adds the accessibility panel, so don't call `start()` again. Use `depth-ui.js` instead, and call `dp.start()` yourself, when you want options such as `{ panel: false }` or the Basic / Rendered choice in the panel, or when you want to call the other functions. Without the panel, visitors lose the built-in way to stop the moving effects, so a site that turns it off should offer its own motion switch (`dp.settings.set({ motion: 'off' })`) or keep motion off.
 
-The version is after `@`. `depth-ui@0.7` takes the newest release with that number, so you get fixes but nothing that could break your page. `depth-ui@0.7.0` stays on exactly that release.
+The version is after `@`. `depth-ui@0.7` takes the newest release with that number, so you get fixes but nothing that could break your page. `depth-ui@0.7.1` stays on exactly that release.
 
 **Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest). Make a folder named `depth-ui` in your site and unzip into it. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
 
@@ -213,7 +213,7 @@ dp.start();
 | `dp.isDark()`, `dp.prefersReducedMotion()` | Whether the page is dark now, and whether things should stay still. |
 | `await dp.settled(element, { subtree })` | Waits for an element's transitions and animations to end. At once when motion is off or the tab is hidden; loops are not waited for. |
 | `await dp.hide(element, { said })` | Hides an element after its leaving motion (`data-dp-leaving` while it goes). If focus was inside, it moves on: to the next one when you hide a list item, a table row or something in a grid or tiles, else to the spot where the element was. `said` is what a screen reader hears then. |
-| `dp.version` | The Depth UI version, such as `'0.7.0'`. |
+| `dp.version` | The Depth UI version, such as `'0.7.1'`. |
 
 The parts also send events you can listen for: `dp:select` on a tab's panel when it shows, `dp:dismiss` on what a dismiss button is about to hide (`preventDefault()` keeps it), and `dp:settings` on `document` when a setting changes.
 
