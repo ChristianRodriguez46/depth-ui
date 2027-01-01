@@ -246,3 +246,150 @@ test('a wrong field in a hidden tab panel is shown before it is focused, and one
     assert.deepEqual(asked, [['tabbed', true, false]], 'only the hidden panel is asked to open, before focus moves');
     assert.equal(page.document.activeElement, tabbed);
 });
+
+/** A form that sends, holding a text box and the given buttons, and what send() was given. */
+function sendingPage(...buttons) {
+    const page = formPage(field(['input', {}]), ...buttons);
+    const sends = [];
+    // the real one reads a real form; this one notes which button was pressed
+    globalThis.FormData = class {
+        constructor(_form, submitter) {
+            this.submitter = submitter;
+        }
+    };
+    page.form.elements = page.findAll('input, button');
+    page.form.elements
+        .filter((one) => one.localName === 'button')
+        .forEach((one) => Object.assign(one, { type: 'submit', willValidate: true, validity: { valid: true } }));
+    page.form.reset = () => {};
+    enhanceForm(page.form, { send: async (data) => void sends.push(data) });
+    /** Sends the form as a press of this button does. */
+    const press = (submitter = null) => page.form.dispatchEvent(Object.assign(new Event('submit', { cancelable: true }), { submitter }));
+    return { ...page, sends, press };
+}
+const button = (id) => ['button', { id }, id];
+const isBusy = (element) => element.hasAttribute('data-dp-busy');
+
+test('a form with no submit button of its own still sends', async () => {
+    const page = sendingPage();
+    page.press();
+    page.press();
+    assert.equal(page.sends.length, 1, 'once');
+    await wait(0);
+    assert.equal(page.form.dataset.dpState, 'sent');
+});
+
+test('the button that was pressed shows busy, also one outside the form', async () => {
+    const page = sendingPage();
+    const outside = build(page.document, button('outside'));
+    page.document.body.append(outside);
+    page.press(outside);
+    assert.equal(isBusy(outside), true);
+    await wait(0);
+    assert.equal(isBusy(outside), false);
+});
+
+test("the pressed button's name and value go along, and it alone is busy", async () => {
+    const page = sendingPage(button('draft'), button('publish'));
+    const [draft, publish] = page.findAll('button');
+    page.press(publish);
+    assert.equal(page.sends[0].submitter, publish);
+    assert.deepEqual([isBusy(draft), isBusy(publish)], [false, true]);
+    await wait(0);
+});
+
+/** What a failed check leaves on a form of two fields, and what is left of it. */
+const leftovers = (page) => ({
+    lines: page.findAll('.dp-field-error').map((line) => line.textContent),
+    marks: page.findAll('[aria-invalid]').length,
+    described: page.findAll('input').flatMap(described),
+    summary: page.find('.dp-form-status').textContent,
+    state: page.form.getAttribute('data-dp-state')
+});
+const emptyTwice = () => formPage(field(label('Name'), ['input', { 'data-wrong': '' }]), field(label('Phone'), ['input', { 'data-wrong': '' }]));
+
+test('a button that only closes the dialog around the form, without the checks, sends nothing', async () => {
+    for (const [method, formMethod, sent] of [
+        ['dialog', '', 0],
+        ['post', 'dialog', 0],
+        ['dialog', 'post', 1]
+    ]) {
+        const page = sendingPage();
+        page.form.setAttribute('method', method);
+        const submitter = { formMethod, formNoValidate: true, setAttribute() {}, removeAttribute() {} };
+        const event = Object.assign(new Event('submit', { cancelable: true }), { submitter });
+        page.form.dispatchEvent(event);
+        assert.equal(page.sends.length, sent, `${method} ${formMethod}`);
+        assert.equal(event.defaultPrevented, Boolean(sent), 'the browser closes the dialog');
+        await wait(0);
+    }
+});
+
+test('a button with formnovalidate sends without the checks, and takes back what a failed try left', () => {
+    for (const send of [undefined, async () => {}]) {
+        const page = emptyTwice();
+        enhanceForm(page.form, { send });
+        page.submit();
+        assert.equal(leftovers(page).marks, 2);
+        const event = Object.assign(new Event('submit', { cancelable: true }), {
+            submitter: { formNoValidate: true, setAttribute() {}, removeAttribute() {} }
+        });
+        page.form.dispatchEvent(event);
+        assert.equal(event.defaultPrevented, Boolean(send), 'without send it goes to its own action');
+        assert.deepEqual(leftovers(page), { lines: ['', ''], marks: 0, described: [], summary: '', state: send ? 'sending' : null });
+    }
+});
+
+test('reset takes back the messages, the red marks, the summary and the state', async () => {
+    const page = emptyTwice();
+    enhanceForm(page.form);
+    page.submit();
+    page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    await wait(0);
+    assert.deepEqual(leftovers(page), { lines: ['', ''], marks: 0, described: [], summary: '', state: null });
+});
+
+test('a reset the page stops changes nothing, also when its listener comes last', async () => {
+    const page = emptyTwice();
+    enhanceForm(page.form);
+    page.form.addEventListener('reset', (event) => event.preventDefault());
+    page.submit();
+    page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    await wait(0);
+    assert.equal(leftovers(page).state, 'invalid');
+    assert.equal(leftovers(page).marks, 2);
+});
+
+test('the form emptying itself keeps its sent words, and a later reset takes them back', async () => {
+    const page = sendingPage();
+    page.form.reset = () => page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    page.press();
+    await wait(0);
+    assert.equal(page.form.dataset.dpState, 'sent');
+    assert.equal(page.find('.dp-form-status').textContent, 'Sent. Thank you.');
+    page.form.reset();
+    await wait(0);
+    assert.equal(page.form.getAttribute('data-dp-state'), null);
+    assert.equal(page.find('.dp-form-status').textContent, '');
+});
+
+test('an error line that send() wrote is still there after sending', async () => {
+    const page = sendingPage();
+    page.form.reset = () => page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    enhanceForm(page.form, { send: async () => void (page.find('.dp-field-error').textContent = 'Only 2 left') });
+    page.press();
+    await wait(0);
+    assert.equal(page.form.dataset.dpState, 'sent');
+    assert.equal(page.find('.dp-field-error').textContent, 'Only 2 left');
+});
+
+test('a reset while it sends, or just before, does not let it be sent twice', async () => {
+    const page = sendingPage();
+    enhanceForm(page.form, { send: (data) => new Promise(() => page.sends.push(data)) });
+    page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    page.press();
+    page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    await wait(0);
+    page.press();
+    assert.equal(page.sends.length, 1);
+});

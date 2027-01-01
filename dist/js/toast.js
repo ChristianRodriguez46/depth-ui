@@ -7,10 +7,10 @@ import { hide } from './motion.js';
 
 /** The word a screen reader hears before the message, for each tone */
 const TONES = { neutral: '', ok: 'Done', danger: 'Error' };
-/** How long a timed toast stays, in ms: a start, more for each character, up to a limit */
-const BASE_MS = 5000;
-const CHARACTER_MS = 60;
-const LONGEST_MS = 30000;
+/** How long a timed toast stays when no other time is given, in ms */
+const DEFAULT_TIME_MS = 30_000;
+/** The longest wait setTimeout can hold, in ms. It fires at once past this. */
+const LONGEST_TIMER_MS = 2_147_483_647;
 
 /** @type {HTMLElement | undefined} */
 let region;
@@ -22,6 +22,9 @@ let cameFrom = null;
 const timers = new WeakMap();
 /** @type {string[]} Messages of this moment, read together so none is lost */
 let unsaid = [];
+/** @type {number | ((message: string) => number)} What setToastTime() set, else the default */
+let siteTime = DEFAULT_TIME_MS;
+let isAskingSiteTime = false;
 
 /**
  * @param {string} name @param {string} className @param {string} [text]
@@ -192,6 +195,51 @@ function startTimer(item, ms) {
 /* The page's or the visitor's choice: 'stay', 'timed' or null */
 const chosenTiming = () => document.documentElement.getAttribute('data-dp-toasts');
 
+/** @returns {value is number} */
+const isTime = (value) => Number.isFinite(value) && value > 0;
+
+/* The type is named too, so the text '8000' doesn't read as the number */
+const warnBadTime = (expected, outcome, value) =>
+    console.warn(`[depth-ui] ${expected} a positive number of milliseconds, not this ${typeof value}:`, value, `\n${outcome}.`);
+
+/* The time of a timed message that brings none of its own */
+function readSiteTime(message) {
+    if (typeof siteTime !== 'function') {
+        return siteTime;
+    }
+    // a message the function shows itself would ask the function again, without end
+    if (isAskingSiteTime) {
+        return DEFAULT_TIME_MS;
+    }
+    isAskingSiteTime = true;
+    try {
+        const ms = siteTime(message);
+        if (isTime(ms)) {
+            return ms;
+        }
+        warnBadTime('The function given to setToastTime() must give', 'The toast stays 30 seconds', ms);
+    } catch (error) {
+        console.warn('[depth-ui] The function given to setToastTime() threw, so the toast stays 30 seconds.', error);
+    } finally {
+        isAskingSiteTime = false;
+    }
+    return DEFAULT_TIME_MS;
+}
+
+/* How long the message stays, in ms. Infinity: until it is closed. */
+function findStayTime(message, tone, action, timed) {
+    const choice = chosenTiming();
+    const asked = timed ?? choice === 'timed';
+    if (typeof asked !== 'boolean' && !isTime(asked)) {
+        warnBadTime('toast() takes timed as true, false or', 'The toast stays until it is closed', asked);
+        return Infinity;
+    }
+    if (asked === false || choice === 'stay' || tone === 'danger' || action) {
+        return Infinity;
+    }
+    return asked === true ? readSiteTime(message) : asked;
+}
+
 /** @param {string} text */
 function speak(text) {
     if (!unsaid.length) {
@@ -243,11 +291,16 @@ function buildToast(message, tone, action) {
  * pointer or focus is on the toast, and while the tab is hidden.
  * @example dp.toast('Saved', { tone: 'ok' })
  * @example dp.toast('Item removed', { action: { label: 'Undo', onClick: restore } })
+ * @example dp.toast('Saved', { timed: 8000 }) // closes after 8 seconds
  * @param {string} message - Plain text. It is shown as text, never as HTML.
  * @param {object} [options] - All optional.
  * @param {'neutral' | 'ok' | 'danger'} [options.tone] - 'danger' is for errors. 'neutral' if left out or unknown.
  * @param {{ label: string, onClick: () => void }} [options.action] - One button, such as Undo. Pressing it runs onClick and closes the toast.
- * @param {boolean} [options.timed] - true closes it after a few seconds, longer for longer text; false keeps it.
+ * @param {boolean | number | null} [options.timed] - A number closes it after that many
+ *   milliseconds, true after the time from setToastTime() (30 seconds if none
+ *   was set), false keeps it. Left out, undefined or null: the page decides. A
+ *   number over 2147483647 keeps it. Anything else warns in the console and
+ *   keeps it.
  * @returns {HTMLElement} The toast. Close it yourself with dp.hide().
  * @throws {TypeError} When message is empty or not text, or action lacks a label or an onClick function.
  */
@@ -268,12 +321,44 @@ export function toast(message, options) {
     sizes.observe(region);
     const item = buildToast(message, tone, action);
     region.append(item);
-    region.scrollTop = region.scrollHeight;
+    // down to the newest, but one taller than the region shows its start and its close button
+    region.scrollTop = item.offsetTop;
     speak(TONES[tone] ? `${TONES[tone]}: ${message}` : message);
-    const choice = chosenTiming();
-    const asksForTime = choice !== 'stay' && (timed ?? choice === 'timed') === true;
-    if (asksForTime && tone !== 'danger' && !action) {
-        startTimer(item, Math.min(BASE_MS + message.length * CHARACTER_MS, LONGEST_MS));
+    const stayMs = findStayTime(message, tone, action, timed);
+    if (stayMs <= LONGEST_TIMER_MS) {
+        startTimer(item, stayMs);
     }
     return item;
+}
+
+/**
+ * Sets how long timed messages stay, from the next toast() on.
+ *
+ * It sets how long, never whether: a message is still timed only by timed or
+ * data-dp-toasts="timed", and errors, toasts with an action and the visitor's
+ * choice to keep messages still win. Toasts already showing keep their time.
+ * Short times are hard on slow readers and screen reader users.
+ *
+ * @param {number | ((message: string) => number) | null} time - Milliseconds for
+ *   every timed message, or a function that gets the message text and gives
+ *   them, or null for the default of 30 seconds. A time over 2147483647 keeps
+ *   the message until it is closed. The function is called once for each timed
+ *   message; a toast it shows itself gets 30 seconds. Another value warns in the
+ *   console and sets the default. A function that throws or gives no positive
+ *   number warns, and that message stays 30 seconds.
+ * @returns {void}
+ *
+ * @example
+ * dp.setToastTime(12000); // 12 seconds
+ *
+ * @example
+ * // or 30 seconds, and more for a very long text
+ * dp.setToastTime((message) => Math.max(30000, message.length * 120));
+ */
+export function setToastTime(time) {
+    const isUsable = time === null || typeof time === 'function' || isTime(time);
+    if (!isUsable) {
+        warnBadTime('setToastTime() takes a function, null or', 'The default of 30 seconds is set', time);
+    }
+    siteTime = (isUsable ? time : null) ?? DEFAULT_TIME_MS;
 }

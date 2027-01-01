@@ -5,6 +5,11 @@
  */
 export declare const pageBar: () => HTMLElement | null;
 /**
+ * Brings every started bar up to date with the sections now on the page.
+ * @returns {void}
+ */
+export declare function followSections(): void;
+/**
  * Starts the navigation bar: closes the phone menu after a choice and marks the
  * link of the section in view. Runs once for each bar.
  * @param {HTMLElement | null} [nav] - The .dp-nav element. The page's own bar if left out.

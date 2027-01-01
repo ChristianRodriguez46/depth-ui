@@ -9,9 +9,11 @@
    without scripts of its own can load auto.js instead. */
 import { startSettings } from './settings.js';
 import { startStatus } from './status.js';
-import { startNav } from './nav.js';
+import { startNav, followSections } from './nav.js';
 import { startTabs } from './tabs.js';
 import { startMenu, markMenuButton } from './menu.js';
+import { startTooltip } from './tooltip.js';
+import { startPopovers } from './popover.js';
 import { startRendered, refreshRendered } from './rendered.js';
 import { watchPicture } from './effects/object.js';
 import { startForm } from './form.js';
@@ -28,7 +30,7 @@ export { enhanceForm } from './form.js';
 export { addSettingsPanel } from './panel.js';
 export { announce } from './status.js';
 export { settled, hide } from './motion.js';
-export { toast } from './toast.js';
+export { toast, setToastTime } from './toast.js';
 export * as settings from './settings-api.js';
 export { isDark, prefersReducedMotion } from './settings.js';
 export { version } from './version.js';
@@ -44,6 +46,7 @@ let started = false;
 function setUp(part) {
     const all = (selector) => [...(part instanceof Element && part.matches(selector) ? [part] : []), ...part.querySelectorAll(selector)];
     all('.dp-nav').forEach((nav) => startNav(nav));
+    followSections(); // a section may arrive far from the bar that links to it
     // A tab added to a set that was already there is picked up with its set
     const around = part instanceof Element ? part.parentElement?.closest('.dp-tabs') : null;
     [...(around ? [around] : []), ...all('.dp-tabs')].forEach(startTabs);
@@ -58,7 +61,8 @@ function setUp(part) {
 
 /**
  * Starts everything on the page once: saved settings, the status line for
- * screen readers, the navigation, tabs, forms with data-dp-form, 3D objects, the
+ * screen readers, the navigation, tabs, tooltips,
+ * popovers, forms with data-dp-form, 3D objects, the
  * accessibility panel and Rendered. Calling it again does nothing; use
  * refresh() for content that comes later.
  * @example dp.start()
@@ -78,6 +82,8 @@ export function start(options = {}) {
     startDialogs();
     startSidebar();
     startMenu();
+    startTooltip();
+    startPopovers();
     startTabFocus();
     setUp(document);
     if (options.panel !== false) {

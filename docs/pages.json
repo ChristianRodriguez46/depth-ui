@@ -259,6 +259,18 @@
                     "title": "Dialog",
                     "also": ["overlays", "modal", "popup"],
                     "about": "A box over the page for one task: a question, a form or a side panel."
+                },
+                {
+                    "file": "tooltip.html",
+                    "title": "Tooltip",
+                    "also": ["hint", "help text on hover"],
+                    "about": "A few words of help on a button, an icon, a word or a table head."
+                },
+                {
+                    "file": "popover.html",
+                    "title": "Popover",
+                    "also": ["popup box", "flyout", "bubble"],
+                    "about": "A small box with a heading, words and actions, opened by a button."
                 }
             ]
         },

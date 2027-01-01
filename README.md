@@ -54,7 +54,7 @@ Pick one of three ways: the CDN (below), the zip, or npm. They all give you the 
 
 `auto.js` already calls `dp.start()` for you and adds the accessibility panel, so don't call `start()` again. Use `depth-ui.js` instead, and call `dp.start()` yourself, when you want options such as `{ panel: false }` or the Basic / Rendered choice in the panel, or when you want to call the other functions. Without the panel, visitors lose the built-in way to stop the moving effects, so a site that turns it off should offer its own motion switch (`dp.settings.set({ motion: 'off' })`) or keep motion off.
 
-The version is after `@`. `depth-ui@0.7` takes the newest release with that number, so you get fixes but nothing that could break your page. `depth-ui@0.7.0` stays on exactly that release.
+The version is after `@`. `depth-ui@0.7` takes the newest release with that number, so you get fixes but nothing that could break your page. `depth-ui@0.7.1` stays on exactly that release.
 
 **Rather keep the files on your own site?** Download the zip from the [latest release](https://github.com/ChristianRodriguez46/depth-ui/releases/latest). Make a folder named `depth-ui` in your site and unzip into it. Then replace `https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist/` with `depth-ui/` in the lines above. Your site then works without any other server. Open it through a web server, not by double-clicking the file, because browsers don't load script modules from a plain file. Any simple server works, such as `python -m http.server`.
 
@@ -152,7 +152,7 @@ The library sits in CSS layers, and anything outside a layer beats it. That also
 - **Fill in a form:** [Form](https://christianrodriguez46.github.io/depth-ui/docs/form.html), [Field extras](https://christianrodriguez46.github.io/depth-ui/docs/fields.html), [Search](https://christianrodriguez46.github.io/depth-ui/docs/search.html)
 - **Move around the site:** [Navigation](https://christianrodriguez46.github.io/depth-ui/docs/navigation.html), [Sidebar](https://christianrodriguez46.github.io/depth-ui/docs/sidebar.html), [Breadcrumb](https://christianrodriguez46.github.io/depth-ui/docs/breadcrumb.html), [Pagination](https://christianrodriguez46.github.io/depth-ui/docs/pagination.html), [Steps](https://christianrodriguez46.github.io/depth-ui/docs/steps.html), [Tabs](https://christianrodriguez46.github.io/depth-ui/docs/tabs.html)
 - **Say what's happening:** [Toast](https://christianrodriguez46.github.io/depth-ui/docs/toast.html), [Progress](https://christianrodriguez46.github.io/depth-ui/docs/progress.html), [Spinner](https://christianrodriguez46.github.io/depth-ui/docs/spinner.html), [Loading](https://christianrodriguez46.github.io/depth-ui/docs/loading.html), [Alert](https://christianrodriguez46.github.io/depth-ui/docs/alert.html), [Empty and error states](https://christianrodriguez46.github.io/depth-ui/docs/states.html), [Progress ring](https://christianrodriguez46.github.io/depth-ui/docs/progress-ring.html), [Meter](https://christianrodriguez46.github.io/depth-ui/docs/meter.html)
-- **Show something on top:** [Dialog](https://christianrodriguez46.github.io/depth-ui/docs/dialog.html)
+- **Show something on top:** [Dialog](https://christianrodriguez46.github.io/depth-ui/docs/dialog.html), [Tooltip](https://christianrodriguez46.github.io/depth-ui/docs/tooltip.html), [Popover](https://christianrodriguez46.github.io/depth-ui/docs/popover.html)
 - **Change the look:** [Themes](https://christianrodriguez46.github.io/depth-ui/docs/themes.html), [Depth levels](https://christianrodriguez46.github.io/depth-ui/docs/depth.html), [Motion](https://christianrodriguez46.github.io/depth-ui/docs/motion.html), [3D object](https://christianrodriguez46.github.io/depth-ui/docs/object.html), [Accessibility panel](https://christianrodriguez46.github.io/depth-ui/docs/panel.html)
 
 Each part's page in the [docs](https://christianrodriguez46.github.io/depth-ui/docs/) has a live preview, code to copy and every state. To read them from your own copy, run this in the repo and open `http://localhost:8000/docs/`:
@@ -198,7 +198,7 @@ dp.start();
 
 | Name | What it does |
 |---|---|
-| `dp.start(options)` | Starts everything on the page once: saved settings, the status line for screen readers, navigation, tabs, forms with `data-dp-form`, 3D objects, the accessibility panel and Rendered. `{ panel: { versions: true } }` adds the Basic / Rendered choice to the panel. `{ panel: false }` leaves the panel out; then give visitors your own motion switch (`dp.settings.set({ motion: 'off' })`) or keep motion off. |
+| `dp.start(options)` | Starts everything on the page once: saved settings, the status line for screen readers, navigation, tabs, tooltips, popovers, forms with `data-dp-form`, 3D objects, the accessibility panel and Rendered. `{ panel: { versions: true } }` adds the Basic / Rendered choice to the panel. `{ panel: false }` leaves the panel out; then give visitors your own motion switch (`dp.settings.set({ motion: 'off' })`) or keep motion off. |
 | `dp.refresh(part)` | Sets up content added after `start()`: navigation, tabs, menu buttons, forms with `data-dp-form`, fields, tables, `data-dp-dismiss` buttons, 3D objects and the Rendered effects. Call it once the content is on the page, as often as you like. Without `part` it does the whole page. It also stops the effects of parts you took off the page. |
 | `dp.fill(element, { name, source, skeleton, render, isEmpty, count })` | Loads content into a region, with a skeleton, the empty state and the error state. |
 | `dp.showState(element, state)` | Sets a region to `'loading'`, `'ready'`, `'empty'` or `'error'` by hand. |
@@ -207,13 +207,14 @@ dp.start();
 | `dp.skeletons.cards()`, `.list()`, `.table()`, `.form()`, `.nav()`, `.gallery()`, `.hero()` | Ready-made skeletons. |
 | `dp.enhanceForm(form, { send, sent, failed })` | Checks a form's answers in the page and shows sending, sent and failed. |
 | `dp.addSettingsPanel(options)` | Adds the accessibility panel, if `start()` left it out. |
-| `dp.toast(message, { tone, action, timed })` | Shows a short message in a corner and reads it out. It stays until it is closed, unless you pass `timed: true` or the `toasts` setting is `'timed'`. An error, or a toast with an `action` such as Undo, always stays. |
+| `dp.toast(message, { tone, action, timed })` | Shows a short message in a corner and reads it out. It stays until it is closed, unless you pass `timed` (`true` or milliseconds) or the `toasts` setting is `'timed'`. An error, or a toast with an `action` such as Undo, always stays. |
+| `dp.setToastTime(time)` | Sets how long timed toasts stay: milliseconds, a function of the message, or `null` for the default of 30 seconds. |
 | `dp.announce(message)` | Reads a short message out to screen readers, from inside an open modal dialog too. |
 | `dp.settings.get(name)`, `.set(choices)`, `.reset()` | Reads and changes the visitor's settings, such as theme, look, text size and motion. `toasts` is `'stay'` to keep every toast until it is closed, or `'timed'` to let them close by themselves. |
 | `dp.isDark()`, `dp.prefersReducedMotion()` | Whether the page is dark now, and whether things should stay still. |
 | `await dp.settled(element, { subtree })` | Waits for an element's transitions and animations to end. At once when motion is off or the tab is hidden; loops are not waited for. |
 | `await dp.hide(element, { said })` | Hides an element after its leaving motion (`data-dp-leaving` while it goes). If focus was inside, it moves on: to the next one when you hide a list item, a table row or something in a grid or tiles, else to the spot where the element was. `said` is what a screen reader hears then. |
-| `dp.version` | The Depth UI version, such as `'0.7.0'`. |
+| `dp.version` | The Depth UI version, such as `'0.7.1'`. |
 
 The parts also send events you can listen for: `dp:select` on a tab's panel when it shows, `dp:dismiss` on what a dismiss button is about to hide (`preventDefault()` keeps it), and `dp:settings` on `document` when a setting changes.
 

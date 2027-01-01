@@ -16,12 +16,12 @@ import { announce } from './status.js';
 const forms = new WeakMap(); // form -> its newest options; the listeners go on once
 
 /**
- * The controls of a form that the browser checks, without its submit button.
+ * The controls of a form that the browser checks, without its submit buttons.
  * @param {HTMLFormElement} form
- * @param {Element | null} button - The submit button.
  * @returns {Control[]}
  */
-const controlsOf = (form, button) => /** @type {Control[]} */ ([...form.elements]).filter((control) => control.willValidate && control !== button);
+const controlsOf = (form) =>
+    /** @type {Control[]} */ ([...form.elements]).filter((control) => control.willValidate && !['submit', 'image'].includes(control.type));
 
 /** @param {Control} control @returns {string} The message, or '' when the answer is fine. */
 function problem(control) {
@@ -159,9 +159,23 @@ function check(control) {
     return message;
 }
 
+/** @param {HTMLFormElement} form Takes off every message and red mark, as for answers nobody has checked. */
+function clearProblems(form) {
+    for (const control of /** @type {Control[]} */ ([...form.elements])) {
+        control.removeAttribute('aria-invalid');
+        const field = findField(control);
+        const line = field && findOwn(field, '.dp-field-error')[0];
+        if (line) {
+            line.textContent = '';
+            // a group points to its message itself
+            setDescribed(field.matches('fieldset') ? field : control, line.id, false);
+        }
+    }
+}
+
 /**
  * @typedef {object} FormOptions
- * @property {(data: FormData) => Promise<unknown>} [send] - Sends the answers. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
+ * @property {(data: FormData) => Promise<unknown>} [send] - Sends the answers, with the pressed button's name and value. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
  * @property {string} [sent] - The message after sending. 'Sent. Thank you.' if left out.
  * @property {string} [failed] - The message when sending fails. The answers always stay.
  */
@@ -169,12 +183,24 @@ function check(control) {
 /**
  * Makes a form check its answers, show each problem next to its field, and
  * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
+ * A reset takes the messages, the marks and the state back. A button with
+ * formnovalidate, such as Save draft, sends without the checks. Where its method
+ * is dialog, such as Cancel, it only closes the dialog.
  * Calling it again on the same form changes its options and adds nothing twice.
- * @example dp.enhanceForm(document.querySelector('form'), { send: (data) => fetch('/order', { method: 'POST', body: data }) })
+ * While it sends, the pressed button shows that it is busy. fetch() does not fail
+ * on a 404 or 500, so send must check response.ok and throw, or the form says
+ * "Sent" when the server refused.
  * @param {HTMLFormElement} element - The form to check and send.
  * @param {FormOptions} [options] - How it sends, and what it says afterwards.
  * @returns {void}
  * @throws {TypeError} When element is not a form.
+ * @example
+ * dp.enhanceForm(document.querySelector('form'), {
+ *     send: async (data) => {
+ *         const response = await fetch('/order', { method: 'POST', body: data });
+ *         if (!response.ok) throw new Error(`The server answered ${response.status}`);
+ *     }
+ * })
  */
 export function enhanceForm(
     element,
@@ -189,7 +215,6 @@ export function enhanceForm(
     if (already) {
         return;
     }
-    const button = element.querySelector('[type="submit"], button:not([type])');
     let status = element.querySelector('.dp-form-status');
     if (!status) {
         status = document.createElement('p');
@@ -210,7 +235,7 @@ export function enhanceForm(
             return;
         }
         // This asks the controls, not the error lines: a control outside .dp-field has no line
-        const wrong = controlsOf(element, button).filter((control) => !control.validity.valid);
+        const wrong = controlsOf(element).filter((control) => !control.validity.valid);
         if (!wrong.length) {
             // Every answer is right, so the form stops being invalid and the summary goes
             status.textContent = '';
@@ -220,13 +245,40 @@ export function enhanceForm(
         }
     });
 
+    const isSending = () => element.dataset.dpState === 'sending';
+    /** Takes back what a failed try left */
+    const startOver = () => {
+        clearProblems(element);
+        status.textContent = '';
+        delete element.dataset.dpState;
+    };
+
+    element.addEventListener('reset', (event) => {
+        // While it sends, the state stays: without it, a second press would send again
+        if (isSending()) {
+            return;
+        }
+        // a listener that comes after this one can still stop the reset
+        setTimeout(() => event.defaultPrevented || isSending() || startOver());
+    });
+
     element.addEventListener('submit', async (event) => {
-        if (element.dataset.dpState === 'sending') {
+        if (isSending()) {
             event.preventDefault();
             return;
         }
         status.textContent = '';
-        const wrong = controlsOf(element, button).filter(check);
+        // A button with formnovalidate, such as Save draft, asks for no checks
+        const pressed = /** @type {HTMLButtonElement | null} */ (event.submitter);
+        const skipsChecks = pressed?.formNoValidate;
+        if (skipsChecks) {
+            startOver();
+            // form.method could be a field with that name
+            if ((pressed.formMethod || element.getAttribute('method'))?.toLowerCase() === 'dialog') {
+                return; // a Cancel: the browser closes the dialog, and nothing is sent
+            }
+        }
+        const wrong = skipsChecks ? [] : controlsOf(element).filter(check);
         if (wrong.length) {
             event.preventDefault();
             element.dataset.dpState = 'invalid';
@@ -250,22 +302,24 @@ export function enhanceForm(
         }
         event.preventDefault();
         element.dataset.dpState = 'sending';
-        button.setAttribute('data-dp-busy', '');
-        button.setAttribute('aria-disabled', 'true');
+        // A script's requestSubmit() presses none, so the first one stands in. A form may have none at all.
+        const button = pressed ?? [...element.elements].find((one) => /** @type {HTMLButtonElement} */ (one).type === 'submit');
+        button?.setAttribute('data-dp-busy', '');
+        button?.setAttribute('aria-disabled', 'true');
         announce('Sending');
         try {
-            await send(new FormData(element));
+            await send(new FormData(element, pressed)); // with the pressed button's name and value
+            element.reset(); // still 'sending', so it clears no words: send() may have written some
             element.dataset.dpState = 'sent';
             status.textContent = sent;
-            element.reset();
         } catch (error) {
             console.error('[depth-ui] Sending the form failed.', error);
             element.dataset.dpState = 'error';
             status.textContent = failed;
         }
         element.querySelectorAll('.dp-field').forEach(describeField); // send() may have shown an error of its own
-        button.removeAttribute('data-dp-busy');
-        button.removeAttribute('aria-disabled');
+        button?.removeAttribute('data-dp-busy');
+        button?.removeAttribute('aria-disabled');
         announce(status.textContent);
     });
 }

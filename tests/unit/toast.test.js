@@ -24,7 +24,7 @@ globalThis.MutationObserver = class {
         };
     }
 };
-const { toast } = await import('../../src/js/toast.js');
+const { toast, setToastTime } = await import('../../src/js/toast.js');
 const { hide } = await import('../../src/js/motion.js');
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -40,6 +40,8 @@ beforeEach(async () => {
     for (const item of toasts()) await hide(item);
     for (const item of toasts()) item.remove();
     page.documentElement.removeAttribute('data-dp-toasts');
+    page.hidden = false;
+    setToastTime(null);
     page.activeElement = page.body;
 });
 
@@ -206,9 +208,9 @@ test('timed: false keeps it on a page that asks for timed ones', async (t) => {
 
 test('the time stands still under the pointer and focus, and is counted once', async (t) => {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
-    const item = toast('Saved', { timed: true }); // 5000 + 5 * 60
+    const item = toast('Saved', { timed: true });
     const send = (type) => item.dispatchEvent(new Event(type));
-    t.mock.timers.tick(4000);
+    t.mock.timers.tick(29000);
     send('pointerenter');
     send('focusin');
     t.mock.timers.tick(60000);
@@ -216,7 +218,7 @@ test('the time stands still under the pointer and focus, and is counted once', a
     t.mock.timers.tick(60000);
     assert.notEqual(item.parentNode, null, 'focus is still on it');
     send('focusout');
-    t.mock.timers.tick(1200);
+    t.mock.timers.tick(900);
     assert.equal(item.hasAttribute('data-dp-leaving'), false);
     t.mock.timers.tick(100);
     await settle();
@@ -231,7 +233,9 @@ test('the time stands still while the tab is hidden', async (t) => {
     assert.notEqual(item.parentNode, null);
     page.hidden = false;
     page.dispatchEvent(new Event('visibilitychange'));
-    t.mock.timers.tick(5300);
+    t.mock.timers.tick(29999);
+    assert.equal(item.hasAttribute('data-dp-leaving'), false);
+    t.mock.timers.tick(1);
     await settle();
     assert.equal(item.parentNode, null);
 });
@@ -239,10 +243,6 @@ test('the time stands still while the tab is hidden', async (t) => {
 test('options that are not an object are ignored', () => {
     assert.equal(toast('Saved', 'danger').className, 'dp-toast');
 });
-
-for (const timed of ['yes', 1, {}]) {
-    test(`timed: ${JSON.stringify(timed)} is not true, so the toast stays`, async (t) => assert.equal(await stays(t, { timed }), true));
-}
 
 test('focus does not fall to <body> when the element it came from is gone', async () => {
     const item = toast('Saved');
@@ -285,11 +285,239 @@ test('choosing stay keeps a toast that was counting down', (t) => {
     assert.equal(item.hasAttribute('data-dp-leaving'), false);
 });
 
-test('a long message stays longer, up to 30 seconds', (t) => {
+test('a timed message stays 30 seconds, however long its text', (t) => {
+    const short = showOnClock(t);
+    const long = toast('x'.repeat(1000), { timed: true });
+    assertClosesAfter(t, short, DEFAULT_MS);
+    assert.equal(isLeaving(long), true);
+});
+
+/** Shows a toast with the clock stopped */
+function showOnClock(t, message = 'Saved', options = { timed: true }) {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
-    const item = toast('x'.repeat(1000), { timed: true }); // 5000 + 1000 * 60, held to 30000
-    t.mock.timers.tick(29999);
-    assert.equal(item.hasAttribute('data-dp-leaving'), false);
+    return toast(message, options);
+}
+
+const isLeaving = (item) => item.hasAttribute('data-dp-leaving') || !item.parentNode;
+
+/* Call with no time passed since the toast was shown */
+function assertClosesAfter(t, item, ms) {
+    t.mock.timers.tick(ms - 1);
+    assert.equal(isLeaving(item), false, `still there just before ${ms} ms`);
     t.mock.timers.tick(1);
-    assert.equal(item.hasAttribute('data-dp-leaving'), true);
+    assert.equal(isLeaving(item), true, `closing at ${ms} ms`);
+}
+
+const DEFAULT_MS = 30000;
+
+test('a number times that message, also where the page asks for none', (t) => {
+    assertClosesAfter(t, showOnClock(t, 'Saved', { timed: 8000 }), 8000);
+});
+
+for (const timed of [undefined, null]) {
+    test(`timed: ${timed} is the same as leaving it out`, (t) => {
+        const warn = t.mock.method(console, 'warn', () => {});
+        const kept = showOnClock(t, 'Saved', { timed });
+        t.mock.timers.tick(600000);
+        assert.equal(isLeaving(kept), false);
+        page.documentElement.setAttribute('data-dp-toasts', 'timed');
+        assertClosesAfter(t, toast('Saved', { timed }), DEFAULT_MS);
+        assert.equal(warn.mock.callCount(), 0);
+    });
+}
+
+const BAD_TIMES = ['8000', 'yes', '', 0, -1, NaN, Infinity, {}, Object.create(null), () => 100, 10n, Symbol('time')];
+
+/** Shows a toast with a wrong time and checks that it warns once and stays */
+function assertStaysWithWarning(t, timed) {
+    const warn = t.mock.method(console, 'warn', () => {});
+    const item = showOnClock(t, 'Saved', { timed });
+    assert.equal(warn.mock.callCount(), 1);
+    const [message, value, outcome] = warn.mock.calls[0].arguments;
+    assert.match(message, new RegExp(`true, false or a positive number of milliseconds, not this ${typeof timed}:$`));
+    assert.match(outcome, /stays until it is closed/);
+    assert.ok(Object.is(value, timed), 'the warning carries the value');
+    t.mock.timers.tick(600000);
+    assert.equal(isLeaving(item), false);
+}
+
+for (const timed of BAD_TIMES) {
+    test(`timed as a bad ${typeof timed} (${typeof timed === 'object' ? 'object' : String(timed)}) warns once and stays on a timed page`, (t) => {
+        page.documentElement.setAttribute('data-dp-toasts', 'timed');
+        assertStaysWithWarning(t, timed);
+    });
+}
+
+test('a bad time on a message keeps it, also when a time is set for the site', (t) => {
+    setToastTime(12000);
+    assertStaysWithWarning(t, '8000');
+});
+
+test('setToastTime changes what true and a timed page use, not a message with its own number', (t) => {
+    setToastTime(12000);
+    assertClosesAfter(t, showOnClock(t), 12000);
+    page.documentElement.setAttribute('data-dp-toasts', 'timed');
+    assertClosesAfter(t, toast('Saved'), 12000);
+    assertClosesAfter(t, toast('Saved', { timed: 2000 }), 2000);
+});
+
+test('setToastTime does not time a message by itself', async (t) => {
+    setToastTime(1000);
+    assert.equal(await stays(t), true);
+});
+
+test('setToastTime between two messages, and while one shows', (t) => {
+    const first = showOnClock(t);
+    setToastTime(9000);
+    assertClosesAfter(t, toast('Saved', { timed: true }), 9000);
+    assert.equal(isLeaving(first), false, 'it keeps the time it had');
+    t.mock.timers.tick(DEFAULT_MS - 9000);
+    assert.equal(isLeaving(first), true);
+    setToastTime(null);
+    assertClosesAfter(t, toast('Saved', { timed: true }), DEFAULT_MS);
+});
+
+test('setToastTime before the first toast of a page', async (t) => {
+    const fresh = await import('../../src/js/toast.js?before-first');
+    fresh.setToastTime(7000);
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const item = fresh.toast('Saved', { timed: true });
+    assertClosesAfter(t, item, 7000);
+    await settle();
+    item.parentNode?.remove();
+});
+
+test('the function gets the message text and is called once for each timed message', (t) => {
+    const work = t.mock.fn((message) => message.length * 1000);
+    setToastTime(work);
+    const item = showOnClock(t, 'Saved', { tone: 'ok', timed: true });
+    assert.deepEqual(
+        work.mock.calls.map((call) => call.arguments),
+        [['Saved']]
+    );
+    assertClosesAfter(t, item, 5000);
+});
+
+test('the function is not asked about a message that stays or brings its own time', (t) => {
+    const work = t.mock.fn(() => 1000);
+    setToastTime(work);
+    toast('Saved');
+    toast('Saved', { timed: false });
+    toast('Saved', { timed: 2000 });
+    toast('Failed', { timed: true, tone: 'danger' });
+    toast('Removed', { timed: true, action: { label: 'Undo', onClick() {} } });
+    page.documentElement.setAttribute('data-dp-toasts', 'stay');
+    toast('Saved', { timed: true });
+    assert.equal(work.mock.callCount(), 0);
+});
+
+for (const [what, work] of [
+    [
+        'throws',
+        () => {
+            throw new Error('sample');
+        }
+    ],
+    ['gives text', () => '8000'],
+    ['gives nothing', () => undefined],
+    ['gives 0', () => 0],
+    ['gives Infinity', () => Infinity],
+    ['gives a promise', async () => 8000]
+]) {
+    test(`a function that ${what} warns once and it stays 30 seconds`, (t) => {
+        const warn = t.mock.method(console, 'warn', () => {});
+        setToastTime(work);
+        const item = showOnClock(t);
+        assert.equal(warn.mock.callCount(), 1);
+        assertClosesAfter(t, item, DEFAULT_MS);
+    });
+}
+
+for (const time of [undefined, '8000', 0, -5, NaN, Infinity, {}]) {
+    test(`setToastTime(${typeof time === 'object' ? 'object' : String(time)}) warns and sets 30 seconds back`, (t) => {
+        const warn = t.mock.method(console, 'warn', () => {});
+        setToastTime(9000);
+        setToastTime(time);
+        assert.equal(warn.mock.callCount(), 1);
+        assertClosesAfter(t, showOnClock(t), DEFAULT_MS);
+    });
+}
+
+for (const [what, set, timed] of [
+    ['a message', null, 2147483648],
+    ['the site', 1e12, true],
+    ['the function', () => Number.MAX_VALUE, true]
+]) {
+    test(`a time from ${what} too long for a timer keeps the message, with no warning`, async (t) => {
+        const warn = t.mock.method(console, 'warn', () => {});
+        setToastTime(set);
+        const scheduled = t.mock.method(globalThis, 'setTimeout');
+        const item = toast('Saved', { timed });
+        assert.equal(scheduled.mock.calls.filter((call) => call.arguments[1] > 1000).length, 0, 'no timer');
+        assert.equal(isLeaving(item), false);
+        assert.equal(warn.mock.callCount(), 0);
+    });
+}
+
+test('the longest time a timer holds is still counted', (t) => {
+    assertClosesAfter(t, showOnClock(t, 'Saved', { timed: 2147483647 }), 2147483647);
+});
+
+test('setToastTime inside its own function leaves this message its time', (t) => {
+    setToastTime(() => {
+        setToastTime(20000);
+        return 3000;
+    });
+    assertClosesAfter(t, showOnClock(t), 3000);
+    assertClosesAfter(t, toast('Saved', { timed: true }), 20000);
+});
+
+test('a toast the function shows itself gets 30 seconds, and does not ask it again', (t) => {
+    let inner;
+    const work = t.mock.fn(() => {
+        inner = toast('Working out', { timed: true });
+        return 1000;
+    });
+    setToastTime(work);
+    const outer = showOnClock(t);
+    assert.equal(work.mock.callCount(), 1);
+    assertClosesAfter(t, outer, 1000);
+    t.mock.timers.tick(DEFAULT_MS - 1001);
+    assert.equal(isLeaving(inner), false);
+    t.mock.timers.tick(1);
+    assert.equal(isLeaving(inner), true);
+    toast('Saved', { timed: true });
+    assert.equal(work.mock.callCount(), 2, 'the next message asks again');
+});
+
+test('the time given by a number stands still under the pointer, with focus and in a hidden tab', (t) => {
+    const item = showOnClock(t, 'Saved', { timed: 2000 });
+    const send = (type) => item.dispatchEvent(new Event(type));
+    const setHidden = (hidden) => {
+        page.hidden = hidden;
+        page.dispatchEvent(new Event('visibilitychange'));
+    };
+    t.mock.timers.tick(500);
+    send('pointerenter');
+    send('focusin');
+    setHidden(true);
+    t.mock.timers.tick(60000);
+    send('pointerleave');
+    send('focusout');
+    t.mock.timers.tick(60000);
+    assert.equal(isLeaving(item), false, 'the tab is still hidden');
+    setHidden(false);
+    assertClosesAfter(t, item, 1500);
+});
+
+// One taken away by your own remove() is checked in the browser: this page's observer doesn't see it
+test('a message hidden halfway by dp.hide() stops counting', async (t) => {
+    const item = showOnClock(t, 'Saved', { timed: 2000 });
+    t.mock.timers.tick(1000);
+    await hide(item);
+    await settle();
+    item.removeAttribute('hidden'); // a clock still running would hide it again
+    t.mock.timers.tick(5000);
+    await settle();
+    assert.equal(item.hasAttribute('hidden') || item.hasAttribute('data-dp-leaving'), false);
 });

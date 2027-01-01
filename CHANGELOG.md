@@ -4,13 +4,43 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 ## Unreleased
 
+### What looks or works differently
+
+For pages that update from 0.7.
+
+- A timed toast stays 30 seconds by default. Before, it was 5 seconds plus 60 ms for each character, up to 30 seconds.
+- A positive number as `timed` now closes the toast after that many milliseconds. Before, the toast stayed.
+
 ### New
 
+- Tooltips (`dp-tooltip`, `dp-tooltip-word`): a few words on hover and keyboard focus, closed with Escape. `dp.start()` runs them.
+- Popovers (`dp-popover`, `dp-popover-title`): a small box with real content on the browser's own `popover` attribute, placed like the dropdown menu. It needs no script.
+- `dp.setToastTime()` sets how long timed toasts stay: milliseconds, a function that gets the message, or `null` for the default.
+- `timed` also takes a number of milliseconds, which times that toast, also without `data-dp-toasts` on the page.
 - A search box (`dp-search`) for a bar or above a list, with a button that empties it (`data-dp-search-clear`).
 
 ### Fixes
 
+- On a short screen, such as a phone on its side or at 400% zoom, a dropdown menu can be 16rem tall. It was as low as 84px.
+- The navigation menu and the accessibility panel stay open when focus goes to something around them, or into a popover or menu opened from them, also one written elsewhere in the page.
 - After the browser's Back button, a character counter (`dp-field-count`) shows the count of the text that came back. Chrome showed 0.
+
+## 0.7.1 (2027-01-01)
+
+Fixes for forms, tables, messages and the navigation bar. Nothing to change in your HTML: load 0.7.1, or keep `@0.7` in the CDN links and it comes by itself.
+
+If you copied the `dp.enhanceForm()` example from the docs, change your copy too: check `response.ok` and throw when it is false, as the new example does. Without that, a form says "Sent" when the server refused.
+
+### Fixes
+
+- A form with `send` now sends when it has no submit button inside, and the button that was pressed shows busy, also one outside with `form="id"`.
+- `send` gets the pressed button's name and value with the answers, so two submit buttons can be told apart.
+- A submit button with `formnovalidate`, such as "Save draft", sends without the checks. One that only closes a dialog, such as "Cancel", sends nothing.
+- `dp.refresh()` sorts a table's new rows by the column the visitor chose. Focus and the chosen rows stay.
+- A very long toast opens at its first words, with its close button in view.
+- A reset button now also clears a form's error messages, red marks, summary and state.
+- After `dp.refresh()` the navigation also marks sections added later, and stops watching removed ones.
+- The `dp.enhanceForm()` example now checks `response.ok`: copied as it was, it said "Sent" when the server refused.
 
 ## 0.7.0 (2026-12-28)
 

@@ -26,7 +26,11 @@ Where everything is.
 | Tabs | `src/css/components/tabs.css`, `src/js/tabs.js`, `docs/tabs.html`, `tests/unit/tabs.test.js` |
 | Pagination and steps | `src/css/components/pagination.css` and `steps.css`, `docs/pagination.html`, `docs/steps.html` |
 | Table sorting and stacking | `src/js/table.js`, `src/css/components/list.css` |
+| Popovers | `src/css/components/popover.css`, `src/js/popover.js`, `docs/popover.html` |
+| Tooltips | `src/css/components/tooltip.css`, `src/js/tooltip.js`, `docs/tooltip.html` |
 | Dropdown menus | `src/css/components/menu.css`, `src/js/menu.js`, `docs/menu.html` |
+| The surface, placing and motion of the menu and the popover | `src/css/components/popover.css` |
+| Toasts and how long they stay | `src/js/toast.js`, `src/css/components/toast.css`, `docs/toast.html` |
 | Alerts and banners; the tones they share with toasts | `src/css/components/alert.css`, `src/css/components/tone.css` (`src/js/dialog.js` closes one), `docs/alert.html` |
 | Empty and error messages | `src/css/components/state.css`, `docs/states.html` |
 | Progress bar and ring, meter | `src/css/components/progress.css`, `src/css/components/meter.css`, `docs/progress-ring.html`, `docs/meter.html` |
