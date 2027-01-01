@@ -11,20 +11,21 @@
 
     /* Two buttons at the end still fit on the line of a phone's search */
     & .dp-input-group > .dp-input { flex-basis: 4rem; }
+
+    /* Safari can draw a search field its own way, without the padding. Only in
+       here: a search field on its own looks as it always did. */
+    & .dp-input[type="search"] {
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    & .dp-input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 }
 
 :where(.dp-card--deep, .dp-card--spark) .dp-search .dp-input-group { color: inherit; }
 
 /* Beside the links of a bar it takes its own short width, not the whole bar */
 .dp-nav-actions > .dp-search { flex: 0 1 max-content; }
-
-/* Safari draws a search field its own way and leaves out the padding */
-.dp-input[type="search"] {
-    -webkit-appearance: none;
-    appearance: none;
-}
-
-.dp-input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 
 /* Where the page has its own button for emptying the field, and the script runs
    it, the browser's own would be a second one. Without the script it stays. */

@@ -7558,6 +7558,29 @@ def search(browser):
           kept["with the script"] == "Oats" and kept["without it"] == kept["plain"], kept)
     page.context.close()
 
+    # A search field outside a dp-search is released: it looks the same with and without the rules for search
+    page = show_fixture(browser, path, '<main><div class="dp-field"><input class="dp-input" type="search" id="alone" aria-label="Alone" value="Oats"></div></main>')
+    found = page.evaluate("""() => {
+        const field = document.getElementById('alone');
+        const look = () => [...getComputedStyle(field)].map((name) => `${name}: ${getComputedStyle(field).getPropertyValue(name)}`);
+        const before = look(), reaching = [];
+        let taken = 0;
+        const takeOut = (holder) => [...holder.cssRules].reverse().forEach((rule) => {
+            if (!rule.selectorText?.includes('search')) {
+                if (rule.cssRules) takeOut(rule);
+                return;
+            }
+            if (field.matches(rule.selectorText.replace(/::[\\w-]+/g, ''))) reaching.push(rule.selectorText);
+            holder.deleteRule([...holder.cssRules].indexOf(rule));
+            taken++;
+        });
+        [...document.styleSheets].forEach(takeOut);
+        const after = look();
+        return { reaching, changed: before.filter((line, at) => line !== after[at]), taken: taken > 0 };
+    }""")
+    check("search: a search field on its own keeps its released look", found == {"reaching": [], "changed": [], "taken": True}, found)
+    page.context.close()
+
     # Back: some browsers put the text in again after the scripts ran
     page = browser.new_context().new_page()
     page.route("**/back.html", lambda route: route.fulfill(content_type="text/html", body=f"""<!DOCTYPE html><html lang="en"><title>Back</title>
