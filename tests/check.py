@@ -7,8 +7,10 @@ skeleton is replaced, the loading states, the form, the keyboard, saved
 choices, reduced motion, no JavaScript and high contrast mode.
 """
 import base64
+import contextlib
 import re
 import functools
+import io
 import json
 import http.client
 import http.server
@@ -8642,6 +8644,38 @@ def check_backend_server(server):
     slow.join()
 
 
+def check_backend_sharing():
+    """One backend for several local pages: their spaces, and who may call it"""
+    listed = "http://127.0.0.1:4999"
+    with backend.running(allowed=(listed,)) as server:
+        order = backend_data.PERSON
+        named = lambda space: [row["name"] for row in json.loads(ask_backend(server, "GET", f"/api/orders?space={space}")[1])]
+        ask_backend(server, "POST", "/api/orders?space=menu-check", {**order, "name": "Sample Menu"}, Origin=listed)
+        found = named("menu-check"), named("other")
+        check("backend sharing: a listed origin may write, and another space doesn't see it",
+              found[0][-1] == "Sample Menu" and len(found[1]) == len(backend_data.SAMPLE_ORDERS), found)
+        for name, origin in (("another port", "http://127.0.0.1:4998"), ("localhost", "http://localhost:4999"), ("a longer name", f"{listed}.example.com")):
+            found = ask_backend(server, "POST", "/api/orders?space=menu-check", order, Origin=origin)[0]
+            check(f"backend sharing: {name} than the listed origin is refused", found == 403 and len(named("menu-check")) == len(backend_data.SAMPLE_ORDERS) + 1, found)
+        found = [ask_backend(server, "GET", "/api/orders", Host=host)[0] for host in ("attacker.example.com", f"localhost:{server.server_port}")]
+        check("backend sharing: another Host gets nothing", found == [403, 403], found)
+        found = [ask_backend(server, "GET", f"/api/orders?space={bad}")[0] for bad in ("", "Menu", "a%20b", "x" * 33)]
+        check("backend sharing: a space with another kind of name is refused", found == [400] * 4, found)
+        found = [ask_backend(server, "GET", f"/api/orders?space=s{number}")[0] for number in range(backend_data.MOST_SPACES)]
+        check("backend sharing: the spaces have a limit", found[0] == 200 and found[-1] == 429, found)
+        answers = []
+        for origin in (listed, "http://127.0.0.1:4998"):
+            connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+            connection.request("OPTIONS", "/api/drafts/1", headers={"Origin": origin, "Access-Control-Request-Method": "PUT"})
+            answer = connection.getresponse()
+            answers.append((answer.status, answer.getheader("Access-Control-Allow-Origin")))
+            connection.close()
+        check("backend sharing: a browser is told yes for the listed origin by name, and no for others", answers == [(204, listed), (403, None)], answers)
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            backend.serve(server.server_port, ())
+        check("backend sharing: a second start says where it already runs", said.getvalue().strip().endswith(f"{server.url}/"), said.getvalue())
+
+
 def check_backend_stops():
     """A check that fails must not leave a server on a port"""
     try:
@@ -8832,6 +8866,7 @@ def backend_checks(browser):
     """The test backend in tests/: its data, its server, and what a page made with the library shows for each answer"""
     check_backend_data()
     check_backend_stops()
+    check_backend_sharing()
     with backend.running() as server:
         page = backend_page(browser, server)
         check_backend_situations(page, server)

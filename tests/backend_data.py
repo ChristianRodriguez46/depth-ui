@@ -4,12 +4,15 @@ and the table of situations the page, the checks and the pictures read.
 Every query takes its values as parameters. Nothing is written to disk.
 """
 import json
+import re
 import sqlite3
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-SPACE = "page"
+SPACE = "page"   # the space of a request that names none
+SPACE_NAME = re.compile(r"[a-z0-9-]{1,32}")
+MOST_SPACES = 20
 FIRST_NUMBER = 1001
 MOST_ROWS = 50
 MOST_NAME = 60
@@ -81,12 +84,23 @@ class Shop:
         self.lock = threading.Lock()
         self.logs: dict[str, list[dict]] = {}
         self.requests = 0
+        self.spaces: set[str] = set()
         self.db.executescript("""
             CREATE TABLE orders (space TEXT, number INTEGER, name TEXT, item TEXT, quantity INTEGER, note TEXT, PRIMARY KEY (space, number));
             CREATE TABLE drafts (space TEXT PRIMARY KEY, answers TEXT);
         """)
+
+    def open_space(self, space: str) -> None:
+        """Gives a new space its sample orders. Raises Refused for a bad name or one space too many."""
+        if not SPACE_NAME.fullmatch(space):
+            raise Refused(400, message="A space's name is up to 32 lowercase letters, numbers and dashes.")
         with self.transaction() as db:
-            start_over(db, SPACE)
+            if space in self.spaces:
+                return
+            if len(self.spaces) >= MOST_SPACES:
+                raise Refused(429, message="There are too many spaces. Restart the server to clear them.")
+            start_over(db, space)
+            self.spaces.add(space)
 
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:
@@ -116,6 +130,7 @@ class Shop:
 
     def view(self, space: str) -> dict:
         """The backend developer's view: the requests, and what is saved now."""
+        self.open_space(space)
         with self.transaction() as db:
             return {"log": [dict(entry) for entry in self.logs.get(space, [])], "rows": list_orders(db, space), "draft": read_draft(db, space)}
 

@@ -2,6 +2,11 @@
 
     python tests/backend.py
 
+Started like that, it listens on one fixed port and other local pages may share
+it, each in a space of its own: add ?space=a-name to every endpoint. Only the
+origins in SHARED_ORIGINS, and those given with --allow, may call it. Whoever
+starts it stops it.
+
 It tests this library, not other people's backends, and it is never released.
 Its page sends URLSearchParams. A real site may send FormData as multipart,
 and this server doesn't read that.
@@ -20,6 +25,7 @@ import sys
 import threading
 import time
 import traceback
+import urllib.request
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import NamedTuple
@@ -29,6 +35,9 @@ import backend_data
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = Path(__file__).with_name("backend_page.html")
+SHARED_PORT = 4395
+# The local previews that may call the shared backend, each written out in full
+SHARED_ORIGINS = tuple(f"http://127.0.0.1:{port}" for port in (4350, 4351, 4380, 4381, 4382, 4383, 4384))
 MOST_BODY_BYTES = 4096
 MOST_BYTES_READ = 65536
 LONGEST_WAIT_MS = 5000
@@ -111,6 +120,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(answer.status)
         given = {"Content-Type": f"{answer.kind}; charset=utf-8", "Content-Length": str(len(content)),
                  "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", **headers}
+        origin = self.headers.get("Origin")
+        if origin in self.server.origins:
+            given |= {"Access-Control-Allow-Origin": origin, "Vary": "Origin"}
         for name, value in given.items():
             self.send_header(name.replace("_", "-"), value)
         self.end_headers()
@@ -121,6 +133,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def is_allowed(self) -> bool:
         """The server checks this itself, before anything is read or written: hiding an answer from a page is not enough."""
+        # A name on the internet can be pointed at this computer, so the Host has to be the server's own address
+        if self.headers.get("Host") != self.server.url.removeprefix("http://"):
+            return False
         origin = self.headers.get("Origin")
         if origin is None:
             return self.command not in WRITING
@@ -164,12 +179,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_file(address.path)
         elif self.command == "GET" and address.path == "/api/situations":
             self.send(reply(200, backend_data.SITUATIONS))
-        elif self.command == "GET" and address.path == "/api/view":
-            self.send(reply(200, self.server.shop.view(backend_data.SPACE)))
         else:
-            self.handle_route(address.path, {name: values[-1] for name, values in parse_qs(address.query).items()}, sent)
+            query = {name: values[-1] for name, values in parse_qs(address.query, keep_blank_values=True).items()}
+            self.handle_api(address.path, query, sent)
 
-    def handle_route(self, path: str, query: dict[str, str], sent: bytes) -> None:
+    def handle_api(self, path: str, query: dict[str, str], sent: bytes) -> None:
+        """Everything that reads or writes the rows of a space."""
+        space = query.get("space", backend_data.SPACE)
+        try:
+            self.server.shop.open_space(space)
+        except backend_data.Refused as refused:
+            self.send(reply(refused.status, refused.answer))
+            return
+        if self.command == "GET" and path == "/api/view":
+            self.send(reply(200, self.server.shop.view(space)))
+        else:
+            self.handle_route(path, space, query, sent)
+
+    def handle_route(self, path: str, space: str, query: dict[str, str], sent: bytes) -> None:
         route = ROUTES.get((self.command, path))
         if not route:
             self.refuse(404, "Nothing here.")
@@ -177,7 +204,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         body = self.read_answers(sent)
         if body is None:
             return
-        shop, space = self.server.shop, backend_data.SPACE
+        shop = self.server.shop
         entry = shop.log(space, method=self.command, path=self.path, body=body)
         wait, wish = query.get("wait", ""), query.get("answer")
         if wait.isdigit():
@@ -210,6 +237,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = handle_request
 
+    def do_OPTIONS(self) -> None:
+        """What a browser asks before a PUT from another origin."""
+        if not self.is_allowed() or not self.headers.get("Origin"):
+            self.refuse(403, "This page may not use this server.")
+            return
+        self.send(Reply(204, b""), Access_Control_Allow_Methods="GET, POST, PUT", Access_Control_Allow_Headers="Content-Type")
+
 
 class Backend(http.server.ThreadingHTTPServer):
     """The server on 127.0.0.1 with its own new database."""
@@ -219,11 +253,11 @@ class Backend(http.server.ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 128
 
-    def __init__(self, port: int = 0) -> None:
+    def __init__(self, port: int = 0, allowed: tuple[str, ...] = ()) -> None:
         super().__init__(("127.0.0.1", port), Handler)
         self.shop = backend_data.Shop()
         self.url = f"http://127.0.0.1:{self.server_port}"
-        self.origins = {self.url}
+        self.origins = {self.url, *allowed}
 
     def handle_error(self, request: object, client_address: object) -> None:
         if not isinstance(sys.exc_info()[1], ConnectionError):   # a browser closing early is fine
@@ -231,9 +265,9 @@ class Backend(http.server.ThreadingHTTPServer):
 
 
 @contextlib.contextmanager
-def running(port: int = 0) -> Iterator[Backend]:
+def running(port: int = 0, allowed: tuple[str, ...] = ()) -> Iterator[Backend]:
     """A backend that answers while the block runs, and is stopped however the block ends."""
-    server = Backend(port)
+    server = Backend(port, allowed)
     thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05})
     thread.start()
     try:
@@ -279,19 +313,40 @@ def take_pictures(folder: Path) -> None:
     print(f"Pictures saved in {folder}")
 
 
+def is_running(url: str) -> bool:
+    """Whether what answers at an address is this backend."""
+    try:
+        with urllib.request.urlopen(f"{url}/api/situations", timeout=2) as answer:
+            return json.load(answer)[0]["name"] == backend_data.SITUATIONS[0]["name"]
+    except (OSError, ValueError, LookupError, TypeError):
+        return False
+
+
+def serve(port: int, allowed: tuple[str, ...]) -> None:
+    """Serves until Ctrl+C. Where the backend already runs on the port, it says so and starts no second one."""
+    try:
+        with running(port, allowed) as server:
+            print(f"Test backend at {server.url}/  (Ctrl+C stops it)", flush=True)
+            with contextlib.suppress(KeyboardInterrupt):
+                while True:
+                    time.sleep(1)
+    except OSError:
+        url = f"http://127.0.0.1:{port}"
+        if not is_running(url):
+            sys.exit(f"Port {port} is taken by something else.")
+        print(f"The test backend already runs at {url}/")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="The test backend of Depth UI.")
-    parser.add_argument("--port", type=int, default=0, help="a free one if left out")
+    parser.add_argument("--port", type=int, default=SHARED_PORT, help=f"{SHARED_PORT} if left out")
+    parser.add_argument("--allow", action="append", default=[], metavar="ORIGIN", help="one more local origin that may call it")
     parser.add_argument("--pictures", type=Path, metavar="FOLDER", help="save a picture of every situation, then stop (needs Playwright)")
     asked = parser.parse_args()
     if asked.pictures:
         take_pictures(asked.pictures)
         return
-    with running(asked.port) as server:
-        print(f"Test backend at {server.url}/  (Ctrl+C stops it)", flush=True)
-        with contextlib.suppress(KeyboardInterrupt):
-            while True:
-                time.sleep(1)
+    serve(asked.port, (*SHARED_ORIGINS, *asked.allow))
 
 
 if __name__ == "__main__":

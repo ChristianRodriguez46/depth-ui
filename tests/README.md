@@ -14,9 +14,11 @@ A small server and a sample bakery, for watching the parts work with real endpoi
 
 | To | Run |
 | --- | --- |
-| Try it by hand | `python tests/backend.py`, then open the address it prints. Ctrl+C stops it |
+| Try it by hand | `python tests/backend.py`, then open the address it prints. Ctrl+C stops it. It listens on port 4395, and says so if it already runs there |
 | Check it | `python tests/check.py backend`, with the tools in `requirements.txt` |
 | Save a picture of every situation | `uv run --with playwright==1.66.1 python tests/backend.py --pictures <folder>` |
+
+Several local pages can share the one started by hand. Each names its own space, such as `?space=menu-check`, and sees only its own rows. A page from another origin may call it only when that exact origin is in `SHARED_ORIGINS` in `backend.py`, or was given with `--allow`. Nothing is written to disk, and whoever starts it stops it.
 
 A new situation is one row in `SITUATIONS`. The page, the checks and the pictures all read that table.
 

@@ -255,7 +255,7 @@
 
         /** Shows what the server got and what it holds, and looks again while an answer is still held back. */
         async function showServer() {
-            const view = await dp.fetchJson('/api/view');
+            const view = await dp.fetchJson(address('/api/view'));
             lastRequest = Math.max(lastRequest, ...view.log.map((entry) => entry.id));
             const inStep = view.log.filter((entry) => entry.id > stepStart);
             if (inStep.length) {
@@ -320,7 +320,10 @@
             return wish;
         }
 
-        const address = (path, ...queries) => [path, queries.filter(Boolean).join('&')].filter(Boolean).join('?');
+        /** An endpoint with its queries, in the space the page's own address names. */
+        const space = new URLSearchParams(location.search).get('space');
+        const inSpace = space === null ? '' : new URLSearchParams({ space }).toString();
+        const address = (path, ...queries) => [path, [...queries, inSpace].filter(Boolean).join('&')].filter(Boolean).join('?');
 
         /* ---------- The order form ---------- */
 
@@ -510,7 +513,7 @@
 
         /** Takes the page and the orders back to how they start. */
         async function startOver(isEmpty) {
-            await fetch('/api/reset', { method: 'POST', body: new URLSearchParams(isEmpty ? { rows: 'none' } : {}) });
+            await fetch(address('/api/reset'), { method: 'POST', body: new URLSearchParams(isEmpty ? { rows: 'none' } : {}) });
             orderForm.reset();
             words.value = '';
             byId('notices').replaceChildren();
