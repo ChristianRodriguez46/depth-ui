@@ -8,6 +8,7 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 
 - Changing to Basic stops every Rendered effect, also when one of them fails, fails to start or is still downloading. The error shows in the console.
 - A stopped effect leaves nothing behind, and choosing Stop motion levels a card that is tilting.
+- A tilting card moves at the same speed on every screen, not faster at 120 Hz.
 
 ## 0.7.0 (2026-12-28)
 

@@ -12,6 +12,7 @@
    everything else, and the visitor is not saving data. Without motion the
    still picture stays. */
 import { prefersReducedMotion, themed } from '../settings.js';
+import { secondsBetween, shareOfWay } from './frame.js';
 import { behindModal, watchModals } from './modal.js';
 
 // The sheet from render-kit/pack.py: 7 across, 5 down, 480 px each
@@ -22,7 +23,7 @@ const MIDDLE = (FRAMES - 1) / 2; // the 18th frame, which matches the still pict
 
 const IDLE = 0.5; // how far the slow sway goes, as a part of the range
 const PERIOD = 9; // seconds for one sway there and back
-const EASE = 3; // how quickly it follows the pointer
+const EASE = 3.08; // how quickly it follows the pointer: 5% of the way in a frame at 60 Hz
 
 /**
  * Shows the loading shape on a 3D object until its picture is there. Both versions use it.
@@ -95,11 +96,11 @@ export function sway(holder) {
 
     function step(stamp) {
         request = 0;
-        const passed = Math.min(0.05, (stamp - last) / 1000);
+        const passed = secondsBetween(stamp, last);
         last = stamp;
         time += passed;
         const goal = pointer ?? Math.sin((time / PERIOD) * Math.PI * 2) * IDLE;
-        now += (goal - now) * Math.min(1, passed * EASE);
+        now += (goal - now) * shareOfWay(passed, EASE);
         draw();
         run();
     }

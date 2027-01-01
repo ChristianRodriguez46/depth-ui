@@ -6,6 +6,7 @@
    In Basic, without motion or without WebGL it is a still drawing or nothing;
    give the holder an <img> if something should always show. */
 import { isDark, prefersReducedMotion } from '../settings.js';
+import { secondsBetween } from './frame.js';
 import { behindModal, watchModals } from './modal.js';
 
 const SEGMENTS = 260; // along the knot
@@ -174,7 +175,7 @@ export function knot(holder) {
 
     function step(stamp) {
         request = 0;
-        time += Math.min(0.05, (stamp - last) / 1000);
+        time += secondsBetween(stamp, last);
         last = stamp;
         draw();
         run();

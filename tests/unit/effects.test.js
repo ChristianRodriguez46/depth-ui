@@ -54,6 +54,41 @@ function hoveredCard() {
 }
 const leanOf = (card) => parseFloat(card.style['--dp-tilt-y'] ?? '0');
 
+const FULL_LEAN = 6; // degrees, at the edge of the card
+const RATE_TOLERANCE = 0.05; // degrees between screen rates after the same time
+
+test('a card tilts as far in the same time at 30, 60, 120 and 240 Hz', () => {
+    for (const milliseconds of [100, 200, 500]) {
+        const reached = [30, 60, 120, 240].map((rate) => {
+            const { card, stop, point } = hoveredCard();
+            point();
+            for (let i = 0; i < (milliseconds / 1000) * rate; i++) {
+                runFrame(1000 / rate);
+            }
+            const lean = leanOf(card);
+            stop();
+            return lean;
+        });
+        assert.ok(Math.max(...reached) - Math.min(...reached) <= RATE_TOLERANCE, `after ${milliseconds} ms: ${reached}`);
+    }
+});
+
+test('at 60 Hz a card still moves about 14 percent of the way in a frame', () => {
+    const { card, stop, point } = hoveredCard();
+    point();
+    runFrame(1000 / 60);
+    assert.ok(Math.abs(leanOf(card) - 0.14 * FULL_LEAN) < 0.02, `${leanOf(card)}`);
+    stop();
+});
+
+test('a long pause does not make a card jump or overshoot', () => {
+    const { card, stop, point } = hoveredCard();
+    point();
+    runFrame(60000);
+    assert.ok(leanOf(card) > 0 && leanOf(card) < FULL_LEAN / 2, `${leanOf(card)}`);
+    stop();
+});
+
 test('stopping tilt halfway leaves no frame, style or class', () => {
     const { card, stop, point } = hoveredCard();
     point();

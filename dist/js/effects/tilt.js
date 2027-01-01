@@ -2,9 +2,10 @@
    while something in them has keyboard focus. For a mouse or trackpad only;
    the depth of each part of the card is in rendered.css. */
 import { prefersReducedMotion } from '../settings.js';
+import { secondsBetween, shareOfWay } from './frame.js';
 
 const MOST = 6; // degrees, at the edge of the card
-const EASE = 0.14; // how quickly the card follows
+const EASE = 9; // how quickly the card follows: 14% of the way in a frame at 60 Hz
 
 /* Follows the pointer over one card. Gives back a function that levels it at once. */
 function add(card, signal) {
@@ -12,9 +13,12 @@ function add(card, signal) {
     let goal = [0, 0];
     let now = [0, 0];
     let request = 0;
+    let last = 0;
 
-    function frame() {
-        now = now.map((value, i) => value + (goal[i] - value) * EASE);
+    function frame(stamp) {
+        const share = shareOfWay(secondsBetween(stamp, last), EASE);
+        last = stamp;
+        now = now.map((value, i) => value + (goal[i] - value) * share);
         const settled = now.every((value, i) => Math.abs(goal[i] - value) < 0.02);
         if (settled) {
             now = goal;
@@ -26,7 +30,10 @@ function add(card, signal) {
 
     function turn(x, y) {
         goal = prefersReducedMotion() ? [0, 0] : [x, y];
-        request ||= requestAnimationFrame(frame);
+        if (!request) {
+            last = performance.now();
+            request = requestAnimationFrame(frame);
+        }
     }
 
     function level() {
