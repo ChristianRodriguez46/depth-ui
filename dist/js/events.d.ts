@@ -5,6 +5,7 @@
 // For the table of events on the reference page, each comment ends with
 // @sentBy, and with @stoppable when preventDefault() stops what it announces.
 
+import type { RegionState } from './loading.js';
 import type { CloseReason } from './toast.js';
 
 declare global {
@@ -25,6 +26,11 @@ declare global {
          * @sentBy The element that was hidden
          */
         'dp:close': CustomEvent<{ reason: Extract<CloseReason, 'close' | 'code'> }>;
+        /**
+         * A loading region changed. detail.state is 'loading', 'ready', 'empty' or 'error'. With 'ready' from dp.fill(), detail.count is what its count gave, and with 'error' from dp.fill(), detail.error is what was thrown. dp.showState() sends it only when the state changes, and dp.fill() sends each of its own. It bubbles, so check event.target where parts sit inside each other.
+         * @sentBy The loading region
+         */
+        'dp:state': CustomEvent<{ state: RegionState; count?: number; error?: unknown }>;
     }
 
     interface DocumentEventMap {
@@ -37,4 +43,4 @@ declare global {
 }
 
 /** The events Depth UI sends on document. */
-export type DpEventName = 'dp:settings' | 'dp:dismiss' | 'dp:select' | 'dp:close';
+export type DpEventName = 'dp:settings' | 'dp:dismiss' | 'dp:select' | 'dp:close' | 'dp:state';

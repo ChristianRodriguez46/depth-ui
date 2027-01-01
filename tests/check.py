@@ -187,6 +187,7 @@ SHIFT = """new PerformanceObserver((list) => {
 
 
 def loading(browser):
+    region_states(browser)
     waits["menu.html"] = 1.5
     # A modal dialog makes the rest of the page inert, so messages are read from inside it
     page = open_page(browser, "docs/button.html")
@@ -4359,6 +4360,34 @@ def dialog_answers(browser):
     page.wait_for_timeout(600)
     found = page.evaluate("[document.activeElement.textContent, window.closes]")
     check("dialog: after an answer, focus is back on the opener and close came once", found == ["Delete order 1042", 1], found)
+    page.context.close()
+
+
+def region_states(browser):
+    """dp:state from a loading region: the sample on an empty page, and a retry that keeps the keyboard"""
+    page = open_sample(browser, "loading.html", "loading-state")
+    found = [page.get_by_role("heading", name="12 orders").is_visible(), page.locator("#orders li").count()]
+    check("state event: the loading page's sample names the count above the list", found == [True, 12] and not page.problems, (found, page.problems[:2]))
+    page.context.close()
+
+    page = part_page(browser, """<main id="box"><section data-dp-region id="orders"><div data-dp-content></div>
+        <div class="dp-state" data-dp-when="error" hidden><button type="button" class="dp-button" data-dp-retry>Try again</button></div></section></main>""",
+        expect_errors=True)
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const orders = document.querySelector('#orders');
+        window.heard = [];
+        let tries = 0;
+        document.addEventListener('dp:state', ({ target, detail }) => heard.push([target.id, detail.state, detail.count ?? null, detail.error?.message ?? null,
+            target.dataset.dpRegion, target.querySelector('[data-dp-content]').textContent, document.activeElement.textContent.trim()]));
+        await dp.fill(orders, { source: async () => { if (!tries++) throw new Error('Sample failure'); return ['Sample'] } });
+    }""")
+    page.get_by_role("button", name="Try again").press("Enter")
+    page.wait_for_timeout(300)
+    found = page.evaluate("heard")
+    check("state event: each state once it shows, with count and error, also after Try again",
+          [one[:5] for one in found] == [["orders", "loading", None, None, "loading"], ["orders", "error", None, "Sample failure", "error"],
+                                          ["orders", "loading", None, None, "loading"], ["orders", "ready", 1, None, "ready"]] and found[-1][5] == "Sample", found)
     page.context.close()
 
 

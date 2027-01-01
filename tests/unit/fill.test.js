@@ -299,3 +299,98 @@ test('a failed load without a Try again button still says what happened', async 
     });
     assert.equal(await spoken(), "Couldn't load the menu.");
 });
+
+/* ---------- dp:state: what a region says about its load ---------- */
+
+function listen(region) {
+    const heard = [];
+    region.addEventListener('dp:state', ({ detail, bubbles, cancelable }) => {
+        assert.deepEqual([bubbles, cancelable], [true, false]);
+        heard.push(detail);
+    });
+    return heard;
+}
+
+test('fill sends loading, then ready with what count gave, once the content is in', async () => {
+    const { region, box } = makeRegion();
+    const shown = [];
+    region.addEventListener('dp:state', () => shown.push([region.dataset.dpRegion, box.textContent]));
+    const heard = listen(region);
+    await fill(region, { source: give(['a', 'b']) });
+    assert.deepEqual(heard, [{ state: 'loading' }, { state: 'ready', count: 2 }]);
+    assert.deepEqual(shown.at(-1), ['ready', 'ab']);
+});
+
+test('fill sends each of its own, also ready after ready', async () => {
+    const { region } = makeRegion();
+    await fill(region, { source: give([1]), count: () => 12 });
+    const heard = listen(region);
+    await fill(region, { source: give([1]), count: () => 12 });
+    assert.deepEqual(heard, [{ state: 'loading' }, { state: 'ready', count: 12 }]);
+});
+
+test('fill sends empty, and error with what was thrown, also after Try again', async () => {
+    const { region } = makeRegion();
+    const heard = listen(region);
+    const down = new Error('down');
+    let isDown = true;
+    await fill(region, {
+        source: async () => {
+            if (isDown) throw down;
+            return [];
+        }
+    });
+    isDown = false;
+    await region.querySelector('[data-dp-retry]').onclick();
+    assert.deepEqual(heard, [{ state: 'loading' }, { state: 'error', error: down }, { state: 'loading' }, { state: 'empty' }]);
+});
+
+test('a count that throws shows the error and never ready', async () => {
+    const { region } = makeRegion();
+    const heard = listen(region);
+    await fill(region, {
+        source: give([1]),
+        count: () => {
+            throw new Error('no count');
+        }
+    });
+    assert.deepEqual(
+        heard.map((detail) => detail.state),
+        ['loading', 'error']
+    );
+    assert.equal(heard[1].error.message, 'no count');
+});
+
+test('an older answer that lost to a newer one sends nothing', async () => {
+    const { region } = makeRegion();
+    let answerOld;
+    const old = fill(region, { source: () => new Promise((resolve) => (answerOld = resolve)) });
+    await fill(region, { source: give([1, 2, 3]) });
+    const heard = listen(region);
+    answerOld([1]);
+    await old;
+    assert.deepEqual(heard, []);
+});
+
+test('a listener that loads again during loading lets the newer load win', async () => {
+    const { region, box } = makeRegion();
+    const heard = listen(region);
+    let again;
+    region.addEventListener('dp:state', () => (again ??= fill(region, { source: give(['new']) })), { once: true });
+    await fill(region, { source: give(['old']) });
+    await again;
+    assert.equal(box.textContent, 'new');
+    assert.deepEqual(
+        heard.map((detail) => detail.state),
+        ['loading', 'loading', 'ready']
+    );
+});
+
+test('showState sends only a real change, so a listener that calls it ends', () => {
+    const { region } = makeRegion();
+    const heard = listen(region);
+    region.addEventListener('dp:state', () => showState(region, 'empty'));
+    showState(region, 'empty');
+    showState(region, 'empty');
+    assert.deepEqual(heard, [{ state: 'empty' }]);
+});

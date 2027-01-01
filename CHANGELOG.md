@@ -14,6 +14,7 @@ For pages that update from 0.7.
 
 ### New
 
+- `dp:state` from a loading region says what it shows now: `loading`, `ready` with the `count`, `empty`, or `error` with what was thrown. A `count` that throws now shows the error state without showing ready first.
 - `dp:close`: an alert, a chip or anything else closed by `data-dp-dismiss` or `dp.hide()` says so once it is gone, with `'close'` or `'code'` as `detail.reason`.
 - The JavaScript reference has a table of all events.
 - Which button closed a dialog: a button's `value` is its `returnValue` when `close` comes.
