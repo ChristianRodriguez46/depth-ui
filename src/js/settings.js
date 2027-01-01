@@ -83,8 +83,9 @@ const notify = () => document.dispatchEvent(new CustomEvent('dp:settings'));
 const pageDefaults = () => (defaults ??= window.depthDefaults || Object.fromEntries(NAMES.map((name) => [name, get(name)])));
 
 function apply(saved) {
+    const page = pageDefaults(); // before the first attribute changes
     for (const name of NAMES) {
-        const value = saved[name] ?? pageDefaults()[name];
+        const value = saved[name] ?? page[name];
         if (value) {
             document.documentElement.setAttribute(attribute(name), value);
         } else {

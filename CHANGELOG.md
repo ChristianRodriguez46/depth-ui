@@ -16,6 +16,10 @@ For pages that update from 0.7.0.
 - A timed toast stays 30 seconds by default. Before, it was 5 seconds plus 60 ms for each character, up to 30 seconds.
 - A positive number as `timed` now closes the toast after that many milliseconds. Before, the toast stayed.
 
+### Fixed
+
+- On a page without `head.js`, `dp.settings.set()` before `dp.start()` no longer makes the saved choice count as the page's own, so `reset()` goes back to what the HTML says.
+
 ## 0.7.0 (2026-12-28)
 
 Everyday parts for a page: messages, tabs, pagination, steps, chips, avatars, a timeline, description lists, a progress ring and a meter. Each has its own docs page, which shows one example at a time.
