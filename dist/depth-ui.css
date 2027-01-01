@@ -1,4 +1,4 @@
-/* Depth UI 0.6.0, MIT license. Made by tools/build.py; edit src/ instead. */
+/* Depth UI 0.7.0, MIT license. Made by tools/build.py; edit src/ instead. */
 @layer depth.tokens, depth.base, depth.components, depth.rendered, depth.utilities;
 /* Fonts. All are under the SIL Open Font License (fonts/OFL.txt). A browser
    downloads only the ones a page really uses. */
@@ -4300,7 +4300,7 @@ textarea.dp-input {
        grid or a row can still shrink it. */
     contain-intrinsic-inline-size: 13rem;
     min-inline-size: 0;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(min(13rem, 40%), 1fr) auto auto; /* the words keep some room beside many actions, which wrap */
     border-block-width: 1px;
     border-inline-end-width: 0;
     border-radius: 0;
@@ -4313,7 +4313,7 @@ textarea.dp-input {
     .dp-alert--banner > .dp-actions {
         grid-area: 1 / 3 / span 2;
         align-self: center;
-        margin-block: 0;
+        margin-block: calc(-1 * var(--dp-space-3)); /* a button is taller than a line: it reaches into the padding, so the line keeps its height */
         margin-inline-start: var(--dp-space-4);
     }
 }
@@ -4627,17 +4627,18 @@ textarea.dp-input {
    sized from the text around it, or by --dp-avatar-size. .dp-avatars stacks
    several. */
 .dp-avatar {
+    --dp-avatar-letters: 0.4;
     position: relative; /* holds the picture and the dp-hidden name */
     display: inline-grid;
     flex: none;
     place-items: center;
     box-sizing: border-box;
-    inline-size: 2.5em;
-    block-size: 2.5em;
+    inline-size: calc(1em / var(--dp-avatar-letters));
+    block-size: calc(1em / var(--dp-avatar-letters));
     overflow: hidden;
     overflow: clip;
-    /* 2.5 of this is the size, so initials and icons grow with it */
-    font: 600 calc(var(--dp-avatar-size, 2.5em) * 0.4) / 1 var(--dp-font-text);
+    /* The initials are this share of the size, so they grow with it */
+    font: 600 calc(var(--dp-avatar-size, 2.5em) * var(--dp-avatar-letters)) / 1 var(--dp-font-text);
     letter-spacing: 0;
     white-space: nowrap;
     vertical-align: middle;
@@ -4692,9 +4693,10 @@ a.dp-avatar {
 }
 
 /* A stack. Each one laps over the one before; the padding gives back what the
-   first of every line reaches, so wrapped lines start where the first does. */
+   first of every line reaches, so wrapped lines start where the first does.
+   Overlap and initials are small enough to leave two wide capitals, WM, whole. */
 .dp-avatars {
-    --dp-avatar-overlap: calc(var(--dp-avatar-size, 2.5em) * 0.2);
+    --dp-avatar-overlap: calc(var(--dp-avatar-size, 2.5em) * 0.1);
     display: flex;
     flex-wrap: wrap;
     row-gap: var(--dp-space-1);
@@ -4707,7 +4709,10 @@ a.dp-avatar {
     & > li { display: flex; }
 
     /* A gap of the card's color between one and the next */
-    & .dp-avatar { box-shadow: 0 0 0 2px var(--dp-card-tone, var(--dp-raised)); }
+    & .dp-avatar {
+        --dp-avatar-letters: 0.32;
+        box-shadow: 0 0 0 2px var(--dp-card-tone, var(--dp-raised));
+    }
 
     /* The one pointed at or focused comes to the front, whole */
     & .dp-avatar:is(:hover, :focus-visible) { z-index: var(--dp-layer-lift); }
@@ -4784,20 +4789,34 @@ a.dp-chip {
     }
 }
 
+/* Parts as wide as the room they get, also in a flex row, so they can tell when
+   it is short: pagination, steps and tabs. Not 100%, which would add their
+   margins. */
+.dp-pagination,
+.dp-steps,
+.dp-tabs {
+    inline-size: -webkit-fill-available;
+    inline-size: -moz-available;
+    inline-size: stretch;
+    min-inline-size: 0;
+}
+
+/* These don't size themselves by what they hold, so a box that shrinks to its
+   content counts this width instead */
+.dp-pagination,
+.dp-steps,
+.dp-tabs-list {
+    contain-intrinsic-inline-size: min(15rem, 70vw);
+    min-inline-size: 0;
+}
+
 /* Pagination: the pages of a long list. A named <nav> holds a list of links,
    and the page you are on is marked aria-current="page". Slots: -list, then
    -previous and -next on the two step links, -gap where numbers are left out
    and -status, a line such as "Page 3 of 12". In a narrow box the other
    numbers make way for that line. */
 .dp-pagination {
-    /* As wide as the room, also in a flex row, so it can tell when room is short */
-    inline-size: -webkit-fill-available;
-    inline-size: -moz-available;
-    inline-size: stretch;
     container: dp-pagination / inline-size;
-    /* A container can't size itself by its links, so a box that shrinks to its content gets this */
-    contain-intrinsic-inline-size: min(15rem, 70vw);
-    min-inline-size: 0;
     font-size: var(--dp-step-s);
     overflow-wrap: anywhere; /* a long translated word wraps instead of pushing the row wide */
 }
@@ -4919,15 +4938,7 @@ a.dp-chip {
    data-dp-state="done" marks one finished by hand and "error" one that went
    wrong. Side by side with room, stacked in a narrow box. */
 .dp-steps {
-    /* jscpd:ignore-start  Each part's file stands alone, as pagination's does */
-    /* As wide as the room, also in a flex row, so it can tell when room is short */
-    inline-size: -webkit-fill-available;
-    inline-size: -moz-available;
-    inline-size: stretch;
     container: dp-steps / inline-size;
-    contain-intrinsic-inline-size: min(15rem, 70vw);
-    min-inline-size: 0;
-    /* jscpd:ignore-end */
     display: flex;
     flex-wrap: wrap;
     margin: 0;
@@ -5057,22 +5068,10 @@ a.dp-chip {
 /* Tabs: a row of links to sections. Slots: -list, -tab and -panel. Without a
    script every section shows and the links jump to them; dp.start() turns
    them into tabs. A long row scrolls sideways inside itself. */
-.dp-tabs {
-    /* Fills the room, also in a flex row. Not 100%, which would add its margins */
-    inline-size: -webkit-fill-available;
-    inline-size: -moz-available;
-    inline-size: stretch;
-    min-inline-size: 0;
-}
-
 .dp-tabs-list {
     display: flex;
     gap: var(--dp-space-1);
-    /* The row keeps its own width to itself, so a long one can't widen the box
-       around it. A box that shrinks to its content counts this width instead. */
-    contain: inline-size;
-    contain-intrinsic-inline-size: min(15rem, 70vw);
-    min-inline-size: 0;
+    contain: inline-size; /* so a long row can't widen the box around it */
     margin-block-end: var(--dp-space-4);
     overflow-x: auto;
     scrollbar-width: thin;

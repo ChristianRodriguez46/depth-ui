@@ -6656,12 +6656,14 @@ def tabs(browser):
     check_part_page(browser, "tabs")
 
 
-def find_spills(page, parts):
-    """How far the page scrolls sideways, and the parts that stick out of what holds them"""
-    return page.evaluate("""(parts) => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll(parts)]
-        .filter((el) => el.getClientRects().length)
-        .filter((el) => { const box = el.getBoundingClientRect(), around = el.parentElement.getBoundingClientRect(); return box.right > around.right + 1 || box.left < around.left - 1; })
-        .map((el) => el.outerHTML.slice(0, 80))]""", parts)
+def find_spills(page, parts, box=None):
+    """How far the page scrolls sideways, and the parts that stick out of box, or of what holds each of them.
+    An avatar's picture reaches past the avatar, which cuts it off, so the avatar itself is what is measured."""
+    return page.evaluate("""([parts, box]) => [Math.max(0, document.documentElement.scrollWidth - innerWidth), [...document.querySelectorAll(parts)]
+        .filter((el) => el.getClientRects().length && !el.closest('.dp-hidden, .dp-avatar > img'))
+        .filter((el) => { const own = el.getBoundingClientRect(), around = (box ? document.querySelector(box) : el.parentElement).getBoundingClientRect(), slack = box ? 0.5 : 1;
+            return own.right > around.right + slack || own.left < around.left - slack; })
+        .map((el) => el.outerHTML.slice(0, 80))]""", [parts, box])
 
 
 def sample_alert(name, more=""):
@@ -6693,6 +6695,70 @@ BANNER_BOXES = {
     "a grid": "display: grid; grid-template-columns: 1fr",
     "an inline box": "display: inline-block",
 }
+
+BANNER_ACTIONS = {
+    "no action": "",
+    "a link": '<div class="dp-actions"><a class="dp-link" href="#a">See the sample hours</a></div>',
+    "a button": '<div class="dp-actions"><button class="dp-button">Try again</button></div>',
+}
+
+# For each banner: its height, and the top, middle and bottom of its words, its action and its close button
+BANNER_LINES = """() => [...document.querySelectorAll('.dp-alert')].map((banner) => {
+    const span = (...parts) => {
+        const boxes = parts.map((part) => part.getBoundingClientRect());
+        const top = Math.min(...boxes.map((box) => box.top)), bottom = Math.max(...boxes.map((box) => box.bottom));
+        return { top, middle: (top + bottom) / 2, bottom };
+    };
+    const action = banner.querySelector('.dp-actions > *');
+    return { name: banner.dataset.case, height: banner.offsetHeight, words: span(...banner.querySelectorAll('p')),
+        action: action && span(action), close: span(banner.querySelector('.dp-close')) };
+})"""
+
+
+def sample_banners():
+    """Banners with one line of words, by themselves, with an icon, and with an icon and a title, each with every action"""
+    icon = '<span class="dp-alert-icon"><span class="dp-hidden">Done:</span></span>'
+    starts = {"words": "", "an icon": icon, "a title": f'{icon}<p class="dp-alert-title">Sample holiday</p>'}
+    return "".join(f'<div class="dp-alert dp-alert--banner dp-alert--ok" data-case="{start}, {action}">{before}<p class="dp-alert-text">Closed on Monday.</p>'
+                   f'{actions}<button type="button" class="dp-close" aria-label="Dismiss"></button></div>'
+                   for start, before in starts.items() for action, actions in BANNER_ACTIONS.items())
+
+
+def check_banner_choices(browser):
+    """Three buttons beside a banner's words, as in a cookie notice, wrap before they squeeze the words"""
+    buttons = "".join(f'<button class="dp-button">{name}</button>' for name in ("Accept all of them", "Only the needed ones", "Choose which ones"))
+    for room in ("20rem", "37rem", "48rem", "70rem"):  # stacked, just past the switch, wide
+        page = show_fixture(browser, "docs/alert.html", f"""<main style="inline-size: {room}"><div class="dp-alert dp-alert--banner">
+            <p class="dp-alert-text">The sample shop would like to count visits, to see which pages help people.</p>
+            <div class="dp-actions">{buttons}</div><button type="button" class="dp-close" aria-label="Dismiss"></button></div></main>""")
+        words = page.locator(".dp-alert-text").bounding_box()["width"]
+        found = find_spills(page, ".dp-alert, .dp-alert *")
+        check(f"alert: with three buttons in {room}, a banner's words keep a readable width", words >= 200 and found == [0, []], [words, found])
+        page.context.close()
+
+
+def check_banner_lines(browser):
+    """A wide banner's words, action and close button share one line, and the action adds no empty strip"""
+    # 34rem is where the action moves beside the words, measured inside the banner's padding and edges
+    for version in VERSIONS:
+        for room, beside in (("320px", False), ("33rem", False), ("35rem", True), ("60rem", True)):
+            fixture = f'<main style="inline-size: calc({room} + 2 * var(--dp-space-4) + 4px)">{sample_banners()}</main>'
+            page = show_fixture(browser, "docs/alert.html", fixture, 1280, saved={"version": version})
+            page.evaluate("document.fonts.ready")
+            banners = page.evaluate(BANNER_LINES)
+            plain = {one["name"].split(",")[0]: one["height"] for one in banners if not one["action"]}
+            wrong = []
+            for one in banners:
+                start, action = one["name"].split(",")[0], one["action"]
+                if start != "a title" and abs(one["words"]["middle"] - one["close"]["middle"]) > 1:
+                    wrong.append((one["name"], "close button", one["words"]["middle"] - one["close"]["middle"]))
+                if action and beside and (abs(one["words"]["middle"] - action["middle"]) > 1 or one["height"] - plain[start] > 1):
+                    wrong.append((one["name"], "action", one["words"]["middle"] - action["middle"], one["height"] - plain[start]))
+                if action and not beside and action["top"] < one["words"]["bottom"]:
+                    wrong.append((one["name"], "action over the words", action["top"] - one["words"]["bottom"]))
+            check(f"alert {version}: in a banner with {room} of room the action is {'level with' if beside else 'under'} the words", len(banners) == 9 and not wrong, wrong)
+            page.context.close()
+
 
 ALERT_SHAPES = """() => {
     const at = (name) => document.querySelector(`[data-case="${name}"]`);
@@ -6757,6 +6823,9 @@ def alert(browser):
         found = find_spills(page, ".dp-alert, .dp-alert *")
         check(f"alert, {width}px: a banner keeps a readable width in {', '.join(boxes)}", min(widths) >= 200 and found == [0, []], [widths, found])
         page.context.close()
+
+    check_banner_lines(browser)
+    check_banner_choices(browser)
 
     page = show_fixture(browser, "docs/alert.html", f'<div id="box" style="padding: 1rem">{sample_alert("edge", "dp-alert--banner")}</div>', 800)
     widths = page.evaluate("""() => {
@@ -7021,10 +7090,10 @@ def check_axe(page, name):
     check(f"{name}: axe", not wrong, wrong)
 
 
-# Whether anything is wider than the window, or sticks out of the box with id "box"
-# An avatar's picture reaches past the avatar, which cuts it off: the avatar itself is what is measured
-FITS = """() => document.documentElement.scrollWidth <= innerWidth &&
-    [...document.querySelectorAll('#box *')].every((el) => el.closest('.dp-hidden, .dp-avatar > img') || el.getBoundingClientRect().right <= document.getElementById('box').getBoundingClientRect().right + 0.5)"""
+def check_fits(page, name):
+    """Nothing is wider than the window, or sticks out of the element with id "box\""""
+    found = find_spills(page, "#box *", "#box")
+    check(name, found == [0, []], found)
 
 
 def check_uses(browser, name, body, part, start=False, dialog=None):
@@ -7036,7 +7105,7 @@ def check_uses(browser, name, body, part, start=False, dialog=None):
         page = part_page(browser, body, width, start=start)
         if dialog:
             page.evaluate("(id) => document.getElementById(id).showModal()", dialog)
-        check(f"{name} uses at {width}: nothing sticks out", page.evaluate(FITS))
+        check_fits(page, f"{name} uses at {width}: nothing sticks out")
         check(f"{name} uses at {width}: every one has its room", not page.evaluate(cut_off, part), page.evaluate(cut_off, part))
         stops = page.locator(f"{'dialog[open]' if dialog else '#box'} :is(a[href], button, input):visible")
         missed = []
@@ -7093,16 +7162,16 @@ def description_list(browser):
     """Description lists: terms beside or above their values, the row's action, long words, right to left and the listed uses"""
     for box, body in DESCRIPTION_LIST_SHRUNK.items():
         page = part_page(browser, body, 320)
-        check(f"description list in {box} at 320: fits the window", page.evaluate(FITS))
+        check_fits(page, f"description list in {box} at 320: fits the window")
         page.context.close()
     for box, body in DESCRIPTION_LIST_NARROW.items():
         page = part_page(browser, body, 320)
-        check(f"description list in {box}: no wider than its box", page.evaluate(FITS))
+        check_fits(page, f"description list in {box}: no wider than its box")
         page.context.close()
     page = part_page(browser, DESCRIPTION_LIST_ACTION, 320)
     terms = page.evaluate("[...document.querySelectorAll('#box dt')].map((term) => [term.offsetWidth, term.scrollWidth])")
     check("description list at 320: a long action leaves its term room", all(width >= 80 and words <= width for width, words in terms), terms)
-    check("description list at 320: a long action stays inside", page.evaluate(FITS))
+    check_fits(page, "description list at 320: a long action stays inside")
     page.context.close()
     check_uses(browser, "description list", DESCRIPTION_LIST_USES, ".dp-description-list")
     check_uses(browser, "description list in a dialog", DESCRIPTION_LIST_USES, ".dp-description-list", dialog="facts")
@@ -7127,7 +7196,7 @@ def description_list(browser):
             check(f"{name}: a group's values are as wide as the list", first["width"] >= 319, first["width"])
             plain = page.evaluate(boxes, "[data-plain]")[1]
             check(f"{name}: a plain value is as wide as the list", plain["width"] >= 319, plain["width"])
-        check(f"{name}: a long word breaks and nothing sticks out", page.evaluate(FITS))
+        check_fits(page, f"{name}: a long word breaks and nothing sticks out")
         in_row = page.evaluate("document.querySelector('[data-in-row]').getBoundingClientRect().width")
         check(f"{name}: still has a width in a row that sizes to its content", in_row >= 200, in_row)
         if direction == "ltr":
@@ -7190,7 +7259,7 @@ def timeline(browser):
         check(f"{name}: the current item has a ring", current["outline"] == "solid" and first["outline"] == "none", (current["outline"], first["outline"]))
         check(f"{name}: a coming item is hollow and dashed, as is the line up to it",
               coming["dot"][1] == "dashed" and current["line"][1] == "dashed" and first["line"][1] == "solid", (coming, current["line"]))
-        check(f"{name}: nothing sticks out", page.evaluate(FITS))
+        check_fits(page, f"{name}: nothing sticks out")
         check_axe(page, name)
         page.evaluate("document.querySelector('.dp-timeline').lastElementChild.hidden = true")
         check(f"{name}: no line leads to a hidden item", page.evaluate(TIMELINE_PARTS)[1]["line"] is False)
@@ -7228,9 +7297,31 @@ def avatar_uses():
         <tbody><tr><th scope="row">{person}</th><td data-label="Team">{stack}</td></tr></tbody></table></main>"""
 
 
+def check_stacked_initials(browser):
+    """In a stack, wide initials and a count keep clear of the avatar that laps over them, and of the gap around it"""
+    names = ("WM", "MW", "+99", "WM")
+    stacks = "".join(f'<ul class="dp-avatars" style="{size}">' + "".join(f'<li><span class="dp-avatar"><span aria-hidden="true">{name}</span></span></li>' for name in names) + "</ul>"
+                     for size in ("", "--dp-avatar-size: 5rem"))
+    for theme in ("fig", "orchard", "harbor"):
+        for rtl in (False, True):
+            page = show_fixture(browser, "docs/avatar.html", f'<main data-dp-theme="{theme}">{stacks}</main>', 800, rtl=rtl)
+            page.evaluate("document.fonts.ready")
+            room = page.evaluate("""(rtl) => [...document.querySelectorAll('.dp-avatar')].flatMap((one) => {
+                const next = one.parentElement.nextElementSibling?.firstElementChild;
+                if (!next) return [];
+                const words = document.createRange();
+                words.selectNodeContents(one.firstElementChild);
+                const own = words.getBoundingClientRect(), over = next.getBoundingClientRect(), gap = parseFloat(getComputedStyle(next).boxShadow.split('px').at(-2));
+                return [[one.textContent, Math.round(((rtl ? own.left - over.right : over.left - own.right) - gap) * 10) / 10]];
+            })""", rtl)
+            check(f"avatar {theme} {'rtl' if rtl else 'ltr'}: initials in a stack are whole, with room to the next one", len(room) == 6 and all(space >= 1 for _, space in room), room)
+            page.context.close()
+
+
 def avatar(browser):
     """Avatars: size from text or setting, pictures over initials, the stack's wrapping, names, right to left and the listed uses"""
     check_uses(browser, "avatar", avatar_uses(), ".dp-avatar, .dp-avatars")
+    check_stacked_initials(browser)
     for width in (1280, 320):
         page = open_page(browser, "docs/avatar.html", width, whole=True)
         found = page.evaluate("""() => [...document.querySelectorAll('[data-doc-preview] .dp-cluster > .dp-avatar:first-child')].filter((one) => !one.nextElementSibling).map((one) => {
@@ -7265,8 +7356,8 @@ def avatar(browser):
         starts = [next(box[side] for box in boxes if round(box["top"]) == line) for line in lines]
         check(f"{name}: a long stack wraps, and every line starts at the same place", len(lines) > 1 and max(starts) - min(starts) < 1, (lines, starts))
         step = boxes[1]["left"] - boxes[0]["left"]
-        check(f"{name}: each laps over the one before, on the reading side", abs(step - (1 if direction == "ltr" else -1) * boxes[0]["width"] * 0.8) < 1, step)
-        check(f"{name}: nothing sticks out", page.evaluate(FITS))
+        check(f"{name}: each laps over the one before, on the reading side", abs(step - (1 if direction == "ltr" else -1) * boxes[0]["width"] * 0.9) < 1, step)
+        check_fits(page, f"{name}: nothing sticks out")
         plus_first = page.evaluate("""(() => { const text = document.querySelector('[data-more] span').firstChild, range = document.createRange();
             const left = (at) => { range.setStart(text, at); range.setEnd(text, at + 1); return range.getBoundingClientRect().left; };
             return left(0) < left(1); })()""")
@@ -7324,8 +7415,8 @@ def chip(browser):
         page = part_page(browser, chip_fixture(), 320, start=True)
         page.evaluate("(d) => document.documentElement.dir = d", direction)
         name = f"chip {direction}"
-        check(f"{name}: a long one wraps and nothing sticks out", page.evaluate(FITS)
-              and page.locator("[data-long]").bounding_box()["height"] > 40)
+        check_fits(page, f"{name}: nothing sticks out")
+        check(f"{name}: a long one wraps", page.locator("[data-long]").bounding_box()["height"] > 40)
         small = page.evaluate("[...document.querySelectorAll('#box :is(a, button)')].map((c) => [c.offsetWidth, c.offsetHeight]).filter(([w, h]) => w < 24 || h < 24)")
         check(f"{name}: links and remove buttons are at least 24px", not small, small)
         words, button = page.locator('[data-word="Apple"]').bounding_box(), page.get_by_role("button", name="Remove Apple").bounding_box()

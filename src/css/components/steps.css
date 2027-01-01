@@ -3,15 +3,7 @@
    data-dp-state="done" marks one finished by hand and "error" one that went
    wrong. Side by side with room, stacked in a narrow box. */
 .dp-steps {
-    /* jscpd:ignore-start  Each part's file stands alone, as pagination's does */
-    /* As wide as the room, also in a flex row, so it can tell when room is short */
-    inline-size: -webkit-fill-available;
-    inline-size: -moz-available;
-    inline-size: stretch;
     container: dp-steps / inline-size;
-    contain-intrinsic-inline-size: min(15rem, 70vw);
-    min-inline-size: 0;
-    /* jscpd:ignore-end */
     display: flex;
     flex-wrap: wrap;
     margin: 0;
