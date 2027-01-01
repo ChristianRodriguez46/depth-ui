@@ -402,6 +402,9 @@
         "data-dp-form": { "description": "On a form: checks the fields and shows the messages next to them. dp.start() sets it up." },
         "data-dp-missing": { "description": "On a field: your own message for when it is left empty." },
         "data-dp-wrong": { "description": "On a field: your own message for when the answer does not fit." },
+        "data-dp-keep-answers": {
+            "description": "On a submit button: after dp.enhanceForm() sends with it, the answers stay in the form, such as for Save draft."
+        },
         "data-dp-region": { "description": "The element that changes state: loading, error, empty or sent. Use it with dp.fill() or dp.showState()." },
         "data-dp-state": {
             "description": "The state a region or a step is in. The library sets it on regions; you can set it too.",

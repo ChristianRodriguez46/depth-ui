@@ -1082,6 +1082,10 @@
       "description": "On a field: your own message for when the answer does not fit."
     },
     {
+      "name": "data-dp-keep-answers",
+      "description": "On a submit button: after dp.enhanceForm() sends with it, the answers stay in the form, such as for Save draft."
+    },
+    {
       "name": "data-dp-region",
       "description": "The element that changes state: loading, error, empty or sent. Use it with dp.fill() or dp.showState()."
     },

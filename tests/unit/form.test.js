@@ -316,7 +316,7 @@ test('a button that only closes the dialog around the form, without the checks, 
     ]) {
         const page = sendingPage();
         page.form.setAttribute('method', method);
-        const submitter = { formMethod, formNoValidate: true, setAttribute() {}, removeAttribute() {} };
+        const submitter = { formMethod, formNoValidate: true, hasAttribute: () => false, setAttribute() {}, removeAttribute() {} };
         const event = Object.assign(new Event('submit', { cancelable: true }), { submitter });
         page.form.dispatchEvent(event);
         assert.equal(page.sends.length, sent, `${method} ${formMethod}`);
@@ -332,7 +332,7 @@ test('a button with formnovalidate sends without the checks, and takes back what
         page.submit();
         assert.equal(leftovers(page).marks, 2);
         const event = Object.assign(new Event('submit', { cancelable: true }), {
-            submitter: { formNoValidate: true, setAttribute() {}, removeAttribute() {} }
+            submitter: { formNoValidate: true, hasAttribute: () => false, setAttribute() {}, removeAttribute() {} }
         });
         page.form.dispatchEvent(event);
         assert.equal(event.defaultPrevented, Boolean(send), 'without send it goes to its own action');
@@ -534,4 +534,111 @@ test('a field outside the form loses its message as soon as its answer is right,
     assert.equal(page.control.getAttribute('aria-invalid'), null);
     assert.equal(page.find('.dp-form-status').textContent.startsWith('1 answer needs a look'), true);
     assert.equal(inside.listening.input, undefined, 'a field inside is still heard on the form, after its own listeners');
+});
+
+/** A sending page whose reset() is counted, with a plain button and one that keeps the answers. */
+function draftPage(options = {}) {
+    const page = outsidePage();
+    page.control.removeAttribute('data-wrong');
+    const buttons = [button('send'), ['button', { id: 'draft', 'data-dp-keep-answers': '' }, 'Save draft']].map((tree) => build(page.document, tree));
+    page.form.append(...buttons);
+    buttons.forEach((one) => Object.assign(one, { type: 'submit', willValidate: true, validity: { valid: true } }));
+    const [send, draft] = buttons;
+    page.form.elements = [send, draft, ...page.form.elements];
+    const counted = { resets: 0 };
+    page.form.reset = () => counted.resets++;
+    enhanceForm(page.form, { send: async () => {}, sent: 'Saved.', ...options });
+    const words = () => page.find('.dp-form-status').textContent;
+    const state = () => page.form.getAttribute('data-dp-state');
+    const sendWith = async (submitter) => {
+        page.press(submitter);
+        await wait(0);
+    };
+    /** What typing in the field inside does */
+    const typeInside = () => {
+        const event = new Event('input');
+        Object.defineProperty(event, 'target', { value: page.find('input') });
+        page.form.dispatchEvent(event);
+    };
+    return { ...page, send, draft, counted, words, state, sendWith, typeInside };
+}
+
+test('a button with data-dp-keep-answers sends without emptying the form, and says it was sent', async () => {
+    const page = draftPage();
+    await page.sendWith(page.draft);
+    assert.deepEqual([page.counted.resets, page.state(), page.words()], [0, 'sent', 'Saved.']);
+});
+
+test('another button, the first one Enter presses, and a script without a button empty the form', async () => {
+    const page = draftPage();
+    await page.sendWith(page.send);
+    page.form.elements = [page.draft, page.send]; // a script's requestSubmit() presses none, also with this one first
+    await page.sendWith(null);
+    assert.equal(page.counted.resets, 2);
+});
+
+test('such a button outside its form keeps the answers too', async () => {
+    const page = draftPage();
+    page.draft.remove();
+    page.document.body.append(page.draft);
+    await page.sendWith(page.draft);
+    assert.deepEqual([page.counted.resets, page.state()], [0, 'sent']);
+});
+
+test('a change after a kept send takes the words and the state away, without a word to a screen reader', async () => {
+    for (const change of ['typeInside', 'type']) {
+        const page = draftPage();
+        await page.sendWith(page.draft);
+        await wait(150);
+        const said = page.document.getElementById('dp-status').textContent;
+        page[change]();
+        await wait(150);
+        assert.deepEqual([page.words(), page.state()], ['', null], change);
+        assert.equal(page.document.getElementById('dp-status').textContent, said, change);
+    }
+});
+
+test('a change after an ordinary send, also one that follows a kept one, leaves the words', async () => {
+    const page = draftPage();
+    await page.sendWith(page.draft);
+    await page.sendWith(page.send);
+    page.typeInside();
+    assert.deepEqual([page.words(), page.state()], ['Saved.', 'sent']);
+});
+
+test('a change after a kept send keeps a message send() wrote', async () => {
+    const page = draftPage();
+    enhanceForm(page.form, { send: async () => void (page.find('.dp-field-error').textContent = 'Only 2 left') });
+    await page.sendWith(page.draft);
+    page.type();
+    assert.equal(page.find('.dp-field-error').textContent, 'Only 2 left');
+});
+
+test('a failed send keeps the answers, and a change leaves its words', async () => {
+    const error = console.error;
+    console.error = () => {};
+    const page = draftPage({ send: refusing(new Error('no')), failed: 'Try later.' });
+    await page.sendWith(page.draft);
+    page.typeInside();
+    console.error = error;
+    assert.deepEqual([page.counted.resets, page.words(), page.state()], [0, 'Try later.', 'error']);
+});
+
+test('without send the attribute does nothing', async () => {
+    const page = formPage(field(['input', {}]));
+    enhanceForm(page.form);
+    const submitter = build(page.document, ['button', { 'data-dp-keep-answers': '' }]);
+    const event = Object.assign(new Event('submit', { cancelable: true }), { submitter });
+    page.form.dispatchEvent(event);
+    assert.deepEqual([event.defaultPrevented, page.form.getAttribute('data-dp-state')], [false, null]);
+});
+
+test('keeping the answers does not skip the checks, and a button may do both', async () => {
+    const page = draftPage();
+    page.find('input').setAttribute('data-wrong', '');
+    await page.sendWith(page.draft);
+    assert.equal(page.state(), 'invalid');
+    page.draft.formNoValidate = true;
+    await page.sendWith(page.draft);
+    assert.deepEqual([page.counted.resets, page.state()], [0, 'sent']);
 });

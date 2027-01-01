@@ -686,6 +686,50 @@ def form_follows_outside_field(browser):
     page.context.close()
 
 
+def form_keeps_a_draft(browser):
+    page = open_page(browser, SHOP, 375, 500, reduced_motion="reduce")
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.body.innerHTML = `<main><div style="block-size: 600px"></div><form class="dp-form">
+            <div class="dp-field"><label class="dp-field-label" for="note">Note</label><textarea class="dp-input" id="note" name="note"></textarea></div>
+            <div class="dp-actions"><button type="submit" class="dp-button" name="do" value="send">Send</button>
+            <button type="submit" class="dp-button" name="do" value="draft" formnovalidate data-dp-keep-answers>Save draft</button></div>
+            </form><div style="block-size: 600px"></div></main>`;
+        window.went = [];
+        window.resets = 0;
+        const form = document.querySelector('form');
+        form.addEventListener('reset', () => window.resets++);
+        dp.enhanceForm(form, { send: async (data) => void window.went.push(data.get('do')), sent: (answer, data) => (data.get('do') === 'draft' ? 'Draft saved.' : 'Sent.') });
+    }""")
+    seen = """() => ({ note: document.getElementById('note').value, words: document.querySelector('.dp-form-status').textContent,
+        state: document.querySelector('form').dataset.dpState ?? null, focus: document.activeElement.value || document.activeElement.id,
+        scroll: Math.round(scrollY), resets: window.resets })"""
+    page.fill("#note", "Sample note")
+    draft = page.get_by_role("button", name="Save draft")
+    draft.scroll_into_view_if_needed()
+    draft.focus()
+    before = page.evaluate(seen)
+    draft.press("Enter")
+    page.wait_for_timeout(200)
+    after = page.evaluate(seen)
+    check("form: after Save draft the answers, the focus and the scroll place stay", after == {**before, "words": "Draft saved.", "state": "sent"}, (before, after))
+    page.fill("#note", "Sample note, changed")
+    changed = page.evaluate(seen)
+    check("form: the next change takes the draft words away", changed["words"] == "" and changed["state"] is None, changed)
+    page.get_by_role("button", name="Send").click()
+    page.wait_for_timeout(200)
+    sent = page.evaluate(seen)
+    check("form: another button empties the form", sent["note"] == "" and sent["resets"] == 1 and sent["words"] == "Sent.", sent)
+    for script, resets in (("form.requestSubmit()", 2), ("form.requestSubmit(form.querySelector('[data-dp-keep-answers]'))", 2)):
+        page.fill("#note", "Sample note")
+        page.evaluate(f"(form => {script})(document.querySelector('form'))")
+        page.wait_for_timeout(200)
+        found = page.evaluate(seen)
+        check(f"form: a script keeps the answers only by naming such a button: {script[:40]}", found["resets"] == resets, found)
+    check("form: no errors while keeping a draft", not page.problems, page.problems[:2])
+    page.context.close()
+
+
 def forms(browser):
     # Fields, choices and errors on a deep or spark card take the card's colors and stay readable
     page = open_page(browser, SHOP, reduced_motion="reduce")
@@ -741,6 +785,7 @@ def forms(browser):
     form_button_skips_checks(browser)
     form_shows_server_words(browser)
     form_follows_outside_field(browser)
+    form_keeps_a_draft(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)

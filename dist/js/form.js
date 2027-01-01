@@ -4,6 +4,7 @@
      dp.enhanceForm(element, { send: async (data) => { ... }, sent: 'Thanks. We will write back.' });
 
    "sent" and "failed" are text, or a function that picks it from the server's answer.
+   A submit button with data-dp-keep-answers, such as Save draft, leaves the form filled in.
 
    Without "send" the form goes to its own action the normal way, after the
    same checks. <form data-dp-form> gets that from start() and refresh()
@@ -235,6 +236,10 @@ function clearProblems(form) {
  * A reset takes the messages, the marks and the state back. A button with
  * formnovalidate, such as Save draft, sends without the checks. Where its method
  * is dialog, such as Cancel, it only closes the dialog.
+ * After sending, the form empties. A submit button with data-dp-keep-answers,
+ * such as Save draft, leaves the answers in the form, on the screen only. The
+ * next change to one takes the sent words and the state away. It only counts
+ * with send, and says nothing about the checks: that is formnovalidate's job.
  * Calling it again on the same form changes its options and adds nothing twice.
  * While it sends, the pressed button shows that it is busy. fetch() does not fail
  * on a 404 or 500, so send must check response.ok and throw, or the form says
@@ -281,7 +286,13 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
     element.querySelectorAll('.dp-field').forEach(describeField);
 
     // After the first try, a message goes as soon as its answer is right
+    let showsKeptWords = false; // the words are about answers still in the form, and a change makes them untrue
     const followAnswer = (event) => {
+        // "Draft saved." beside words that were never saved would mislead
+        if (showsKeptWords && element.dataset.dpState === 'sent') {
+            status.textContent = '';
+            delete element.dataset.dpState;
+        }
         const target = /** @type {Control} */ (event.target);
         const field = findField(target);
         if (field && findOwn(field, '.dp-field-error')[0]?.textContent) {
@@ -373,10 +384,17 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
         button?.setAttribute('data-dp-busy', '');
         button?.setAttribute('aria-disabled', 'true');
         announce('Sending');
+        // The pressed button only, so a script's requestSubmit() empties the form as usual
+        const keepsAnswers = Boolean(pressed?.hasAttribute('data-dp-keep-answers'));
         try {
             const data = new FormData(element, pressed); // with the pressed button's name and value
             const answer = await send(data);
-            element.reset(); // still 'sending', so it clears no words: send() may have written some
+            if (keepsAnswers) {
+                followOutside(); // a change out there must take the words away too
+            } else {
+                element.reset(); // still 'sending', so it clears no words: send() may have written some
+            }
+            showsKeptWords = keepsAnswers;
             element.dataset.dpState = 'sent';
             status.textContent = pickWords('sent', sent, answer, data);
         } catch (error) {

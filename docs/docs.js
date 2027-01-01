@@ -418,6 +418,10 @@ const SAMPLE_FORMS = {
         },
         sent: (answer) => `Order ${answer.number} received.`,
         failed: (error) => error.cause?.message
+    },
+    'save-draft': {
+        send: () => wait(700),
+        sent: (answer, data) => (data.get('do') === 'draft' ? 'Draft saved.' : 'Order 1042 received.')
     }
 };
 

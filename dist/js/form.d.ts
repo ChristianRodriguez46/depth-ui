@@ -26,6 +26,10 @@ export type FormOptions<Answer = unknown> = {
  * A reset takes the messages, the marks and the state back. A button with
  * formnovalidate, such as Save draft, sends without the checks. Where its method
  * is dialog, such as Cancel, it only closes the dialog.
+ * After sending, the form empties. A submit button with data-dp-keep-answers,
+ * such as Save draft, leaves the answers in the form, on the screen only. The
+ * next change to one takes the sent words and the state away. It only counts
+ * with send, and says nothing about the checks: that is formnovalidate's job.
  * Calling it again on the same form changes its options and adds nothing twice.
  * While it sends, the pressed button shows that it is busy. fetch() does not fail
  * on a 404 or 500, so send must check response.ok and throw, or the form says
