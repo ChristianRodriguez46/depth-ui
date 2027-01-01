@@ -513,6 +513,52 @@ def field_structure(browser):
         page.context.close()
 
 
+# Forms to send with no button inside, one outside, and two to choose between. send() waits until the test answers it.
+SEND_FORMS = """async () => {
+    const dp = await import('/dist/js/depth-ui.js');
+    document.body.insertAdjacentHTML('afterbegin', `
+        <form id="none" class="dp-form"><input class="dp-input" name="q" aria-label="Question"></form>
+        <form id="far" class="dp-form"><input class="dp-input" name="q" aria-label="Note"></form>
+        <button type="submit" form="far" id="outside" class="dp-button">Send note</button>
+        <form id="two" class="dp-form"><input class="dp-input" name="title" aria-label="Title">
+            <button type="submit" name="do" value="draft" id="draft" class="dp-button">Save draft</button>
+            <button type="submit" name="do" value="publish" id="publish" class="dp-button">Publish</button></form>`);
+    window.sends = [];
+    for (const id of ['none', 'far', 'two']) {
+        dp.enhanceForm(document.getElementById(id), { send: (data) => new Promise((done) => window.sends.push({ data: [...data], done })) });
+    }
+}"""
+
+
+def form_sends_without_saved_button(browser):
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    page.evaluate(SEND_FORMS)
+    seen = """(id) => ({ sends: window.sends.length, state: document.getElementById(id).dataset.dpState,
+        busy: [...document.querySelectorAll('[data-dp-busy]')].map((button) => button.id),
+        data: window.sends.at(-1)?.data })"""
+
+    def answer(form):
+        page.evaluate("window.sends.at(-1)?.done()")
+        page.wait_for_selector(f"#{form}[data-dp-state=sent]", timeout=2000)
+        page.evaluate("window.sends.length = 0")
+
+    for form, button in (("none", []), ("far", ["outside"])):
+        page.press(f"#{form} input", "Enter")
+        page.press(f"#{form} input", "Enter")
+        found = page.evaluate(seen, form)
+        check(f"form: Enter sends once, and only the button there is shows busy: {form}", found["sends"] == 1 and found["state"] == "sending" and found["busy"] == button, (found, page.problems))
+        if found["sends"]:
+            answer(form)
+    page.click("#outside")
+    page.click("#outside", force=True)  # it says it is disabled while it sends
+    found = page.evaluate(seen, "far")
+    check("form: a button outside the form sends once and shows busy", found["sends"] == 1 and found["busy"] == ["outside"], found)
+    if found["sends"]:
+        answer("far")
+    check("form: no button is left busy", page.locator("[data-dp-busy]").count() == 0 and not page.problems, page.problems)
+    page.context.close()
+
+
 def forms(browser):
     # Fields, choices and errors on a deep or spark card take the card's colors and stay readable
     page = open_page(browser, SHOP, reduced_motion="reduce")
@@ -564,6 +610,7 @@ def forms(browser):
     field_structure(browser)
     field_keeps_old_forms(browser)
     field_ties_what_shows(browser)
+    form_sends_without_saved_button(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus
     page = open_page(browser, SHOP, 375)

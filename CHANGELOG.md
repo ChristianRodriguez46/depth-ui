@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). This covers the library you install. Changes to the docs site go live without a version and aren't listed here.
 
+## Unreleased
+
+### Fixes
+
+- A form with `send` now sends when it has no submit button inside, and the button that was pressed shows busy, also one outside with `form="id"`.
+
 ## 0.7.0 (2026-12-28)
 
 Everyday parts for a page: messages, tabs, pagination, steps, chips, avatars, a timeline, description lists, a progress ring and a meter. Each has its own docs page, which shows one example at a time.

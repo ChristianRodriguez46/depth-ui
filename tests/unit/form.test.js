@@ -246,3 +246,45 @@ test('a wrong field in a hidden tab panel is shown before it is focused, and one
     assert.deepEqual(asked, [['tabbed', true, false]], 'only the hidden panel is asked to open, before focus moves');
     assert.equal(page.document.activeElement, tabbed);
 });
+
+/** A form that sends, holding a text box and the given buttons, and what send() was given. */
+function sendingPage(...buttons) {
+    const page = formPage(field(['input', {}]), ...buttons);
+    const sends = [];
+    // the real one reads a real form; this one notes which button was pressed
+    globalThis.FormData = class {
+        constructor(_form, submitter) {
+            this.submitter = submitter;
+        }
+    };
+    page.form.elements = page.findAll('input, button');
+    page.form.elements
+        .filter((one) => one.localName === 'button')
+        .forEach((one) => Object.assign(one, { type: 'submit', willValidate: true, validity: { valid: true } }));
+    page.form.reset = () => {};
+    enhanceForm(page.form, { send: async (data) => void sends.push(data) });
+    /** Sends the form as a press of this button does. */
+    const press = (submitter = null) => page.form.dispatchEvent(Object.assign(new Event('submit', { cancelable: true }), { submitter }));
+    return { ...page, sends, press };
+}
+const button = (id) => ['button', { id }, id];
+const isBusy = (element) => element.hasAttribute('data-dp-busy');
+
+test('a form with no submit button of its own still sends', async () => {
+    const page = sendingPage();
+    page.press();
+    page.press();
+    assert.equal(page.sends.length, 1, 'once');
+    await wait(0);
+    assert.equal(page.form.dataset.dpState, 'sent');
+});
+
+test('the button that was pressed shows busy, also one outside the form', async () => {
+    const page = sendingPage();
+    const outside = build(page.document, button('outside'));
+    page.document.body.append(outside);
+    page.press(outside);
+    assert.equal(isBusy(outside), true);
+    await wait(0);
+    assert.equal(isBusy(outside), false);
+});

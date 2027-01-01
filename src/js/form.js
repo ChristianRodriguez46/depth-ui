@@ -16,12 +16,12 @@ import { announce } from './status.js';
 const forms = new WeakMap(); // form -> its newest options; the listeners go on once
 
 /**
- * The controls of a form that the browser checks, without its submit button.
+ * The controls of a form that the browser checks, without its submit buttons.
  * @param {HTMLFormElement} form
- * @param {Element | null} button - The submit button.
  * @returns {Control[]}
  */
-const controlsOf = (form, button) => /** @type {Control[]} */ ([...form.elements]).filter((control) => control.willValidate && control !== button);
+const controlsOf = (form) =>
+    /** @type {Control[]} */ ([...form.elements]).filter((control) => control.willValidate && !['submit', 'image'].includes(control.type));
 
 /** @param {Control} control @returns {string} The message, or '' when the answer is fine. */
 function problem(control) {
@@ -189,7 +189,6 @@ export function enhanceForm(
     if (already) {
         return;
     }
-    const button = element.querySelector('[type="submit"], button:not([type])');
     let status = element.querySelector('.dp-form-status');
     if (!status) {
         status = document.createElement('p');
@@ -210,7 +209,7 @@ export function enhanceForm(
             return;
         }
         // This asks the controls, not the error lines: a control outside .dp-field has no line
-        const wrong = controlsOf(element, button).filter((control) => !control.validity.valid);
+        const wrong = controlsOf(element).filter((control) => !control.validity.valid);
         if (!wrong.length) {
             // Every answer is right, so the form stops being invalid and the summary goes
             status.textContent = '';
@@ -226,7 +225,7 @@ export function enhanceForm(
             return;
         }
         status.textContent = '';
-        const wrong = controlsOf(element, button).filter(check);
+        const wrong = controlsOf(element).filter(check);
         if (wrong.length) {
             event.preventDefault();
             element.dataset.dpState = 'invalid';
@@ -250,8 +249,10 @@ export function enhanceForm(
         }
         event.preventDefault();
         element.dataset.dpState = 'sending';
-        button.setAttribute('data-dp-busy', '');
-        button.setAttribute('aria-disabled', 'true');
+        // A script's requestSubmit() presses none, so the first one stands in. A form may have none at all.
+        const button = event.submitter ?? [...element.elements].find((one) => /** @type {HTMLButtonElement} */ (one).type === 'submit');
+        button?.setAttribute('data-dp-busy', '');
+        button?.setAttribute('aria-disabled', 'true');
         announce('Sending');
         try {
             await send(new FormData(element));
@@ -264,8 +265,8 @@ export function enhanceForm(
             status.textContent = failed;
         }
         element.querySelectorAll('.dp-field').forEach(describeField); // send() may have shown an error of its own
-        button.removeAttribute('data-dp-busy');
-        button.removeAttribute('aria-disabled');
+        button?.removeAttribute('data-dp-busy');
+        button?.removeAttribute('aria-disabled');
         announce(status.textContent);
     });
 }
