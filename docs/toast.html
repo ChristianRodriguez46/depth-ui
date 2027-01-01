@@ -193,7 +193,7 @@ await dp.hide(sending); // close it from your own code</code></pre></div><sectio
                 </select>
             </div>
             <div class="dp-actions" data-doc-demo>
-                <button type="button" class="dp-button dp-button--plain" data-doc-time-toast>Show a message</button>
+                <button type="button" class="dp-button dp-button--plain" id="doc-toast-show" data-doc-time-toast>Show a message</button>
             </div>
         </div>
     </div>
@@ -209,12 +209,14 @@ await dp.hide(sending); // close it from your own code</code></pre></div><sectio
                 &lt;/select&gt;
             &lt;/div&gt;
             &lt;div class="dp-actions"&gt;
-                &lt;button type="button" class="dp-button dp-button--plain"&gt;Show a message&lt;/button&gt;
+                &lt;button type="button" class="dp-button dp-button--plain" id="doc-toast-show"&gt;Show a message&lt;/button&gt;
             &lt;/div&gt;
         &lt;/div&gt;</code></pre></div>
-    <div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript for How long it stays" data-doc-code><code>dp.toast('Saved', { timed: 8000 }); // this message, 8 seconds
-dp.toast('Saved', { timed: true }); // the default time
-dp.toast('Saved', { timed: false }); // until it is closed</code></pre></div>
+    <div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript for How long it stays" data-doc-code><code>const time = document.querySelector('#doc-toast-time');
+document.querySelector('#doc-toast-show').addEventListener('click', () => {
+    // 8000 is 8 seconds, true the default time, false until it is closed
+    dp.toast('Saved', { timed: JSON.parse(time.value) });
+});</code></pre></div>
 </section><section class="doc-example" data-doc-example="toast-scene" aria-labelledby="toast-scene-title">
     <h3 id="toast-scene-title">Undo in an order</h3>
     <p class="doc-prose">Remove something, then change your mind. The toast with Undo stays until you use it or close it, so there is no race.</p>
