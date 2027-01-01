@@ -297,3 +297,51 @@ test("the pressed button's name and value go along, and it alone is busy", async
     assert.deepEqual([isBusy(draft), isBusy(publish)], [false, true]);
     await wait(0);
 });
+
+/** What a failed check leaves on a form of two fields, and what is left of it. */
+const leftovers = (page) => ({
+    lines: page.findAll('.dp-field-error').map((line) => line.textContent),
+    marks: page.findAll('[aria-invalid]').length,
+    described: page.findAll('input').flatMap(described),
+    summary: page.find('.dp-form-status').textContent,
+    state: page.form.getAttribute('data-dp-state')
+});
+const emptyTwice = () => formPage(field(label('Name'), ['input', { 'data-wrong': '' }]), field(label('Phone'), ['input', { 'data-wrong': '' }]));
+
+test('reset takes back the messages, the red marks, the summary and the state', () => {
+    const page = emptyTwice();
+    enhanceForm(page.form);
+    page.submit();
+    page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    assert.deepEqual(leftovers(page), { lines: ['', ''], marks: 0, described: [], summary: '', state: null });
+});
+
+test('a reset the page stops changes nothing', () => {
+    const page = emptyTwice();
+    page.form.addEventListener('reset', (event) => event.preventDefault());
+    enhanceForm(page.form);
+    page.submit();
+    page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    assert.equal(leftovers(page).state, 'invalid');
+    assert.equal(leftovers(page).marks, 2);
+});
+
+test('the form emptying itself keeps its sent words, and a later reset takes them back', async () => {
+    const page = sendingPage();
+    page.form.reset = () => page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    page.press();
+    await wait(0);
+    assert.equal(page.form.dataset.dpState, 'sent');
+    assert.equal(page.find('.dp-form-status').textContent, 'Sent. Thank you.');
+    page.form.reset();
+    assert.equal(page.form.getAttribute('data-dp-state'), null);
+    assert.equal(page.find('.dp-form-status').textContent, '');
+});
+
+test('a reset while it sends does not let it be sent twice', () => {
+    const page = sendingPage();
+    page.press();
+    page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    page.press();
+    assert.equal(page.sends.length, 1);
+});

@@ -22,6 +22,7 @@ export type FormOptions = {
 /**
  * Makes a form check its answers, show each problem next to its field, and
  * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
+ * A reset takes the messages, the marks and the state back.
  * Calling it again on the same form changes its options and adds nothing twice.
  * @example dp.enhanceForm(document.querySelector('form'), { send: (data) => fetch('/order', { method: 'POST', body: data }) })
  * @param {HTMLFormElement} element - The form to check and send.

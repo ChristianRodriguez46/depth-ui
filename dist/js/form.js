@@ -159,6 +159,20 @@ function check(control) {
     return message;
 }
 
+/** @param {HTMLFormElement} form Takes off every message and red mark, as for answers nobody has checked. */
+function clearProblems(form) {
+    for (const control of /** @type {Control[]} */ ([...form.elements])) {
+        control.removeAttribute('aria-invalid');
+        const field = findField(control);
+        const line = field && findOwn(field, '.dp-field-error')[0];
+        if (line) {
+            line.textContent = '';
+            // a group points to its message itself
+            setDescribed(field.matches('fieldset') ? field : control, line.id, false);
+        }
+    }
+}
+
 /**
  * @typedef {object} FormOptions
  * @property {(data: FormData) => Promise<unknown>} [send] - Sends the answers. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
@@ -169,6 +183,7 @@ function check(control) {
 /**
  * Makes a form check its answers, show each problem next to its field, and
  * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
+ * A reset takes the messages, the marks and the state back.
  * Calling it again on the same form changes its options and adds nothing twice.
  * @example dp.enhanceForm(document.querySelector('form'), { send: (data) => fetch('/order', { method: 'POST', body: data }) })
  * @param {HTMLFormElement} element - The form to check and send.
@@ -219,6 +234,18 @@ export function enhanceForm(
         }
     });
 
+    element.addEventListener('reset', (event) => {
+        if (event.defaultPrevented) {
+            return;
+        }
+        clearProblems(element);
+        // While it sends, the state stays: without it, a second press would send again
+        if (element.dataset.dpState !== 'sending') {
+            status.textContent = '';
+            delete element.dataset.dpState;
+        }
+    });
+
     element.addEventListener('submit', async (event) => {
         if (element.dataset.dpState === 'sending') {
             event.preventDefault();
@@ -256,9 +283,9 @@ export function enhanceForm(
         announce('Sending');
         try {
             await send(new FormData(element, event.submitter)); // with the pressed button's name and value
+            element.reset(); // first: a reset during 'sending' leaves the words written next
             element.dataset.dpState = 'sent';
             status.textContent = sent;
-            element.reset();
         } catch (error) {
             console.error('[depth-ui] Sending the form failed.', error);
             element.dataset.dpState = 'error';
