@@ -136,7 +136,7 @@ function parseHtml(html) {
     return page;
 }
 
-/** localStorage, or one that is blocked when `blocked` is true. */
+/** localStorage, or one that is blocked when `blocked` is true, or only for writing when it is 'writing'. */
 export class FakeStorage {
     constructor() {
         this.items = new Map();
@@ -144,7 +144,7 @@ export class FakeStorage {
     }
 
     getItem(key) {
-        if (this.blocked) {
+        if (this.blocked && this.blocked !== 'writing') {
             throw new Error('SecurityError: storage is blocked');
         }
         return this.items.has(key) ? this.items.get(key) : null;

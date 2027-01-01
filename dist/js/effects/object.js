@@ -12,6 +12,7 @@
    everything else, and the visitor is not saving data. Without motion the
    still picture stays. */
 import { prefersReducedMotion, themed } from '../settings.js';
+import { secondsBetween, shareOfWay } from './frame.js';
 import { behindModal, watchModals } from './modal.js';
 
 // The sheet from render-kit/pack.py: 7 across, 5 down, 480 px each
@@ -22,7 +23,7 @@ const MIDDLE = (FRAMES - 1) / 2; // the 18th frame, which matches the still pict
 
 const IDLE = 0.5; // how far the slow sway goes, as a part of the range
 const PERIOD = 9; // seconds for one sway there and back
-const EASE = 3; // how quickly it follows the pointer
+const EASE = 3.08; // how quickly it follows the pointer: 5% of the way in a frame at 60 Hz
 
 /**
  * Shows the loading shape on a 3D object until its picture is there. Both versions use it.
@@ -75,6 +76,7 @@ export function sway(holder) {
     let time = 0;
     let now = 0; // -1 to 1, where 0 is the still picture
     let pointer = null;
+    let stopped = false;
 
     function draw() {
         const at = MIDDLE + now * MIDDLE;
@@ -94,11 +96,11 @@ export function sway(holder) {
 
     function step(stamp) {
         request = 0;
-        const passed = Math.min(0.05, (stamp - last) / 1000);
+        const passed = secondsBetween(stamp, last);
         last = stamp;
         time += passed;
         const goal = pointer ?? Math.sin((time / PERIOD) * Math.PI * 2) * IDLE;
-        now += (goal - now) * Math.min(1, passed * EASE);
+        now += (goal - now) * shareOfWay(passed, EASE);
         draw();
         run();
     }
@@ -110,6 +112,9 @@ export function sway(holder) {
     }
 
     async function refresh() {
+        if (stopped) {
+            return; // asked for before the effect was taken off
+        }
         const address = themed(holder.dataset.dpSway);
         if (prefersReducedMotion()) {
             delete holder.dataset.dpLive;
@@ -128,7 +133,7 @@ export function sway(holder) {
             } catch {
                 return; // no frames for this theme: the still picture stays
             }
-            if (address !== wanted) {
+            if (stopped || address !== wanted) {
                 return;
             }
             sheet = image;
@@ -139,7 +144,7 @@ export function sway(holder) {
             draw();
             holder.dataset.dpLive = '';
             delete holder.dataset.dpState; // the frames can arrive before the still picture
-            last = performance.now();
+            last = 0;
             run();
         }
     }
@@ -153,7 +158,7 @@ export function sway(holder) {
         if (!wanted) {
             start();
         }
-        last = performance.now();
+        last = 0;
         run();
     });
     watcher.observe(holder);
@@ -181,7 +186,7 @@ export function sway(holder) {
         cancelAnimationFrame(request);
         unwatch();
         onScreen = false;
-        wanted = '-';
+        stopped = true;
         stage.removeEventListener('pointermove', lean);
         stage.removeEventListener('pointerleave', leave);
         document.removeEventListener('dp:settings', changed);

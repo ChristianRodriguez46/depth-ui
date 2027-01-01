@@ -16,6 +16,7 @@ const NAMES = [
     'isDark',
     'prefersReducedMotion',
     'refresh',
+    'setToastTime',
     'settings',
     'settled',
     'showState',

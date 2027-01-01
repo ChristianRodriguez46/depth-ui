@@ -99,7 +99,7 @@ export function glass() {
         part.classList.add('dp-bend');
     };
 
-    const parts = [...document.querySelectorAll(PARTS)];
+    const parts = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(PARTS)]);
     const watchers = parts.map((part, i) => {
         const watcher = new ResizeObserver(() => build(part, `dp-glass-${i}`));
         watcher.observe(part);
@@ -107,7 +107,10 @@ export function glass() {
     });
     return () => {
         watchers.forEach((watcher) => watcher.disconnect());
-        parts.forEach((part) => part.classList.remove('dp-bend'));
+        parts.forEach((part) => {
+            part.classList.remove('dp-bend');
+            part.style.removeProperty('--dp-bend');
+        });
         defs.remove();
     };
 }

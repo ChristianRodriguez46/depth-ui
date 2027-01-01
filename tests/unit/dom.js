@@ -2,6 +2,7 @@
    selectors and the observers, so fill(), showState() and refresh() run in
    Node. Not a real browser: HTML given to innerHTML is kept as it is, not
    read. The browser tests (tests/check.py) check the real thing. */
+import assert from 'node:assert/strict';
 import { FakeElement as Tagged } from './browser.js';
 
 class FakeNode extends EventTarget {
@@ -52,12 +53,16 @@ class FakeNode extends EventTarget {
         this.append(...items);
     }
 
-    /* Puts the items right after this node, under the same parent */
+    before(...items) {
+        const others = this.parentNode.childNodes.filter((node) => !items.includes(node));
+        const at = others.indexOf(this);
+        this.parentNode.replaceChildren(...others.slice(0, at), ...items, ...others.slice(at));
+    }
+
     after(...items) {
-        const parent = this.parentNode;
-        const rest = parent.childNodes.splice(parent.childNodes.indexOf(this) + 1);
-        rest.forEach((node) => (node.parentNode = null)); // already out of the list
-        parent.append(...items, ...rest);
+        const others = this.parentNode.childNodes.filter((node) => !items.includes(node));
+        const at = others.indexOf(this) + 1;
+        this.parentNode.replaceChildren(...others.slice(0, at), ...items, ...others.slice(at));
     }
 
     remove() {
@@ -429,6 +434,14 @@ export function fakePage({ media = {} } = {}) {
         }
     });
     return document;
+}
+
+/** Waits until check() is true, for effects that download their file first */
+export async function until(check, what) {
+    for (let i = 0; i < 200 && !check(); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.ok(check(), what);
 }
 
 /** How many observers the code made so far */

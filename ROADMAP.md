@@ -50,7 +50,7 @@ flowchart TD
     class rendered,theme,script extra
 ```
 
-## Where it stands (0.7.0)
+## Where it stands (0.7.1)
 
 | Area | What's there |
 |---|---|

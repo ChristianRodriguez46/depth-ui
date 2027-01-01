@@ -7,6 +7,16 @@ import * as dp from 'depth-ui';
 import type { Choices, Setting } from 'depth-ui';
 
 dp.start({ panel: { versions: true } });
+dp.start({ panel: { controls: ['look', 'text', 'version'] } });
+const listed = ['look', 'text'] as const;
+dp.start({ panel: { controls: listed } });
+// @ts-expect-error: the panel has no control with this name
+dp.start({ panel: { controls: ['size'] } });
+dp.setToastTime((message) => 4000 + message.length * 80);
+dp.setToastTime(null);
+dp.toast('Saved', { timed: 8000 });
+// @ts-expect-error: a time is a number, not text
+dp.toast('Saved', { timed: '8000' });
 dp.settings.set({ theme: 'ocean', look: 'dark' });
 // @ts-expect-error: not a look Depth UI has
 dp.settings.set({ look: 'dim' });
@@ -27,4 +37,18 @@ dp.fill(document.body, {
     source: async () => [{ title: 'Latte' }],
     isEmpty: (items) => items.length === 0,
     render: (items) => items.map((item) => item.title).join(', ')
+});
+
+// The words after sending are text, or a function of the server's answer
+declare const orderForm: HTMLFormElement;
+dp.enhanceForm(orderForm, { send: async () => {}, sent: 'Thanks.', failed: 'Try again.' });
+dp.enhanceForm(orderForm, {
+    send: async () => ({ number: 1042 }),
+    sent: (answer, data) => (data.get('do') === 'draft' ? 'Draft saved.' : `Order ${answer.number} received.`),
+    failed: (error) => error.cause?.message
+});
+dp.enhanceForm(orderForm, {
+    send: async () => ({ number: 1042 }),
+    // @ts-expect-error: the answer has no such field
+    sent: (answer) => answer.total
 });

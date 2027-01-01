@@ -406,6 +406,25 @@ const wait = (ms, signal) =>
 
 const FORM_STATES = ['error', 'sending', 'sent', 'failed'];
 
+/* Examples whose form says its own words. Each send() stands in for a server, as the code under the example does. */
+const SAMPLE_FORMS = {
+    'server-answer': {
+        send: async (data) => {
+            await wait(700);
+            if (data.get('cookie') === 'Oat') {
+                throw new Error('Refused', { cause: { message: 'The oat cookie is sold out.' } });
+            }
+            return { number: 1042 };
+        },
+        sent: (answer) => `Order ${answer.number} received.`,
+        failed: (error) => error.cause?.message
+    },
+    'save-draft': {
+        send: () => wait(700),
+        sent: (answer, data) => (data.get('do') === 'draft' ? 'Draft saved.' : 'Order 1042 received.')
+    }
+};
+
 function answerAll(element) {
     for (const control of element.elements) {
         if (!control.willValidate || ['submit', 'button'].includes(control.type)) {
@@ -439,7 +458,8 @@ function setUpForm(root, mode) {
             throw new Error('Sample failure, made by the docs on purpose');
         }
     }[mode];
-    dp.enhanceForm(element, { send, sent: 'This is a sample form, so nothing was sent.' });
+    const own = SAMPLE_FORMS[root.closest('[data-doc-example]').dataset.docExample];
+    dp.enhanceForm(element, own ?? { send, sent: 'This is a sample form, so nothing was sent.' });
     if (FORM_STATES.includes(mode)) {
         const had = document.activeElement;
         if (mode !== 'error') {

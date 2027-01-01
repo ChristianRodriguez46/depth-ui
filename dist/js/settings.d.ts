@@ -10,6 +10,10 @@ export declare const NAMES: string[];
  * @returns {boolean}
  */
 export declare const isTheme: (value: string) => boolean;
+export declare const USUAL: {
+    theme: string;
+    version: string;
+};
 /**
  * Reads one setting from <html>.
  * @example dp.settings.get('theme') // 'orchard'
@@ -107,6 +111,19 @@ export declare const prefersReducedMotion: () => boolean;
  * @returns {string} The address with the current theme and 'light' or 'dark' put in.
  */
 export declare const themed: (address: string) => string;
+/**
+ * What the page shows for one setting before the visitor chooses: what its own
+ * HTML says, or else the usual value.
+ * @param {string} name - A name from NAMES.
+ * @returns {string} The value, or '' when there is none.
+ */
+export declare const findPageValue: (name: string) => string;
+/**
+ * Lists the settings this visitor has saved that differ from what the page's
+ * own HTML says. Choosing what the page already shows is no difference.
+ * @returns {string[]} Names from NAMES, empty when nothing differs.
+ */
+export declare function findChangedSettings(): string[];
 /**
  * Puts saved settings on <html> and keeps themed pictures in step. Runs once.
  * @returns {void}
