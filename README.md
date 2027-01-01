@@ -52,7 +52,7 @@ Pick one of three ways: the CDN (below), the zip, or npm. They all give you the 
 </html>
 ```
 
-`auto.js` already calls `dp.start()` for you and adds the accessibility panel, so don't call `start()` again. Use `depth-ui.js` instead, and call `dp.start()` yourself, when you want options such as `{ panel: false }` or the Basic / Rendered choice in the panel, or when you want to call the other functions. Without the panel, visitors lose the built-in way to stop the moving effects, so a site that turns it off should offer its own motion switch (`dp.settings.set({ motion: 'off' })`) or keep motion off.
+`auto.js` already calls `dp.start()` for you and adds the accessibility panel, so don't call `start()` again. Use `depth-ui.js` instead, and call `dp.start()` yourself, when you want options such as `{ panel: false }`, the Basic / Rendered choice in the panel or [fewer controls in it](https://christianrodriguez46.github.io/depth-ui/docs/panel.html#choose), or when you want to call the other functions. Without the panel, visitors lose the built-in way to stop the moving effects, so a site that turns it off should offer its own motion switch (`dp.settings.set({ motion: 'off' })`) or keep motion off.
 
 The version is after `@`. `depth-ui@0.7` takes the newest release with that number, so you get fixes but nothing that could break your page. `depth-ui@0.7.0` stays on exactly that release.
 

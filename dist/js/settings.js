@@ -47,6 +47,8 @@ const VALUES = {
     spacing: ['wide'],
     toasts: ['stay', 'timed']
 };
+/* What the page shows when neither its HTML nor the visitor says */
+export const USUAL = { theme: 'fig', version: 'basic' };
 const allowed = (name, value) => value === '' || (typeof value === 'string' && (name === 'theme' ? isTheme(value) : VALUES[name].includes(value)));
 
 /** @param {any} choices @returns {Record<string, string>} Only the known settings with allowed values. */
@@ -196,6 +198,17 @@ function swapPictures() {
             image.src = address;
         }
     }
+}
+
+/**
+ * Lists the settings this visitor has saved that differ from what the page's
+ * own HTML says. Choosing what the page already shows is no difference.
+ * @returns {string[]} Names from NAMES, empty when nothing differs.
+ */
+export function findChangedSettings() {
+    const saved = read();
+    const page = pageDefaults();
+    return NAMES.filter((name) => Object.hasOwn(saved, name) && (saved[name] || USUAL[name] || '') !== (page[name] || USUAL[name] || ''));
 }
 
 /**

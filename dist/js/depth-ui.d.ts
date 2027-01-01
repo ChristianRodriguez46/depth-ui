@@ -19,6 +19,7 @@ export type DpEventName = import('./events.js').DpEventName;
  * @example dp.start()
  * @example dp.start({ panel: false })            // no accessibility panel
  * @example dp.start({ panel: { versions: true } }) // the panel also offers Basic and Rendered
+ * @example dp.start({ panel: { show: ['look', 'text', 'motion'] } }) // the panel holds only these
  * @param {object} [options] - All optional.
  * @param {false | import('./panel.js').PanelOptions} [options.panel] - Settings for the accessibility and colors panel, or false to leave it out. The panel is on if left out. Without the panel, visitors lose the built-in way to stop the moving effects, so a site that turns it off should offer its own motion switch (dp.settings.set({ motion: 'off' })) or keep motion off.
  * @returns {void}

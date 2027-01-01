@@ -4,7 +4,7 @@
      addSettingsPanel({ themes: { fig: 'Fig', orchard: 'Orchard' }, versions: false });
 
    Any other button can open it too: <button popovertarget="dp-panel">. */
-import { get, set, reset, isTheme } from './settings.js';
+import { get, set, reset, isTheme, findChangedSettings, NAMES, USUAL } from './settings.js';
 import { closeWhenLeft } from './popover.js';
 import { pageBar } from './nav.js';
 import { THEMES } from './themes.js';
@@ -30,22 +30,43 @@ const group = ([name, label, options]) =>
 const toggle = ([name, value, label]) =>
     `<label class="dp-switch"><span>${label}</span><input type="checkbox" role="switch" name="dp-${name}" value="${value}"></label>`;
 
+/* Says whether a control belongs in the panel. With a show list, that is what it
+   names, plus the way back to every saved choice that differs from the page. A
+   list with no known name asks for no panel, so nothing belongs. */
+function chooseControls(show, versions) {
+    if (!Array.isArray(show)) {
+        if (show !== undefined) {
+            console.warn(`Depth UI: panel show takes a list of names, such as ['look', 'text']; the names are ${NAMES.join(', ')}`);
+        }
+        return (name) => name !== 'version' || versions;
+    }
+    const unknown = show.filter((name) => !NAMES.includes(name));
+    if (unknown.length) {
+        console.warn(`Depth UI: panel show does not know ${unknown.map(String).join(', ')}; the names are ${NAMES.join(', ')}`);
+    }
+    const wanted = new Set(show.some((name) => NAMES.includes(name)) ? [...show, ...findChangedSettings()] : []);
+    return (name) => wanted.has(name);
+}
+
 /**
  * @typedef {object} PanelOptions
+ * @property {Array<keyof import('./settings.js').Choices>} [show] - The controls the panel holds, by their names in dp.settings. Left out, it holds all of them, and Version only with versions. The order is always the panel's own. A visitor's saved choice that differs from the page's HTML brings its control too, so they can change it back. A list with no known name makes no panel and no button.
  * @property {string} [title] - The panel's heading and the button's name. 'Accessibility and colors' if left out.
  * @property {Record<string, string>} [themes] - Themes to offer, as value and name, such as { fig: 'Fig' }. Values are lowercase letters, numbers and dashes; others are left out. One or none hides the choice.
- * @property {boolean} [versions] - Also offer Basic and Rendered.
+ * @property {boolean} [versions] - Also offer Basic and Rendered. With show, the list decides instead: name 'version' there.
  * @property {boolean} [button] - Add the round button, and a line in the phone menu. Without it, open the panel with popovertarget="dp-panel".
  */
 
 /**
  * Adds the accessibility panel: colors, light or dark, text size, motion, how
  * messages close, contrast, underlined links and text spacing. Choices are saved.
+ * Use show to leave some of them out. Saved choices keep working either way.
  * @example dp.addSettingsPanel({ themes: { fig: 'Fig', orchard: 'Orchard' } })
+ * @example dp.addSettingsPanel({ show: ['look', 'text', 'motion'] }) // only these three
  * @param {PanelOptions} [options] - What the panel offers. Everything has a default.
- * @returns {HTMLElement | null} The panel, or null when it is already there or the browser has no popovers.
+ * @returns {HTMLElement | null} The panel, or null when it is already there, the browser has no popovers, or there is no control to put in it.
  */
-export function addSettingsPanel({ title = 'Accessibility and colors', themes = THEME_NAMES, versions = false, button = true } = {}) {
+export function addSettingsPanel({ title = 'Accessibility and colors', themes = THEME_NAMES, versions = false, button = true, show } = {}) {
     if (document.getElementById('dp-panel') || !('popover' in HTMLElement.prototype)) {
         return null;
     }
@@ -56,9 +77,11 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
     if (refused.length) {
         console.warn(`Depth UI: these themes are left out of the panel; use lowercase letters, numbers and dashes: ${refused.join(', ')}`);
     }
+    const belongs = chooseControls(show, versions);
+    const isShown = (entry) => belongs(entry[0]);
     const groups = [
         offered.length > 1 && ['theme', 'Colors', offered],
-        versions && [
+        [
             'version',
             'Version',
             [
@@ -102,7 +125,11 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
                 ['timed', 'Close by themselves']
             ]
         ]
-    ].filter(Boolean);
+    ].filter((entry) => entry && isShown(entry));
+    const switches = SWITCHES.filter(isShown);
+    if (!groups.length && !switches.length) {
+        return null;
+    }
 
     const box = document.createElement('section');
     box.className = 'dp-panel';
@@ -116,15 +143,14 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
             <button type="button" class="dp-button dp-button--plain dp-button--small" popovertarget="dp-panel" popovertargetaction="hide">Close</button>
         </div>
         ${groups.map(group).join('')}
-        <div>${SWITCHES.map(toggle).join('')}</div>
+        ${switches.length ? `<div>${switches.map(toggle).join('')}</div>` : ''}
         <button type="button" class="dp-button dp-button--plain dp-button--small" data-dp-reset>Reset everything</button>`;
     box.querySelector('h2').textContent = title;
 
-    const usual = { theme: 'fig', version: 'basic' }; // when <html> doesn't say
     const sync = () => {
         for (const input of box.querySelectorAll('input')) {
             const name = input.name.slice(3);
-            input.checked = (get(name) || usual[name] || '') === input.value;
+            input.checked = (get(name) || USUAL[name] || '') === input.value;
         }
     };
     box.addEventListener('change', (event) => {

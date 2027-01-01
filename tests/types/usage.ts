@@ -7,6 +7,9 @@ import * as dp from 'depth-ui';
 import type { Choices, Setting } from 'depth-ui';
 
 dp.start({ panel: { versions: true } });
+dp.start({ panel: { show: ['look', 'text', 'version'] } });
+// @ts-expect-error: the panel has no control with this name
+dp.start({ panel: { show: ['size'] } });
 dp.setToastTime((message) => 4000 + message.length * 80);
 dp.setToastTime(null);
 dp.toast('Saved', { timed: 8000 });
