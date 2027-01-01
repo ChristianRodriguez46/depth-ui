@@ -389,3 +389,73 @@ for (const show of ['show', 'showModal']) {
         assert.match(document.activeElement.id, /^b-/);
     });
 }
+
+/* dp:close: an element that was hidden says so */
+function watchClose(element) {
+    const heard = [];
+    element.addEventListener('dp:close', (event) =>
+        heard.push({
+            reason: event.detail.reason,
+            bubbles: event.bubbles,
+            cancelable: event.cancelable,
+            hidden: element.hidden,
+            leaving: element.hasAttribute('data-dp-leaving'),
+            focus: document.activeElement.textContent
+        })
+    );
+    return heard;
+}
+
+function addPart(attributes = {}, tag = 'div') {
+    const part = build(document, [tag, attributes, ['button', {}, 'Close']]);
+    document.body.replaceChildren(part);
+    return part;
+}
+
+test('an element that was hidden sends dp:close, once it is hidden and focus has moved on', async () => {
+    const part = addPart();
+    part.querySelector('button').focus();
+    const heard = watchClose(part);
+    await hide(part, { said: 'Gone' });
+    assert.deepEqual(heard, [{ reason: 'code', bubbles: true, cancelable: false, hidden: true, leaving: false, focus: 'Gone' }]);
+});
+
+test('hide() twice, and again once it is hidden, sends one dp:close', async () => {
+    const part = addPart();
+    const heard = watchClose(part);
+    await Promise.all([hide(part), hide(part)]);
+    await hide(part);
+    assert.equal(heard.length, 1);
+});
+
+test('no dp:close for an element that was hidden before', async () => {
+    const part = addPart({ hidden: '' });
+    const heard = watchClose(part);
+    await hide(part);
+    assert.equal(heard.length, 0);
+});
+
+test('no dp:close when the hiding is called off', async () => {
+    const part = addPart();
+    const motion = running();
+    leavesWith(part, motion);
+    const heard = watchClose(part);
+    const done = hide(part);
+    part.removeAttribute('data-dp-leaving');
+    motion.finish();
+    await done;
+    assert.equal(heard.length, 0);
+});
+
+for (const [what, attributes, tag] of [
+    ['a dialog, which has close', { open: '' }, 'dialog'],
+    ['a popover, which has toggle', { popover: '' }, 'div'],
+    ['a toast, which tells its own call', { class: 'dp-toast' }, 'div']
+]) {
+    test(`no dp:close from ${what}`, async () => {
+        const part = addPart(attributes, tag);
+        const heard = watchClose(part);
+        await hide(part);
+        assert.equal(heard.length, 0);
+    });
+}

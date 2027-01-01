@@ -163,9 +163,23 @@ def link_event(name, places, titles, groups):
     return f"#{make_anchor(group)}", f"dp.{group}"
 
 
+def render_event_row(event):
+    name = event["name"]
+    detail = render_code(event["detail"]) if event["detail"] else "None"
+    return (f'<tr><th scope="row"><a href="#event-{make_anchor(name)}">{render_code(name)}</a></th>'
+            f'<td data-label="Sent by">{render_text(event["sent_by"])}</td><td data-label="detail">{detail}</td>'
+            f'<td data-label="Can be stopped">{"Yes, with preventDefault()" if event["stoppable"] else "No"}</td></tr>')
+
+
+def render_event_table(events):
+    return ('<div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">All events</caption>'
+            '<thead><tr><th scope="col">Event</th><th scope="col">Sent by</th><th scope="col"><code>detail</code></th>'
+            f'<th scope="col">Can be stopped</th></tr></thead><tbody>{"".join(map(render_event_row, events))}</tbody></table></div>')
+
+
 def render_events(events, titles, pages, groups):
     places = place_names([event["name"] for event in events], pages)
-    out = '<h2 id="events">Events</h2>'
+    out = '<h2 id="events">Events</h2>' + render_event_table(events)
     for event in events:
         name, heading = event["name"], f"event-{make_anchor(event['name'])}"
         address, words = link_event(name, places, titles, groups)

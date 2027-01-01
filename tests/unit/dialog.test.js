@@ -259,3 +259,13 @@ for (const [name, attributes, options] of [
         assert.equal(dialog.hasAttribute('data-dp-leaving'), false);
     });
 }
+
+test('after a dismiss button, dp:close says the visitor closed it', async () => {
+    fresh();
+    const note = add(['div', { id: 'note' }]);
+    const reasons = [];
+    note.addEventListener('dp:close', (event) => reasons.push(event.detail.reason));
+    click(add(['button', { 'data-dp-dismiss': 'note' }]));
+    await done();
+    assert.deepEqual(reasons, ['close']);
+});

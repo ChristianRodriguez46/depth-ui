@@ -6,9 +6,9 @@
      <button type="button" data-dp-dismiss="notice" hidden>    hides #notice
 
    A data-dp-dismiss with no value hides the .dp-alert or .dp-chip around the
-   button.
+   button. Once hidden, the element sends dp:close.
    Escape on a .dp-dialog closes it with the same leaving motion as a button. */
-import { hide } from './motion.js';
+import { hide, hideBecause } from './motion.js';
 
 let started = false;
 
@@ -53,7 +53,7 @@ function dismiss(button, event) {
     }
     if (target.dispatchEvent(new CustomEvent('dp:dismiss', { bubbles: true, cancelable: true }))) {
         // a chip is one of several, so its own words say which went
-        hide(target, { said: target.matches('.dp-chip') ? `${readName(target).replace(/\s+/g, ' ').trim()} removed` : 'Message dismissed' });
+        hideBecause(target, 'close', { said: target.matches('.dp-chip') ? `${readName(target).replace(/\s+/g, ' ').trim()} removed` : 'Message dismissed' });
     }
 }
 

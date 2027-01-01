@@ -4281,6 +4281,54 @@ def toast_reasons(ready, browser):
     page.context.close()
 
 
+def dismiss_close(browser):
+    """dp:close: what a hidden element says, and the chip page's sample on an empty page"""
+    page = part_page(browser, """<main id="box"><h2>Sample cart</h2><ul id="row" class="dp-chips">
+        <li class="dp-chip">Oat <button type="button" class="dp-close dp-close--small" data-dp-dismiss="" aria-label="Remove Oat" hidden></button></li></ul>
+        <div class="dp-alert" id="note"><p>Sample note</p></div><div id="pop" popover>Sample</div>
+        <dialog id="ask"><p>Sample question</p></dialog></main>""", start=True)
+    page.evaluate("""() => {
+        window.heard = [];
+        document.addEventListener('dp:close', ({ target, detail }) => heard.push([target.id || target.className, detail.reason, target.hidden,
+            target.hasAttribute('data-dp-leaving'), document.activeElement.textContent.trim()]));
+    }""")
+    page.get_by_role("button", name="Remove Oat").press("Enter")
+    page.wait_for_timeout(700)
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const note = document.querySelector('#note'), pop = document.querySelector('#pop'), ask = document.querySelector('#ask');
+        await Promise.all([dp.hide(note), dp.hide(note)]);
+        await dp.hide(note);
+        pop.showPopover();
+        await dp.hide(pop);
+        ask.showModal();
+        await dp.hide(ask);
+        await dp.hide(dp.toast('Sample'));
+    }""")
+    found = page.evaluate("heard")
+    check("close event: a chip and an alert say so once, hidden and with focus moved on; dialogs, popovers and toasts don't",
+          [one[:4] for one in found] == [["dp-chip", "close", True, False], ["note", "code", True, False]] and found[0][4] == "Sample cart", found)
+    page.context.close()
+
+    page = open_sample(browser, "chip.html", "chip-close")
+    for name in ("Oat cookie", "Sample roll"):
+        page.get_by_role("button", name=f"Remove {name}").press("Enter")
+        page.wait_for_timeout(600)
+    found = [page.get_by_text("Your cart is empty").is_visible(), page.evaluate("document.activeElement.textContent.trim()")]
+    check("close event: the chip page's sample shows the empty cart after the last item, and focus is on its heading",
+          found == [True, "Your cart"] and not page.problems, (found, page.problems[:2]))
+    page.context.close()
+
+    page = open_sample(browser, "alert.html", "alert-close")
+    page.get_by_role("button", name="Dismiss").click()
+    page.wait_for_timeout(600)
+    page.reload()
+    page.wait_for_timeout(300)
+    found = [page.locator("#hours-notice").is_visible(), page.evaluate("localStorage.getItem('hours-notice')")]
+    check("close event: the alert page's sample stays closed after a new page", found == [False, "seen"] and not page.problems, (found, page.problems[:2]))
+    page.context.close()
+
+
 def toast(browser):
     """Toasts: the region and its names, narrow and right-to-left screens, keyboard, modal dialogs, motion, time and colors"""
     load = "async () => { window.dp = await import('/dist/js/depth-ui.js') }"
@@ -8070,6 +8118,7 @@ def chip(browser):
     said = page.evaluate("document.getElementById('dp-status').textContent")
     check("chip: a mouse click announces the removal too", said == "Apple removed", said)
     page.context.close()
+    dismiss_close(browser)
 
 
 def search_box(ident="q", value="", button=True, extra=""):
