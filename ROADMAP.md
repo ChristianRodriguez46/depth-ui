@@ -13,7 +13,7 @@ flowchart TD
     v070["<b>0.7.0</b> · Released<br/>Tabs, pagination, steps, alert, banner,<br/>chips, avatars, timeline, meter, ring"]
     v080["<b>0.8.0</b> · Parts, forms, shape and motion<br/>Tooltip, popover, drawer, search, date,<br/>forms to copy, cutouts, complete files"]
     v090["<b>0.9.0</b> · Looks, themes and whole pages<br/>Glass and other looks in Basic, builder,<br/>starter pages, framework guides"]
-    v0100["<b>0.10.0</b> · Pictures and site templates<br/>3D pictures as an optional package,<br/>live 3D in our own code, maps"]
+    v0100["<b>0.10.0</b> · Pictures and site templates<br/>3D pictures as an optional package,<br/>live 3D in our own code"]
     v100["<b>1.0.0</b> · Stable<br/>Names frozen, only checks"]
     v050 --> v060 --> v070 --> v080 --> v090 --> v0100 --> v100
 
@@ -186,8 +186,8 @@ This is what should make a page recognizable as Depth UI.
 
 ## 0.9.0: looks, themes and whole pages
 
-- **Two versions, two jobs.** If CSS can draw it, it belongs in Basic. If it has to be rendered, it belongs in Rendered. Glass and the other strong styles become looks you choose in Basic. A site looks the same after the update unless you change something.
-- **Glass.** Thinner and clearer, with a bright edge like a drop of water and a highlight that answers the pointer. Built on the lens that's already in Rendered. Text on it always stays readable.
+- **Two versions, two jobs.** If CSS can draw it, it belongs in Basic. If it has to be rendered, it belongs in Rendered. Planned: glass and the other strong styles become looks you choose in Basic. A site looks the same after the update unless you change something.
+- **Glass.** Planned as a look in Basic: thinner and clearer, with a bright edge like a drop of water and a highlight that answers the pointer. Built on the lens that's already in Rendered. Text on it always stays readable.
 - **Themes from one color,** light and dark, that check their own contrast. More font pairs, each font credited to its source.
 - **Looks.** Presets that change type, shape, surface and motion, not only the color. Start with four that are far apart: Swiss, neo-brutalist, soft clay and hardware. Each loads separately, and nothing is forced on a page.
 - **Builder.** A docs page to mix colors, fonts, shape and depth on real parts, and to move, resize and swap the parts themselves, by mouse or keyboard. Then copy the code.
@@ -196,10 +196,9 @@ This is what should make a page recognizable as Depth UI.
 
 ## 0.10.0: pictures and site templates
 
-- **3D pictures,** made in Blender, as an optional package from npm or the CDN. A site that shows none downloads none.
-- **Live 3D in our own code,** without another library. Where it can't run, a still picture takes its place.
+- **3D pictures.** Planned: pictures made in Blender, as an optional package from npm or the CDN. A site that shows none downloads none.
+- **Live 3D in our own code,** relying on other libraries as little as possible. Where it can't run, a still picture takes its place.
 - **Site templates.** Whole sites to start from, such as a booking site, a research story and a launch page.
-- **Maps.** A guide that shows how to use an existing map library with Depth UI.
 - **Names.** Old names are removed. This is the last release that can break anything.
 
 ## 1.0.0: stable
