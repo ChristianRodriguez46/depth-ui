@@ -7517,6 +7517,14 @@ def search(browser):
     check("search: a box added later is picked up by refresh()", page.evaluate(shown) == [False, True, False, True])
     page.context.close()
 
+    # In a bar, a button beside the search stays on its line
+    for width in (768, 1280):
+        page = show_fixture(browser, path, f"""<header class="dp-nav"><a class="dp-nav-brand" href="#a">Sample shop</a><div class="dp-nav-actions">
+            {search_box("top", button=False)}<button type="button" class="dp-button">Sign in</button></div></header>""", width)
+        found = page.evaluate("""['.dp-search', '.dp-nav-actions > .dp-button'].map((one) => { const at = document.querySelector(one).getBoundingClientRect(); return Math.round(at.top + at.height / 2); })""")
+        check(f"search: a button beside it in a bar shares its line, {width}px", abs(found[0] - found[1]) <= 1, found)
+        page.context.close()
+
     # The button empties the box a visitor can type in, and only inside its own group
     odd = {
         "a hidden input comes first": search_box("scoped", "Oats").replace('<input', '<input type="hidden" name="scope" value="shop"><input', 1),

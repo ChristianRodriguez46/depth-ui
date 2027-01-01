@@ -15,8 +15,8 @@
 
 :where(.dp-card--deep, .dp-card--spark) .dp-search .dp-input-group { color: inherit; }
 
-/* Beside the links of a bar it takes a short line, not the whole bar */
-.dp-nav-actions > .dp-search { flex: 0 1 18rem; }
+/* Beside the links of a bar it takes its own short width, not the whole bar */
+.dp-nav-actions > .dp-search { flex: 0 1 max-content; }
 
 /* Safari draws a search field its own way and leaves out the padding */
 .dp-input[type="search"] {
