@@ -98,15 +98,20 @@
 }
 
 .dp-panel {
+    /* Room at the sides stops growing with the text on a narrow screen */
+    --dp-panel-pad: min(var(--dp-space-5), 7.5vw);
+
     inline-size: min(25rem, 100vw - 2rem);
     max-block-size: calc(100dvh - 2rem);
     margin: 0;
-    padding: var(--dp-space-5);
+    padding: var(--dp-panel-pad);
     overflow-y: auto;
     box-shadow: 0 1.5rem 4rem -1rem rgb(0 0 0 / 0.5);
+    overflow-wrap: anywhere; /* with large text a long word breaks rather than being cut off */
 
     &:popover-open {
         display: grid;
+        grid-template-columns: minmax(0, 1fr); /* never wider than the panel */
         gap: var(--dp-space-5);
     }
 
@@ -127,7 +132,7 @@
         inset: auto 0 0;
         inline-size: auto;
         max-block-size: 85dvh;
-        padding-block-end: calc(var(--dp-space-5) + env(safe-area-inset-bottom));
+        padding-block-end: calc(var(--dp-panel-pad) + env(safe-area-inset-bottom));
         border-radius: var(--dp-radius-l) var(--dp-radius-l) 0 0;
     }
 }
@@ -135,23 +140,50 @@
 /* Stays in view on a short screen, so Close is always in reach */
 .dp-panel-head {
     position: sticky;
-    inset-block-start: calc(-1 * var(--dp-space-5));
+    inset-block-start: calc(-1 * var(--dp-panel-pad));
     z-index: var(--dp-layer-lift);
     margin-block-start: calc(-1 * var(--dp-space-3));
     padding-block: var(--dp-space-3);
     background: var(--dp-raised);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--dp-space-4);
+
+    & button { margin-inline-start: auto; }
 }
 
-.dp-panel-title { font-size: var(--dp-step-1); }
+/* Close moves under the title only when its longest word leaves no room beside it */
+.dp-panel-title {
+    flex: 1 1 min-content;
+    min-inline-size: 0;
+    max-inline-size: max-content;
+    overflow-wrap: break-word;
+    font-size: min(var(--dp-step-1), 7vw); /* large text must not leave the sheet all heading */
+}
 
 /* Choices fill the row evenly, so a lone last one doesn't stretch across on a phone */
 .dp-panel .dp-choices {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
+}
+
+/* Spaced letters need wider boxes to keep their words whole */
+[data-dp-spacing="wide"] .dp-panel .dp-choices { grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); }
+
+/* In a row too narrow for both, the label goes above its switch */
+.dp-panel .dp-switch {
+    flex-wrap: wrap;
+    row-gap: var(--dp-space-2);
+
+    & span { flex: 1 1 0; min-inline-size: 0; }
+}
+
+.dp-panel > div:has(> .dp-switch) { container-type: inline-size; }
+
+@container (max-width: 13.5em) {
+    .dp-panel .dp-switch span { flex-basis: 100%; margin-block-start: var(--dp-space-4); }
 }
 
 .dp-switch {

@@ -734,6 +734,7 @@ def keyboard(browser):
     page.context.close()
 
     panel_choices(browser)
+    panel_large_text(browser)
 
 
 # Makes the panel again with other options and lists its controls, in the order they show
@@ -770,6 +771,29 @@ def panel_choices(browser):
     check("panel: an empty list makes no panel and no button", left == 0, left)
     check("panel: no errors with a list", not page.problems, page.problems[:2])
     page.context.close()
+
+
+# What of the panel reaches past its sides or past the screen, and what is wider than its own box
+PANEL_CUT = """() => {
+    const panel = document.querySelector('.dp-panel'), box = panel.getBoundingClientRect();
+    const name = (e) => `${e.tagName} ${e.textContent.trim().slice(0, 20)}`;
+    const outside = (r) => r.width && (r.left < Math.max(0, box.left) - 0.5 || r.right > Math.min(innerWidth, box.right) + 0.5);
+    const cut = [...panel.querySelectorAll('*')].filter((e) => outside(e.getBoundingClientRect()) || (e.clientWidth && e.scrollWidth > e.clientWidth + 1 && e.matches('label, h2, button')));
+    return [panel.scrollWidth - panel.clientWidth, cut.map(name).slice(0, 4)];
+}"""
+
+
+def panel_large_text(browser):
+    """On a narrow phone nothing in the panel is cut off, at every text size, with and without wider spacing"""
+    for version in VERSIONS:
+        for text in ("", "115", "130", "150"):
+            for spacing in ("", "wide"):
+                page = open_page(browser, SHOP, 320, 640, saved={"version": version, "text": text, "spacing": spacing}, reduced_motion="reduce")
+                page.wait_for_timeout(300)
+                page.evaluate("document.querySelector('.dp-panel').showPopover()")
+                found = page.evaluate(PANEL_CUT)
+                check(f"panel: nothing cut off at 320px, {version} {text or 100}% {spacing}", found == [0, []], found)
+                page.context.close()
 
 
 def fallbacks(browser):
