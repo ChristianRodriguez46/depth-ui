@@ -1,0 +1,20 @@
+/* Parts as wide as the room they get, also in a flex row, so they can tell when
+   it is short: pagination, steps and tabs. Not 100%, which would add their
+   margins. */
+.dp-pagination,
+.dp-steps,
+.dp-tabs {
+    inline-size: -webkit-fill-available;
+    inline-size: -moz-available;
+    inline-size: stretch;
+    min-inline-size: 0;
+}
+
+/* These don't size themselves by what they hold, so a box that shrinks to its
+   content counts this width instead */
+.dp-pagination,
+.dp-steps,
+.dp-tabs-list {
+    contain-intrinsic-inline-size: min(15rem, 70vw);
+    min-inline-size: 0;
+}

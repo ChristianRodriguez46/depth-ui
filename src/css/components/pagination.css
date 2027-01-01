@@ -4,14 +4,7 @@
    and -status, a line such as "Page 3 of 12". In a narrow box the other
    numbers make way for that line. */
 .dp-pagination {
-    /* As wide as the room, also in a flex row, so it can tell when room is short */
-    inline-size: -webkit-fill-available;
-    inline-size: -moz-available;
-    inline-size: stretch;
     container: dp-pagination / inline-size;
-    /* A container can't size itself by its links, so a box that shrinks to its content gets this */
-    contain-intrinsic-inline-size: min(15rem, 70vw);
-    min-inline-size: 0;
     font-size: var(--dp-step-s);
     overflow-wrap: anywhere; /* a long translated word wraps instead of pushing the row wide */
 }

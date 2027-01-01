@@ -119,6 +119,7 @@
             "--dp-timeline-on",
             "--dp-timeline-rim",
             "--dp-timeline-line",
+            "--dp-avatar-letters",
             "--dp-avatar-overlap"
         ]
     },

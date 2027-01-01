@@ -28,10 +28,10 @@ function idOf(hash) {
     }
 }
 
-/** Each tab of a set with the panel its link points at. A link without one is left a link. */
+/** Each tab of a set with the panel its link points at. A link without one, or outside the row of tabs, is left a link. */
 function pairsOf(set) {
     const panels = ownOf(set, '.dp-tabs-panel');
-    return ownOf(set, '.dp-tabs-tab').flatMap((tab) => {
+    return ownOf(set, '.dp-tabs-list .dp-tabs-tab').flatMap((tab) => {
         const href = tab.getAttribute('href') ?? '';
         const panel = href.startsWith('#') && panels.find((one) => one.id === idOf(href));
         return panel ? [{ tab, panel }] : [];
