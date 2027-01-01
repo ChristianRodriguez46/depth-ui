@@ -9,6 +9,10 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 - Tooltips (`dp-tooltip`, `dp-tooltip-word`): a few words on hover and keyboard focus, closed with Escape. `dp.start()` runs them.
 - Popovers (`dp-popover`, `dp-popover-title`): a small box with real content on the browser's own `popover` attribute, placed like the dropdown menu. It needs no script.
 
+### Fixes
+
+- The navigation menu and the accessibility panel stay open when focus goes to something around them, or into a popover or menu opened from them, also one written elsewhere in the page.
+
 ## 0.7.0 (2026-12-28)
 
 Everyday parts for a page: messages, tabs, pagination, steps, chips, avatars, a timeline, description lists, a progress ring and a meter. Each has its own docs page, which shows one example at a time.
