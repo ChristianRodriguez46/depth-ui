@@ -10,8 +10,8 @@
 export declare function findOrder(texts: string[], direction: 'ascending' | 'descending', language?: string): number[];
 /**
  * Sets up the tables in a part of the page: listens once for the whole page,
- * adds the sort buttons and names the parts of stacking tables. start() and
- * refresh() use it.
+ * adds the sort buttons, names the parts of stacking tables and sorts new rows
+ * as the visitor chose. start() and refresh() use it.
  * @example startTables(document)
  * @param {Document | Element | DocumentFragment} part
  * @returns {void}

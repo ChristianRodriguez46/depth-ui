@@ -72,6 +72,26 @@ test('saved choices that are null or empty are ignored', () => {
     }
 });
 
+test('blocked storage keeps every choice, until reset', () => {
+    storage.blocked = true;
+    settings.set({ text: '150' });
+    settings.set({ look: 'dark' });
+    assert.equal(root.getAttribute('data-dp-text'), '150');
+    assert.equal(root.getAttribute('data-dp-look'), 'dark');
+    assert.deepEqual(settings.findChangedSettings(), ['look', 'text']);
+    settings.reset();
+    settings.set({ look: 'light' });
+    assert.equal(root.hasAttribute('data-dp-text'), false);
+});
+
+test('storage that fills up does not bring back what it held before', () => {
+    settings.set({ text: '115' });
+    storage.blocked = 'writing';
+    settings.set({ text: '150' });
+    settings.set({ look: 'dark' });
+    assert.equal(root.getAttribute('data-dp-text'), '150');
+});
+
 test('blocked storage keeps the choice until the page closes', () => {
     storage.blocked = true;
     assert.doesNotThrow(() => settings.set({ look: 'dark' }));

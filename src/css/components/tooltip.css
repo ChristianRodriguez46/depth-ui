@@ -1,0 +1,68 @@
+/* Tooltip: a few words of help on a control.
+
+     <button type="button" class="dp-button" aria-describedby="save-help">Save</button>
+     <span class="dp-tooltip" id="save-help" role="tooltip" popover="manual">Keeps a draft</span>
+
+   tooltip.js shows it on hover and keyboard focus and closes it on Escape.
+   It opens above its control and flips below where there is no room, the way
+   popover.css places the other boxes. dp-tooltip-word is a word in a line that
+   has a tooltip. */
+.dp-tooltip {
+    position: fixed;
+    inset: auto;
+    inline-size: fit-content;
+    max-inline-size: min(16rem, 100vw - 2 * var(--dp-space-2));
+    margin: 0;
+    padding: var(--dp-space-2) var(--dp-space-3);
+    overflow: visible;
+    font: 400 var(--dp-step-s) / 1.4 var(--dp-font-text);
+    letter-spacing: normal;
+    text-transform: none;
+    text-align: start;
+    white-space: normal; /* a table head or a button may keep its words on one line */
+    overflow-wrap: anywhere;
+    color: var(--dp-ink);
+    background: var(--dp-card-tone, var(--dp-raised)); /* in a deep or spark card, its color */
+    border: 1px solid var(--dp-hair);
+    border-radius: max(var(--dp-space-1), var(--dp-radius) - var(--dp-space-2));
+    box-shadow: var(--dp-shadow, 0 0.5rem 1.5rem -0.75rem color-mix(in srgb, CanvasText 40%, transparent));
+}
+
+/* tooltip.js names the control it belongs to while it is open. Where the browser
+   can't place by it, the script sets top and left instead. */
+@supports (top: anchor(bottom)) {
+    .dp-tooltip {
+        position-anchor: --dp-tooltip;
+        inset: auto 0 anchor(top);
+        justify-self: anchor-center;
+        margin: var(--dp-space-1);
+        position-try-fallbacks: flip-block;
+    }
+}
+
+.dp-tooltip-word {
+    min-block-size: 1.5rem;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-align: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.25em;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: help;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-dp-motion="off"]) .dp-tooltip:popover-open {
+        transition: opacity var(--dp-menu-in) var(--dp-ease-out);
+
+        @starting-style { opacity: 0; }
+    }
+}
+
+@media (forced-colors: active) {
+    .dp-tooltip { border-color: CanvasText; }
+}

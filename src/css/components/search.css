@@ -1,0 +1,32 @@
+/* Search: <search class="dp-search"> around a form, a label and a dp-input-group
+   (field.css) with an icon, an input of type search, a button that empties it
+   (data-dp-search-clear, field.js) and, if wanted, a button that searches.
+   The results are yours. */
+.dp-search {
+    display: block;
+    contain: inline-size; /* a long text can't push its box wider; fill.css gives the width */
+
+    /* A bar or a color card sets its own text color, and the box has its own surface */
+    & .dp-input-group { color: var(--dp-ink); }
+
+    /* Two buttons at the end still fit on the line of a phone's search */
+    & .dp-input-group > .dp-input { flex-basis: 4rem; }
+
+    /* Safari can draw a search field its own way, without the padding. Only in
+       here: a search field on its own looks as it always did. */
+    & .dp-input[type="search"] {
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    & .dp-input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
+}
+
+:where(.dp-card--deep, .dp-card--spark) .dp-search .dp-input-group { color: inherit; }
+
+/* Beside the links of a bar it takes its own short width, not the whole bar */
+.dp-nav-actions > .dp-search { flex: 0 1 max-content; }
+
+/* Where the page has its own button for emptying the field, and the script runs
+   it, the browser's own would be a second one. Without the script it stays. */
+:root[data-dp-field-ready] .dp-input-group:has([data-dp-search-clear]) .dp-input::-webkit-search-cancel-button { display: none; }

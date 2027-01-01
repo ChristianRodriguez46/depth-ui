@@ -47,6 +47,8 @@ const VALUES = {
     spacing: ['wide'],
     toasts: ['stay', 'timed']
 };
+/* What the page shows when neither its HTML nor the visitor says */
+export const USUAL = { theme: 'fig', version: 'basic' };
 const allowed = (name, value) => value === '' || (typeof value === 'string' && (name === 'theme' ? isTheme(value) : VALUES[name].includes(value)));
 
 /** @param {any} choices @returns {Record<string, string>} Only the known settings with allowed values. */
@@ -59,8 +61,13 @@ const attribute = (name) => `data-dp-${name}`;
 /** @type {Record<string, string> | null} */
 let defaults = null; // what the page's own HTML says
 let started = false;
+/** @type {Record<string, string> | null} */
+let unsaved = null; // the choices, while storage won't take them
 
 function read() {
+    if (unsaved) {
+        return unsaved;
+    }
     try {
         return known(JSON.parse(localStorage.getItem(KEY)));
     } catch {
@@ -71,8 +78,9 @@ function read() {
 function write(saved) {
     try {
         localStorage.setItem(KEY, JSON.stringify(saved));
+        unsaved = null;
     } catch {
-        /* the choice lasts until the page closes */
+        unsaved = saved; // so the next choice is added to it
     }
 }
 
@@ -83,8 +91,9 @@ const notify = () => document.dispatchEvent(new CustomEvent('dp:settings'));
 const pageDefaults = () => (defaults ??= window.depthDefaults || Object.fromEntries(NAMES.map((name) => [name, get(name)])));
 
 function apply(saved) {
+    const page = pageDefaults(); // before the first attribute changes
     for (const name of NAMES) {
-        const value = saved[name] ?? pageDefaults()[name];
+        const value = saved[name] ?? page[name];
         if (value) {
             document.documentElement.setAttribute(attribute(name), value);
         } else {
@@ -195,6 +204,24 @@ function swapPictures() {
             image.src = address;
         }
     }
+}
+
+/**
+ * What the page shows for one setting before the visitor chooses: what its own
+ * HTML says, or else the usual value.
+ * @param {string} name - A name from NAMES.
+ * @returns {string} The value, or '' when there is none.
+ */
+export const findPageValue = (name) => pageDefaults()[name] || USUAL[name] || '';
+
+/**
+ * Lists the settings this visitor has saved that differ from what the page's
+ * own HTML says. Choosing what the page already shows is no difference.
+ * @returns {string[]} Names from NAMES, empty when nothing differs.
+ */
+export function findChangedSettings() {
+    const saved = read();
+    return NAMES.filter((name) => Object.hasOwn(saved, name) && (saved[name] || USUAL[name] || '') !== findPageValue(name));
 }
 
 /**
