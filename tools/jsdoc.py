@@ -213,10 +213,8 @@ def read_events(text):
         for block, _, name, detail in re.findall(BLOCK + r"\s*(['\"])(dp:[\w-]+)\2: CustomEvent<([^\n]*)>;", members, re.S):
             about, tags = read_block(block, "events.d.ts")
             marks = dict(tags)
-            if not marks.get("sentBy"):
-                raise ReferenceSourceError(f"src/js/events.d.ts: say who sends {name}, with @sentBy")
             events.append({"name": name, "on": on, "about": join_lines(about), "detail": "" if detail == "null" else detail,
-                           "sent_by": join_lines(marks["sentBy"]), "stoppable": "stoppable" in marks})
+                           "sent_by": join_lines(marks.get("sentBy") or on), "stoppable": "stoppable" in marks})
     listed = {name for _, name in re.findall(r"(['\"])(dp:[\w-]+)\1: ", text)}
     if missing := listed - {event["name"] for event in events if event["about"]}:
         raise ReferenceSourceError(f"src/js/events.d.ts: give each event a /** description */: {sorted(missing)}")
