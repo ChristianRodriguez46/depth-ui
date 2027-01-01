@@ -726,6 +726,17 @@ def form_keeps_a_draft(browser):
         page.wait_for_timeout(200)
         found = page.evaluate(seen)
         check(f"form: a script keeps the answers only by naming such a button: {script[:40]}", found["resets"] == resets, found)
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        dp.enhanceForm(document.querySelector('form'), { send: () => new Promise((done) => setTimeout(done, 400)), sent: 'Draft saved.' });
+    }""")
+    page.fill("#note", "Sample note")
+    draft.click()
+    page.locator("#note").press_sequentially(", and more")
+    page.wait_for_timeout(700)
+    typed = page.evaluate(seen)
+    said = page.locator("#dp-status").text_content()
+    check("form: typing while a draft is sent: the words are read out and don't stay", (typed["words"], typed["state"], said) == ("", None, "Draft saved."), (typed, said))
     check("form: no errors while keeping a draft", not page.problems, page.problems[:2])
     page.context.close()
 

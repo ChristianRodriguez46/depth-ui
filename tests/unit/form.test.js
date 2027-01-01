@@ -642,3 +642,68 @@ test('keeping the answers does not skip the checks, and a button may do both', a
     await page.sendWith(page.draft);
     assert.deepEqual([page.counted.resets, page.state()], [0, 'sent']);
 });
+
+test("a site's own function for the words may reset the form or press again: the words stay, and nothing is sent twice", async (t) => {
+    for (const option of ['sent', 'failed']) {
+        t.mock.method(console, 'error', () => {});
+        let sends = 0;
+        const page = draftPage({
+            send: async () => {
+                sends++;
+                if (option === 'failed') {
+                    throw new Error('no');
+                }
+            },
+            [option]: () => {
+                page.form.dispatchEvent(new Event('reset'));
+                if (sends === 1) {
+                    page.press(page.draft); // once: where it does send again, this would never end
+                }
+                return 'Its own words.';
+            }
+        });
+        await page.sendWith(page.draft);
+        await wait(10);
+        assert.deepEqual([sends, page.words(), page.state()], [1, 'Its own words.', option === 'sent' ? 'sent' : 'error'], option);
+        assert.equal(page.draft.hasAttribute('data-dp-busy'), false, option);
+        t.mock.restoreAll();
+    }
+});
+
+test('typing while a kept send is on its way: the words are read out, and do not stay beside the newer answers', async () => {
+    for (const change of ['typeInside', 'type']) {
+        const page = draftPage({ send: async () => page[change]() });
+        await page.sendWith(page.draft);
+        await wait(150);
+        assert.deepEqual([page.words(), page.state()], ['', null], change);
+        assert.equal(page.document.getElementById('dp-status').textContent, 'Saved.', change);
+        assert.equal(page.draft.hasAttribute('data-dp-busy'), false, change);
+    }
+});
+
+test('typing while an ordinary send is on its way leaves the words', async () => {
+    const page = draftPage({ send: async () => page.typeInside() });
+    await page.sendWith(page.send);
+    assert.deepEqual([page.words(), page.state()], ['Saved.', 'sent']);
+});
+
+test('after a kept send, the summary of a later try stays while its answers get fixed', async () => {
+    const page = draftPage();
+    await page.sendWith(page.draft);
+    page.find('input').setAttribute('data-wrong', '');
+    page.control.setAttribute('data-wrong', '');
+    await page.sendWith(page.send);
+    page.control.removeAttribute('data-wrong');
+    page.type();
+    assert.deepEqual([page.words().startsWith('1 answer needs a look'), page.state()], [true, 'invalid']);
+});
+
+test('in a dialog form, Save draft sends and the dialog stays open', async () => {
+    const page = draftPage();
+    page.form.setAttribute('method', 'dialog');
+    page.draft.formNoValidate = true;
+    const event = Object.assign(new Event('submit', { cancelable: true }), { submitter: page.draft });
+    page.form.dispatchEvent(event);
+    await wait(0);
+    assert.deepEqual([event.defaultPrevented, page.words(), page.state()], [true, 'Saved.', 'sent']);
+});

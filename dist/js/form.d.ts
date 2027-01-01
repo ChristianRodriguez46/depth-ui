@@ -25,7 +25,7 @@ export type FormOptions<Answer = unknown> = {
  * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
  * A reset takes the messages, the marks and the state back. A button with
  * formnovalidate, such as Save draft, sends without the checks. Where its method
- * is dialog, such as Cancel, it only closes the dialog.
+ * is dialog, such as Cancel, it only closes the dialog, unless it keeps the answers.
  * After sending, the form empties. A submit button with data-dp-keep-answers,
  * such as Save draft, leaves the answers in the form, on the screen only. The
  * next change to one takes the sent words and the state away. It only counts

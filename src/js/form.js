@@ -235,7 +235,7 @@ function clearProblems(form) {
  * report sending, sent and failed. Own wording: data-dp-missing and data-dp-wrong on a control.
  * A reset takes the messages, the marks and the state back. A button with
  * formnovalidate, such as Save draft, sends without the checks. Where its method
- * is dialog, such as Cancel, it only closes the dialog.
+ * is dialog, such as Cancel, it only closes the dialog, unless it keeps the answers.
  * After sending, the form empties. A submit button with data-dp-keep-answers,
  * such as Save draft, leaves the answers in the form, on the screen only. The
  * next change to one takes the sent words and the state away. It only counts
@@ -287,7 +287,9 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
 
     // After the first try, a message goes as soon as its answer is right
     let showsKeptWords = false; // the words are about answers still in the form, and a change makes them untrue
+    let hasChanged = false; // an answer, since the last send began
     const followAnswer = (event) => {
+        hasChanged = true;
         // "Draft saved." beside words that were never saved would mislead
         if (showsKeptWords && element.dataset.dpState === 'sent') {
             status.textContent = '';
@@ -347,10 +349,13 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
         // A button with formnovalidate, such as Save draft, asks for no checks
         const pressed = /** @type {HTMLButtonElement | null} */ (event.submitter);
         const skipsChecks = pressed?.formNoValidate;
+        // The pressed button only, so a script's requestSubmit() empties the form as usual
+        const keepsAnswers = Boolean(pressed?.hasAttribute('data-dp-keep-answers'));
         if (skipsChecks) {
             startOver();
             // form.method could be a field with that name
-            if ((pressed.formMethod || element.getAttribute('method'))?.toLowerCase() === 'dialog') {
+            const method = pressed.formMethod || element.getAttribute('method');
+            if (method?.toLowerCase() === 'dialog' && !keepsAnswers) {
                 return; // a Cancel: the browser closes the dialog, and nothing is sent
             }
         }
@@ -384,28 +389,38 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
         button?.setAttribute('data-dp-busy', '');
         button?.setAttribute('aria-disabled', 'true');
         announce('Sending');
-        // The pressed button only, so a script's requestSubmit() empties the form as usual
-        const keepsAnswers = Boolean(pressed?.hasAttribute('data-dp-keep-answers'));
+        if (keepsAnswers) {
+            followOutside(); // a change out there makes the words untrue too
+        }
+        hasChanged = false;
+        let state = 'sent';
+        let words = '';
+        // It stays 'sending' until the site's own functions are done, so a reset() in one
+        // clears no words, and a requestSubmit() in one doesn't send again
         try {
             const data = new FormData(element, pressed); // with the pressed button's name and value
             const answer = await send(data);
-            if (keepsAnswers) {
-                followOutside(); // a change out there must take the words away too
-            } else {
-                element.reset(); // still 'sending', so it clears no words: send() may have written some
+            if (!keepsAnswers) {
+                element.reset();
             }
-            showsKeptWords = keepsAnswers;
-            element.dataset.dpState = 'sent';
-            status.textContent = pickWords('sent', sent, answer, data);
+            words = pickWords('sent', sent, answer, data);
         } catch (error) {
             console.error('[depth-ui] Sending the form failed.', error);
-            element.dataset.dpState = 'error';
-            status.textContent = pickWords('failed', failed, error);
+            state = 'error';
+            words = pickWords('failed', failed, error);
+        }
+        showsKeptWords = keepsAnswers && state === 'sent';
+        if (showsKeptWords && hasChanged) {
+            // Someone typed on while the draft was sent: the words are read out, but don't stay beside newer answers
+            delete element.dataset.dpState;
+        } else {
+            element.dataset.dpState = state;
+            status.textContent = words;
         }
         element.querySelectorAll('.dp-field').forEach(describeField); // send() may have shown an error of its own
         button?.removeAttribute('data-dp-busy');
         button?.removeAttribute('aria-disabled');
-        announce(status.textContent);
+        announce(words);
     });
 }
 
