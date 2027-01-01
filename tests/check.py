@@ -7455,6 +7455,17 @@ def chip(browser):
     page.context.close()
 
 
+# The box's border is the system's text color by its own rule, with the browser's forcing turned off
+HAS_FORCED_BORDER = """(el) => {
+    el.style.forcedColorAdjust = 'none';
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.cssText = 'forced-color-adjust: none; color: CanvasText';
+    const wanted = getComputedStyle(probe).color;
+    probe.remove();
+    return parseFloat(getComputedStyle(el).borderTopWidth) > 0 && getComputedStyle(el).borderTopColor === wanted;
+}"""
+
+
 def sample_tip(key, control, words, more=""):
     return f'{control}<span class="dp-tooltip" id="{key}" role="tooltip" popover="manual"{more}>{words}</span>'
 
@@ -7630,10 +7641,68 @@ POPOVER_PLACE = """(key) => {
 }"""
 
 
+# A popover in a box that takes focus itself, with more that open from it but are written outside it
+POPOVER_NESTED = """<main id="box" tabindex="-1">
+  <button type="button" popovertarget="outer">Outer</button>
+  <div class="dp-popover" id="outer" popover role="dialog" aria-label="Outer"><p>Own words</p><input aria-label="Name">
+    <button type="button" popovertarget="inner">Inner</button></div>
+  <div class="dp-popover" id="inner" popover role="dialog" aria-label="Inner"><p>Inner words</p>
+    <button type="button" popovertarget="deep" aria-haspopup="menu">More</button></div>
+  <div class="dp-menu" id="deep" popover role="menu"><button type="button" class="dp-menu-item" role="menuitem">Rename</button></div>
+  <a href="#a">Away</a>
+  <header class="dp-nav"><button type="button" class="dp-nav-toggle" popovertarget="sheet">Menu</button>
+    <nav class="dp-nav-menu" id="sheet" popover aria-label="Main"><button type="button" popovertarget="from-sheet">From the menu</button></nav></header>
+  <div class="dp-popover" id="from-sheet" popover role="dialog" aria-label="From the menu"><input aria-label="In the box"></div>
+  <dialog class="dp-dialog" id="asks" aria-label="Sample question"><button type="button" popovertarget="boxed">Boxed</button>
+    <div class="dp-popover" id="boxed" popover role="dialog" aria-label="Boxed"><p>Boxed words</p><input aria-label="Note"></div></dialog></main>"""
+
+
+def check_popover_nesting(browser):
+    """Focus that goes around a popover, or into one opened from it, has not left it"""
+    page = part_page(browser, POPOVER_NESTED, 320, start=True)
+    open_ones = lambda: page.evaluate("[...document.querySelectorAll('[popover]:popover-open')].map((el) => el.id)")
+    press = lambda name: (page.get_by_role("button", name=name, exact=True).focus(), page.keyboard.press("Enter"), page.wait_for_timeout(150))
+    away = lambda: (page.get_by_role("link", name="Away").focus(), page.wait_for_timeout(150))
+    for key, opener, field, words in (("outer", "Outer", "Name", "Own words"), ("boxed", "Boxed", "Note", "Boxed words")):
+        if key == "boxed":
+            page.evaluate("document.getElementById('asks').showModal()")
+        press(opener)
+        page.get_by_role("textbox", name=field).click()
+        page.get_by_text(words).click()
+        page.wait_for_timeout(150)
+        check(f"popover: a click on its own words keeps it open, {'in a dialog' if key == 'boxed' else 'in a box that takes focus'}", key in open_ones(), open_ones())
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(150)
+    page.evaluate("document.getElementById('asks').close()")
+
+    press("Outer")
+    press("Inner")
+    page.get_by_role("button", name="Inner", exact=True).focus()
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(150)
+    check("popover: Tab from the button of one written outside keeps both open", open_ones() == ["outer", "inner"], open_ones())
+    press("More")
+    check("popover: a menu two steps in, written outside, keeps them all open", set(open_ones()) == {"outer", "inner", "deep"}, open_ones())
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(150)
+    away()
+    check("popover: focus leaving from one written outside closes them all", not open_ones(), open_ones())
+
+    press("Menu")
+    press("From the menu")
+    page.get_by_role("textbox", name="In the box").focus()
+    page.wait_for_timeout(150)
+    check("popover: one opened from the bar's menu keeps the menu open", set(open_ones()) == {"sheet", "from-sheet"}, open_ones())
+    away()
+    check("popover: focus leaving both closes the menu too", not open_ones(), open_ones())
+    page.context.close()
+
+
 def popover(browser):
     """The popover: opening, closing and where focus goes, its place beside the button and on a phone, scrolling, and without a script"""
     check_part_page(browser, "popover")
     check_uses(browser, "popover", POPOVER_USES, ".dp-button", start=True)
+    check_popover_nesting(browser)
 
     page = part_page(browser, POPOVER_USES, start=True)
     opener, box = page.get_by_role("button", name="Full"), page.locator("#from-button")
@@ -7706,7 +7775,7 @@ def popover(browser):
 
     page = part_page(browser, POPOVER_USES, forced_colors="active")
     page.get_by_role("button", name="Full").click()
-    check("popover in forced colors: it keeps a border", page.locator("#from-button").evaluate("(el) => parseFloat(getComputedStyle(el).borderTopWidth) > 0"))
+    check("popover in forced colors: it keeps a border", page.locator("#from-button").evaluate(HAS_FORCED_BORDER))
     page.context.close()
 
     page = open_page(browser, "docs/popover.html", java_script_enabled=False, reduced_motion="reduce")
