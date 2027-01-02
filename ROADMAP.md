@@ -13,7 +13,7 @@ flowchart TD
     v070["<b>0.7.0</b> · Released<br/>Tabs, pagination, steps, alert, banner,<br/>chips, avatars, timeline, meter, ring"]
     v080["<b>0.8.0</b> · Parts, forms, shape and motion<br/>Tooltip, drawer, search, date, large menu,<br/>cart line, forms to copy, cutouts"]
     v090["<b>0.9.0</b> · Looks, themes and whole pages<br/>Glass and other looks in Basic, builder,<br/>starter pages, framework guides"]
-    v0100["<b>0.10.0</b> · Pictures, templates, big projects<br/>3D pictures, live 3D in our own code,<br/>maps, calendar, small charts, approvals"]
+    v0100["<b>0.10.0</b> · Pictures, templates, big projects<br/>3D pictures, live 3D in our own code,<br/>calendar, small charts, approvals"]
     v100["<b>1.0.0</b> · Stable<br/>Names frozen, only checks"]
     v050 --> v060 --> v070 --> v080 --> v090 --> v0100 --> v100
 
@@ -211,7 +211,6 @@ This is what should make a page recognizable as Depth UI.
 - **Live 3D in our own code,** relying on other libraries as little as possible. Where it can't run, a still picture takes its place. One of them is a 3D surface for data, with the same facts as text beside it.
 - **Pictures made with code** that take the colors of the theme.
 - **Site templates.** Whole sites to start from, such as a booking site, a research story and a launch page.
-- **Maps.** A guide that shows how to use Leaflet and its marker cluster plugin with Depth UI, with links to their docs.
 - **Calendar and small charts:** a month calendar, an event list, a path in stages, and small charts with a data table behind each.
 - **Parts for big projects:** people and roles, approving a change with old and new side by side, an activity log, and a warning before unsaved work is lost. Layout and behavior only: your own server decides who may do what.
 - **Names.** Old names are removed. This is the last release that can break anything.
