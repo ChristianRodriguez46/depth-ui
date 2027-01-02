@@ -11,6 +11,7 @@ For pages that update from 0.7.
 - A timed toast stays 30 seconds by default. Before, it was 5 seconds plus 60 ms for each character, up to 30 seconds.
 - A `value` on a closing `data-dp-dialog` button is now the dialog's answer, its `returnValue`. Opening with our button clears the old answer, and so does Escape or a click outside.
 - A positive number as `timed` now closes the toast after that many milliseconds. Before, the toast stayed.
+- Taking `.dp-toasts` off the page no longer clears its messages. To close them all: `for (const toast of document.querySelectorAll('.dp-toasts .dp-toast')) dp.hide(toast);`.
 
 ### New
 

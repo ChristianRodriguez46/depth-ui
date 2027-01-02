@@ -4273,6 +4273,7 @@ def toast_reasons(ready, browser):
 
     toast_focus(browser)
     toast_kept(browser)
+    toast_cleared(browser)
 
     page = open_sample(browser, "toast.html", "toast-close")
     remove = page.get_by_role("button", name="Remove order 1042")
@@ -4485,6 +4486,46 @@ def toast_kept(browser):
         check(f"toast kept: the messages stay when {what}, Undo still works and each call hears once",
               found == [["Undo sample", "Timed sample"], "body", True, [], 1, True]
               and held and after == [["Undo sample action", "Timed sample time"], 1, 0], (found, held, after))
+        page.context.close()
+
+
+def toast_cleared(browser):
+    """A site that closes all messages itself, and one whose own code takes the region away again and again"""
+    set_up = """async () => {
+        window.dp = await import('/dist/js/depth-ui.js');
+        window.told = []; window.taken = 0;
+        window.say = (text) => dp.toast(text, { onClose: (reason) => told.push(`${text} ${reason}`) });
+        window.now = () => [document.querySelectorAll('.dp-toast').length, Boolean(document.querySelector('.dp-toasts')), told.slice().sort()];
+    }"""
+    page = part_page(browser, "<main><p>Sample page</p></main>", start=True)
+    page.evaluate(set_up)
+    page.evaluate("() => { say('One'); say('Two'); say('Three'); }")
+    page.wait_for_timeout(300)
+    page.evaluate("() => { for (const toast of document.querySelectorAll('.dp-toasts .dp-toast')) dp.hide(toast); }")
+    page.wait_for_timeout(700)
+    found = page.evaluate("now()")
+    check("toast cleared: the docs' line closes every message, and each call hears once", [found[0], found[2]] == [0, ["One code", "Three code", "Two code"]], found)
+    page.context.close()
+
+    take = "const region = document.querySelector('.dp-toasts'); if (region && watching) { region.remove(); taken++; }"
+    for when, watch in (("at once", f"new MutationObserver(() => {{ {take} }}).observe(document.documentElement, {{ childList: true, subtree: true }})"),
+                        ("a moment later", f"setInterval(() => {{ {take} }}, 50)"),
+                        ("before each frame", f"(function look() {{ {take} requestAnimationFrame(look); }})()")):
+        page = part_page(browser, "<main><p>Sample page</p></main>", start=True)
+        warned = []
+        page.on("console", lambda message: warned.append(message.text) if message.type == "warning" else None)
+        page.evaluate(set_up)
+        page.evaluate(f"() => {{ window.watching = true; {watch}; say('One'); say('Two'); }}")
+        page.wait_for_timeout(1500)
+        taken = page.evaluate("taken")
+        page.wait_for_timeout(800)
+        found = [page.evaluate("taken") == taken <= 6, page.evaluate("now()"), len(warned)]
+        check(f"toast cleared: a page that takes the region away {when} wins after a few tries, and each call hears once",
+              found == [True, [0, False, ["One code", "Two code"]], 1], (taken, found, warned[:2]))
+        page.evaluate("() => { window.watching = false; say('Later'); }")
+        page.wait_for_timeout(400)
+        found = page.evaluate("now()")
+        check(f"toast cleared: after that, a new message shows on its own ({when})", found == [1, True, ["One code", "Two code"]], found)
         page.context.close()
 
 

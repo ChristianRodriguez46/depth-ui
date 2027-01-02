@@ -27,6 +27,11 @@ const LONGEST_TIMER_MS = 2_147_483_647;
 
 /** @type {HTMLElement | undefined} */
 let region;
+/** How often in a short time the region comes back to a page that takes it away */
+const MOST_RETURNS = 3;
+const SHORT_TIME_MS = 2000;
+/** @type {number[]} When the region came back lately */
+let returns = [];
 /** @type {ResizeObserver | undefined} Watches the region's size while it holds toasts */
 let sizes;
 /** @type {HTMLElement[]} Where focus was before it went into the region, from tracePlace() */
@@ -78,6 +83,32 @@ function placeRegion() {
         region.showPopover();
     }
     held?.focus();
+    // a page that takes the region away at once leaves no change of size to notice
+    setTimeout(comeBack, 100);
+}
+
+/* The page took away the dialog or the body that held the region: its messages
+   stay on screen. A page whose own code takes the region away each time gets
+   its way after a few tries, and the messages close. */
+function comeBack() {
+    if (region.isConnected || !region.children.length) {
+        return;
+    }
+    const now = Date.now();
+    returns = returns.filter((at) => now - at < SHORT_TIME_MS);
+    if (returns.length === MOST_RETURNS) {
+        returns = [];
+        region.replaceChildren();
+        console.warn(
+            '[depth-ui] This page keeps taking .dp-toasts away, so its messages are closed. To close them yourself, call dp.hide() on each .dp-toast.'
+        );
+        return;
+    }
+    returns.push(now);
+    placeRegion();
+    for (const item of region.children) {
+        timers.get(item)?.recheck();
+    }
 }
 
 /* Says how far up from the window's end the open region reaches. base.css adds
@@ -119,13 +150,7 @@ function makeRegion() {
         tidyRegion();
     }).observe(region, { childList: true, subtree: true, attributeFilter: ['hidden'] });
     sizes = new ResizeObserver(() => {
-        // the page took away the dialog or the body that held the region: its messages stay on screen
-        if (!region.isConnected && region.children.length) {
-            placeRegion();
-            for (const item of region.children) {
-                timers.get(item)?.recheck();
-            }
-        }
+        comeBack();
         measureReach();
     });
     // a window that only gets taller or shorter moves the region without resizing it
