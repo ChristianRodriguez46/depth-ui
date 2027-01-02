@@ -216,9 +216,9 @@
     & input { order: 2; }
 
     &::after {
-        content: "Off";
+        content: var(--dp-switch-off-label, "Off");
         order: 1;
-        inline-size: 2rem;
+        min-inline-size: 2rem; /* another language may need more */
         margin-inline-start: auto;
         font-size: var(--dp-step-s);
         font-weight: 600;
@@ -227,7 +227,7 @@
     }
 
     &:has(input:checked)::after {
-        content: "On";
+        content: var(--dp-switch-on-label, "On");
         color: var(--dp-ink);
     }
 }

@@ -90,3 +90,17 @@ document.querySelector('#notice')?.addEventListener('dp:close', (event) => {
     const reason: 'close' | 'code' = event.detail.reason;
     console.log(reason);
 });
+
+// Every word is suggested with what its function gets
+dp.setWords({
+    close: 'Cerrar',
+    wrong: (control) => (control.type === 'email' ? 'Escribe un correo.' : 'Revisa esta respuesta.'),
+    charactersLeft: (count) => `Quedan ${count.toFixed(0)} caracteres`,
+    loading: (name) => `Cargando ${name.trim()}`,
+    on: 'Sí',
+    panel: { title: 'Accesibilidad y colores', device: (setting) => (setting === 'look' ? 'Como mi aparato' : 'Como mi dispositivo') }
+});
+// @ts-expect-error there is no such word
+dp.setWords({ clsoe: 'Cerrar' });
+// @ts-expect-error CSS writes this one, so it is text only
+dp.setWords({ off: () => 'No' });

@@ -10614,7 +10614,322 @@ def backend_checks(browser):
         check_backend_command(server)
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, tooltip=tooltip, popover=popover, search=search, backend=backend_checks)
+# Every name setWords() takes. The words part fails when the library has one more or one less.
+WORD_NAMES = ["messages", "close", "done", "error", "loading", "loaded", "loadFailed", "nothing", "thisPart", "missing", "wrong", "answersLeft",
+              "aQuestion", "sending", "sent", "failed", "charactersLeft", "charactersOver", "sortedBy", "ascending", "descending", "dismissed", "removed",
+              "on", "off", "problem", *(f"panel.{name}" for name in (
+                  "title", "theme", "version", "look", "text", "motion", "toasts", "contrast", "links", "spacing", "basic", "rendered", "light", "dark",
+                  "normal", "stop", "stay", "timed", "reset", "device"))]
+TEXT_ONLY_WORDS = ("done", "on", "off", "problem")
+
+# The site's own words on this page stand in ‹ ›, and the library's marked ones in « », so any other letter is the library's English.
+WORDS_BODY = """<main class="dp-stack">
+<section data-dp-region id="menu" style="--dp-skeleton-delay: 0.05s"><div data-dp-content></div>
+    <div class="dp-state" data-dp-when="error" hidden><button type="button" class="dp-button" data-dp-retry>‹again›</button></div></section>
+<form id="order">
+    <div class="dp-field"><input class="dp-input" id="one" required></div>
+    <div class="dp-field"><label class="dp-field-label" for="two">‹two›</label><input class="dp-input" id="two" name="‹two›" required></div>
+    <div class="dp-field"><label class="dp-field-label" for="three">‹three›</label><input class="dp-input" id="three" name="‹three›" type="email" required></div>
+    <div class="dp-field"><label class="dp-field-label" for="four">‹four›</label><input class="dp-input" id="four" name="‹four›" required></div>
+    <button class="dp-button">‹go›</button>
+</form>
+<div class="dp-field"><label class="dp-field-label" for="note">‹note›</label><textarea class="dp-input" id="note" maxlength="20"></textarea>
+    <p class="dp-field-count"></p></div>
+<table class="dp-table"><thead><tr><th scope="col" data-dp-sort>‹price›</th></tr></thead><tbody><tr><td>2</td></tr><tr><td>1</td></tr></tbody></table>
+<div class="dp-alert" id="notice"><p>‹notice›</p><button type="button" class="dp-close" data-dp-dismiss aria-label="‹shut›" hidden></button></div>
+<ul class="dp-chips"><li class="dp-chip">‹apples›<button type="button" class="dp-close" data-dp-dismiss aria-label="‹take out›" hidden></button></li></ul>
+<label class="dp-switch"><span>‹wifi›</span><input type="checkbox" role="switch" checked></label>
+<label class="dp-switch"><span>‹sound›</span><input type="checkbox" role="switch"></label>
+<ol class="dp-steps"><li class="dp-steps-item">‹cart›</li><li class="dp-steps-item" data-dp-state="error">‹pay›</li>
+    <li class="dp-steps-item" aria-current="step">‹send›</li></ol>
+</main>"""
+
+# Notes everything that is written into the page from here on, also words that are gone a moment later
+HEAR_ALL = """() => {
+    window.heard = [];
+    const keep = (text) => text?.trim() && heard.push(text.trim());
+    new MutationObserver((changes) => changes.forEach((change) => {
+        if (change.type === 'attributes') keep(change.target.getAttribute(change.attributeName));
+        change.addedNodes.forEach((node) => keep(node.textContent));
+        if (change.type === 'characterData') keep(change.target.data);
+    })).observe(document.body, { subtree: true, childList: true, characterData: true, attributeFilter: ['aria-label', 'title'] });
+}"""
+
+# All that is on the page now, with what CSS writes beside switches and on the steps
+READ_ALL = """() => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const found = [];
+    while (walker.nextNode()) found.push(walker.currentNode.data);
+    document.querySelectorAll('[aria-label], [title]').forEach((one) => found.push(one.getAttribute('aria-label'), one.getAttribute('title')));
+    const written = (selector, pseudo) => [...document.querySelectorAll(selector)]
+        .map((one) => getComputedStyle(one, pseudo).content.replace(/counter\\([^)]*\\)/g, ''));
+    return [...found, ...written('.dp-switch', '::after'), ...written('.dp-steps-item', '::before')].filter((one) => one?.trim()).map((one) => one.trim());
+}"""
+
+# Each word as its name between « », with what a function got
+MARK_WORDS = """async ([names, textOnly]) => {
+    const dp = await import('/dist/js/depth-ui.js');
+    const words = { panel: {} };
+    const tell = (fact) => fact instanceof Element ? fact.name : Array.isArray(fact) ? fact.join('+') : typeof fact === 'string' || typeof fact === 'number' ? fact : '';
+    for (const name of names) {
+        const [group, inner] = name.split('.');
+        const word = textOnly.includes(name) ? `«${name}»` : (...facts) => `«${[name, ...facts.map(tell)].join('|')}»`;
+        if (inner) words.panel[inner] = word; else words[group] = word;
+    }
+    dp.setWords(words);
+}"""
+
+
+def words_page(browser, body=WORDS_BODY, script="", **context):
+    """A page with the library's stylesheet and nothing that has started it"""
+    html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Words</title><link rel="icon" href="data:,">
+        <link rel="stylesheet" href="/dist/depth-ui.css"></head><body>{body}{script}</body></html>"""
+
+    def serve(page):
+        page.route("**/words-fixture.html", lambda route: route.fulfill(content_type="text/html", body=html))
+        page.warnings = []
+        page.on("console", lambda message: message.type == "warning" and page.warnings.append(message.text))
+
+    return open_page(browser, "words-fixture.html", before=serve, reduced_motion="reduce", **context)
+
+
+def wait_heard(page, part):
+    page.wait_for_function("(part) => heard.some((one) => one.includes(part))", arg=part)
+
+
+def say_everything(page, mark):
+    """Does everything the library speaks at, and gives back what it wrote. mark is how a word's sentence starts, by its name."""
+    page.evaluate(HEAR_ALL)
+    page.evaluate("""async () => {
+        window.dp = await import('/dist/js/depth-ui.js');
+        dp.start({ panel: { versions: true, themes: { fig: '‹fig›', orchard: '‹orchard›' } } });
+        dp.enhanceForm(document.querySelector('#order'), { send: async () => { if (window.fails) throw new Error('‹sample›'); } });
+        dp.toast('‹plain›');
+        dp.toast('‹saved›', { tone: 'ok' });
+        dp.toast('‹broke›', { tone: 'danger' });
+        window.menu = document.querySelector('#menu');
+    }""")
+    wait_heard(page, "‹broke›")
+    # a load that takes long enough to be spoken of, then one that is empty, one that fails and one with no name
+    page.evaluate("() => { window.done = dp.fill(menu, { name: '‹menu›', source: () => new Promise((answer) => (window.answer = answer)) }) }")
+    wait_heard(page, mark["loading"])
+    page.evaluate("() => { answer(['‹a›', '‹b›']); return done }")
+    wait_heard(page, mark["loaded"])
+    page.evaluate("dp.fill(menu, { name: '‹menu›', source: async () => [] })")
+    wait_heard(page, mark["nothing"])
+    page.evaluate("dp.fill(menu, { name: '‹menu›', source: async () => { throw new Error('‹sample›') } }).then(() => {})")
+    wait_heard(page, mark["loadFailed"])
+    page.evaluate("dp.fill(menu, { source: async () => [] })")
+    wait_heard(page, mark["thisPart"])
+
+    page.get_by_role("button", name="‹go›").click()
+    wait_heard(page, mark["answersLeft"])
+    for field, value in (("#one", "‹1›"), ("#two", "‹2›"), ("#four", "‹4›"), ("#three", "‹not an address›")):
+        page.fill(field, value)
+    page.get_by_role("button", name="‹go›").click()
+    page.wait_for_function("document.querySelector('#three').getAttribute('aria-invalid') === 'true'")
+    page.fill("#three", "sample@example.com")
+    page.get_by_role("button", name="‹go›").click()
+    wait_heard(page, mark["sent"])
+    page.evaluate("window.fails = true")
+    for field, value in (("#one", "‹1›"), ("#two", "‹2›"), ("#three", "sample@example.com"), ("#four", "‹4›")):
+        page.fill(field, value)
+    page.get_by_role("button", name="‹go›").click()
+    wait_heard(page, mark["failed"])
+
+    page.fill("#note", "1" * 17)
+    wait_heard(page, mark["charactersLeft"])
+    page.fill("#note", "1" * 20)
+    wait_heard(page, mark["charactersLeft0"])
+    page.evaluate("const note = document.querySelector('#note'); note.value = '1'.repeat(22); note.dispatchEvent(new Event('input', { bubbles: true }))")
+    wait_heard(page, mark["charactersOver"])
+    page.locator("th button").click()
+    wait_heard(page, mark["ascending"])
+    page.locator("th button").click()
+    wait_heard(page, mark["descending"])
+    # by keyboard: it is what has focus that is read on, and WebKit gives a clicked button none
+    page.get_by_role("button", name="‹shut›").press("Enter")
+    wait_heard(page, mark["dismissed"])
+    page.get_by_role("button", name="‹take out›").press("Enter")
+    wait_heard(page, mark["removed"])
+    page.locator(".dp-panel-button").click()
+    page.locator("#dp-panel").wait_for()
+    return page.evaluate("heard") + page.evaluate(READ_ALL)
+
+
+def find_english(written):
+    """What is left of each text once the site's words and the marked ones are taken out"""
+    left = set()
+    for text in written:
+        while True:
+            shorter = re.sub(r"«[^«»]*»|‹[^‹›]*›", "", text)
+            if shorter == text:
+                break
+            text = shorter
+        left.update(re.findall(r"[A-Za-z][A-Za-z' ]*", text.replace("sample@example.com", "").replace("\\a", "")))
+    return sorted(left)
+
+
+# What the page says with no setWords(), word for word what it said before there was one
+ENGLISH_SAID = [
+    "Messages", "Close", "Done: ‹saved›", "Error: ‹broke›", "Loading ‹menu›", "Finished loading ‹menu›, 2 items", "Nothing to show in ‹menu›",
+    "Couldn't load ‹menu›. Use the ‹again› button.", "Nothing to show in this part", "Please fill this in.",
+    "4 answers need a look: a question, ‹two›, ‹three› and 1 more.", "Sending", "Sent. Thank you.",
+    "That did not go through. Your answers are still here, so please try again.", "3 characters left", "No characters left",
+    "2 characters over the limit", "Sorted by ‹price›, ascending", "Sorted by ‹price›, descending", "Message dismissed", "‹apples› removed",
+    '"On"', '"Off"', "Accessibility and colors", "Colors", "Version", "Light or dark", "Text size", "Motion", "Stronger contrast", "Underline links",
+    "Wider text spacing", "Basic", "Rendered", "Match my device", "Light", "Dark", "Normal", "Stop motion", "Stay until closed",
+    "Close by themselves", "Reset everything",
+]
+
+
+def words_marked(browser):
+    """Every word marked: nothing the library writes is left in English, and every word is written somewhere"""
+    page = words_page(browser)
+    page.evaluate(MARK_WORDS, [WORD_NAMES, list(TEXT_ONLY_WORDS)])
+    mark = {name: f"«{name}" for name in WORD_NAMES}
+    mark["charactersLeft0"] = "«charactersLeft|0"
+    written = say_everything(page, mark)
+    unseen = [name for name in WORD_NAMES if not any(re.search(rf"«{re.escape(name)}[|»]", one) for one in written)]
+    check("words: every word of setWords() is written or read out somewhere", not unseen, unseen)
+    check("words: with every word the site's own, no English of the library is left", not find_english(written), find_english(written))
+    check("words: no warning and no error on the way", not page.warnings and not [one for one in page.problems if "‹sample›" not in one and "[depth-ui]" not in one],
+          (page.warnings[:3], page.problems[:3]))
+    page.evaluate("async () => (await import('/dist/js/depth-ui.js')).setWords({ zzzzzzzzzzzz: '' })")
+    listed = re.search(r"It has: (.*)\.$", page.warnings[-1] if page.warnings else "")
+    has = sorted(listed[1].split(", ")) if listed else []
+    check("words: the library has exactly the words these checks know", has == sorted([*WORD_NAMES, "panel"]), set(has) ^ set([*WORD_NAMES, "panel"]))
+    page.context.close()
+
+
+def words_english(browser):
+    """Without setWords() every sentence is the one it was"""
+    page = words_page(browser)
+    mark = {"loading": "Loading", "loaded": "Finished loading", "nothing": "Nothing to show", "loadFailed": "Couldn't load", "thisPart": "this part",
+            "answersLeft": "answers need a look", "sent": "Sent. Thank you.", "failed": "did not go through", "charactersLeft": "3 characters left",
+            "charactersLeft0": "No characters left", "charactersOver": "over the limit", "ascending": ", ascending", "descending": ", descending",
+            "dismissed": "Message dismissed", "removed": " removed"}
+    written = say_everything(page, mark)
+    missing = [one for one in ENGLISH_SAID if not any(text == one or (one.startswith('"') and text == one) for text in written)]
+    check("words: without setWords() the sentences are word for word as before", not missing, missing)
+    steps = page.evaluate(READ_ALL)
+    found = [one for one in ('"✓" / "Done: "', '"!" / "Problem: "') if one not in steps]
+    check("words: without setWords() the steps say Done and Problem", not found, [one for one in steps if "/" in one])
+    page.context.close()
+
+
+# Words CSS writes, with what a CSS string can't hold as it is
+HARD_WORDS = [("an apostrophe", "Ma'm"), ("double quotes", 'a "b" c'), ("a backslash", "a\\b \\41"), ("a line break", "one\ntwo")]
+
+
+def words_in_css(browser):
+    """on, off, done and problem reach the switches and steps as they were given, also with quotes and backslashes"""
+    page = words_page(browser)
+    for name, word in HARD_WORDS:
+        found = page.evaluate("""async (word) => {
+            const dp = await import('/dist/js/depth-ui.js');
+            dp.setWords({ on: word, off: word, done: word, problem: word });
+            const probe = document.createElement('i');
+            document.body.append(probe);
+            const read = (property) => {
+                // the browser reads the value back as CSS would, and writes it as a string of its own
+                probe.style.fontFamily = getComputedStyle(document.documentElement).getPropertyValue(property);
+                const text = getComputedStyle(probe).fontFamily.slice(1, -1);
+                return text.replace(/\\\\([0-9a-f]{1,6}) ?|\\\\(.)/gi, (all, code, one) => (code ? String.fromCodePoint(parseInt(code, 16)) : one));
+            };
+            const found = ['--dp-switch-on-label', '--dp-switch-off-label', '--dp-steps-done-label', '--dp-steps-error-label'].map(read);
+            const shown = [getComputedStyle(document.querySelector('.dp-switch'), '::after').content, getComputedStyle(document.querySelector('.dp-steps-item'), '::before').content];
+            probe.remove();
+            return { found, shown };
+        }""", word)
+        check(f"words: CSS gets a word with {name} as it is", found["found"] == [word, word, f"{word}: ", f"{word}: "]
+              and found["shown"][0] not in ("none", '"On"') and "Done" not in found["shown"][1], found)
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        document.querySelector('.dp-steps').style.setProperty('--dp-steps-done-label', '"‹nearer›"');
+        dp.setWords({ done: '‹site›', on: '', off: undefined, problem: null });
+        return [getComputedStyle(document.querySelector('.dp-steps-item'), '::before').content,
+                getComputedStyle(document.querySelector('.dp-switch'), '::after').content, document.documentElement.getAttribute('style')];
+    }""")
+    check("words: a value on the steps wins, and an empty word gives the English back",
+          found[0] == '"✓" / "‹nearer›"' and found[1] == '"On"' and found[2] == '--dp-steps-done-label: "‹site›: ";', found)
+    check("words in CSS: no warning and no error", not page.warnings and not page.problems, (page.warnings, page.problems))
+    page.context.close()
+
+
+def words_after_start(browser):
+    """A word set late is used from then on, and one the built panel shows is named in the console"""
+    page = words_page(browser)
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        dp.start();
+        dp.toast('‹first›', { id: 'one' });
+        dp.setWords({ messages: 'Mensajes', done: 'Listo', on: 'Sí' });
+        dp.toast('‹second›', { id: 'one', tone: 'ok' });
+        const region = document.querySelector('.dp-toasts');
+        return [region.getAttribute('aria-label'), region.querySelector('.dp-toast-text').textContent,
+                getComputedStyle(document.querySelector('.dp-switch'), '::after').content];
+    }""")
+    check("words after start(): the next toast and the switches use them at once", found == ["Mensajes", "Listo: ‹second›", '"Sí"'] and not page.warnings,
+          (found, page.warnings))
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        dp.setWords({ close: '<b>Cerrar</b>', panel: { title: 'Ajustes' } });
+        dp.toast('‹third›');
+        const close = [...document.querySelectorAll('.dp-toasts .dp-close')].at(-1);
+        return [close.getAttribute('aria-label'), document.querySelector('.dp-panel-title').textContent];
+    }""")
+    check("words after start(): the panel keeps its words, and the console says to call setWords() before dp.start()",
+          found == ["<b>Cerrar</b>", "Accessibility and colors"] and len(page.warnings) == 1
+          and "close, panel.title" in page.warnings[0] and "before dp.start()" in page.warnings[0], (found, page.warnings))
+    page.context.close()
+
+    script = """<script type="module">import * as dp from '/dist/js/depth-ui.js';
+        const tag = '<b>x</b>';
+        dp.setWords({ close: tag, on: tag, panel: { title: tag, look: tag, device: (setting) => `${tag} ${setting}`, reset: tag, contrast: tag } });</script>
+        <script type="module" src="/dist/js/auto.js"></script>"""
+    page = words_page(browser, script=script)
+    page.locator("#dp-panel").wait_for(state="attached")
+    found = page.evaluate("""() => {
+        const panel = document.querySelector('#dp-panel');
+        const texts = (selector) => [...panel.querySelectorAll(selector)].map((one) => one.textContent);
+        return { bold: panel.querySelectorAll('b').length, title: texts('h2')[0], legends: texts('legend'), buttons: texts('button'),
+                 choices: texts('input[name="dp-look"] + span, input[name="dp-motion"] + span'), switches: texts('.dp-switch span') };
+    }""")
+    check("words: set before auto.js they are in the panel, and tags show as letters",
+          found["bold"] == 0 and found["title"] == "<b>x</b>" and "<b>x</b>" in found["legends"] and found["buttons"] == ["<b>x</b>", "<b>x</b>"]
+          and found["choices"][0] == "<b>x</b> look" and "<b>x</b> motion" in found["choices"] and "<b>x</b>" in found["switches"]
+          and not page.warnings and not page.problems, (found, page.warnings, page.problems))
+    page.context.close()
+
+
+def words_under_strict_rules(browser):
+    """The words CSS writes are set under a Content-Security-Policy that allows no inline styles"""
+    with backend.running() as server:
+        page = backend_page(browser, server)
+        found = page.evaluate("""async () => {
+            const dp = await import('/dist/js/depth-ui.js');
+            dp.setWords({ on: 'Sí', off: 'No', done: 'Listo', problem: 'Fallo' });
+            const style = getComputedStyle(document.documentElement);
+            return ['--dp-switch-on-label', '--dp-switch-off-label', '--dp-steps-done-label', '--dp-steps-error-label'].map((name) => style.getPropertyValue(name));
+        }""")
+        strict = page.headers and "style-src 'self'" in page.headers[0]
+        blocked = page.evaluate("window.blocked")
+        check("words: they reach CSS under a strict Content-Security-Policy", strict and found == ['"Sí"', '"No"', '"Listo: "', '"Fallo: "'] and not blocked,
+              (found, blocked, page.headers))
+        page.context.close()
+
+
+def words(browser):
+    """setWords(): the library in the site's own words"""
+    words_marked(browser)
+    words_english(browser)
+    words_in_css(browser)
+    words_after_start(browser)
+    words_under_strict_rules(browser)
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, tooltip=tooltip, popover=popover, search=search, backend=backend_checks, words=words)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

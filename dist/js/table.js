@@ -5,6 +5,7 @@
      <td data-dp-value="2026-01-08">    sorts by this instead of the text
      <table class="dp-table dp-table--stack">   keeps its table roles when it stacks */
 import { announce } from './status.js';
+import { sayWord } from './words.js';
 
 /* One number, with an optional sign, currency, percent or brackets around it:
    -$1,200.50, ($320), 45% */
@@ -134,7 +135,7 @@ function sortBy(header) {
         }
     }
     header.setAttribute('aria-sort', direction);
-    announce(`Sorted by ${header.textContent.trim()}, ${direction}`);
+    announce(sayWord('sortedBy', header.textContent.trim(), sayWord(direction)));
 }
 
 /** @param {Element} table Sorts the rows again by the column the visitor chose, as new ones may have come. */

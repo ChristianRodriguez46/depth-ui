@@ -20,6 +20,7 @@ import { describeValue } from './describe-value.js';
 import { sendState } from './state-event.js';
 import { setUpContent } from './content-setup.js';
 import { swapKeepingPlace, waitForStill } from './keep-place.js';
+import { sayWord } from './words.js';
 
 const runs = new WeakMap(); // region -> its newest request, so an old answer can't win
 /* Regions that said "Loading" and have not said how it ended, also when a newer load took over */
@@ -452,7 +453,9 @@ export async function fill(region, options) {
     if (keep !== undefined && typeof keep !== 'boolean') {
         throw new TypeError(`[depth-ui] fill() needs keep to be true or false, and got ${describeValue(keep)}.`);
     }
-    const name = typeof given === 'string' && given.trim() ? given : 'this part';
+    const isNamed = typeof given === 'string' && Boolean(given.trim());
+    const name = isNamed ? given : sayWord('thisPart');
+    const logName = isNamed ? given : 'this part'; // the console stays in English
     runs.get(region)?.abort();
     const run = new AbortController();
     runs.set(region, run);
@@ -467,7 +470,7 @@ export async function fill(region, options) {
             try {
                 put(contentOf(region), skeleton());
             } catch (error) {
-                console.error(`[depth-ui] The skeleton for ${name} failed.`, error);
+                console.error(`[depth-ui] The skeleton for ${logName} failed.`, error);
             }
         }
         applyState(region, 'loading');
@@ -485,7 +488,7 @@ export async function fill(region, options) {
         : setTimeout(
               () => {
                   saidLoading.add(region);
-                  announce(`Loading ${name}`);
+                  announce(sayWord('loading', name));
               },
               Number.isNaN(delay) ? 200 : delay
           );
@@ -520,7 +523,7 @@ export async function fill(region, options) {
             shownCounts.set(region, 0);
             ending = { state: 'empty' };
             if (!isKept || itemsBefore !== 0) {
-                announce(`Nothing to show in ${name}`);
+                announce(sayWord('nothing', name));
             }
         } else {
             const height = box.offsetHeight;
@@ -538,22 +541,21 @@ export async function fill(region, options) {
             ending = { state: 'ready', count: items };
             const isNews = isKept ? itemsBefore !== undefined && itemsBefore !== items : hadFocus;
             if (saidLoading.has(region) || isNews) {
-                announce(`Finished loading ${name}${items > 1 ? `, ${items} items` : ''}`);
+                announce(sayWord('loaded', name, items));
             }
         }
     } catch (error) {
         if (run.signal.aborted) {
             return;
         }
-        console.error(`[depth-ui] Loading ${name} failed.`, error);
+        console.error(`[depth-ui] Loading ${logName} failed.`, error);
         ending = { state: 'error', error };
         if (isKept) {
             region.setAttribute('aria-busy', 'false'); // what it had stays, and nothing is read out
         } else {
             applyState(region, 'error');
             // Say what to do next, not only what went wrong
-            const again = retry?.textContent.trim();
-            announce(again ? `Couldn't load ${name}. Use the ${again} button.` : `Couldn't load ${name}.`);
+            announce(sayWord('loadFailed', name, retry?.textContent.trim() || undefined));
         }
     } finally {
         clearTimeout(timer);

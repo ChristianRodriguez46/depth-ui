@@ -1625,6 +1625,14 @@
           "description": "What a screen reader says before a step marked wrong, as quoted text. Problem unless you change it."
         },
         {
+          "name": "--dp-switch-on-label",
+          "description": "The word beside a switch that is on, as quoted text. On unless you change it; dp.setWords() sets it from on."
+        },
+        {
+          "name": "--dp-switch-off-label",
+          "description": "The word beside a switch that is off, as quoted text. Off unless you change it; dp.setWords() sets it from off."
+        },
+        {
           "name": "--dp-badge-color",
           "description": "The fill of a solid badge, and the tint and border of the other styles."
         },

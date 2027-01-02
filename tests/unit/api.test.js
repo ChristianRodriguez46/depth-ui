@@ -17,6 +17,7 @@ const NAMES = [
     'prefersReducedMotion',
     'refresh',
     'setToastTime',
+    'setWords',
     'settings',
     'settled',
     'showState',

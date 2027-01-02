@@ -8,6 +8,7 @@ import { get, set, reset, isTheme, findChangedSettings, findPageValue, NAMES, US
 import { closeWhenLeft } from './popover.js';
 import { pageBar } from './nav.js';
 import { THEMES } from './themes.js';
+import { sayWord } from './words.js';
 
 const ICON = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="12" cy="4.6" r="1.9" fill="currentColor" stroke="none"/><path d="M4.8 8.6 10 9.8v4.1l-2.1 6.3M19.2 8.6 14 9.8v4.1l2.1 6.3M10 9.8h4M10 13.9h4"/></svg>`;
@@ -15,20 +16,20 @@ const ICON = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"
 // Every theme in the CSS, named for people: 'night-sky' becomes 'Night sky'
 const THEME_NAMES = Object.fromEntries(THEMES.map((name) => [name, (name[0].toUpperCase() + name.slice(1)).replaceAll('-', ' ')]));
 const SWITCHES = [
-    ['contrast', 'more', 'Stronger contrast'],
-    ['links', 'underline', 'Underline links'],
-    ['spacing', 'wide', 'Wider text spacing']
+    ['contrast', 'more'],
+    ['links', 'underline'],
+    ['spacing', 'wide']
 ];
 
-// Theme names can come from the page, so they go in as text, never as HTML
+// Theme names can come from the page, and the words from the site, so they go in as text, never as HTML
 const asText = (text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 const group = ([name, label, options]) =>
-    `<fieldset><legend>${label}</legend><div class="dp-choices">${options
+    `<fieldset><legend>${asText(label)}</legend><div class="dp-choices">${options
         .map(([value, text]) => `<label class="dp-choice"><input type="radio" name="dp-${name}" value="${value}"><span>${asText(text)}</span></label>`)
         .join('')}</div></fieldset>`;
-const toggle = ([name, value, label]) =>
-    `<label class="dp-switch"><span>${label}</span><input type="checkbox" role="switch" name="dp-${name}" value="${value}"></label>`;
+const toggle = ([name, value]) =>
+    `<label class="dp-switch"><span>${asText(sayWord(`panel.${name}`))}</span><input type="checkbox" role="switch" name="dp-${name}" value="${value}"></label>`;
 
 /* Says whether a control belongs in the panel. With a controls list, that is what it
    names, plus the way back to every saved choice that differs from the page. A
@@ -53,7 +54,7 @@ function chooseControls(controls, versions, offeredThemes) {
 /**
  * @typedef {object} PanelOptions
  * @property {ReadonlyArray<keyof import('./settings.js').Choices>} [controls] - The controls the panel holds, by their names in dp.settings. Left out, it holds all of them, and Version only with versions. The order is always the panel's own. A visitor's saved choice that differs from the page's HTML brings its control too, so they can change it back; the theme choice only when themes offers the page's own theme. A list with no known name makes no panel and no button.
- * @property {string} [title] - The panel's heading and the button's name. 'Accessibility and colors' if left out.
+ * @property {string} [title] - The panel's heading and the button's name. If left out, the word panel.title of setWords(), which is 'Accessibility and colors' in English.
  * @property {Record<string, string>} [themes] - Themes to offer, as value and name, such as { fig: 'Fig' }. Values are lowercase letters, numbers and dashes; others are left out. One or none hides the choice.
  * @property {boolean} [versions] - Also offer Basic and Rendered. With controls, the list decides instead: name 'version' there.
  * @property {boolean} [button] - Add the round button, and a line in the phone menu. Without it, open the panel with popovertarget="dp-panel".
@@ -68,7 +69,7 @@ function chooseControls(controls, versions, offeredThemes) {
  * @param {PanelOptions} [options] - What the panel offers. Everything has a default.
  * @returns {HTMLElement | null} The panel, or null when it is already there, the browser has no popovers, or there is no control to put in it.
  */
-export function addSettingsPanel({ title = 'Accessibility and colors', themes = THEME_NAMES, versions = false, button = true, controls } = {}) {
+export function addSettingsPanel({ title, themes = THEME_NAMES, versions = false, button = true, controls } = {}) {
     if (document.getElementById('dp-panel') || !('popover' in HTMLElement.prototype)) {
         return null;
     }
@@ -81,30 +82,30 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
     }
     const belongs = chooseControls(controls, versions, offered);
     const isShown = (entry) => belongs(entry[0]);
-    const groups = [
-        offered.length > 1 && ['theme', 'Colors', offered],
+    const word = (name, ...facts) => sayWord(`panel.${name}`, ...facts);
+    // each is asked only for a group the panel holds
+    /** @type {(false | [string, () => string[][]])[]} */
+    const choices = [
+        offered.length > 1 && ['theme', () => offered],
         [
             'version',
-            'Version',
-            [
-                ['basic', 'Basic'],
-                ['rendered', 'Rendered']
+            () => [
+                ['basic', word('basic')],
+                ['rendered', word('rendered')]
             ]
         ],
         [
             'look',
-            'Light or dark',
-            [
-                ['', 'Match my device'],
-                ['light', 'Light'],
-                ['dark', 'Dark']
+            () => [
+                ['', word('device', 'look')],
+                ['light', word('light')],
+                ['dark', word('dark')]
             ]
         ],
         [
             'text',
-            'Text size',
-            [
-                ['', 'Normal'],
+            () => [
+                ['', word('normal')],
                 ['115', '115%'],
                 ['130', '130%'],
                 ['150', '150%']
@@ -112,22 +113,22 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
         ],
         [
             'motion',
-            'Motion',
-            [
-                ['', 'Match my device'],
-                ['off', 'Stop motion']
+            () => [
+                ['', word('device', 'motion')],
+                ['off', word('stop')]
             ]
         ],
         // Neither is chosen until the page or the visitor says, as some messages are timed one by one
         [
             'toasts',
-            'Messages',
-            [
-                ['stay', 'Stay until closed'],
-                ['timed', 'Close by themselves']
+            () => [
+                ['stay', word('stay')],
+                ['timed', word('timed')]
             ]
         ]
-    ].filter((entry) => entry && isShown(entry));
+    ];
+    const held = /** @type {[string, () => string[][]][]} */ (choices.filter((entry) => entry && isShown(entry)));
+    const groups = held.map(([name, listOptions]) => [name, word(name), listOptions()]);
     const switches = SWITCHES.filter(isShown);
     if (!groups.length && !switches.length) {
         return null;
@@ -142,12 +143,13 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
     box.innerHTML = `
         <div class="dp-panel-head">
             <h2 class="dp-panel-title" id="dp-panel-title" tabindex="-1" autofocus></h2>
-            <button type="button" class="dp-button dp-button--plain dp-button--small" popovertarget="dp-panel" popovertargetaction="hide">Close</button>
+            <button type="button" class="dp-button dp-button--plain dp-button--small" popovertarget="dp-panel" popovertargetaction="hide">${asText(sayWord('close'))}</button>
         </div>
         ${groups.map(group).join('')}
         ${switches.length ? `<div>${switches.map(toggle).join('')}</div>` : ''}
-        <button type="button" class="dp-button dp-button--plain dp-button--small" data-dp-reset>Reset everything</button>`;
-    box.querySelector('h2').textContent = title;
+        <button type="button" class="dp-button dp-button--plain dp-button--small" data-dp-reset>${asText(word('reset'))}</button>`;
+    const heading = title ?? word('title');
+    box.querySelector('h2').textContent = heading;
 
     const sync = () => {
         for (const input of box.querySelectorAll('input')) {
@@ -171,8 +173,8 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
         opener.type = 'button';
         opener.className = 'dp-panel-button';
         opener.innerHTML = ICON;
-        opener.title = title;
-        opener.setAttribute('aria-label', title);
+        opener.title = heading;
+        opener.setAttribute('aria-label', heading);
         opener.setAttribute('popovertarget', 'dp-panel');
         // Early in the Tab order, right after the skip link, so nobody walks the whole page to reach it
         const skip = document.querySelector('.dp-skip');
@@ -190,7 +192,7 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
             line.type = 'button';
             line.className = 'dp-panel-line';
             line.innerHTML = `${ICON}<span></span>`;
-            line.lastElementChild.textContent = title;
+            line.lastElementChild.textContent = heading;
             line.addEventListener('click', () => {
                 menu.hidePopover(); // focus goes back to the menu button, and returns there later
                 box.showPopover();

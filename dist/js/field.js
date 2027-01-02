@@ -11,6 +11,7 @@
    The input group is CSS only, and so are the boxes of a code. */
 import { describeField, findField, findOwn } from './field-parts.js';
 import { announce } from './status.js';
+import { sayWord } from './words.js';
 
 /** @typedef {HTMLInputElement | HTMLTextAreaElement} TextControl */
 
@@ -33,9 +34,6 @@ function findCounted(counter) {
     const field = findField(counter);
     return /** @type {TextControl | null} */ ((field && findOwn(field, 'input[maxlength], textarea[maxlength]')[0]) || null);
 }
-
-/** @param {number} count @returns {string} */
-const nameCharacters = (count) => `${count} ${count === 1 ? 'character' : 'characters'}`;
 
 /** @param {number} left - Characters still free. @param {number} limit @returns {number} */
 function findLevel(left, limit) {
@@ -72,8 +70,7 @@ function showCount(counter, speak) {
         counter.removeAttribute('data-dp-over');
     }
     if (speak && level > (levels.get(counter) ?? FINE)) {
-        const messages = { [NEAR]: `${nameCharacters(left)} left`, [FULL]: 'No characters left', [OVER]: `${nameCharacters(-left)} over the limit` };
-        announce(messages[level]);
+        announce(level === OVER ? sayWord('charactersOver', -left) : sayWord('charactersLeft', left));
     }
     levels.set(counter, level);
 }

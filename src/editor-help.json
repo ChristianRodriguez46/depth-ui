@@ -563,6 +563,8 @@
         "--dp-breadcrumb-mark": "The mark between two places in a breadcrumb trail, as quoted text. A chevron unless you change it.",
         "--dp-steps-done-label": "What a screen reader says before a finished step, as quoted text. Done unless you change it.",
         "--dp-steps-error-label": "What a screen reader says before a step marked wrong, as quoted text. Problem unless you change it.",
+        "--dp-switch-on-label": "The word beside a switch that is on, as quoted text. On unless you change it; dp.setWords() sets it from on.",
+        "--dp-switch-off-label": "The word beside a switch that is off, as quoted text. Off unless you change it; dp.setWords() sets it from off.",
         "--dp-badge-color": "The fill of a solid badge, and the tint and border of the other styles.",
         "--dp-badge-on": "The text on a solid badge.",
         "--dp-badge-text": "The text of a subtle or outline badge.",

@@ -29,49 +29,28 @@ import {
 import { afterPress, watchMouse } from './after-press.js';
 import { announce } from './status.js';
 import { describeValue } from './describe-value.js';
+import { pickWords, sayWord } from './words.js';
 
 /** @typedef {import('./field-parts.js').Control} Control */
 
 /** @type {WeakMap<HTMLFormElement, FormOptions>} */
 const forms = new WeakMap(); // form -> its newest options; the listeners go on once
 
-/** What a form says when the site has no words of its own. */
-const OWN_WORDS = {
-    sent: 'Sent. Thank you.',
-    failed: 'That did not go through. Your answers are still here, so please try again.'
-};
-
 /**
- * The words a form shows after sending, or after failing to.
+ * The words a form shows after sending, or after failing to: its own option, else the site's, else English.
  * @param {'sent' | 'failed'} name - The option they come from.
  * @param {unknown} option - What the site set: text, a function that gives it, or nothing.
- * @param {string} ownWords - Ours, for a site that has none.
- * @param {...unknown} given - What the function gets.
- * @returns {string} The site's words, or ownWords where it has none to give.
+ * @param {() => string} useNext - The words when the option has none.
+ * @param {...unknown} given - What a function gets.
+ * @returns {string}
  */
-function pickWords(name, option, ownWords, ...given) {
-    if (option === undefined) {
-        return ownWords;
-    }
-    if (typeof option !== 'function') {
-        return /** @type {string} */ (option);
-    }
-    try {
-        const words = option(...given);
-        if (typeof words === 'string' && words.trim()) {
-            return words;
-        }
-        // Nothing, or an empty string, is how a site says it has no words for this one
-        if (words !== undefined && words !== null && typeof words !== 'string') {
-            const forFields = name === 'failed' && typeof words === 'object' ? ' For messages at the fields, use fieldErrors.' : '';
-            const given = describeValue(words, { withArticle: true });
-            console.warn(`[depth-ui] The "${name}" function of enhanceForm() gave ${given}, not text, so the form uses its own words.${forFields}`);
-        }
-    } catch (error) {
-        console.error(`[depth-ui] The "${name}" function of enhanceForm() failed, so the form uses its own words.`, error);
-    }
-    return ownWords;
-}
+const pickFormWords = (name, option, useNext, ...given) =>
+    pickWords(option, given, useNext, {
+        name,
+        of: 'enhanceForm()',
+        outcome: 'so the form uses its own words',
+        objectHelp: name === 'failed' ? ' For messages at the fields, use fieldErrors.' : ''
+    });
 
 /**
  * The controls of a form that the browser checks, without its submit buttons.
@@ -89,7 +68,11 @@ function problem(control) {
     // In a group of choices any of them may carry the wording
     const field = findField(control);
     const wording = control.dataset.dpMissing || (field?.matches('fieldset') ? findOwn(field, '[data-dp-missing]')[0]?.dataset.dpMissing : '');
-    return control.validity.valueMissing ? wording || 'Please fill this in.' : control.dataset.dpWrong || control.validationMessage;
+    if (control.validity.valueMissing) {
+        return wording || sayWord('missing', control);
+    }
+    // a message from setCustomValidity() is the site's own, and stands on the control
+    return control.dataset.dpWrong || (control.validity.customError ? control.validationMessage : sayWord('wrong', control));
 }
 
 /** @param {Element | undefined | null} label @returns {string} Its words, without a mark such as (optional) in a hint. */
@@ -109,7 +92,7 @@ function readName(label) {
 function questionName(control) {
     const field = findField(control);
     const label = field && findOwn(field, field.matches('fieldset') ? 'legend' : '.dp-field-label')[0];
-    return (readName(label) || control.labels?.[0]?.textContent || control.name || 'a question')
+    return (readName(label) || control.labels?.[0]?.textContent || control.name || sayWord('aQuestion'))
         .replace(/\s+/g, ' ')
         .trim()
         .replace(/[.:?!]+$/, ''); // it goes in a list that ends with its own full stop
@@ -123,8 +106,8 @@ function questionName(control) {
  */
 function summary(wrong) {
     const names = [...new Map(wrong.map((control) => [findField(control) ?? control, questionName(control)])).values()];
-    const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ');
-    return { count: names.length, text: `${names.length} ${names.length === 1 ? 'answer needs' : 'answers need'} a look: ${shown}.` };
+    // a site's function is not asked about no answers at all
+    return { count: names.length, text: names.length ? sayWord('answersLeft', names.length, names.slice(0, 3)) : '' };
 }
 
 /**
@@ -351,7 +334,7 @@ function composeLine({ general, strays, named, hasSummary }) {
 /** @param {Element} status @param {import('./server-messages.js').Refusal} refusal Writes the form's line, and notes what it was given. */
 function writeLine(status, refusal) {
     // nothing marked and nothing to say would leave a failed send without a word
-    refusal.written = composeLine(refusal) || (refusal.named.length ? '' : OWN_WORDS.failed);
+    refusal.written = composeLine(refusal) || (refusal.named.length ? '' : refusal.spare);
     status.textContent = refusal.written;
 }
 
@@ -606,7 +589,7 @@ export function enhanceForm(element, options = {}) {
         const button = pressed ?? [...element.elements].find((one) => /** @type {HTMLButtonElement} */ (one).type === 'submit');
         button?.setAttribute('data-dp-busy', '');
         button?.setAttribute('aria-disabled', 'true');
-        announce('Sending');
+        announce(sayWord('sending'));
         followOutside(); // a change out there counts too
         changedNames.clear();
         const namesAtPress = new Set(controlsByName(element).keys()); // before send() may disable them
@@ -621,14 +604,15 @@ export function enhanceForm(element, options = {}) {
             if (!keepsAnswers) {
                 element.reset();
             }
-            words = pickWords('sent', sent, OWN_WORDS.sent, answer, data);
+            words = pickFormWords('sent', sent, () => sayWord('sent', answer, data), answer, data);
         } catch (error) {
             console.error('[depth-ui] Sending the form failed.', error);
             state = 'error';
             // With fieldErrors, our sentence waits until the fields are known to have nothing either
-            const general = pickWords('failed', failed, fieldErrors ? '' : OWN_WORDS.failed, error);
-            refusal = fieldErrors && noteRefusal(element, readFieldErrors(fieldErrors, error), { namesAtPress, changedNames, general });
-            words = fieldErrors ? general || OWN_WORDS.failed : general;
+            const sayOwnFailed = () => sayWord('failed', error);
+            const general = pickFormWords('failed', failed, fieldErrors ? () => '' : sayOwnFailed, error);
+            words = fieldErrors ? general || sayOwnFailed() : general;
+            refusal = fieldErrors && noteRefusal(element, readFieldErrors(fieldErrors, error), { namesAtPress, changedNames, general, spare: words });
         }
         showsKeptWords = keepsAnswers && state === 'sent';
         if (showsKeptWords && changedNames.size) {

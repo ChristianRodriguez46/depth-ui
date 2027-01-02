@@ -210,6 +210,7 @@ dp.start();
 | `dp.toast(message, { tone, action, timed, onClose })` | Shows a short message in a corner and reads it out. It stays until it is closed, unless you pass `timed` (`true` or milliseconds) or the `toasts` setting is `'timed'`. An error, or a toast with an `action` such as Undo, always stays. `onClose(reason)` runs once when the message is over. |
 | `dp.setToastTime(time)` | Sets how long timed toasts stay: milliseconds, a function of the message, or `null` for the default of 30 seconds. |
 | `dp.announce(message)` | Reads a short message out to screen readers, from inside an open modal dialog too. |
+| `dp.setWords(words)` | Says everything the library says in your own words, such as another language. Call it before `start()`. |
 | `dp.settings.get(name)`, `.set(choices)`, `.reset()` | Reads and changes the visitor's settings, such as theme, look, text size and motion. `toasts` is `'stay'` to keep every toast until it is closed, or `'timed'` to let them close by themselves. |
 | `dp.isDark()`, `dp.prefersReducedMotion()` | Whether the page is dark now, and whether things should stay still. |
 | `await dp.settled(element, { subtree })` | Waits for an element's transitions and animations to end. At once when motion is off or the tab is hidden; loops are not waited for. |

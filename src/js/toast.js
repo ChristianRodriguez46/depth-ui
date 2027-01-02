@@ -6,6 +6,7 @@ import { announce, topHost } from './status.js';
 import { hide } from './motion.js';
 import { chooseFocusOptions, returnFocus, tracePlace } from './hide-focus.js';
 import { describeValue } from './describe-value.js';
+import { sayWord } from './words.js';
 
 /**
  * Why something went away. The onClose of toast() gets one of these, and a
@@ -18,8 +19,8 @@ import { describeValue } from './describe-value.js';
  * @typedef {'time' | 'close' | 'action' | 'replaced' | 'code'} CloseReason
  */
 
-/** The word a screen reader hears before the message, for each tone */
-const TONES = { neutral: '', ok: 'Done', danger: 'Error' };
+/** The name of the word a screen reader hears before the message, for each tone */
+const TONES = { neutral: '', ok: 'done', danger: 'error' };
 /** How long a timed toast stays when no other time is given, in ms */
 const DEFAULT_TIME_MS = 30_000;
 /** The longest wait setTimeout can hold, in ms. It fires at once past this. */
@@ -155,7 +156,6 @@ function makeRegion() {
     region = make('div', 'dp-toasts');
     region.setAttribute('popover', 'manual');
     region.setAttribute('role', 'region');
-    region.setAttribute('aria-label', 'Messages');
     region.addEventListener('focusin', ({ relatedTarget }) => {
         if (relatedTarget && !region.contains(/** @type {Node} */ (relatedTarget))) {
             cameFrom = tracePlace(relatedTarget);
@@ -485,13 +485,14 @@ function setAction(item, action) {
 }
 
 /* Puts the tone, the words and the button of a call into a toast */
-function writeToast(item, message, tone, action) {
+function writeToast(item, message, tone, action, toneWord) {
     item.classList.remove(...Object.keys(TONES).map((name) => `dp-toast--${name}`));
     if (tone !== 'neutral') {
         item.classList.add(`dp-toast--${tone}`);
     }
-    const prefix = TONES[tone] ? [make('span', 'dp-hidden', `${TONES[tone]}: `)] : [];
+    const prefix = toneWord ? [make('span', 'dp-hidden', `${toneWord}: `)] : [];
     item.querySelector('.dp-toast-text').replaceChildren(...prefix, document.createTextNode(message));
+    item.querySelector('.dp-close').setAttribute('aria-label', sayWord('close'));
     setAction(item, action);
 }
 
@@ -500,7 +501,6 @@ function buildToast() {
     const icon = make('span', 'dp-toast-icon');
     icon.setAttribute('aria-hidden', 'true');
     const close = makeButton('dp-close');
-    close.setAttribute('aria-label', 'Close');
     close.addEventListener('click', () => closeToast(item, 'close'));
     item.append(icon, make('p', 'dp-toast-text'), close);
     return item;
@@ -619,6 +619,8 @@ export function toast(message, options) {
     if (!region) {
         makeRegion();
     }
+    // each time, as the words may have changed since the region was made
+    region.setAttribute('aria-label', sayWord('messages'));
     placeRegion();
     sizes.observe(region);
     const shown = findShown(name);
@@ -630,14 +632,15 @@ export function toast(message, options) {
     const record = shown ? messages.get(shown) : { id: name, readAt: 0 };
     messages.set(item, record);
     const older = record.onClose;
-    writeToast(item, message, tone, action);
+    const toneWord = TONES[tone] ? sayWord(TONES[tone]) : '';
+    writeToast(item, message, tone, action, toneWord);
     record.onClose = onClose ?? undefined;
     if (!shown) {
         region.append(item);
         // down to the newest, but one taller than the region shows its start and its close button
         region.scrollTop = item.offsetTop;
     }
-    const words = TONES[tone] ? `${TONES[tone]}: ${message}` : message;
+    const words = toneWord ? `${toneWord}: ${message}` : message;
     if (name === null) {
         speak(words);
     } else {

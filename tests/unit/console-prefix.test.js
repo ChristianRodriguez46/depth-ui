@@ -19,5 +19,8 @@ function listUnprefixed(name) {
 test('every console message starts with [depth-ui]', () => {
     const files = readdirSync(SOURCE, { recursive: true }).filter((name) => String(name).endsWith('.js'));
     assert.ok(files.length > 20, 'the scripts were found');
-    assert.deepEqual(files.flatMap((name) => listUnprefixed(String(name).replaceAll('\\', '/'))), []);
+    assert.deepEqual(
+        files.flatMap((name) => listUnprefixed(String(name).replaceAll('\\', '/'))),
+        []
+    );
 });

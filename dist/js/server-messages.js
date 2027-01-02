@@ -11,6 +11,7 @@ import { findField, NON_ANSWER_TYPES } from './field-parts.js';
  * What one answer of the server left on a form.
  * @typedef {object} Refusal
  * @property {string} general - The words of "failed" for the whole form, or ''.
+ * @property {string} spare - The words for a form that would be left with none.
  * @property {string[]} strays - Texts whose name is no field of the form now.
  * @property {Control[]} named - The controls the server named, in page order.
  * @property {boolean} hasSummary - Did the line start with a summary? It then counts down to the last one.
@@ -182,9 +183,10 @@ function warnNoSuchField(unknown, names) {
  * @param {Set<string>} since.namesAtPress - The fields the form had when it was sent.
  * @param {Set<string>} since.changedNames - Those answered anew since then, which get no message.
  * @param {string} since.general - The words of "failed" for the whole form, or ''.
+ * @param {string} since.spare - The words for a form that would be left with none.
  * @returns {Refusal | undefined} Nothing when no name is a field: then the messages are not for this form.
  */
-export function noteRefusal(form, errors, { namesAtPress, changedNames, general }) {
+export function noteRefusal(form, errors, { namesAtPress, changedNames, general, spare }) {
     const fields = controlsByName(form);
     const isField = (name) => fields.has(name) || namesAtPress.has(name);
     warnNoSuchField(
@@ -212,7 +214,7 @@ export function noteRefusal(form, errors, { namesAtPress, changedNames, general 
         }
     }
     const inPageOrder = /** @type {Control[]} */ ([...form.elements]).filter((control) => named.includes(control));
-    const refusal = { general, strays, named: inPageOrder, hasSummary: false, written: '' };
+    const refusal = { general, spare, strays, named: inPageOrder, hasSummary: false, written: '' };
     refusals.set(form, refusal);
     return refusal;
 }

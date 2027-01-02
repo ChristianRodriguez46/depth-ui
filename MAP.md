@@ -21,6 +21,7 @@ Where everything is.
 | Hiding with motion, and where focus goes after | `src/js/motion.js`, `src/js/hide-focus.js` |
 | Form checks and states | `src/js/form.js` |
 | A server's messages at the fields | `src/js/server-messages.js` (what `fieldErrors` gives, and the record of it) |
+| Every word the library says, and `setWords()` | `src/js/words.js` |
 | What the console says about a value or an option | `src/js/dev-messages.js` |
 | Waiting for a press to end before the page moves | `src/js/after-press.js` |
 | What belongs to a field, and tying hints and errors to its controls | `src/js/field-parts.js` (`src/js/field.js` has show password and the character count) |

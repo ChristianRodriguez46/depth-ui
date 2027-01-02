@@ -11,6 +11,7 @@
    Escape on a .dp-dialog closes it with the same leaving motion as a button. */
 import { findById } from './find-by-id.js';
 import { hide, hideBecause } from './motion.js';
+import { sayWord } from './words.js';
 
 let started = false;
 
@@ -60,7 +61,8 @@ function dismiss(button, event) {
     }
     if (target.dispatchEvent(new CustomEvent('dp:dismiss', { bubbles: true, cancelable: true }))) {
         // a chip is one of several, so its own words say which went
-        hideBecause(target, 'close', { said: target.matches('.dp-chip') ? `${readName(target).replace(/\s+/g, ' ').trim()} removed` : 'Message dismissed' });
+        const said = target.matches('.dp-chip') ? sayWord('removed', readName(target).replace(/\s+/g, ' ').trim()) : sayWord('dismissed');
+        hideBecause(target, 'close', { said });
     }
 }
 

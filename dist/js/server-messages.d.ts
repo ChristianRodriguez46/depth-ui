@@ -5,6 +5,10 @@ export type Refusal = {
      */
     general: string;
     /**
+     * - The words for a form that would be left with none.
+     */
+    spare: string;
+    /**
      * - Texts whose name is no field of the form now.
      */
     strays: string[];
@@ -75,10 +79,12 @@ export declare function readFieldErrors(fieldErrors: (error: any) => unknown, er
  * @param {Set<string>} since.namesAtPress - The fields the form had when it was sent.
  * @param {Set<string>} since.changedNames - Those answered anew since then, which get no message.
  * @param {string} since.general - The words of "failed" for the whole form, or ''.
+ * @param {string} since.spare - The words for a form that would be left with none.
  * @returns {Refusal | undefined} Nothing when no name is a field: then the messages are not for this form.
  */
-export declare function noteRefusal(form: HTMLFormElement, errors: Map<string, string>, { namesAtPress, changedNames, general }: {
+export declare function noteRefusal(form: HTMLFormElement, errors: Map<string, string>, { namesAtPress, changedNames, general, spare }: {
     namesAtPress: Set<string>;
     changedNames: Set<string>;
     general: string;
+    spare: string;
 }): Refusal | undefined;

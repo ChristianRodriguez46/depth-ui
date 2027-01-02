@@ -4,7 +4,7 @@ export type PanelOptions = {
      */
     controls?: ReadonlyArray<keyof import('./settings.js').Choices>;
     /**
-     * - The panel's heading and the button's name. 'Accessibility and colors' if left out.
+     * - The panel's heading and the button's name. If left out, the word panel.title of setWords(), which is 'Accessibility and colors' in English.
      */
     title?: string;
     /**
@@ -23,7 +23,7 @@ export type PanelOptions = {
 /**
  * @typedef {object} PanelOptions
  * @property {ReadonlyArray<keyof import('./settings.js').Choices>} [controls] - The controls the panel holds, by their names in dp.settings. Left out, it holds all of them, and Version only with versions. The order is always the panel's own. A visitor's saved choice that differs from the page's HTML brings its control too, so they can change it back; the theme choice only when themes offers the page's own theme. A list with no known name makes no panel and no button.
- * @property {string} [title] - The panel's heading and the button's name. 'Accessibility and colors' if left out.
+ * @property {string} [title] - The panel's heading and the button's name. If left out, the word panel.title of setWords(), which is 'Accessibility and colors' in English.
  * @property {Record<string, string>} [themes] - Themes to offer, as value and name, such as { fig: 'Fig' }. Values are lowercase letters, numbers and dashes; others are left out. One or none hides the choice.
  * @property {boolean} [versions] - Also offer Basic and Rendered. With controls, the list decides instead: name 'version' there.
  * @property {boolean} [button] - Add the round button, and a line in the phone menu. Without it, open the panel with popovertarget="dp-panel".
