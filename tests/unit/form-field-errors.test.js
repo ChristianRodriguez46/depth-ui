@@ -158,7 +158,8 @@ test('the same wrong answer sent twice gives the message again, and it is read o
         assert.equal(page.line('name'), '', 'sending again clears it');
         await page.refuse({ errors: { name: BOTH.name } });
         assert.equal(page.line('name'), BOTH.name);
-        assert.equal(await page.heard(), BOTH.name, 'focus does not move, so the message is read out');
+        assert.equal(page.status(), '1 answer needs a look: Name.', 'focus does not move, so the line names the field');
+        assert.equal(await page.heard(), `1 answer needs a look: Name. ${BOTH.name}`);
     }
 });
 
@@ -214,18 +215,29 @@ test('a reset takes the messages back', async (t) => {
     assert.equal(page.control('quantity').getAttribute('aria-invalid'), null);
 });
 
-test('a visitor who went elsewhere keeps their place, and hears the words', async (t) => {
+test('a visitor who went elsewhere keeps their place, and the line names the field for them', async (t) => {
     const page = refusingPage(t);
-    page.press();
-    page.control('quantity').focus();
-    await page.refuse({ errors: { name: BOTH.name }, message: 'Sold out.' });
-    assert.equal(page.document.activeElement, page.control('quantity'));
-    assert.equal(await page.heard(), `Sold out. ${BOTH.name}`);
-    page.press();
-    page.control('name').focus();
-    await page.refuse({ errors: BOTH });
-    assert.equal(page.document.activeElement, page.control('name'));
-    assert.equal(await page.heard(), SUMMARY);
+    const elsewhere = build(page.document, ['button', { type: 'button' }, 'Elsewhere']);
+    page.document.body.append(elsewhere);
+    const late = async (cause) => {
+        page.find('#send').focus();
+        page.press();
+        elsewhere.focus();
+        await page.refuse(cause);
+        assert.equal(page.document.activeElement, elsewhere);
+    };
+    const line = 'Sold out. 1 answer needs a look: Name.';
+    await late({ errors: { name: BOTH.name }, message: 'Sold out.' });
+    assert.equal(page.status(), line);
+    assert.equal(await page.heard(), `${line} ${BOTH.name}`, 'one announcement, the line and then the message');
+    page.act('name', 'input', 'change');
+    assert.equal(page.status(), 'Sold out.', 'the summary goes with the answer, what failed gave stays');
+    await late({ errors: { name: BOTH.name } });
+    assert.equal(page.status(), '1 answer needs a look: Name.');
+    page.act('name', 'input', 'change');
+    assert.equal(page.status(), '');
+    await late({ errors: BOTH });
+    assert.deepEqual([page.status(), await page.heard()], [SUMMARY, SUMMARY]);
 });
 
 test('a field whose answer changed since the press gets no mark and no message', async (t) => {
@@ -233,7 +245,8 @@ test('a field whose answer changed since the press gets no mark and no message',
     page.press();
     page.act('quantity', 'input');
     await page.refuse({ errors: BOTH });
-    assert.deepEqual([page.line('name'), page.line('quantity'), page.status()], [BOTH.name, '', '']);
+    // the visitor is busy, so the other field is named and not focused
+    assert.deepEqual([page.line('name'), page.line('quantity'), page.status()], [BOTH.name, '', '1 answer needs a look: Name.']);
     assert.equal(page.control('quantity').getAttribute('aria-invalid'), null);
     page.press();
     page.act('name', 'input');

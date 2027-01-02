@@ -829,8 +829,9 @@ def form_shows_field_errors(browser):
     for turn in ("once", "again"):
         page.locator("#quantity").press("Enter")
         found = refuse_order(page, ONE_WRONG)
-        check(f"form fields: the same answer refused {turn} is read out, for focus does not move",
-              found["focus"] == "quantity" and found["quantity"] and found["heard"] == ["Order 1 to 6 at a time."], found)
+        line = "1 answer needs a look: How many."
+        check(f"form fields: the same answer refused {turn} is named and read out, for focus does not move",
+              found["focus"] == "quantity" and found["form"] == line and found["heard"] == [f"{line} Order 1 to 6 at a time."], found)
     page.context.close()
 
 
@@ -839,8 +840,9 @@ def form_keeps_place_on_late_answer(browser):
     page.get_by_role("button", name="Send").click()
     page.locator("#quantity").focus()
     found = refuse_order(page, {"errors": {"name": "Tell us whose order it is."}, "message": "Sold out."})
-    check("form fields: a visitor who went elsewhere keeps their place and hears the words",
-          found["focus"] == "quantity" and found["heard"] == ["Sold out. Tell us whose order it is."], found)
+    line = "Sold out. 1 answer needs a look: Name on the order."
+    check("form fields: a visitor who went elsewhere keeps their place, sees the field named and hears why",
+          found["focus"] == "quantity" and found["form"] == line and found["heard"] == [f"{line} Tell us whose order it is."], found)
     page.get_by_role("button", name="Send").click()
     page.locator("#quantity").fill("2")
     found = refuse_order(page, BOTH_WRONG)

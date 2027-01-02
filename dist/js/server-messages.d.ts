@@ -36,17 +36,6 @@ export declare const isChoice: (control: Control) => boolean;
  * @returns {Control}
  */
 export declare const findChosen: (first: Control, wrong: Control[]) => Control;
-/**
- * The line of the whole form after a server's answer: its general words, the
- * texts that have no field line to stand at, and the summary.
- * @param {Refusal} refusal
- * @param {(wrong: Control[]) => { count: number, text: string }} summarise - Names the questions still wrong.
- * @returns {string}
- */
-export declare function composeLine({ general, strays, marked, hasSummary }: Refusal, summarise: (wrong: Control[]) => {
-    count: number;
-    text: string;
-}): string;
 /** @param {HTMLFormElement} form @returns {Refusal | undefined} */
 export declare const findRefusal: (form: HTMLFormElement) => Refusal | undefined;
 /**

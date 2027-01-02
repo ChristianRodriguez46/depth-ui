@@ -44,21 +44,6 @@ export const findChosen = (first, wrong) =>
     wrong.find((one) => isChoice(one) && /** @type {HTMLInputElement} */ (one).checked && one.name === first.name && findField(one) === findField(first)) ??
     first;
 
-/**
- * The line of the whole form after a server's answer: its general words, the
- * texts that have no field line to stand at, and the summary.
- * @param {Refusal} refusal
- * @param {(wrong: Control[]) => { count: number, text: string }} summarise - Names the questions still wrong.
- * @returns {string}
- */
-export function composeLine({ general, strays, marked, hasSummary }, summarise) {
-    const wrong = marked.filter(isWrong);
-    const lineless = wrong.filter((control) => !findField(control)).map(readServerMessage);
-    const { count, text } = summarise(wrong);
-    // once each: failed may give a text that also came under a name of its own
-    return [...new Set([general, ...strays, ...lineless]), hasSummary && count ? text : ''].filter(Boolean).join(' ');
-}
-
 /** @param {HTMLFormElement} form @returns {Refusal | undefined} */
 export const findRefusal = (form) => refusals.get(form);
 

@@ -14,7 +14,6 @@
 import { kindOf, warnUnknownOptions } from './dev-messages.js';
 import { describeField, findControls, findField, findOwn, giveId, setDescribed } from './field-parts.js';
 import {
-    composeLine,
     failsOwnCheck,
     findChosen,
     findRefusal,
@@ -283,33 +282,57 @@ function isStillWaiting(form, pressedAt, button) {
 }
 
 /**
+ * The line of the whole form after a server's answer: its general words, the
+ * texts that have no field line to stand at, and the summary.
+ * @param {import('./server-messages.js').Refusal} refusal
+ * @returns {string}
+ */
+function composeLine({ general, strays, marked, hasSummary }) {
+    const wrong = marked.filter(isWrong);
+    const lineless = wrong.filter((control) => !findField(control)).map(readServerMessage);
+    const { count, text } = summary(wrong);
+    // once each: failed may give a text that also came under a name of its own
+    return [...new Set([general, ...strays, ...lineless]), hasSummary && count ? text : ''].filter(Boolean).join(' ');
+}
+
+/** @param {Element} status @param {import('./server-messages.js').Refusal} refusal Writes the form's line, and notes what it was given. */
+function writeLine(status, refusal) {
+    // nothing marked and nothing to say would leave a failed send without a word
+    refusal.written = composeLine(refusal) || (refusal.marked.length ? '' : OWN_WORDS.failed);
+    status.textContent = refusal.written;
+}
+
+/**
+ * What to read out after a server's answer: the form's line, and the message of
+ * a lone field that is not read by getting focus.
+ * @param {string} line
+ * @param {Control[]} wrong
+ * @param {boolean} isFocusMoving
+ * @returns {string}
+ */
+function pickSpoken(line, wrong, isFocusMoving) {
+    const unread = !isFocusMoving && summary(wrong).count === 1 && findField(wrong[0]);
+    return [line, unread ? problem(wrong[0]) : ''].filter(Boolean).join(' ');
+}
+
+/**
  * Writes the server's messages at their fields and the form's line, and takes
  * a visitor who still waits to the first wrong field.
  * @param {Element} status - The form's line.
  * @param {import('./server-messages.js').Refusal} refusal
  * @param {boolean} isWaiting - Is the visitor still where they pressed?
- * @returns {string} What to read out: the line, and the message of a lone field that focus didn't reach.
+ * @returns {string} What to read out.
  */
 function showRefusal(status, refusal, isWaiting) {
-    const { marked } = refusal;
-    marked.forEach(check);
-    // Nothing marked and nothing to say would leave a failed send without a word
-    const ownWords = marked.length ? '' : OWN_WORDS.failed;
-    refusal.hasSummary = summary(marked.filter(isWrong)).count > 1;
-    refusal.written = composeLine(refusal, summary) || ownWords;
-    status.textContent = refusal.written;
-    const wrong = marked.filter(isWrong);
-    let first = wrong[0];
-    let hasArrived = false;
-    if (first && isWaiting) {
-        first = findChosen(reachFirst(wrong), wrong);
-        const before = document.activeElement;
-        first.focus();
-        hasArrived = before !== first && document.activeElement === first;
-    }
-    // Focus reads a field's message with it, so it is only said when focus didn't just get there
-    const isUnheard = !hasArrived && summary(wrong).count === 1 && findField(first);
-    return [refusal.written, isUnheard ? problem(first) : ''].filter(Boolean).join(' ');
+    refusal.marked.forEach(check);
+    const wrong = refusal.marked.filter(isWrong);
+    const first = isWaiting && wrong.length ? findChosen(reachFirst(wrong), wrong) : undefined;
+    const isFocusMoving = Boolean(first) && first !== document.activeElement && (first.checkVisibility?.() ?? true);
+    // A visitor who isn't taken to the field has to be told which it is, also when there is only one
+    refusal.hasSummary = !isFocusMoving || summary(wrong).count > 1;
+    writeLine(status, refusal);
+    first?.focus();
+    return pickSpoken(refusal.written, wrong, isFocusMoving);
 }
 
 /**
@@ -343,7 +366,7 @@ function showRefusal(status, refusal, isWaiting) {
  * With fieldErrors, each message stands at its field like our own, and the first
  * wrong field gets focus, unless the visitor has moved on meanwhile. The line of
  * the form shows the words of failed, then a summary when two or more fields are
- * wrong. A message goes when its answer changes. A name that is no field of the
+ * wrong, or when the field isn't given focus. A message goes when its answer changes. A name that is no field of the
  * form shows in that line when another name is one, and stays off the page when
  * none is. The console names it both times. The state is "error".
  * @template [Answer=unknown] What send() gives back.
@@ -403,8 +426,7 @@ export function enhanceForm(element, options = {}) {
         // The summary follows the fields the server named, unless the line has other words by now
         const refusal = findRefusal(element);
         if (refusal?.marked.length && status.textContent === refusal.written) {
-            refusal.written = composeLine(refusal, summary);
-            status.textContent = refusal.written;
+            writeLine(status, refusal);
         }
         if (element.dataset.dpState !== 'invalid') {
             return;

@@ -47,7 +47,7 @@ export type FormOptions<Answer = unknown> = {
  * With fieldErrors, each message stands at its field like our own, and the first
  * wrong field gets focus, unless the visitor has moved on meanwhile. The line of
  * the form shows the words of failed, then a summary when two or more fields are
- * wrong. A message goes when its answer changes. A name that is no field of the
+ * wrong, or when the field isn't given focus. A message goes when its answer changes. A name that is no field of the
  * form shows in that line when another name is one, and stays off the page when
  * none is. The console names it both times. The state is "error".
  * @template [Answer=unknown] What send() gives back.
