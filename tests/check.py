@@ -4364,6 +4364,33 @@ def toast_focus(browser):
           found == [["name", 1], "name", None], found)
     page.context.close()
 
+    # a mouse can press a message's button far from where focus was: the page must not jump back there
+    for press, name in ((".dp-toast-action", "Undo"), (".dp-close", "the close button")):
+        page = part_page(browser, '<main><button type="button" id="start">Remove sample</button><div id="tall"></div><p>The end</p></main>', start=True)
+        page.wait_for_timeout(300)
+        page.evaluate("""async () => { const dp = await import('/dist/js/depth-ui.js');
+            document.querySelector('#tall').style.height = '3000px';
+            document.querySelector('#start').onclick = () => dp.toast('Sample removed', { action: { label: 'Undo', onClick() {} } }); }""")
+        page.locator("#start").focus()
+        page.keyboard.press("Enter")
+        found = []
+        for by_mouse in (True, False):
+            page.evaluate("scrollTo({ top: 1500, behavior: 'instant' })")
+            button = page.locator(".dp-toast").last.locator(press)
+            if by_mouse:
+                button.click()
+            else:
+                button.focus()
+                page.keyboard.press("Enter")
+            page.wait_for_timeout(600)
+            found.append([page.evaluate("document.activeElement.id"), page.evaluate("scrollY > 1000")])
+            page.locator("#start").focus()
+            page.keyboard.press("Enter")
+        focused = ["start", "", "body"] if browser.browser_type.name == "webkit" else ["start"]   # Safari gives a clicked button no focus
+        check(f"toast focus: after {name}, a mouse stays where the page was scrolled, and a keyboard goes back to the place",
+              found[0][0] in focused and found[0][1] and found[1] == ["start", False], found)
+        page.context.close()
+
 
 def toast_kept(browser):
     """A message stays, and its call hears once, when the page takes away the dialog or the body around it"""
@@ -4410,6 +4437,23 @@ def toast_kept(browser):
     found = page.evaluate("told")
     check("toast kept: the close button tells once after the move", found == ["Timed sample time", "Kept sample close"], found)
     page.context.close()
+
+    # the browser doesn't always say that focus or the mouse left a message that was taken away
+    for what, go in (("focus", lambda page: page.locator(".dp-toasts .dp-close").focus()), ("the mouse", lambda page: page.locator(".dp-toast").hover())):
+        page = ready()
+        page.evaluate("() => { window.above = dialog('above'); say('Timed sample', { timed: 900 }); }")
+        page.wait_for_timeout(200)
+        go(page)
+        page.wait_for_timeout(1100)
+        waited = page.evaluate("told.length")
+        page.evaluate("above.remove()")
+        page.wait_for_timeout(300)
+        page.mouse.move(5, 5)
+        page.evaluate("document.activeElement.blur()")
+        page.wait_for_timeout(1500)
+        found = [waited, page.evaluate("told")]
+        check(f"toast kept: with its dialog gone while {what} was in it, its time still ends", found == [0, ["Timed sample time"]], found)
+        page.context.close()
 
     for what, take in (("the body is replaced", "document.body.replaceWith(document.createElement('body'))"),
                        ("a framework swaps the whole page content", "document.body.replaceChildren(document.createElement('main'))")):

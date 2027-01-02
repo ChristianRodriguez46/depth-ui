@@ -175,16 +175,17 @@ export function tracePlace(node) {
  * that is hidden now passes it on as hide() does, and one that is gone leaves
  * it to what held it.
  * @param {HTMLElement[]} place - From tracePlace().
+ * @param {FocusOptions} how - From chooseFocusOptions().
  * @returns {boolean} Whether focus moved.
  */
-export function returnFocus(place) {
+export function returnFocus(place, how) {
     for (const node of place.filter((one) => one.isConnected)) {
         const gone = node.closest('[hidden]');
         if (gone) {
-            moveFocusOn(gone, node, '', {});
+            moveFocusOn(gone, node, '', how);
             return true;
         }
-        if (takeFocus(node, {}) || lendFocus(node, {})) {
+        if (takeFocus(node, how) || lendFocus(node, how)) {
             return true;
         }
     }

@@ -4,7 +4,7 @@
    everything outside one is inert. */
 import { announce, topHost } from './status.js';
 import { hide } from './motion.js';
-import { tracePlace, returnFocus } from './hide-focus.js';
+import { chooseFocusOptions, returnFocus, tracePlace } from './hide-focus.js';
 import { describeValue } from './describe-value.js';
 
 /**
@@ -31,7 +31,7 @@ let region;
 let sizes;
 /** @type {HTMLElement[]} Where focus was before it went into the region, from tracePlace() */
 let cameFrom = [];
-/** @type {WeakMap<Element, () => void>} Ends the timer of each timed toast */
+/** @type {WeakMap<Element, { stop: () => void, recheck: () => void }>} The timer of each timed toast */
 const timers = new WeakMap();
 /** @type {WeakMap<Element, (reason: CloseReason) => void>} The onClose of each toast still waiting for its reason */
 const onCloses = new WeakMap();
@@ -122,6 +122,9 @@ function makeRegion() {
         // the page took away the dialog or the body that held the region: its messages stay on screen
         if (!region.isConnected && region.children.length) {
             placeRegion();
+            for (const item of region.children) {
+                timers.get(item)?.recheck();
+            }
         }
         measureReach();
     });
@@ -145,7 +148,7 @@ function reportClose(item, reason) {
 
 /* Your own code took the toast away: its time stops, and its call hears of it */
 function forgetToast(item) {
-    timers.get(item)?.();
+    timers.get(item)?.stop();
     reportClose(item, 'code');
 }
 
@@ -169,8 +172,9 @@ function followMoved(item) {
    works however a toast leaves, also by your own dp.hide(). */
 function tidyRegion() {
     // dp.hide() leaves focus on a stand-in where the message with it was
-    if (region.contains(document.activeElement) && document.activeElement.matches('.dp-hidden')) {
-        returnFocus(cameFrom);
+    const focused = /** @type {HTMLElement} */ (document.activeElement);
+    if (region.contains(focused) && focused.matches('.dp-hidden')) {
+        returnFocus(cameFrom, chooseFocusOptions(focused));
     }
     for (const item of [...region.children]) {
         if (item.hasAttribute('hidden')) {
@@ -190,9 +194,12 @@ function tidyRegion() {
 }
 
 /* Moves focus out of a toast that is about to close: back to where it was
-   before the region, else to the next toast. */
+   before the region, else to the next toast. The page scrolls there for a
+   keyboard only: a mouse can press a toast far from where focus was. */
 function passFocusOn(item) {
-    if (!item.contains(document.activeElement) || returnFocus(cameFrom)) {
+    const focused = /** @type {HTMLElement} */ (document.activeElement);
+    const how = chooseFocusOptions(focused);
+    if (!item.contains(focused) || returnFocus(cameFrom, how)) {
         return;
     }
     const all = [...region.children];
@@ -200,13 +207,13 @@ function passFocusOn(item) {
     const next = [...all.slice(at + 1), ...all.slice(0, at).reverse()].find(
         (other) => other.matches('.dp-toast') && !other.hasAttribute('data-dp-leaving') && !other.hasAttribute('hidden')
     );
-    /** @type {HTMLElement | null | undefined} */ (next?.querySelector('.dp-close'))?.focus();
+    /** @type {HTMLElement | null | undefined} */ (next?.querySelector('.dp-close'))?.focus(how);
 }
 
 /* A toast that is already on its way keeps the reason it left for */
 function closeToast(item, reason) {
     const isLeaving = item.hidden || item.hasAttribute('data-dp-leaving');
-    timers.get(item)?.();
+    timers.get(item)?.stop();
     passFocusOn(item);
     hide(item);
     if (!isLeaving) {
@@ -249,7 +256,16 @@ function startTimer(item, ms) {
         clearTimeout(timer);
         ended.abort();
     };
-    timers.set(item, stop);
+    // A toast taken away together with its dialog may never hear that focus or the mouse has left it
+    const recheck = () => {
+        if (!item.contains(document.activeElement)) {
+            release('focus');
+        }
+        if (!item.matches(':hover')) {
+            release('pointer');
+        }
+    };
+    timers.set(item, { stop, recheck });
     run();
     if (document.hidden) {
         hold('tab');

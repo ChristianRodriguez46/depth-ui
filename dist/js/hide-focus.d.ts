@@ -18,9 +18,10 @@ export declare function tracePlace(node: any): HTMLElement[];
  * that is hidden now passes it on as hide() does, and one that is gone leaves
  * it to what held it.
  * @param {HTMLElement[]} place - From tracePlace().
+ * @param {FocusOptions} how - From chooseFocusOptions().
  * @returns {boolean} Whether focus moved.
  */
-export declare function returnFocus(place: HTMLElement[]): boolean;
+export declare function returnFocus(place: HTMLElement[], how: FocusOptions): boolean;
 /**
  * Focus is about to go away with the element. It goes to a neighbor in the
  * set, else to what holds the set, else to a spot where the element was.

@@ -32,7 +32,7 @@ For pages that update from 0.7.
 ### Fixes
 
 - A message stays on screen when the page takes away the dialog around it, or replaces the body. It was gone until the next message, and its time and `onClose` went with it.
-- Closing a message with focus, or pressing its Undo, gives focus back to where you were before you went to the messages, or as near as can be. It could be left on a hidden word among the messages, or go to another message.
+- Closing a message with focus, or pressing its Undo, gives focus back to where you were before you went to the messages, or as near as can be. It could be left on a hidden word among the messages, or go to another message. After a mouse press the page stays where it is scrolled.
 - On a short screen, such as a phone on its side or at 400% zoom, a dropdown menu can be 16rem tall. It was as low as 84px.
 - The navigation menu and the accessibility panel stay open when focus goes to something around them, or into a popover or menu opened from them, also one written elsewhere in the page.
 - After the browser's Back button, a character counter (`dp-field-count`) shows the count of the text that came back. Chrome showed 0.
