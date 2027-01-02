@@ -1,6 +1,6 @@
 # Roadmap
 
-What's built, what's next, and in what order. Updated 1 January 2027, after 0.7.1.
+What's built, what's next, and in what order. Updated 2 January 2027, after 0.7.1.
 
 The order is simple: finish and refine the parts there are, then add more parts, then give them more looks. A variant of a part that isn't solid yet only copies its problems. Each step ends in a small release, so the site and the CDN links keep working. Version numbers below are the plan, not a promise.
 
@@ -12,8 +12,8 @@ flowchart TD
     v060["<b>0.6.0</b> · Released<br/>Tiles, cards, depth levels, buttons, fields,<br/>contrast, focus, toasts, docs"]
     v070["<b>0.7.0</b> · Released<br/>Tabs, pagination, steps, alert, banner,<br/>chips, avatars, timeline, meter, ring"]
     v080["<b>0.8.0</b> · Parts, forms, shape and motion<br/>Tooltip, drawer, search, date, large menu,<br/>cart line, forms to copy, cutouts"]
-    v090["<b>0.9.0</b> · Looks, themes and whole pages<br/>Glass and other looks in Basic, builder,<br/>starter pages, framework guides"]
-    v0100["<b>0.10.0</b> · Pictures, templates, big projects<br/>3D pictures, live 3D in our own code,<br/>calendar, small charts, approvals"]
+    v090["<b>0.9.0</b> · Themes, looks, builder, live 3D<br/>Theme from one color, glass and other looks,<br/>page builder, live 3D in our own code"]
+    v0100["<b>0.10.0</b> · Big projects, templates, pictures<br/>Calendar, small charts, approvals,<br/>starter pages, site templates, 3D pictures"]
     v100["<b>1.0.0</b> · Stable<br/>Names frozen, only checks"]
     v050 --> v060 --> v070 --> v080 --> v090 --> v0100 --> v100
 
@@ -195,24 +195,28 @@ This is what should make a page recognizable as Depth UI.
 - **Motion.** A small set to choose from: fade, slide, spring, fold, flip, and growing out of the button that was pressed. Each can be interrupted, and each has a still version.
 - **Effects.** Folds and hills, grain, glow and reveal, drawn in the browser in the theme's colors.
 
-## 0.9.0: looks, themes and whole pages
+## 0.9.0: themes, looks, builder and live 3D
 
-- **Two versions, two jobs.** If CSS can draw it, it belongs in Basic. If it has to be rendered, it belongs in Rendered. Planned: glass and the other strong styles become looks you choose in Basic. A site looks the same after the update unless you change something.
-- **Glass.** Planned as a look in Basic: thinner and clearer, with a bright edge like a drop of water and a highlight that answers the pointer. Built on the lens that's already in Rendered. Text on it always stays readable.
+The biggest parts, right after 0.8.0 is released. In this order, since the builder needs the themes and the looks. Live 3D depends on none of them, so it can be built beside them.
+
 - **Themes from one color,** light and dark, that check their own contrast. More font pairs, each font credited to its source.
+- **Two versions, two jobs.** If CSS can draw it, it belongs in Basic. If it has to be rendered, it belongs in Rendered. Planned: glass and the other strong styles become looks you choose in Basic. A site looks the same after the update unless you change something.
 - **Looks.** Presets that change type, shape, surface and motion, not only the color. Start with four that are far apart: Swiss, neo-brutalist, soft clay and hardware. Each loads separately, and nothing is forced on a page.
+- **Glass.** Planned as a look in Basic: thinner and clearer, with a bright edge like a drop of water and a highlight that answers the pointer. Built on the lens that's already in Rendered. Text on it always stays readable.
 - **Builder.** A docs page to mix colors, fonts, shape and depth on real parts, and to move, resize and swap the parts themselves, by mouse or keyboard. Then copy the code.
+- **Live 3D in our own code,** relying on other libraries as little as possible. Where it can't run, a still picture takes its place. One of them is a 3D surface for data, with the same facts as text beside it.
+
+## 0.10.0: big projects, templates and pictures
+
+Made from the parts, looks and themes that are there by then, in this order.
+
+- **Parts for big projects:** people and roles, approving a change with old and new side by side, an activity log, and a warning before unsaved work is lost. Layout and behavior only: your own server decides who may do what.
+- **Calendar and small charts:** a month calendar, an event list, a path in stages, and small charts with a data table behind each.
 - **Starter pages** made only from public parts: sign in, checkout, settings, dashboard, store, restaurant, event, local service, portfolio. Any part can be moved, swapped or taken out.
 - **Node projects.** A guide for React first, then Astro, Next.js and Svelte. Each is published only once the tests build it.
-
-## 0.10.0: pictures, site templates and big projects
-
-- **3D pictures.** Planned: pictures made in Blender, as an optional package from npm or the CDN. A site that shows none downloads none.
-- **Live 3D in our own code,** relying on other libraries as little as possible. Where it can't run, a still picture takes its place. One of them is a 3D surface for data, with the same facts as text beside it.
-- **Pictures made with code** that take the colors of the theme.
 - **Site templates.** Whole sites to start from, such as a booking site, a research story and a launch page.
-- **Calendar and small charts:** a month calendar, an event list, a path in stages, and small charts with a data table behind each.
-- **Parts for big projects:** people and roles, approving a change with old and new side by side, an activity log, and a warning before unsaved work is lost. Layout and behavior only: your own server decides who may do what.
+- **3D pictures.** Planned: pictures made in Blender, as an optional package from npm or the CDN. A site that shows none downloads none.
+- **Pictures made with code** that take the colors of the theme.
 - **Names.** Old names are removed. This is the last release that can break anything.
 
 ## 1.0.0: stable
