@@ -7,18 +7,26 @@ skeleton is replaced, the loading states, the form, the keyboard, saved
 choices, reduced motion, no JavaScript and high contrast mode.
 """
 import base64
+import contextlib
 import re
 import functools
+import io
 import json
+import http.client
 import http.server
 import sys
 import threading
 import time
+import urllib.parse
 from html import unescape
 from pathlib import Path
 
 from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
+
+import backend
+import backend_data
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOP = "examples/coffee-shop/index.html"
@@ -9100,7 +9108,556 @@ def popover(browser):
     page.context.close()
 
 
-PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, tooltip=tooltip, popover=popover, search=search)
+def backend_refusal(shop, **answers):
+    """The status and answer of an order the test backend's shop turns down, or None when it takes it"""
+    try:
+        with shop.transaction() as db:
+            backend_data.save_order(db, backend_data.SPACE, {**backend_data.PERSON, **answers})
+    except backend_data.Refused as refused:
+        return refused.status, refused.answer
+    return None
+
+
+def backend_rows(shop):
+    return shop.view(backend_data.SPACE)["rows"]
+
+
+def check_backend_data():
+    shop = backend_data.Shop()
+    samples = backend_rows(shop)
+    check("backend data: a new one holds the sample orders", [row["number"] for row in samples] == [1001, 1002, 1003], samples)
+
+    status, answer = backend_refusal(shop, name="   ", item="cake", quantity="12", note="x" * 201)
+    check("backend data: every wrong field gets its own message", status == 422 and sorted(answer["errors"]) == ["item", "name", "note", "quantity"], answer)
+    check("backend data: a quantity that isn't a plain number is refused", all(backend_refusal(shop, quantity=bad) for bad in ("", "-1", "1.5", "2e1", "\u00b2", "9" * 5000)))
+    check("backend data: a sold out item is a 409", backend_refusal(shop, item="roll") == (409, {"message": "Seeded rolls are sold out. Nothing was saved."}))
+    check("backend data: more than is left is a 409", backend_refusal(shop, item="bun", quantity="4") == (409, {"message": "Only 3 cinnamon buns are left. Nothing was saved."}))
+    check("backend data: a refused order leaves the rows as they were", backend_rows(shop) == samples, backend_rows(shop))
+
+    with shop.transaction() as db:
+        saved = backend_data.save_order(db, backend_data.SPACE, {**backend_data.PERSON, "item": "bun"})
+    check("backend data: an order gets the next number and says when few are left",
+          saved["number"] == 1004 and saved["left"] == 2 and saved["notice"] == "Only 2 cinnamon buns are left.", saved)
+    try:
+        with shop.transaction() as db:
+            backend_data.save_order(db, backend_data.SPACE, backend_data.PERSON)
+            raise RuntimeError("after the write")
+    except RuntimeError:
+        pass
+    check("backend data: an error takes back what the request wrote", [row["number"] for row in backend_rows(shop)] == [1001, 1002, 1003, 1004], backend_rows(shop))
+
+    attack = "Robert'); DROP TABLE orders;-- <img src=x onerror=alert(1)>"
+    with shop.transaction() as db:
+        backend_data.save_order(db, backend_data.SPACE, {**backend_data.PERSON, "name": attack})
+        found = backend_data.list_orders(db, backend_data.SPACE, "DROP TABLE")
+    check("backend data: a name is kept word for word, and found by search", [row["name"] for row in found] == [attack], found)
+    with shop.transaction() as db:
+        backend_data.start_over(db, backend_data.SPACE, empty=True)
+    check("backend data: started over empty, it holds nothing", not backend_rows(shop), backend_rows(shop))
+
+
+def ask_backend(server, method, path, answers=None, **headers):
+    """One request to the test backend, sent as its own page would: the status and the text. Status None when no answer came."""
+    body = urllib.parse.urlencode(answers) if answers is not None else None
+    sent = {"Origin": server.url, "Content-Type": "application/x-www-form-urlencoded", **headers}
+    connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+    try:
+        connection.request(method, path, body, {name: value for name, value in sent.items() if value is not None})
+        answer = connection.getresponse()
+        return answer.status, answer.read().decode()
+    except (http.client.RemoteDisconnected, ConnectionResetError, ConnectionAbortedError):
+        return None, ""
+    finally:
+        connection.close()
+
+
+def page_elsewhere(browser):
+    """A page on another origin. One small file of it is enough."""
+    page = browser.new_page()
+    page.goto(f"http://127.0.0.1:{elsewhere.server_port}/dist/depth-ui.css")
+    return page
+
+
+def check_backend_draft(page, server):
+    """A draft that fails is saved again, never sent as an order"""
+    for wish, said in (("500", "your draft was not saved"), ("drop", "your draft was saved")):
+        start_backend_over(page)
+        rows = server.shop.view(backend_data.SPACE)["rows"]
+        page.locator("#answer").select_option(wish)
+        page.get_by_label("Name on the order").fill("Sample Draft")
+        page.get_by_role("button", name="Save draft", exact=True).click()
+        page.wait_for_selector("#order-form[data-dp-state=error]")
+        words = page.locator(".dp-form-status").inner_text()
+        page.locator("#answer").select_option("")
+        page.locator("#notices button", has_text="again").click()
+        page.wait_for_selector("#order-form[data-dp-state=sent]")
+        found = server.shop.view(backend_data.SPACE)
+        check(f"backend draft, answer={wish}: trying again saves the draft and sends no order, and the words are about a draft",
+              said in words and found["rows"] == rows and (found["draft"] or {}).get("name") == "Sample Draft", (words, found["rows"][len(rows):], found["draft"]))
+
+
+def check_backend_focus(page):
+    """Column 2 says when nothing has the focus. That a button's going away never does that is checked with its situation."""
+    start_backend_over(page)
+    page.evaluate("""() => {
+        const button = document.querySelector('#notices').appendChild(document.createElement('button'));
+        button.focus();
+        button.remove();
+    }""")
+    found = page.evaluate(FOCUS_NOW)
+    check("backend: column 2 says when nothing has the focus", "Focus was lost" in found[2], found)
+
+
+def check_backend_heard(browser, server):
+    """Column 2 hears every live region, and nothing behind an open modal dialog"""
+    saved = next(one for one in backend_data.SITUATIONS if one["name"] == "saved")
+    # a copy of the library that writes the words into an assertive region as well
+    copy = (ROOT / "dist/js/status.js").read_text(encoding="utf-8").replace("function say(line, message, fresh) {", """function say(line, message, fresh) {
+    const urgent = document.getElementById('urgent') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'urgent' }));
+    urgent.setAttribute('aria-live', 'assertive');
+    urgent.textContent = message;""")
+    page = backend_page(browser, server, library={"status.js": copy})
+    play_situation(page, saved)
+    heard = page.locator("#heard .dp-list-title").all_inner_texts()
+    check("backend: words a changed library also writes to an assertive region are counted", heard.count(saved["said"][-1]) == 2, heard)
+    page.evaluate("""() => {
+        document.querySelector('#details').showModal();
+        document.querySelector('#dp-status').textContent = 'Said behind the dialog';
+    }""")
+    heard = page.locator("#heard .dp-list-title").all_inner_texts()
+    check("backend: what is written behind an open dialog is not counted as read out", "Said behind the dialog" not in heard, heard)
+    page.context.close()
+
+
+def check_backend_down(page, server):
+    """The page says when the backend doesn't answer, and works again once it does"""
+    page.route("**/api/**", lambda route: route.abort())
+    page.get_by_role("button", name="Saved", exact=True).click()
+    try:
+        page.wait_for_selector("text=The backend doesn't answer", timeout=2000)
+        said = True
+    except PlaywrightTimeout:
+        said = False
+    page.unroute("**/api/**")
+    check("backend: a stopped server gets a sentence on the page", said)
+    page.get_by_role("button", name="Sold out", exact=True).click()
+    page.wait_for_selector("body[data-ran=sold]", timeout=3000)
+    check("backend: once the server is back the buttons work, and the sentence is gone", not page.locator("text=The backend doesn't answer").count())
+
+
+def check_backend_last(page, server):
+    """The last of an item is not sold as nearly gone"""
+    start_backend_over(page)
+    page.get_by_label("Name on the order").fill("Sample Last")
+    page.get_by_label("What").select_option("bun")
+    page.get_by_label("How many").fill("3")
+    page.get_by_role("button", name="Send the order").click()
+    page.wait_for_selector("#order-form[data-dp-state=sent]")
+    said = page.locator("#notices").inner_text()
+    check("backend: with none left it says that was the last one, not to order soon", "last one" in said and "soon" not in said, said)
+
+
+def wait_until(is_true):
+    """Waits for something the server does, for at most five seconds."""
+    ends = time.monotonic() + 5
+    while not is_true() and time.monotonic() < ends:
+        time.sleep(0.01)
+    return is_true()
+
+
+def wait_for_log(page, server, held):
+    """Waits for the held back request to be over at the server, and for an answer sent after it to reach the page."""
+    log = lambda: server.shop.logs.get(backend_data.SPACE, [])
+    wait_until(lambda: any(f"wait={held}" in entry["path"] for entry in log()) and all(entry["status"] is not None for entry in log()))
+    page.evaluate("fetch('/api/view').then((answer) => answer.json())")
+
+
+def check_backend_refused(browser):
+    """A space the server will not give gets the server's own sentence, not an empty page"""
+    with backend.running() as server:
+        page = backend_page(browser, server, query="?space=Menu")
+        for name, query, status in (("a wrong space name", "?space=Menu", 400), ("a full server", "?space=late", 429)):
+            if status == 429:
+                for number in range(backend_data.MOST_SPACES):
+                    ask_backend(server, "GET", f"/api/orders?space=s{number}")
+            said = json.loads(ask_backend(server, "GET", f"/api/orders{query}")[1])["message"]
+            page.goto(server.url + query)
+            page.wait_for_selector("body[data-ready]")
+            shown = page.locator("body").inner_text()
+            check(f"backend: {name} shows what the server said", said in shown, shown[:200])
+        page.context.close()
+
+
+def check_backend_lock():
+    """One transaction at a time, however many threads ask"""
+    shop, inside = backend_data.Shop(), threading.Event()
+
+    def second():
+        with shop.transaction():
+            inside.set()
+
+    other = threading.Thread(target=second)
+    with shop.transaction():
+        other.start()
+        early = inside.wait(0.1)   # only a time limit can show that something does not happen
+    other.join()
+    check("backend data: a second thread's transaction waits for the first", not early and inside.is_set(), early)
+
+
+def check_backend_routes(server):
+    """An endpoint added to ROUTES, with a number in its path, is reached and allowed"""
+    route = ("DELETE", "/api/orders/{number}")
+    backend.ROUTES[route] = lambda ask: backend.reply(200, {"number": ask.number})
+    try:
+        found = ask_backend(server, "DELETE", "/api/orders/1004")
+        connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        connection.request("OPTIONS", "/api/orders/1004", headers={"Origin": server.url})
+        allowed = connection.getresponse().getheader("Access-Control-Allow-Methods") or ""
+        connection.close()
+    finally:
+        del backend.ROUTES[route]
+    check("backend server: a new endpoint with a number in its path is reached", found == (200, '{"number": 1004}'), found)
+    check("backend server: a browser is told the methods the routes have", "DELETE" in allowed, allowed)
+
+
+def check_backend_command(server):
+    """--allow: only local http origins, and a second start says that the running one keeps its list"""
+    def start(origin):
+        """The command on the port that is taken, so it always comes back: its exit code and what it printed."""
+        arguments, sys.argv = sys.argv, ["backend.py", "--port", str(server.server_port), "--allow", origin]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as said, contextlib.redirect_stderr(io.StringIO()):
+                backend.main()
+            return 0, said.getvalue()
+        except SystemExit as stopped:
+            return stopped.code, ""
+        finally:
+            sys.argv = arguments
+
+    found = {origin: start(origin)[0] for origin in ("null", "http://example.com:80")}
+    check("backend command: --allow refuses null and other hosts", found == {"null": 2, "http://example.com:80": 2}, found)
+    code, said = start("http://localhost:4999")
+    check("backend command: a second start says that the running one keeps its list", code == 0 and "keeps its own list" in said, said)
+
+
+def check_backend_unreadable(page):
+    """An answer that isn't JSON is not the same as no answer"""
+    start_backend_over(page)
+    page.route("**/api/orders", lambda route: route.fulfill(content_type="text/html", body="<p>Not for a program</p>"))
+    page.get_by_label("Name on the order").fill("Sample Unreadable")
+    page.get_by_role("button", name="Send the order").click()
+    page.wait_for_selector("#order-form[data-dp-state=error]")
+    said = page.locator(".dp-form-status").inner_text()
+    page.unroute("**/api/orders")
+    check("backend: an answer that isn't JSON says so, not that no answer came", "isn't JSON" in said and "No answer" not in said, said)
+
+
+def check_backend_numbers(server):
+    """A number nobody can read neither breaks a request nor leaves its line in the log open"""
+    for name, path, headers, status in (("wait=\u00b2", "/api/orders?wait=%C2%B2", {}, 200), ("a wait of 5000 digits", f"/api/orders?wait={'9' * 5000}", {}, 200),
+                                        ("a Content-Length of \u00b2", "/api/orders", {"Content-Length": "\u00b2"}, 400)):
+        found = ask_backend(server, "GET", path, **headers)[0]
+        open_lines = [entry["path"][:30] for entry in server.shop.view(backend_data.SPACE)["log"] if entry["status"] is None]
+        check(f"backend server: {name} is answered {status}, and no line in the log stays open", found == status and not open_lines, (found, open_lines))
+
+
+def check_backend_foreign(browser, server):
+    """Another website, which sends no Origin with a picture, makes no space and no line in the log"""
+    for site in ("cross-site", "same-site"):
+        found = ask_backend(server, "GET", f"/api/orders?space={site}", Origin=None, **{"Sec-Fetch-Site": site})[0]
+        check(f"backend server: a {site} request without an Origin is refused before a space is made",
+              found == 403 and site not in server.shop.spaces and site not in server.shop.logs, (found, sorted(server.shop.spaces)))
+    found = ask_backend(server, "GET", "/", Origin=None, **{"Sec-Fetch-Site": "cross-site"})[0]
+    check("backend server: the page still opens from a link on another website", found == 200, found)
+    page = page_elsewhere(browser)
+    page.evaluate("(url) => new Promise((done) => { const picture = new Image(); picture.onload = picture.onerror = done; picture.src = `${url}/api/orders?space=filled`; })", server.url)
+    check("backend: a picture on another origin makes no space", "filled" not in server.shop.spaces, sorted(server.shop.spaces))
+    page.close()
+
+
+def check_backend_server(server):
+    rows = lambda: len(server.shop.view(backend_data.SPACE)["rows"])
+    before = rows()
+    order = backend_data.PERSON
+    for wish, status in (("answer=500", 500), ("answer=401", 401)):
+        found = ask_backend(server, "POST", f"/api/orders?{wish}", order)
+        check(f"backend server: with {wish} it answers {status} and saves nothing", found[0] == status and rows() == before, (found, rows()))
+    found = ask_backend(server, "POST", "/api/orders?answer=drop", order)
+    check("backend server: a dropped answer gives no status, and the order is saved", found[0] is None and rows() == before + 1, (found, rows()))
+
+    refused = [("another origin", {"Origin": "http://127.0.0.1:1"}), ("no origin", {"Origin": None}), ("the origin null", {"Origin": "null"})]
+    for name, headers in refused:
+        found = [ask_backend(server, method, path, order, **headers)[0] for method, path in (("POST", "/api/orders"), ("PUT", "/api/drafts/1"), ("POST", "/api/reset"))]
+        check(f"backend server: {name} may not write", found == [403] * 3 and rows() == before + 1, (found, rows()))
+
+    found = [ask_backend(server, "POST", "/api/orders", {"name": "x" * 5000})[0],
+             ask_backend(server, "POST", "/api/orders", order, **{"Content-Type": "text/plain"})[0],
+             ask_backend(server, "GET", "/dist/../src/js/form.js")[0], ask_backend(server, "GET", "/dist/%2e%2e/package.json")[0]]
+    check("backend server: a large body, another kind of body and files outside dist are refused", found == [413, 415, 404, 404], found)
+    status, text = ask_backend(server, "GET", "/api/orders?as=html&answer=500")
+    check("backend server: a 500 says nothing about what went wrong", (status, json.loads(text)) == (500, {"message": "Something went wrong."}), text)
+
+    slow = threading.Thread(target=ask_backend, args=(server, "GET", "/api/orders?wait=400"))
+    slow.start()
+    wait_until(lambda: any("wait=400" in entry["path"] for entry in server.shop.logs.get(backend_data.SPACE, [])))
+    started = time.monotonic()
+    ask_backend(server, "GET", "/api/orders")
+    check("backend server: a held back answer holds nothing else up", time.monotonic() - started < 0.2, time.monotonic() - started)
+    slow.join()
+
+
+def check_backend_sharing():
+    """One backend for several local pages: their spaces, and who may call it"""
+    listed = "http://127.0.0.1:4999"
+    with backend.running(allowed=(listed,)) as server:
+        order = backend_data.PERSON
+        named = lambda space: [row["name"] for row in json.loads(ask_backend(server, "GET", f"/api/orders?space={space}")[1])]
+        ask_backend(server, "POST", "/api/orders?space=menu-check", {**order, "name": "Sample Menu"}, Origin=listed)
+        found = named("menu-check"), named("other")
+        check("backend sharing: a listed origin may write, and another space doesn't see it",
+              found[0][-1] == "Sample Menu" and len(found[1]) == len(backend_data.SAMPLE_ORDERS), found)
+        for name, origin in (("another port", "http://127.0.0.1:4998"), ("localhost", "http://localhost:4999"), ("a longer name", f"{listed}.example.com")):
+            found = ask_backend(server, "POST", "/api/orders?space=menu-check", order, Origin=origin)[0]
+            check(f"backend sharing: {name} than the listed origin is refused", found == 403 and len(named("menu-check")) == len(backend_data.SAMPLE_ORDERS) + 1, found)
+        found = [ask_backend(server, "GET", "/api/orders", Host=host)[0] for host in ("attacker.example.com", f"localhost:{server.server_port}")]
+        check("backend sharing: another Host gets nothing", found == [403, 403], found)
+        found = [ask_backend(server, "GET", f"/api/orders?space={bad}")[0] for bad in ("", "Menu", "a%20b", "x" * 33)]
+        check("backend sharing: a space with another kind of name is refused", found == [400] * 4, found)
+        found = [ask_backend(server, "GET", f"/api/orders?space=s{number}")[0] for number in range(backend_data.MOST_SPACES)]
+        check("backend sharing: the spaces have a limit", found[0] == 200 and found[-1] == 429, found)
+        answers = []
+        for origin in (listed, "http://127.0.0.1:4998"):
+            connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+            connection.request("OPTIONS", "/api/drafts/1", headers={"Origin": origin, "Access-Control-Request-Method": "PUT"})
+            answer = connection.getresponse()
+            answers.append((answer.status, answer.getheader("Access-Control-Allow-Origin")))
+            connection.close()
+        check("backend sharing: a browser is told yes for the listed origin by name, and no for others", answers == [(204, listed), (403, None)], answers)
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            backend.serve(server.server_port, ())
+        check("backend sharing: a second start says where it already runs", said.getvalue().strip().endswith(f"{server.url}/"), said.getvalue())
+
+
+def check_backend_stops():
+    """A check that fails must not leave a server on a port"""
+    try:
+        with backend.running() as server:
+            raise RuntimeError("a failing check")
+    except RuntimeError:
+        pass
+    try:
+        with backend.running(server.server_port):
+            freed = True
+    except OSError:
+        freed = False
+    check("backend server: it stops when the check in it fails", freed)
+
+
+def backend_page(browser, server, width=1280, saved=None, query="", library=None, **context):
+    """The backend's page. Errors the browser logs for the refused and lost requests are expected; others are not."""
+    shown = browser.new_context(viewport={"width": width, "height": 900}, **context)
+    shown.add_init_script("""window.blocked = []; document.addEventListener('securitypolicyviolation', (e) => blocked.push(`${e.violatedDirective} ${e.blockedURI}`));""")
+    if saved:
+        shown.add_init_script(f"localStorage.setItem('depth-ui', JSON.stringify({json.dumps(saved)}))")
+    page = shown.new_page()
+    page.set_default_timeout(5000)
+    page.problems = []
+    page.on("pageerror", lambda error: page.problems.append(str(error)))
+    page.on("dialog", lambda dialog: (page.problems.append(f"a script ran: {dialog.message}"), dialog.dismiss()))
+    page.on("response", lambda response: page.headers.append(response.headers.get("content-security-policy")) if response.url == f"{server.url}/" else None)
+    page.headers = []
+    for file, text in (library or {}).items():   # a changed copy of a file of the library
+        page.route(f"**/dist/js/{file}", lambda route, _, body=text: route.fulfill(content_type="text/javascript", body=body))
+    page.goto(server.url + query)
+    page.wait_for_selector("body[data-ready]")
+    return page
+
+
+def play_situation(page, situation):
+    page.get_by_role("button", name=situation["title"], exact=True).click()
+    page.wait_for_selector(f"body[data-ran={situation['name']}]")
+
+
+# Whether nothing has the focus, what has it, and what column 2 says about it
+FOCUS_NOW = "() => [document.activeElement === document.body, document.activeElement.id, document.querySelector('#focused').textContent]"
+
+
+def check_backend_situations(page, server):
+    samples = len(backend_data.SAMPLE_ORDERS)
+    for situation in backend_data.SITUATIONS:
+        name = situation["name"]
+        play_situation(page, situation)
+        heard = page.locator("#heard .dp-list-title").all_inner_texts()
+        check(f"backend {name}: the right words are read out, once each", heard == situation["said"], heard)
+        rows = server.shop.view(backend_data.SPACE)["rows"]
+        check(f"backend {name}: the saved rows match", len(rows) == (0 if situation["starts_empty"] else samples + situation["added"]), rows)
+        check(f"backend {name}: the page shows {situation['shows']}", page.evaluate(situation["seen"]))
+        panels = page.evaluate("['frontend', 'requests'].map((id) => document.querySelectorAll(`#${id} li:not([data-none])`).length)")
+        check(f"backend {name}: both developers' views hold the request", all(panels), panels)
+        if name == "failed":
+            page.get_by_role("button", name="Send again").focus()
+            page.keyboard.press("Enter")
+            page.wait_for_selector("#order-form[data-dp-state=sent]")
+            check("backend failed: Send again sends it", len(server.shop.view(backend_data.SPACE)["rows"]) == samples + 1)
+            found = page.evaluate(FOCUS_NOW)
+            check("backend: after Send again the focus stays in the form", found[1] == "send" and "lost" not in found[2], found)
+        if name == "lost":
+            page.get_by_role("button", name="Load the saved orders").focus()
+            page.keyboard.press("Enter")
+            page.wait_for_selector("#table-region tbody tr")
+            found = page.evaluate(FOCUS_NOW)
+            check("backend: after Load the saved orders the focus is on the orders", found[1] == "table-region" and "lost" not in found[2], found)
+            page.get_by_role("tab", name="Order", exact=True).click()
+
+
+def start_backend_over(page):
+    page.evaluate("document.querySelector('details').open = true")
+    page.get_by_role("button", name="Start over").click()
+    page.wait_for_selector("text=The sample orders are back. >> nth=0")
+    page.get_by_role("tab", name="Order", exact=True).click()
+
+
+def check_backend_races(page, server):
+    rows = lambda: server.shop.view(backend_data.SPACE)["rows"]
+    start_backend_over(page)
+    page.locator("#wait").fill("100")
+    page.get_by_label("Name on the order").fill("Sample Twice")
+    page.get_by_role("button", name="Send the order").dblclick()
+    page.wait_for_selector("#order-form[data-dp-state=sent]")
+    check("backend: Send pressed twice quickly saves one order", [row["name"] for row in rows()].count("Sample Twice") == 1, rows())
+
+    other = backend_page(page.context.browser, server)
+    for one, name in ((page, "Sample First"), (other, "Sample Second")):
+        one.evaluate("document.querySelector('details').open = true")
+        one.locator("#wait").fill("100")
+        one.get_by_label("Name on the order").fill(name)
+        one.get_by_role("button", name="Send the order").click()
+    for one in (page, other):
+        one.wait_for_selector("#order-form[data-dp-state=sent]")
+    names = [row["name"] for row in rows()]
+    check("backend: two pages sending at once save two orders", {"Sample First", "Sample Second"} <= set(names), names)
+    other.context.close()
+
+    # The first answer is held back and the second is not, so the order of the two is certain
+    page.get_by_role("tab", name="Search").click()
+    page.locator("#wait").fill("200")
+    page.locator("#words").fill("sample")
+    page.locator("#wait").fill("")
+    page.locator("#words").fill("cookie")
+    page.locator("#words").focus()
+    wait_for_log(page, server, 200)
+    found = page.locator("#search-region .dp-list-title").all_inner_texts()
+    check("backend: a slow first search doesn't replace the newer one, and focus stays",
+          found == ["Sample Robin"] and page.evaluate("document.activeElement.id") == "words", found)
+
+    page.get_by_role("tab", name="Orders").click()
+    button = page.get_by_role("button", name="Load as a table")
+    page.locator("#wait").fill("200")
+    button.click()
+    page.locator("#wait").fill("")
+    ask_backend(server, "POST", "/api/orders", {**backend_data.PERSON, "name": "Sample Newest"})
+    button.focus()
+    page.keyboard.press("Enter")
+    wait_for_log(page, server, 200)
+    shown = page.locator("#table-region tbody th").all_inner_texts()
+    check("backend: a slow first load doesn't replace the newer one, and focus stays",
+          shown[-1:] == ["Sample Newest"] and button.evaluate("(el) => el === document.activeElement"), shown)
+
+
+def check_backend_attack(page, server):
+    attack = "<img src=x onerror=alert(1)>"
+    start_backend_over(page)
+    page.locator("#wait").fill("")
+    page.get_by_role("tab", name="Order", exact=True).click()
+    page.get_by_label("Name on the order").fill(attack)
+    page.get_by_role("button", name="Send the order").click()
+    page.wait_for_selector("#order-form[data-dp-state=sent]")
+    shown = {"the form's message": page.locator(".dp-form-status").inner_text()}
+    page.get_by_role("tab", name="Orders").click()
+    page.get_by_role("button", name="Load as a table").click()
+    page.get_by_role("button", name="Load as a list").click()
+    last = page.locator("#table-region tbody tr").last
+    last.get_by_role("button", name="Ready").click()
+    shown["the toast"] = page.locator(".dp-toast-text").last.inner_text()
+    last.get_by_role("button", name="Details").click()
+    shown["the dialog"] = page.locator("#details-text").inner_text()
+    page.keyboard.press("Escape")
+    shown["the table"] = last.inner_text()
+    shown["the list"] = page.locator("#list-region li").last.inner_text()
+    page.get_by_role("tab", name="Search").click()
+    page.locator("#words").fill("img")
+    shown["the search"] = page.locator("#search-region li").inner_text()
+    wrong = {where: text for where, text in shown.items() if attack not in text}
+    check("backend: a name that is an attack is shown as plain text everywhere", not wrong and not page.locator("img").count() and not page.problems,
+          (wrong, page.problems))
+
+
+def check_backend_origin(browser, server):
+    page = page_elsewhere(browser)
+    before = server.shop.view(backend_data.SPACE)["rows"]
+    # no-cors is how another site can always send a form: it can't read the answer, but the request arrives
+    page.evaluate("""async (url) => {
+        const body = new URLSearchParams({ name: 'Sample Elsewhere', item: 'rye', quantity: '1' });
+        await fetch(`${url}/api/orders`, { method: 'POST', mode: 'no-cors', body });
+        await fetch(`${url}/api/reset`, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ rows: 'none' }) });
+    }""", server.url)
+    after = server.shop.view(backend_data.SPACE)["rows"]
+    check("backend: a page of another origin saves and removes nothing", after == before and before, (before, after))
+    page.close()
+
+
+def check_backend_looks(browser, server):
+    for version, look in (("basic", "light"), ("rendered", "dark")):
+        page = backend_page(browser, server, saved={"version": version, "look": look}, reduced_motion="reduce")
+        play_situation(page, next(one for one in backend_data.SITUATIONS if one["name"] == "lost"))
+        found = Axe().run(page).response["violations"]
+        check(f"axe: backend {version}-{look}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
+        page.context.close()
+    page = backend_page(browser, server, width=320, reduced_motion="reduce")
+    page.get_by_role("button", name="Nearly gone").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_selector("body[data-ran=low]")
+    top = page.evaluate("Math.round(document.querySelector('#step').getBoundingClientRect().top)")
+    check("backend at 320: the result of the press is in view at once", -1 <= top < 450, top)
+    wide = page.evaluate("document.documentElement.scrollWidth")
+    tops = page.evaluate("[...document.querySelectorAll('#step .dp-card')].map((card) => Math.round(card.getBoundingClientRect().left))")
+    check("backend at 320: run with the keyboard, nothing scrolls sideways, and the views stand in one column", wide <= 320 and len(set(tops)) == 1, (wide, tops))
+    page.context.close()
+
+
+def backend_checks(browser):
+    """The test backend in tests/: its data, its server, and what a page made with the library shows for each answer"""
+    check_backend_data()
+    check_backend_lock()
+    check_backend_stops()
+    check_backend_sharing()
+    with backend.running() as server:
+        page = backend_page(browser, server)
+        check_backend_situations(page, server)
+        check_backend_attack(page, server)
+        check_backend_races(page, server)
+        check_backend_draft(page, server)
+        check_backend_focus(page)
+        check_backend_last(page, server)
+        check_backend_down(page, server)
+        check_backend_unreadable(page)
+        blocked = page.evaluate("window.blocked")
+        strict = page.headers and "unsafe-inline" not in page.headers[0] and "script-src" in page.headers[0]
+        check("backend: everything ran under a Content-Security-Policy without unsafe-inline", strict and not blocked and not page.problems,
+              (page.headers, blocked, page.problems))
+        page.context.close()
+        check_backend_origin(browser, server)
+        check_backend_foreign(browser, server)
+        check_backend_heard(browser, server)
+        check_backend_refused(browser)
+        check_backend_looks(browser, server)
+        check_backend_server(server)
+        check_backend_numbers(server)
+        check_backend_routes(server)
+        check_backend_command(server)
+
+
+PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, tooltip=tooltip, popover=popover, search=search, backend=backend_checks)
 # python tests/check.py [part ...] [-v] [--browser=firefox|webkit] [--version=basic|rendered] [--window=320|768|1280] [--skip=part,...]
 # Chrome by default. Firefox and WebKit are Playwright's own builds
 # (python -m playwright install firefox webkit). --version limits the layout

@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Test backend, Depth UI</title>
+    <link rel="icon" href="data:,">
+    <script src="/dist/js/head.js"></script>
+    <link rel="stylesheet" href="/dist/depth-ui.css">
+    <link rel="stylesheet" href="/dist/depth-ui-rendered.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+    <main class="dp-section" id="main">
+        <div class="dp-wrap dp-stack">
+            <h1>Test backend</h1>
+            <p>A sample bakery for trying the parts of Depth UI against real endpoints. It is never released, and every name and order is made up.</p>
+
+            <div id="trouble" role="alert"></div>
+
+            <h2>Situations</h2>
+            <p>One press runs one against the backend. Each starts the sample orders over first.</p>
+            <div class="dp-cluster" id="situations"></div>
+
+            <details>
+                <summary>Try it yourself: slow and failed answers</summary>
+                <div class="dp-form">
+                    <div class="dp-form-row">
+                        <div class="dp-field">
+                            <label class="dp-field-label" for="wait">Hold the answer back, in milliseconds</label>
+                            <input class="dp-input" id="wait" type="number" min="0" max="5000" step="100">
+                        </div>
+                        <div class="dp-field">
+                            <label class="dp-field-label" for="answer">Answer with</label>
+                            <select class="dp-input" id="answer">
+                                <option value="">what the shop says</option>
+                                <option value="401">401, not signed in</option>
+                                <option value="500">500, the server failed</option>
+                                <option value="drop">nothing, the connection drops</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="dp-actions">
+                        <button type="button" class="dp-button dp-button--plain" id="start-over">Start over</button>
+                    </div>
+                </div>
+            </details>
+
+            <section class="dp-stack" id="step" aria-labelledby="step-title">
+            <h2 id="step-title">Your own step</h2>
+            <p id="step-about">Press a situation, or use the parts under Visitor yourself.</p>
+
+            <div class="dp-grid">
+                <section class="dp-card" id="visitor" aria-labelledby="visitor-title">
+                    <h3 class="dp-card-title" id="visitor-title">1. Visitor</h3>
+                    <div class="dp-tabs">
+                        <div class="dp-tabs-list" aria-label="Sample bakery">
+                            <a class="dp-tabs-tab" href="#order" data-part="order">Order</a>
+                            <a class="dp-tabs-tab" href="#list" data-part="list">Orders</a>
+                            <a class="dp-tabs-tab" href="#search" data-part="search">Search</a>
+                        </div>
+
+                        <section class="dp-tabs-panel" id="order">
+                            <div class="dp-stack">
+                            <form class="dp-form" id="order-form" action="/api/orders" method="post">
+                                <div class="dp-field">
+                                    <label class="dp-field-label" for="order-name">Name on the order</label>
+                                    <input class="dp-input" id="order-name" name="name" maxlength="60" autocomplete="off" required>
+                                </div>
+                                <div class="dp-field">
+                                    <label class="dp-field-label" for="order-item">What</label>
+                                    <select class="dp-input" id="order-item" name="item"></select>
+                                </div>
+                                <div class="dp-field">
+                                    <label class="dp-field-label" for="order-quantity">How many</label>
+                                    <input class="dp-input" id="order-quantity" name="quantity" type="number" value="1" required>
+                                </div>
+                                <div class="dp-field">
+                                    <label class="dp-field-label" for="order-note">Note <span class="dp-field-hint">(optional)</span></label>
+                                    <textarea class="dp-input" id="order-note" name="note" rows="2" maxlength="200"></textarea>
+                                </div>
+                                <div class="dp-actions">
+                                    <button class="dp-button" type="submit" id="send">Send the order</button>
+                                    <button class="dp-button dp-button--plain" type="submit" id="draft" name="action" value="draft" formnovalidate data-dp-keep-answers>Save draft</button>
+                                </div>
+                            </form>
+                            <div class="dp-stack" id="notices"></div>
+                            </div>
+                        </section>
+
+                        <section class="dp-tabs-panel" id="list">
+                            <div class="dp-stack">
+                                <div class="dp-actions">
+                                    <button type="button" class="dp-button dp-button--small" id="load-table">Load as a table</button>
+                                    <button type="button" class="dp-button dp-button--plain dp-button--small" id="load-list">Load as a list</button>
+                                </div>
+                                <section data-dp-region id="table-region" aria-label="Orders in a table" tabindex="-1">
+                                    <div data-dp-content></div>
+                                    <div class="dp-state" data-dp-when="empty" hidden>
+                                        <p class="dp-state-title">No orders yet</p>
+                                        <p class="dp-state-text">Orders show up here after someone sends one.</p>
+                                    </div>
+                                    <div class="dp-state" data-dp-when="error" hidden>
+                                        <p class="dp-state-title">The orders did not load</p>
+                                        <button type="button" class="dp-button dp-button--small" data-dp-retry>Try again</button>
+                                    </div>
+                                </section>
+                                <section data-dp-region id="list-region" aria-label="Orders in a list">
+                                    <div data-dp-content></div>
+                                    <div class="dp-state" data-dp-when="empty" hidden>
+                                        <p class="dp-state-title">No orders yet</p>
+                                    </div>
+                                    <div class="dp-state" data-dp-when="error" hidden>
+                                        <p class="dp-state-title">The list did not load</p>
+                                        <button type="button" class="dp-button dp-button--small" data-dp-retry>Try again</button>
+                                    </div>
+                                </section>
+                            </div>
+                        </section>
+
+                        <section class="dp-tabs-panel" id="search">
+                            <div class="dp-stack">
+                                <search class="dp-search" aria-label="Search the orders">
+                                    <form action="/api/search" id="search-form">
+                                        <label class="dp-hidden" for="words">Search the orders</label>
+                                        <div class="dp-input-group">
+                                            <input class="dp-input" type="search" id="words" name="q" placeholder="Name or item" autocomplete="off">
+                                        </div>
+                                    </form>
+                                </search>
+                                <section data-dp-region id="search-region" aria-label="Search results">
+                                    <div data-dp-content></div>
+                                    <div class="dp-state" data-dp-when="empty" hidden>
+                                        <p class="dp-state-title">Nothing found</p>
+                                    </div>
+                                    <div class="dp-state" data-dp-when="error" hidden>
+                                        <p class="dp-state-title">The search did not work</p>
+                                        <button type="button" class="dp-button dp-button--small" data-dp-retry>Try again</button>
+                                    </div>
+                                </section>
+                            </div>
+                        </section>
+                    </div>
+                </section>
+
+                <section class="dp-card" aria-labelledby="reader-title">
+                    <h3 class="dp-card-title" id="reader-title">2. Screen reader</h3>
+                    <h4>Read out, in order</h4>
+                    <ol class="dp-list" id="heard"></ol>
+                    <h4>Focus moved to</h4>
+                    <ol class="dp-list" id="focused"></ol>
+                </section>
+
+                <section class="dp-card" aria-labelledby="frontend-title">
+                    <h3 class="dp-card-title" id="frontend-title">3. Frontend developer</h3>
+                    <ol class="dp-list" id="frontend"></ol>
+                </section>
+
+                <section class="dp-card" aria-labelledby="backend-title">
+                    <h3 class="dp-card-title" id="backend-title">4. Backend developer</h3>
+                    <ol class="dp-list" id="requests"></ol>
+                    <h4>Saved now</h4>
+                    <ol class="dp-list" id="rows"></ol>
+                    <p id="saved-draft"></p>
+                </section>
+            </div>
+            </section>
+        </div>
+    </main>
+
+    <dialog class="dp-dialog" id="details" aria-labelledby="details-title">
+        <div class="dp-dialog-head">
+            <h2 class="dp-dialog-title" id="details-title" tabindex="-1" autofocus></h2>
+            <form method="dialog"><button type="submit" class="dp-close" aria-label="Close"></button></form>
+        </div>
+        <div class="dp-dialog-body">
+            <p id="details-text"></p>
+        </div>
+    </dialog>
+
+    <script type="module" nonce="{nonce}">
+        import * as dp from '/dist/js/depth-ui.js';
+
+        const byId = (id) => document.getElementById(id);
+        const orderForm = byId('order-form');
+        const words = byId('words');
+        const regions = { table: byId('table-region'), list: byId('list-region'), search: byId('search-region') };
+        const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+        /** Resolves once isTrue() holds. It is looked at again after every change to the page. */
+        const until = (isTrue) =>
+            new Promise((done) => {
+                const watch = new MutationObserver(check);
+                function check() {
+                    if (isTrue()) {
+                        watch.disconnect();
+                        done();
+                    }
+                }
+                watch.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+                check();
+            });
+
+        let isRunning = false; // a situation is being played
+        let nextWish = null; // the wishes a situation has for its one request
+        let stepStart = 0; // requests with a higher number belong to the step on show
+        let lastRequest = 0;
+        let formDone = () => {};
+        let searchRun = 0;
+        let pressed = null; // the button that sent the answers
+        let focusHolder = null; // the part that has the focus
+
+        let sentences = {}; // the server's table of them
+
+        /** One of the server's sentences, with its {names} filled in. */
+        const sentence = (key, facts = {}) => sentences[key]?.replace(/\{(\w+)\}/g, (_, name) => facts[name]);
+
+        /** A new element. Text only, never HTML: the words may come from a visitor. */
+        function make(tag, className, text) {
+            const element = document.createElement(tag);
+            element.className = className;
+            element.textContent = text ?? '';
+            return element;
+        }
+
+        function makeButton(className, text, onPress) {
+            const button = make('button', className, text);
+            button.type = 'button';
+            button.addEventListener('click', onPress);
+            return button;
+        }
+
+        /** A sentence at the top of the page about a backend that can't be used, or none. */
+        function showTrouble(text) {
+            const box = make('div', 'dp-alert dp-alert--danger');
+            const icon = make('span', 'dp-alert-icon');
+            icon.append(make('span', 'dp-hidden', 'Error:'));
+            box.append(icon, make('p', 'dp-alert-text', text));
+            byId('trouble').replaceChildren(...(text ? [box] : []));
+        }
+
+        /** Asks the backend. An error's message is the sentence to show for it. */
+        async function ask(path, options) {
+            let response;
+            try {
+                response = await fetch(path, options);
+            } catch {
+                throw new Error("The backend doesn't answer. Start it again, then press the button once more.");
+            }
+            const answer = await response.json().catch(() => {
+                throw new Error("The backend's answer isn't JSON, so the page can't read it.");
+            });
+            if (!response.ok) {
+                throw new Error(`The backend: ${answer.message}`);
+            }
+            return answer;
+        }
+
+        /* ---------- The three panels beside the visitor's ---------- */
+
+        /** Adds a line to one of the panels: a short heading and, under it, what happened. */
+        function note(panel, title, ...lines) {
+            byId(panel).querySelector('[data-none]')?.remove();
+            const item = make('li', 'dp-list-item');
+            item.append(make('p', 'dp-list-title', title), ...lines.map((line) => make('p', 'dp-list-text', line)));
+            byId(panel).append(item);
+        }
+
+        function emptyPanel(panel, text) {
+            const item = make('li', 'dp-list-item');
+            item.dataset.none = '';
+            item.append(make('p', 'dp-list-text', text));
+            byId(panel).replaceChildren(item);
+        }
+
+        function startStep(title = 'Your own step', about = 'What you did with the parts under Visitor.') {
+            byId('step-title').textContent = title;
+            byId('step-about').textContent = about;
+            stepStart = lastRequest;
+            emptyPanel('heard', 'Nothing yet.');
+            emptyPanel('focused', 'Focus stayed where it was.');
+            emptyPanel('frontend', 'Nothing yet.');
+            emptyPanel('requests', 'No request yet.');
+        }
+
+        /** One line for each name and value, with quotes so an empty or blank answer shows. */
+        const listValues = (values) => Object.entries(values).map(([name, value]) => `${name}: ${JSON.stringify(value)}`);
+
+        /** One request, as the server noted it. */
+        function showRequest({ method, path, body, status, answer }) {
+            const sent = Object.keys(body).length ? ['It got', ...listValues(body)] : [];
+            const heading = { null: 'Not answered yet.', none: 'No answer.' }[status] ?? `It answered ${status}:`;
+            let answered = typeof answer === 'string' ? [answer] : listValues(answer ?? {});
+            if (Array.isArray(answer)) {
+                answered = [`a list of ${answer.length} ${answer.length === 1 ? 'order' : 'orders'}`];
+            }
+            note('requests', `${method} ${path}`, ...sent, heading, ...answered);
+        }
+
+        /**
+         * Shows what the server got and what it holds, and looks again while an answer is still held back.
+         * False when the server could not be asked.
+         */
+        async function showServer() {
+            let view;
+            try {
+                view = await ask(address('/api/view'));
+            } catch (error) {
+                showTrouble(error.message);
+                return false;
+            }
+            showTrouble('');
+            lastRequest = Math.max(lastRequest, ...view.log.map((entry) => entry.id));
+            const inStep = view.log.filter((entry) => entry.id > stepStart);
+            if (inStep.length) {
+                byId('requests').replaceChildren();
+                inStep.forEach(showRequest);
+            }
+            emptyPanel('rows', 'No orders.');
+            view.rows.forEach((row) => note('rows', `${row.number}. ${row.name}`, `${row.quantity} x ${row.item}`));
+            byId('saved-draft').textContent = view.draft ? `Draft: ${view.draft.name || 'no name'}, ${view.draft.note || 'no note'}` : 'No draft.';
+            if (view.log.some((entry) => entry.status === null)) {
+                await pause(150);
+                return showServer();
+            }
+            return true;
+        }
+
+        /** What a screen reader would say about the thing that has focus, in short. */
+        function describe(element) {
+            const label = element.labels?.[0]?.textContent || element.getAttribute('aria-label') || element.textContent;
+            const notes = (element.getAttribute('aria-describedby') ?? '').split(' ').map((id) => byId(id)?.textContent);
+            const wrong = element.getAttribute('aria-invalid') === 'true' ? 'marked as wrong' : '';
+            return [label.trim().replace(/\s+/g, ' ').slice(0, 80), wrong, ...notes].filter(Boolean).join(', ');
+        }
+
+        /**
+         * Notes what every live region on the page says, read from the region itself, and where focus goes.
+         * An open modal dialog makes the rest of the page inert, and inert content is not read out.
+         */
+        function listen() {
+            const live = '[role="status"], [role="alert"], [aria-live]';
+            new MutationObserver((changes) => {
+                const modal = [...document.querySelectorAll('dialog:modal')].at(-1);
+                const regions = changes.flatMap(({ target, addedNodes }) => [
+                    (target.closest ? target : target.parentElement)?.closest(live),
+                    ...[...addedNodes].filter((node) => node.matches?.('[role="alert"]')) // an alert is read when it arrives
+                ]);
+                const heard = regions.filter(
+                    (region) => region?.textContent && region.getAttribute('aria-live') !== 'off' && (!modal || modal.contains(region))
+                );
+                new Set(heard).forEach((region) => note('heard', region.textContent));
+                if (focusHolder && document.activeElement === document.body) {
+                    focusHolder = null;
+                    note('focused', 'Focus was lost');
+                }
+            }).observe(document.body, { subtree: true, childList: true, characterData: true });
+            document.addEventListener('focusin', ({ target }) => {
+                focusHolder = target.closest('#visitor, dialog, .dp-toasts') ? target : null;
+                if (focusHolder) {
+                    note('focused', describe(target));
+                }
+            });
+        }
+
+        /** Notes each state our parts set, as a developer's own code would see it. */
+        function watchStates() {
+            new MutationObserver(([{ target }]) => {
+                const state = target.dataset.dpState;
+                if (state) {
+                    note('frontend', `The form's data-dp-state is "${state}"`);
+                }
+                if (['sent', 'error', 'invalid'].includes(state)) {
+                    formDone();
+                }
+            }).observe(orderForm, { attributeFilter: ['data-dp-state'] });
+            Object.values(regions).forEach((region) =>
+                new MutationObserver(() => note('frontend', `${region.getAttribute('aria-label')}: data-dp-region is "${region.dataset.dpRegion}"`)).observe(region, {
+                    attributeFilter: ['data-dp-region']
+                })
+            );
+        }
+
+        /* ---------- Talking to the backend ---------- */
+
+        /** The wishes for the next request: a situation's own, else what the two fields say. */
+        function takeWish() {
+            const own = { wait: byId('wait').value, answer: byId('answer').value };
+            const wish = nextWish ?? new URLSearchParams(Object.entries(own).filter(([, value]) => value)).toString();
+            nextWish = null;
+            return wish;
+        }
+
+        /** An endpoint with its queries, in the space the page's own address names. */
+        const space = new URLSearchParams(location.search).get('space');
+        const inSpace = space === null ? '' : new URLSearchParams({ space }).toString();
+        const address = (path, ...queries) => [path, [...queries, inSpace].filter(Boolean).join('&')].filter(Boolean).join('?');
+
+        /* ---------- The order form ---------- */
+
+        async function send(data) {
+            const isDraft = data.get('action') === 'draft';
+            note('frontend', 'send() got', ...listValues(Object.fromEntries(data)));
+            try {
+                // Only a fetch() that fails means that no answer came
+                const response = await fetch(address(isDraft ? '/api/drafts/1' : '/api/orders', takeWish()), {
+                    method: isDraft ? 'PUT' : 'POST',
+                    body: new URLSearchParams(data)
+                }).catch((error) => {
+                    throw new Error('No answer came', { cause: { isUnanswered: true, error: error.name } });
+                });
+                // fetch() does not fail on a 404 or a 500, so the answer has to be checked
+                const answer = await response.json().catch(() => {
+                    throw new Error('Not JSON', { cause: { isUnreadable: true, status: response.status } });
+                });
+                if (!response.ok) {
+                    throw new Error('Refused', { cause: { status: response.status, ...answer } });
+                }
+                note('frontend', 'send() gave back', ...listValues(answer));
+                return answer;
+            } catch (error) {
+                const { isUnanswered, isUnreadable, ...refusal } = error.cause ?? {};
+                let what = listValues(refusal);
+                if (isUnanswered) {
+                    what = [`${refusal.error}: no answer came`];
+                } else if (isUnreadable) {
+                    what = [`status: ${refusal.status}`, 'The answer was not JSON.'];
+                }
+                note('frontend', 'send() threw', ...what);
+                throw error;
+            } finally {
+                showServer();
+            }
+        }
+
+        function showAlert(tone, title, text, ...actions) {
+            const alert = make('div', tone ? `dp-alert dp-alert--${tone}` : 'dp-alert');
+            if (tone) {
+                const icon = make('span', 'dp-alert-icon');
+                icon.append(make('span', 'dp-hidden', 'Error:'));
+                alert.append(icon);
+            }
+            alert.append(make('p', 'dp-alert-title', title), make('p', 'dp-alert-text', text));
+            if (actions.length) {
+                const row = make('div', 'dp-actions');
+                row.append(...actions);
+                alert.append(row);
+            }
+            byId('notices').replaceChildren(alert);
+        }
+
+        function sayWhenSent(answer, data) {
+            if (data.get('action') === 'draft') {
+                return sentence('draft');
+            }
+            if (answer.notice) {
+                if (answer.left) {
+                    showAlert('', `Only ${answer.left} left`, 'Order soon if you want more of these today.');
+                } else {
+                    showAlert('', 'That was the last one', answer.notice);
+                }
+            }
+            return [sentence('saved', answer), answer.notice].filter(Boolean).join(' ');
+        }
+
+        /** Writes the server's message at each field, the same way the form writes its own. */
+        function showFieldErrors(errors) {
+            const wrong = Object.entries(errors).map(([name, message]) => {
+                const control = orderForm.elements.namedItem(name); // elements.item is a method, not the field
+                const field = control.closest('.dp-field');
+                const line = field.querySelector('.dp-field-error') ?? field.appendChild(make('p', 'dp-field-error'));
+                line.textContent = message;
+                control.setAttribute('aria-invalid', 'true');
+                return control;
+            });
+            // after the form is done with this answer, and has tied the messages to their fields
+            setTimeout(() => wrong[0].focus());
+            const names = wrong.map((control) => control.labels[0].firstChild.textContent.trim());
+            return wrong.length === 1 ? Object.values(errors)[0] : sentence('several_wrong', { count: wrong.length, names: names.join(', ') });
+        }
+
+        function sayWhenFailed(error) {
+            const button = pressed;
+            const isDraft = button.id === 'draft';
+            const thing = isDraft ? 'draft' : 'order';
+            const again = () =>
+                makeButton('dp-button dp-button--small', isDraft ? 'Save draft again' : 'Send again', () => {
+                    orderForm.requestSubmit(button); // takes the alert, and this button in it, away
+                    button.focus();
+                });
+            const { status, errors, message, isUnanswered, isUnreadable } = error.cause ?? { isUnreadable: true };
+            if (isUnanswered) {
+                if (isDraft) {
+                    showAlert('danger', 'No answer', sentence('kept'), again());
+                    return sentence('no_answer_draft');
+                }
+                const load = makeButton('dp-button dp-button--plain dp-button--small', 'Load the saved orders', () => {
+                    showPart('list');
+                    regions.table.focus();
+                    loadOrders('table');
+                });
+                showAlert('danger', 'No answer', sentence('kept'), load, again());
+                return sentence('no_answer');
+            }
+            if (isUnreadable) {
+                showAlert('danger', 'An answer nobody can read', sentence('kept'));
+                return sentence('unreadable', { thing });
+            }
+            if (errors) {
+                return showFieldErrors(errors);
+            }
+            if (status === 401) {
+                showAlert('danger', 'Sign in, then try again', 'Sign in on another tab and come back. Your answers stay here.');
+                return sentence('signed_out', { thing });
+            }
+            if (status >= 500) {
+                showAlert('danger', 'Not saved', 'Wait a moment, then try again.', again());
+                return sentence('failed', { thing });
+            }
+            return `${message} ${sentence('kept')}`;
+        }
+
+        /* ---------- The saved orders and the search ---------- */
+
+        /** A source for dp.fill() that notes what it was given and what came of it. */
+        const noted = (load) => async (signal) => {
+            note('frontend', 'source() got', 'an AbortSignal');
+            signal.addEventListener('abort', () => note('frontend', 'source() was stopped', 'A newer load started, so this answer is not shown.'));
+            try {
+                return await load(signal);
+            } finally {
+                showServer();
+            }
+        };
+
+        function showDetails(order) {
+            byId('details-title').textContent = `Order ${order.number}`;
+            byId('details-text').textContent = `${order.quantity} x ${order.item}, for ${order.name}.`;
+            byId('details').showModal();
+        }
+
+        function buildTable(orders) {
+            const table = make('table', 'dp-table dp-table--stack');
+            const head = table.createTHead().insertRow();
+            ['Name', 'Order', 'Actions'].forEach((title) => {
+                const cell = head.appendChild(make('th', '', title));
+                cell.scope = 'col';
+                if (title !== 'Actions') {
+                    cell.dataset.dpSort = '';
+                }
+            });
+            const body = table.createTBody();
+            orders.forEach((order) => {
+                const row = body.insertRow();
+                const name = row.appendChild(make('th', '', order.name));
+                name.scope = 'row';
+                const what = row.insertCell();
+                what.textContent = `${order.quantity} x ${order.item}`;
+                what.dataset.label = 'Order';
+                const actions = make('div', 'dp-cluster');
+                actions.append(
+                    makeButton('dp-button dp-button--plain dp-button--small', 'Ready', () => {
+                        dp.toast(`Order ${order.number} for ${order.name} is ready.`, { tone: 'ok' });
+                    }),
+                    makeButton('dp-button dp-button--plain dp-button--small', 'Details', () => showDetails(order))
+                );
+                row.insertCell().append(actions);
+            });
+            return table;
+        }
+
+        async function loadOrders(kind) {
+            const sources = {
+                table: (signal) => dp.fetchJson(address('/api/orders', takeWish()), signal),
+                list: (signal) => dp.fetchHtml(address('/api/orders', 'as=html', takeWish()), '#orders', signal)
+            };
+            const renders = { table: buildTable, list: (list) => list };
+            await dp.fill(regions[kind], { name: 'the saved orders', source: noted(sources[kind]), render: renders[kind] });
+            dp.refresh(regions[kind]); // gives a new table its sort buttons
+        }
+
+        function buildResults(orders) {
+            const list = make('ul', 'dp-list');
+            list.append(
+                ...orders.map((order) => {
+                    const item = make('li', 'dp-list-item');
+                    item.append(make('p', 'dp-list-title', order.name), make('p', 'dp-list-text', `${order.quantity} x ${order.item}`));
+                    return item;
+                })
+            );
+            return list;
+        }
+
+        /** Searches. fill() stops the older request, so an old answer can't replace a newer one. */
+        async function search() {
+            const run = ++searchRun;
+            const query = new URLSearchParams({ q: words.value });
+            let found = 0;
+            await dp.fill(regions.search, {
+                name: 'the search results',
+                source: noted((signal) => dp.fetchJson(address('/api/search', query, takeWish()), signal)),
+                render: (orders) => {
+                    found = orders.length;
+                    return buildResults(orders);
+                }
+            });
+            // fill() stays quiet about a quick answer, so the page says how many there are
+            if (run === searchRun && found) {
+                dp.announce(sentence(found === 1 ? 'one_found' : 'many_found', { count: found }));
+            }
+        }
+
+        /* ---------- Situations ---------- */
+
+        const showPart = (part) => document.querySelector(`[data-part="${part}"]`).click();
+
+        /** On a phone the views stand under the buttons: a press has to lead the eye to them. */
+        function bringIntoView(element) {
+            if (matchMedia('(max-width: 40rem)').matches) {
+                const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                element.scrollIntoView({ behavior: isStill ? 'instant' : 'smooth', block: 'start' });
+            }
+        }
+
+        /** Takes the page and the orders back to how they start. */
+        async function startOver(isEmpty) {
+            try {
+                await ask(address('/api/reset'), { method: 'POST', body: new URLSearchParams(isEmpty ? { rows: 'none' } : {}) });
+            } catch (error) {
+                showTrouble(error.message);
+                return false;
+            }
+            orderForm.reset();
+            words.value = '';
+            byId('notices').replaceChildren();
+            document.querySelectorAll('.dp-toast').forEach((toast) => toast.remove());
+            Object.values(regions).forEach((region) => {
+                region.querySelector('[data-dp-content]').replaceChildren();
+                region.querySelectorAll('[data-dp-when]').forEach((state) => (state.hidden = true));
+            });
+            return showServer();
+        }
+
+        const PLAYS = {
+            async order({ fields, press, wish }) {
+                Object.entries(fields).forEach(([name, value]) => (orderForm.elements.namedItem(name).value = value));
+                nextWish = wish;
+                const done = new Promise((resolve) => (formDone = resolve));
+                byId(press).click();
+                await done;
+            },
+            async list({ wish }) {
+                nextWish = wish;
+                await loadOrders('table');
+            },
+            async search({ fields, wish }) {
+                words.value = fields.first;
+                nextWish = wish;
+                const first = search();
+                // the second word is typed once the first search has said that it is loading, or is over already
+                await Promise.race([first, until(() => byId('heard').textContent.includes('Loading'))]);
+                words.value = fields.second;
+                nextWish = '';
+                await search();
+            }
+        };
+
+        async function play(situation) {
+            if (isRunning) {
+                return;
+            }
+            isRunning = true;
+            delete document.body.dataset.ran;
+            try {
+                showPart(situation.part);
+                if (!(await startOver(situation.starts_empty))) {
+                    return;
+                }
+                focusHolder = null;
+                startStep(situation.title, `The backend: ${situation.answers}. The page should show: ${situation.shows}.`);
+                await PLAYS[situation.part](situation);
+                await showServer();
+                await until(() => byId('dp-status').textContent); // the status line may take its words a moment later
+                bringIntoView(byId('step'));
+                document.body.dataset.ran = situation.name;
+            } finally {
+                isRunning = false;
+            }
+        }
+
+        /* ---------- Start ---------- */
+
+        document.documentElement.style.setProperty('--dp-content', '90rem'); // room for four views side by side
+        document.querySelectorAll('#step .dp-card h4').forEach((heading) => {
+            heading.style.marginBlockStart = heading.previousElementSibling.matches('ol') ? '1.5rem' : '0.75rem';
+        });
+        dp.start({ panel: { versions: true } });
+        dp.enhanceForm(orderForm, { send, sent: sayWhenSent, failed: sayWhenFailed });
+        // Capture, so this runs before the form's own listener calls send()
+        orderForm.addEventListener(
+            'submit',
+            (event) => {
+                pressed = event.submitter ?? byId('send');
+                byId('notices').replaceChildren();
+                if (!isRunning) {
+                    startStep();
+                }
+            },
+            true
+        );
+        ['table', 'list'].forEach((kind) =>
+            byId(`load-${kind}`).addEventListener('click', () => {
+                if (!isRunning) {
+                    startStep();
+                }
+                loadOrders(kind);
+            })
+        );
+        byId('search-form').addEventListener('submit', (event) => event.preventDefault());
+        words.addEventListener('input', () => {
+            startStep();
+            search();
+        });
+        byId('start-over').addEventListener('click', async () => {
+            if (await startOver(false)) {
+                startStep('Started over', 'The sample orders are back.');
+                dp.toast('The sample orders are back.', { tone: 'ok' });
+            }
+        });
+        startStep();
+        listen();
+        watchStates();
+        try {
+            const shared = await ask('/api/words');
+            sentences = shared.sentences;
+            byId('order-name').dataset.dpMissing = sentence('missing_name');
+            byId('order-item').append(...shared.items.map(({ key, name }) => new Option(name, key)));
+            const situations = await ask('/api/situations');
+            byId('situations').append(...situations.map((one) => makeButton('dp-button dp-button--plain', one.title, () => play(one))));
+            await showServer();
+        } catch (error) {
+            showTrouble(error.message);
+        }
+        document.body.dataset.ready = '';
+    </script>
+</body>
+</html>

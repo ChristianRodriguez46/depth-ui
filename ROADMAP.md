@@ -11,9 +11,9 @@ flowchart TD
     v050["<b>0.5.0</b> · Released<br/>Sidebar, dropdown menu, data tables"]
     v060["<b>0.6.0</b> · Released<br/>Tiles, cards, depth levels, buttons, fields,<br/>contrast, focus, toasts, docs"]
     v070["<b>0.7.0</b> · Released<br/>Tabs, pagination, steps, alert, banner,<br/>chips, avatars, timeline, meter, ring"]
-    v080["<b>0.8.0</b> · Parts, forms, shape and motion<br/>Tooltip, popover, drawer, search, date,<br/>forms to copy, cutouts, complete files"]
+    v080["<b>0.8.0</b> · Parts, forms, shape and motion<br/>Tooltip, drawer, search, date, large menu,<br/>cart line, forms to copy, cutouts"]
     v090["<b>0.9.0</b> · Looks, themes and whole pages<br/>Glass and other looks in Basic, builder,<br/>starter pages, framework guides"]
-    v0100["<b>0.10.0</b> · Pictures and site templates<br/>3D pictures as an optional package,<br/>live 3D in our own code, maps"]
+    v0100["<b>0.10.0</b> · Pictures, templates, big projects<br/>3D pictures, live 3D in our own code,<br/>maps, calendar, small charts, approvals"]
     v100["<b>1.0.0</b> · Stable<br/>Names frozen, only checks"]
     v050 --> v060 --> v070 --> v080 --> v090 --> v0100 --> v100
 
@@ -124,21 +124,32 @@ Four stages, each tested as a whole before the next one starts.
 - **Panel choices.** Every choice in the accessibility panel can be left out on its own.
 - **Complete files.** `depth-ui-rendered.css` works by itself, so a page loads one style file, never two. Pages that load both keep working and look the same.
 - **New parts that are ready:** tooltip, popover and search.
+- **Know what happened.** Your code can tell when something closed, loaded or changed, and why.
+- **Update without starting over.** A message or a list can change while it shows.
+- **Your server's answer and your language.** Forms can show the server's own words, and every word of the library can be translated.
+- **Clean to remove.** Any part can be stopped and taken out.
+- **Small looks, planned:**
+  - a theme of your own works out its hover and background colors from its own colors
+  - tabs on a narrow screen show that there are more
+  - small text in badges and chips is never under 13px
+- **Docs:** how to keep the settings button off a bar at the bottom of the screen.
 
 ### Stage 2: the rest of the everyday parts
 
-- **Navigation:** a menu inside a menu that stays open while the pointer moves to it
+- **Navigation:** a menu inside a menu that stays open while the pointer moves to it, a large menu with columns, a split button, and a right-click menu that also opens from a visible button and the keyboard
 - **Overlays:** drawer and action sheet, which place and close themselves like the tooltip and popover
 - **Fields everyone uses:** date and time
-- **Content:** list group
+- **Content:** list group, a picture viewer with zoom, and table rows in one color, alternating or stronger
 - **Cards:** selectable, metric, product, profile, ticket, pricing
+- **Shopping:** an amount control, and a cart line that groups the same item and updates the total
+- **Guided tour:** shows a new visitor around, and can be closed at any step
 - **Utilities:** an optional file with spacing, sizing, flex, grid, type, color and border classes. Pages that don't load it pay nothing.
 - **Tiles, an idea:** `dp-tiles--cols-2` for two columns, set once on the grid instead of `dp-tile--half` on every tile.
 - **Docs:** the older part pages get the same one-example-at-a-time layout, a few at a time.
 
 ### Stage 3: forms
 
-- **New fields:** slider, rating, file upload that shows the progress you give it, and more field looks (filled, underline, recessed, raised, pill).
+- **New fields:** slider, rating, choosing several, a color field that says if text on that color stays readable, file upload that shows the progress you give it, and more field looks (filled, underline, recessed, raised, pill).
 - **Form types,** layouts that any form can use:
   - one page, step by step, and grouped sections
   - beside a picture or a message, in one column on a phone
@@ -194,12 +205,15 @@ This is what should make a page recognizable as Depth UI.
 - **Starter pages** made only from public parts: sign in, checkout, settings, dashboard, store, restaurant, event, local service, portfolio. Any part can be moved, swapped or taken out.
 - **Node projects.** A guide for React first, then Astro, Next.js and Svelte. Each is published only once the tests build it.
 
-## 0.10.0: pictures and site templates
+## 0.10.0: pictures, site templates and big projects
 
 - **3D pictures.** Planned: pictures made in Blender, as an optional package from npm or the CDN. A site that shows none downloads none.
-- **Live 3D in our own code,** relying on other libraries as little as possible. Where it can't run, a still picture takes its place.
+- **Live 3D in our own code,** relying on other libraries as little as possible. Where it can't run, a still picture takes its place. One of them is a 3D surface for data, with the same facts as text beside it.
+- **Pictures made with code** that take the colors of the theme.
 - **Site templates.** Whole sites to start from, such as a booking site, a research story and a launch page.
 - **Maps.** A guide that shows how to use Leaflet and its marker cluster plugin with Depth UI, with links to their docs.
+- **Calendar and small charts:** a month calendar, an event list, a path in stages, and small charts with a data table behind each.
+- **Parts for big projects:** people and roles, approving a change with old and new side by side, an activity log, and a warning before unsaved work is lost. Layout and behavior only: your own server decides who may do what.
 - **Names.** Old names are removed. This is the last release that can break anything.
 
 ## 1.0.0: stable
@@ -208,9 +222,9 @@ No new features, only checks: code, names, looks, functions and docs, read and t
 
 ## Later
 
-- Small charts with a data table behind each; for big charts and big data grids, a way to connect an existing library
+- A way to connect an existing library for big charts and big data grids
 - Searchable select, command palette, before and after slider, carousel, resizable panes
-- Boards, calendars and drag to reorder, always with a way to do it by keyboard
+- Boards and drag to reorder, always with a way to do it by keyboard
 - Color vision choices in the accessibility panel
 - Python templates such as Django and Flask, then PHP once a test covers it
 - An online place to save and share themes. It would be its own project; the library never needs a server.
