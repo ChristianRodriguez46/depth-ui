@@ -723,3 +723,13 @@ test('a refused answer that fails our own check keeps no server message once it 
     page.act('name', 'input');
     assert.equal(page.line('name'), '');
 });
+
+test("a site's own words in a field's line stay as the form is sent again", async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: BOTH });
+    const line = page.control('name').closest('.dp-field').querySelector('.dp-field-error');
+    line.textContent = 'Locked while we look into it.';
+    page.control('name').willValidate = false; // as a browser has it once the site makes it readonly
+    page.press();
+    assert.equal(line.textContent, 'Locked while we look into it.');
+});
