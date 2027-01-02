@@ -694,6 +694,51 @@ def form_follows_outside_field(browser):
     page.context.close()
 
 
+# A required, empty field in each kind of closed fold. Names and words are samples.
+def sample_field(name, value=""):
+    return (f'<div class="dp-field"><label class="dp-field-label" for="{name}">{name}</label>'
+            f'<input class="dp-input" id="{name}" name="{name}" value="{value}" required></div>')
+
+
+def sample_fold(inside, name=""):
+    return f'<details class="dp-fold"{f' name="{name}"' if name else ""}><summary>More</summary>{inside}</details>'
+
+
+def sample_tabs(inside):
+    return ('<div class="dp-tabs"><div class="dp-tabs-list" aria-label="Sample"><a class="dp-tabs-tab" href="#one">One</a>'
+            '<a class="dp-tabs-tab" href="#two">Two</a></div><section class="dp-tabs-panel" id="one"><p>Sample</p></section>'
+            f'<section class="dp-tabs-panel" id="two">{inside}</section></div>')
+
+
+FOLDED_FIELDS = {
+    "in a fold": sample_fold(sample_field("code")),
+    "in a fold without dp-fold": f'<details><summary>More</summary>{sample_field("code")}</details>',
+    "in a fold in a fold": sample_fold(sample_fold(sample_field("code"))),
+    "in a fold in a tab": sample_tabs(sample_fold(sample_field("code"))),
+    "in a tab in a fold": sample_fold(sample_tabs(sample_field("code"))),
+    "in folds that share a name": sample_fold(sample_field("near", "Sample"), "one") + sample_fold(sample_field("code"), "one"),
+    "the first of two, in folds that share a name": sample_fold(sample_field("code"), "one") + sample_fold(sample_field("other"), "one"),
+}
+
+
+def form_opens_folds(browser):
+    page = open_page(browser, SHOP, reduced_motion="reduce")
+    for where, fields in FOLDED_FIELDS.items():
+        page.evaluate("""async (html) => {
+            const dp = await import('/dist/js/depth-ui.js');
+            document.body.innerHTML = `<main><form class="dp-form">${html}<button type="submit" class="dp-button">Send</button></form></main>`;
+            dp.start({ panel: false });
+            dp.enhanceForm(document.querySelector('form'), { send: async () => {} });
+        }""", fields)
+        page.get_by_role("button", name="Send").click()
+        page.wait_for_timeout(200)
+        found = page.evaluate("""() => { const field = document.getElementById('code');
+            return [document.activeElement.id, field.checkVisibility(), field.closest('.dp-field').querySelector('.dp-field-error').textContent]; }""")
+        check(f"form: the wrong field is shown and gets focus: {where}", found == ["code", True, "Please fill this in."], found)
+    check("form: no errors while opening folds", not page.problems, page.problems[:2])
+    page.context.close()
+
+
 def form_keeps_a_draft(browser):
     page = open_page(browser, SHOP, 375, 500, reduced_motion="reduce")
     page.evaluate("""async () => {
@@ -804,6 +849,7 @@ def forms(browser):
     form_button_skips_checks(browser)
     form_shows_server_words(browser)
     form_follows_outside_field(browser)
+    form_opens_folds(browser)
     form_keeps_a_draft(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus

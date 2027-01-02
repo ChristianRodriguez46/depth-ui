@@ -228,14 +228,14 @@ test('a written error of two controls goes to the wrong one, or to neither', () 
     );
 });
 
-test('a wrong field in a hidden tab panel is shown before it is focused, and one in a closed fold is passed over', () => {
+test('a wrong field in a hidden tab panel is shown before it is focused, and one hidden in another way is passed over', () => {
     const panel = (name, ...content) => ['div', { class: 'dp-tabs-panel', ...(name && { hidden: name }) }, ...content];
-    const page = formPage(['input', { id: 'folded', 'data-wrong': '' }], panel('until-found', field(['input', { id: 'tabbed', 'data-wrong': '' }])), panel(''));
-    const [folded, tabbed] = page.findAll('input');
+    const page = formPage(['input', { id: 'gone', 'data-wrong': '' }], panel('until-found', field(['input', { id: 'tabbed', 'data-wrong': '' }])), panel(''));
+    const [gone, tabbed] = page.findAll('input');
     const asked = [];
-    folded.checkVisibility = () => false;
+    gone.checkVisibility = () => false;
     tabbed.checkVisibility = () => !tabbed.closest('[hidden]');
-    for (const control of [folded, tabbed]) {
+    for (const control of [gone, tabbed]) {
         control.addEventListener('beforematch', (event) => {
             asked.push([control.id, event.bubbles, page.document.activeElement === control]);
             control.closest('.dp-tabs-panel').removeAttribute('hidden');
@@ -245,6 +245,22 @@ test('a wrong field in a hidden tab panel is shown before it is focused, and one
     page.submit();
     assert.deepEqual(asked, [['tabbed', true, false]], 'only the hidden panel is asked to open, before focus moves');
     assert.equal(page.document.activeElement, tabbed);
+});
+
+test('every closed fold around the first wrong field is opened before focus moves, and no other', () => {
+    const fold = (id, ...content) => ['details', { id }, ...content];
+    const page = formPage(
+        fold('outer', fold('inner', field(['input', { id: 'first', 'data-wrong': '' }]))),
+        fold('later', field(['input', { 'data-wrong': '' }]))
+    );
+    const first = page.find('#first');
+    const isOpen = () => ['outer', 'inner', 'later'].map((id) => page.find(`#${id}`).open);
+    first.checkVisibility = () => isOpen()[0] && isOpen()[1];
+    let openAtFocus;
+    first.focus = () => (openAtFocus = isOpen());
+    enhanceForm(page.form);
+    page.submit();
+    assert.deepEqual(openAtFocus, [true, true, false]);
 });
 
 /** A form that sends, holding a text box and the given buttons, and what send() was given. */

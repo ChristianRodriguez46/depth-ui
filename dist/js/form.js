@@ -124,30 +124,32 @@ const isWrong = (control) => control.willValidate && !control.validity.valid;
 const isChoice = (control) => control.type === 'radio' || control.type === 'checkbox';
 
 /**
- * Asks the tabs to open the panel a control is hidden in, as find in page does.
+ * Opens what keeps a control out of sight: every closed fold around it, and the
+ * tabs, asked as find in page asks them.
  * @param {Control} control
  * @returns {void}
  */
-function openTab(control) {
+function openAround(control) {
+    for (let fold = control.closest('details'); fold; fold = fold.parentElement?.closest('details')) {
+        fold.open = true;
+    }
     if (control.closest('.dp-tabs-panel[hidden]')) {
         control.dispatchEvent(new Event('beforematch', { bubbles: true }));
     }
 }
 
 /**
- * Finds the first wrong control that can take focus, and opens its tab. One in a closed fold can't.
+ * Opens the way to the first wrong control. One that the page hides in some
+ * other way can't take focus, so the next one is tried.
  * @param {Control[]} wrong
  * @returns {Control}
  */
 function reachFirst(wrong) {
-    for (const control of wrong) {
-        openTab(control);
-        if (control.checkVisibility?.() ?? true) {
-            return control;
-        }
-    }
-    openTab(wrong[0]); // none can, and the search ended on another one's tab
-    return wrong[0];
+    const isReached = (control) => {
+        openAround(control);
+        return control.checkVisibility?.() ?? true;
+    };
+    return wrong.find(isReached) ?? wrong[0];
 }
 
 /** @param {HTMLElement} field @returns {HTMLElement} The field's one message line, made as its last part if it has none. */

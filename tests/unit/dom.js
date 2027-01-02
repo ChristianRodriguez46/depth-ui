@@ -327,6 +327,18 @@ class FakeElement extends FakeNode {
         return this.hasAttribute('open');
     }
 
+    set open(value) {
+        if (value) {
+            this.setAttribute('open', '');
+        } else {
+            this.removeAttribute('open');
+        }
+    }
+
+    get parentElement() {
+        return this.parentNode instanceof FakeElement ? this.parentNode : null;
+    }
+
     showPopover() {
         this.popoverOpen = true;
     }

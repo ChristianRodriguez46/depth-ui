@@ -28,6 +28,7 @@ For pages that update from 0.7.
 - The navigation menu and the accessibility panel stay open when focus goes to something around them, or into a popover or menu opened from them, also one written elsewhere in the page.
 - After the browser's Back button, a character counter (`dp-field-count`) shows the count of the text that came back. Chrome showed 0.
 - A very long word in a form's message wraps instead of scrolling the page sideways.
+- Pressing Send with a wrong field inside a closed fold (`details`) opens every fold around it and goes there. When it was the only wrong field, nothing happened.
 - A field outside its form, with `form="id"`, loses its message as soon as its answer is right, and the summary follows.
 - The accessibility panel no longer gets wider than a phone screen with large text or wider text spacing, which cut off its Close button, choices and switches. With normal text it looks as before.
 - With storage blocked or full, each choice no longer drops the one before. They all last until the page closes, or until `reset()`.
