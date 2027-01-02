@@ -182,3 +182,8 @@ test('in Rendered, start and refresh start each effect once, and only on the pag
     dp.settings.set({ version: 'rendered' });
     await until(() => document.made.canvas === 5, 'both knots started again');
 });
+
+test('refresh() and enhanceForm() name a list as they did in 0.7.1', () => {
+    assert.throws(() => dp.refresh(/** @type {any} */ ([])), { message: '[depth-ui] refresh() needs an element or the document, and got object.' });
+    assert.throws(() => dp.enhanceForm(/** @type {any} */ ([])), { message: '[depth-ui] enhanceForm() needs a <form>, and got object.' });
+});

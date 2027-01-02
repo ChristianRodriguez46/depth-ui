@@ -412,3 +412,36 @@ test('render runs before count, so a render that filters can keep the number for
     assert.deepEqual(counts, [undefined, 2]);
     assert.equal(box.textContent, 'Sample oatSample rye');
 });
+
+/** The keyboard on Try again, which a browser counts as gone once its state is hidden */
+function focusRetry(region) {
+    const retry = region.querySelector('[data-dp-retry]');
+    retry.checkVisibility = () => false;
+    retry.focus();
+}
+
+test('the end of a load is told only once focus has moved', async () => {
+    const { region } = makeRegion();
+    focusRetry(region);
+    const heard = [];
+    region.addEventListener('dp:state', ({ detail }) => heard.push([detail.state, document.activeElement === region]));
+    await fill(region, { source: give(['Sample oat']), render: (items) => items });
+    assert.deepEqual(heard, [
+        ['loading', false],
+        ['ready', true]
+    ]);
+});
+
+test('a load started again while focus moves sends no end for the older one', async () => {
+    const { region } = makeRegion();
+    focusRetry(region);
+    const heard = [];
+    region.addEventListener('dp:state', ({ detail }) => heard.push(detail.state));
+    const focus = region.focus.bind(region);
+    region.focus = () => {
+        focus();
+        fill(region, { source: () => new Promise(() => {}) });
+    };
+    await fill(region, { source: give(['Sample oat']), render: (items) => items });
+    assert.deepEqual(heard, ['loading', 'loading']);
+});
