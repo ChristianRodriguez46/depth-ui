@@ -33,6 +33,7 @@ For pages that update from 0.7.
 
 ### Fixes
 
+- A load that said "Loading" and was replaced by a newer `dp.fill()` now has its end read out. A screen reader heard that something was loading and never how it went.
 - A message stays on screen when the page takes away the dialog around it, or replaces the body. It was gone until the next message, and its time and `onClose` went with it.
 - Closing a message with focus, or pressing its Undo, gives focus back to where you were before you went to the messages, or as near as can be. It could be left on a hidden word among the messages, or go to another message. After a mouse press the page stays where it is scrolled.
 - On a short screen, such as a phone on its side or at 400% zoom, a dropdown menu can be 16rem tall. It was as low as 84px.

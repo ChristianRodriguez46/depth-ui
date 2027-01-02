@@ -445,3 +445,50 @@ test('a load started again while focus moves sends no end for the older one', as
     await fill(region, { source: give(['Sample oat']), render: (items) => items });
     assert.deepEqual(heard, ['loading', 'loading']);
 });
+
+/* ---------- A load that took over from a slow one ---------- */
+
+/** Every message read out from now on, in order */
+function listenToStatus() {
+    const said = [];
+    const append = document.body.append.bind(document.body);
+    document.body.append = (line) => {
+        append(line);
+        let text = line.textContent;
+        Object.defineProperty(line, 'textContent', {
+            get: () => text,
+            set: (value) => {
+                text = value;
+                if (value) said.push(value);
+            }
+        });
+    };
+    return said;
+}
+
+/** A load so slow that "Loading …" has been said, and still on its way */
+async function fillSlowly(region) {
+    fill(region, { name: 'your orders', source: () => new Promise(() => {}) });
+    await new Promise((resolve) => setTimeout(resolve, 350));
+}
+
+const failing = async () => {
+    throw new Error('down');
+};
+
+for (const [how, source, ending] of [
+    ['content', give(['a', 'b']), 'Finished loading your orders, 2 items'],
+    ['nothing', give([]), 'Nothing to show in your orders'],
+    ['a failure', failing, "Couldn't load your orders. Use the Try again button."]
+]) {
+    test(`a quick load that replaces a slow one that spoke says how it ended, once: ${how}`, async () => {
+        const said = listenToStatus();
+        const { region } = makeRegion();
+        await fillSlowly(region);
+        await fill(region, { name: 'your orders', source });
+        await spoken();
+        await fill(region, { name: 'your orders', source: give(['a', 'b']) });
+        await spoken();
+        assert.deepEqual(said, ['Loading your orders', ending]);
+    });
+}

@@ -20,6 +20,8 @@ import { describeValue } from './describe-value.js';
 import { sendState } from './state-event.js';
 
 const runs = new WeakMap(); // region -> its newest request, so an old answer can't win
+/* Regions that said "Loading" and have not said how it ended, also when a newer load took over */
+const saidLoading = new WeakSet();
 
 const STATES = ['loading', 'ready', 'empty', 'error'];
 
@@ -452,10 +454,9 @@ export async function fill(region, options) {
 
     // A short wait is silent, the same way it is invisible
     const delay = parseFloat(getComputedStyle(region).getPropertyValue('--dp-skeleton-delay')) * 1000;
-    let spoke = false;
     const timer = setTimeout(
         () => {
-            spoke = true;
+            saidLoading.add(region);
             announce(`Loading ${name}`);
         },
         Number.isNaN(delay) ? 200 : delay
@@ -482,7 +483,7 @@ export async function fill(region, options) {
             applyState(region, 'ready');
             hold(box, height);
             ending = { state: 'ready', count: items };
-            if (spoke || hadFocus) {
+            if (saidLoading.has(region) || hadFocus) {
                 announce(`Finished loading ${name}${items > 1 ? `, ${items} items` : ''}`);
             }
         }
@@ -499,6 +500,7 @@ export async function fill(region, options) {
     } finally {
         clearTimeout(timer);
     }
+    saidLoading.delete(region); // the ending is said, or nothing was
 
     // "Try again" had focus and is gone now: keep the keyboard in this region.
     // Safari still reports a hidden button as focused for a moment, so a
