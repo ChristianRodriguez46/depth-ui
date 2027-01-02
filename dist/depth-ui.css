@@ -2447,6 +2447,9 @@ textarea.dp-input {
 /* Spaced letters need wider boxes to keep their words whole */
 [data-dp-spacing="wide"] .dp-panel .dp-choices { grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); }
 
+/* Keeps labels of two lines apart. A label of one line has room to spare in its row. */
+.dp-panel .dp-switch { padding-block: var(--dp-space-1); }
+
 /* In a row too narrow for both, the label goes above its switch */
 .dp-panel > div:has(> .dp-switch) { container-type: inline-size; }
 
@@ -2463,15 +2466,17 @@ textarea.dp-input {
     font-weight: 500;
     cursor: pointer;
 
-    /* With the label in a span, nothing is squeezed past its longest word: what
-       has no room beside it moves to the next line, the switch first */
+    /* A label in a span goes above when its longest word has no room beside the
+       switch. Filled from the switch's end and wrapped upwards, so the state's
+       word always stays beside its switch. */
     &:has(> span) {
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        row-gap: var(--dp-space-2);
+        flex-flow: row-reverse wrap-reverse;
+        justify-content: flex-start;
+        row-gap: var(--dp-space-1);
     }
 
     & > span {
+        order: 3;
         flex: 1 1 0;
         max-inline-size: 100%;
         overflow-wrap: break-word;
@@ -2498,6 +2503,8 @@ textarea.dp-input {
 
     /* The state in words, so it does not rest on position or color alone */
     & input { order: 2; }
+
+    &:has(> span) input { order: 0; }
 
     &::after {
         content: var(--dp-switch-off-label, "Off");
