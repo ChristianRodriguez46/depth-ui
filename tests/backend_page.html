@@ -58,7 +58,6 @@
                             <a class="dp-tabs-tab" href="#order" data-part="order">Order</a>
                             <a class="dp-tabs-tab" href="#list" data-part="list">Orders</a>
                             <a class="dp-tabs-tab" href="#search" data-part="search">Search</a>
-                            <a class="dp-tabs-tab" href="#files" data-part="files">Files</a>
                         </div>
 
                         <section class="dp-tabs-panel" id="order">
@@ -95,6 +94,11 @@
                                     <button type="button" class="dp-button dp-button--small" id="load-table">Load as a table</button>
                                     <button type="button" class="dp-button dp-button--plain dp-button--small" id="load-list">Load as a list</button>
                                 </div>
+                                <div class="dp-actions">
+                                    <button type="button" class="dp-button dp-button--plain dp-button--small" id="upload-three">Upload 3 sample files</button>
+                                    <button type="button" class="dp-button dp-button--plain dp-button--small" id="upload-eight">Upload 8, one by one</button>
+                                </div>
+                                <p class="dp-field-hint">The page makes small text samples itself. The server keeps only their name and size.</p>
                                 <section data-dp-region id="table-region" aria-label="Orders in a table" tabindex="-1">
                                     <h4>Saved orders</h4>
                                     <p class="dp-field-hint" id="stale" hidden>Not up to date.</p>
@@ -144,15 +148,6 @@
                             </div>
                         </section>
 
-                        <section class="dp-tabs-panel" id="files">
-                            <div class="dp-stack">
-                                <p>The page makes small text samples itself. The server keeps only their name and size.</p>
-                                <div class="dp-actions">
-                                    <button type="button" class="dp-button dp-button--small" id="upload-three">Upload 3 sample files</button>
-                                    <button type="button" class="dp-button dp-button--plain dp-button--small" id="upload-eight">Upload 8, one by one</button>
-                                </div>
-                            </div>
-                        </section>
                     </div>
                 </section>
 
@@ -524,10 +519,13 @@
         /** A source for dp.fill() that notes what it was given and what came of it. */
         const noted = (load) => async (signal) => {
             note('frontend', 'source() got', 'an AbortSignal');
-            signal.addEventListener('abort', () => note('frontend', 'source() was stopped', 'A newer load started, so this answer is not shown.'));
+            const tellStopped = () => note('frontend', 'source() was stopped', 'A newer load started, so this answer is not shown.');
+            signal.addEventListener('abort', tellStopped);
             try {
                 return await load(signal);
             } finally {
+                // a load that has its answer can no longer be stopped
+                signal.removeEventListener('abort', tellStopped);
                 showServer();
             }
         };
@@ -608,6 +606,7 @@
                 remove.id = `remove-${order.number}`; // so focus stays on it when the list is loaded again
                 remove.setAttribute('aria-label', `Remove order ${order.number}`);
                 actions.append(remove);
+                actions.style.whiteSpace = 'nowrap'; // or the narrow card breaks the words on the buttons
                 row.insertCell().append(actions);
             });
             return table;
@@ -743,6 +742,11 @@
                 await done;
             },
             async list({ press, wish }) {
+                if (press in UPLOADS) {
+                    nextWish = wish;
+                    await UPLOADS[press]();
+                    return;
+                }
                 nextWish = press === 'keep' ? '' : wish;
                 await loadOrders('table');
                 if (press === 'remove') {
@@ -756,10 +760,6 @@
                     nextWish = wish;
                     await loadOrders('table', true);
                 }
-            },
-            async files({ press, wish }) {
-                nextWish = wish;
-                await UPLOADS[press]();
             },
             async search({ fields, wish }) {
                 words.value = fields.first;
