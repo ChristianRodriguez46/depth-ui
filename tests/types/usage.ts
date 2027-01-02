@@ -31,6 +31,10 @@ document.addEventListener('dp:settings', (event) => {
     dp.announce(changed.type + value);
 });
 
+dp.fill(document.body, { source: async () => 1, keep: true });
+// @ts-expect-error: keep is true or false
+dp.fill(document.body, { source: async () => 1, keep: 'yes' });
+
 // fill() passes the source's data on to render and isEmpty
 dp.fill(document.body, {
     name: 'the menu',

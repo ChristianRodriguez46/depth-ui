@@ -194,8 +194,131 @@ SHIFT = """new PerformanceObserver((list) => {
 }).observe({ type: 'layout-shift' })"""
 
 
+# A list of rows, each with a button, in a page long enough to scroll
+KEEP_SETUP = """async ({ shell, css }) => {
+    window.dp = await import(new URL('/dist/js/depth-ui.js', location.href));
+    document.body.innerHTML = `<style>${css}</style><div style="height: 300px">Above</div>${shell}<p id="below">Below</p><div style="height: 2000px"></div>`;
+    window.region = document.querySelector('#list');
+    window.range = (from, to) => Array.from({ length: to - from + 1 }, (_, at) => from + at);
+    window.rows = (numbers) => numbers.map((number) => {
+        const row = document.createElement('li');
+        row.id = `row-${number}`;
+        row.className = 'dp-list-item';
+        row.innerHTML = `<span class="dp-list-title">Sample order ${number}</span><button type="button" id="remove-${number}">Remove</button>`;
+        return row;
+    });
+    window.load = (numbers, render = window.rows) => dp.fill(region, { name: 'your orders', source: async () => numbers, render, keep: true });
+    await load(range(1, 40));
+}"""
+KEEP_LIST = '<section data-dp-region id="list"><ul class="dp-list" data-dp-content></ul></section>'
+
+
+def loading_keep(browser):
+    """keep: what the visitor is reading and focus stay where they are, and nothing moves"""
+    def ready(shell=KEEP_LIST, css="", **options):
+        options.setdefault("reduced_motion", "no-preference")
+        page = open_page(browser, "docs/button.html", saved={"version": "basic"}, **options)
+        page.evaluate(KEEP_SETUP, {"shell": shell, "css": css})
+        page.wait_for_timeout(500)
+        return page
+
+    # Where a row sits on the screen, before new rows come in above it and after
+    moved = """async ({ scroll, after, mark }) => {
+        const scroller = scroll ? document.querySelector(scroll.box) ?? document.scrollingElement : null;
+        if (scroll) scroller.scrollTo({ top: scroll.to, behavior: 'instant' });
+        await new Promise(requestAnimationFrame);
+        const place = () => Math.round(document.querySelector(mark).getBoundingClientRect().top);
+        const before = place();
+        await load(after === 'one less' ? range(2, 40) : [101, 102, 103, ...range(1, 40)]);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return [before, place()];
+    }"""
+    for shell, css, box, to, mark, what in (
+            (KEEP_LIST, "", "html", 900, "#row-15", "the page, part way down the list"),
+            (KEEP_LIST, "html { scroll-behavior: smooth }", "html", 900, "#row-15", "a page that scrolls smoothly"),
+            (KEEP_LIST, "", "html", 2900, "#below", "the page, past the list"),
+            (KEEP_LIST, "#list ul { max-height: 300px; overflow: auto }", "#list ul", 500, "#row-12", "a list that scrolls itself"),
+            (f'<div id="outer" style="height: 300px; overflow: auto">{KEEP_LIST}</div>', "", "#outer", 800, "#row-14", "a box around the list")):
+        for after in ("more", "one less"):
+            page = ready(shell, css)
+            page.evaluate("document.documentElement.style.scrollBehavior ||= ''")
+            found = page.evaluate(moved, {"scroll": {"box": box, "to": to}, "after": after, "mark": mark})
+            check(f"keep: what is read stays in place: {what}, {after}", abs(found[0] - found[1]) <= 1, found)
+            page.context.close()
+
+    page = ready()
+    found = page.evaluate("""async () => {
+        await load([101, ...range(1, 40)]);
+        return [scrollY, Math.round(document.querySelector('#row-101').getBoundingClientRect().top - region.getBoundingClientRect().top)];
+    }""")
+    check("keep: at the start of the list, what is new shows there", found[0] == 0 and found[1] <= 1, found)
+    page.context.close()
+
+    # The box inside what render() gave back is a new one each time
+    page = ready('<section data-dp-region id="list"><div data-dp-content></div></section>', ".scroller { max-height: 300px; overflow: auto }")
+    found = page.evaluate("""async () => {
+        const boxed = (numbers) => { const box = document.createElement('div'); box.className = 'scroller'; const list = document.createElement('ul'); list.append(...rows(numbers)); box.append(list); return box; };
+        await load(range(1, 40), boxed);
+        region.querySelector('.scroller').scrollTo({ top: 500, behavior: 'instant' });
+        const place = () => Math.round(region.querySelector('#row-12').getBoundingClientRect().top);
+        const before = place();
+        await load([101, 102, ...range(1, 40)], boxed);
+        return [before, place(), region.querySelector('.scroller').scrollTop > 500];
+    }""")
+    check("keep: a scrolled box that is drawn anew stays at what was read", abs(found[0] - found[1]) <= 1 and found[2], found)
+    page.context.close()
+
+    page = ready()
+    page.evaluate("scrollTo({ top: 600, behavior: 'instant' })")
+    page.locator("#remove-14").focus()
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(300)
+    state = """() => [document.activeElement.id, document.activeElement.matches(':focus-visible'), Math.round(document.activeElement.getBoundingClientRect().top),
+        document.activeElement.isConnected]"""
+    before = page.evaluate(state)
+    page.evaluate("load([101, 102, ...range(1, 40)])")
+    page.wait_for_timeout(100)
+    after = page.evaluate(state)
+    found = page.evaluate("document.getAnimations().filter((one) => one.playState === 'running').length")
+    check("keep: focus goes to the same button with its ring, and the page does not scroll",
+          before[0] == after[0] and after[1] and after[3] and abs(before[2] - after[2]) <= 1, (before, after))
+    check("keep: nothing moves or fades", found == 0, found)
+    # focus out of sight: a scroll away from it is not undone
+    page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
+    page.evaluate("load(range(1, 41))")
+    page.wait_for_timeout(100)
+    found = page.evaluate("[scrollY, document.activeElement.id]")
+    check("keep: focus that is out of sight does not pull the page to it", found == [0, after[0]], found)
+    page.evaluate("load(range(30, 40))")
+    page.wait_for_timeout(100)
+    found = page.evaluate("[scrollY, document.activeElement.id]")
+    check("keep: with its button gone, focus goes to the list and the page stays", found == [0, "list"], found)
+    page.context.close()
+
+    # The samples of the docs, each copied into an empty page
+    page = open_sample(browser, "loading.html", "loading-keep", before=lambda page: page.clock.install())
+    page.clock.run_for(1000)
+    before = page.locator("li").count()
+    page.clock.run_for(30_500)
+    found = [before, page.locator("li").count(), page.locator("#stale").is_visible()]
+    check("keep: the loading page's sample gets a new order 30 seconds later", found == [before, before + 1, False] and before and not page.problems,
+          (found, page.problems[:2]))
+    page.context.close()
+
+    page = open_sample(browser, "states.html", "states-keep")
+    found = [page.get_by_text("No new orders").is_visible()]
+    for _ in range(2):
+        page.get_by_role("button", name="Check again").click()
+        page.wait_for_timeout(500)
+        found += [page.locator("li:visible").count(), page.get_by_text("No new orders").is_visible()]
+    check("keep: the states page's sample goes from its empty message to the orders, and keeps them", found == [True, 1, False, 2, False] and not page.problems,
+          (found, page.problems[:2]))
+    page.context.close()
+
+
 def loading(browser):
     region_states(browser)
+    loading_keep(browser)
     waits["menu.html"] = 1.5
     # A modal dialog makes the rest of the page inert, so messages are read from inside it
     page = open_page(browser, "docs/button.html")
@@ -4630,15 +4753,19 @@ def close(browser):
                 page.context.close()
 
 
-def open_sample(browser, docs_page, sample, **options):
+def open_sample(browser, docs_page, sample, before=None, **options):
     """A docs example copied into an empty page: its markup and its script, with our stylesheet"""
     source = (ROOT / "docs" / docs_page).read_text(encoding="utf-8")
     found = re.search(rf'data-doc-tested="{sample}"[^>]*><code>(.*?)</code>', source, re.DOTALL)
     code = unescape(found[1]).replace("./depth-ui/js/", "/dist/js/")
     body = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>Sample</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/dist/depth-ui.css"></head><body>{code}</body></html>')
-    page = open_page(browser, "sample-copy.html", before=lambda p: p.route("**/sample-copy.html", lambda route: route.fulfill(
-        body=body, content_type="text/html; charset=utf-8")), **options)
+    def serve(page):
+        page.route("**/sample-copy.html", lambda route: route.fulfill(body=body, content_type="text/html; charset=utf-8"))
+        if before:
+            before(page)
+
+    page = open_page(browser, "sample-copy.html", before=serve, **options)
     page.wait_for_timeout(300)
     return page
 

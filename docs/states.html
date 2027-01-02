@@ -232,7 +232,40 @@
 <details class="dp-fold doc-lookup"><summary><h2 id="javascript">JavaScript</h2></summary><div class="dp-fold-body"><p class="doc-prose">A state needs no script. <code>dp.fill()</code> loads a region and shows the right one; <code>dp.showState()</code> sets the state of a region you load yourself. It says nothing to screen readers, so pass your own words to <code>dp.announce()</code> after it.</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript code for showing a state"><code>import * as dp from './depth-ui/js/depth-ui.js';
 
 const region = document.querySelector('[data-dp-region]');
-dp.showState(region, orders.length ? 'ready' : 'empty');</code></pre></div></div></details>
+dp.showState(region, orders.length ? 'ready' : 'empty');</code></pre></div><h3 id="keep">An empty list that fills up</h3><p class="doc-prose">New in 0.8.0: with <code>keep: true</code>, <a href="javascript.html#fill"><code>dp.fill()</code></a> leaves an empty message, or the list, in place until the new answer is in. See <a href="loading.html#keep">keeping a list up to date</a>.</p><div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="An empty message that gives way to new orders" data-doc-code data-doc-tested="states-keep"><code>&lt;section class="dp-stack" data-dp-region id="orders"&gt;
+    &lt;ul class="dp-list" data-dp-content&gt;&lt;/ul&gt;
+    &lt;div class="dp-state" data-dp-when="empty" hidden&gt;
+        &lt;p class="dp-state-title"&gt;No new orders&lt;/p&gt;
+        &lt;p class="dp-state-text"&gt;New ones show here.&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/section&gt;
+&lt;button type="button" class="dp-button" id="check"&gt;Check again&lt;/button&gt;
+
+&lt;script type="module"&gt;
+    import * as dp from './depth-ui/js/depth-ui.js';
+
+    const orders = document.querySelector('#orders');
+    const names = [];
+    let checks = 0;
+
+    // Your own request goes here. This one has no order the first time.
+    const source = async () =&gt; {
+        if (checks++) {
+            names.push(`Sample order ${1040 + checks}`);
+        }
+        return names;
+    };
+    const render = (list) =&gt; list.map((name) =&gt; {
+        const row = document.createElement('li');
+        row.className = 'dp-list-item';
+        row.textContent = name;
+        return row;
+    });
+    const check = () =&gt; dp.fill(orders, { name: 'your orders', source, render, keep: true });
+
+    document.querySelector('#check').addEventListener('click', check);
+    check();
+&lt;/script&gt;</code></pre></div></div></details>
 <details class="dp-fold doc-lookup"><summary><h2 id="restyle">Restyle it</h2></summary><div class="dp-fold-body"><p class="doc-prose">Set these on <code>:root</code> for the whole site, or on the part to change only that. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-sunken</code></th><td data-label="Changes">The surface</td></tr><tr><th scope="row"><code>--dp-muted</code></th><td data-label="Changes">The text under the title</td></tr><tr><th scope="row"><code>--dp-step-1</code></th><td data-label="Changes">Size of the title</td></tr><tr><th scope="row"><code>--dp-radius-l</code></th><td data-label="Changes">Corners</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS code for restyling this part" data-doc-code><code>.dp-state {
     justify-items: center;
     text-align: center;

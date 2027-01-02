@@ -19,10 +19,12 @@ import { announce } from './status.js';
 import { describeValue } from './describe-value.js';
 import { sendState } from './state-event.js';
 import { setUpContent } from './content-setup.js';
+import { swapKeepingPlace } from './keep-place.js';
 
 const runs = new WeakMap(); // region -> its newest request, so an old answer can't win
 /* Regions that said "Loading" and have not said how it ended, also when a newer load took over */
 const saidLoading = new WeakSet();
+const shownCounts = new WeakMap(); // region -> how many items its content has
 
 const STATES = ['loading', 'ready', 'empty', 'error'];
 
@@ -410,6 +412,7 @@ function hold(box, height) {
  * @property {(data: T) => Made} [render] - Turns the data into what is shown. Text is shown as text; HTML only through dp.html('...'). Shows the data as it is if left out.
  * @property {(data: T) => boolean} [isEmpty] - Whether there is nothing to show. Empty lists and null count as nothing if left out.
  * @property {(data: T) => number} [count] - How many items arrived, for screen readers. The length of a list if left out.
+ * @property {boolean} [keep] - Loads new content without clearing the old. See fill().
  */
 
 /**
@@ -419,36 +422,55 @@ function hold(box, height) {
  * so remove buttons and sortable tables in it work.
  * A newer call on the same region cancels the older one. The region sends
  * dp:state for loading and then for how it ended; a cancelled call sends no end.
+ *
+ * With keep, a region that is ready or empty goes on showing what it has while
+ * the new content is on its way: it is only marked busy, with no skeleton and no
+ * "Loading". When the new content comes, focus goes to the element of the same
+ * id, what the visitor was reading stays where it is, and it is read out only
+ * when the number of items changed. When it fails, the old content stays, the
+ * region keeps its state, and dp:state says 'error' with what was thrown. The
+ * first load, and one after an error, go as without keep. The content is
+ * replaced, so don't use keep around fields someone is filling in.
  * @template [T=any] What source gives back.
  * @example dp.fill(region, { name: 'the menu', source: (signal) => dp.fetchJson('menu.json', signal), skeleton: () => dp.skeletons.list(8), render: (items) => items.map((item) => item.name) })
  * @example dp.fill(region, { source: async () => 'Hello', render: () => dp.html('<p>My own <b>HTML</b></p>') })
+ * @example async function load() { await dp.fill(region, { source, render, keep: true }); setTimeout(load, 30000); } // stays up to date
  * @param {HTMLElement} region - An element with data-dp-region.
  * @param {FillOptions<T>} options - What to load and how to show it. Only source is needed.
- * @returns {Promise<void>} Done when the content, the empty state or the error state is showing. A failed load doesn't reject: the region shows its error state, with Try again.
- * @throws {TypeError} The promise rejects if region isn't an element, or an option you gave isn't a function.
+ * @returns {Promise<void>} Done when the content, the empty state or the error state is showing. A failed load doesn't reject: the region shows its error state, with Try again, or with keep what it had.
+ * @throws {TypeError} The promise rejects if region isn't an element, an option that takes a function got something else, or keep isn't true or false.
  */
 export async function fill(region, options) {
     needElement(region, 'fill');
-    const { name: given, source, skeleton, render = (data) => data, isEmpty = isNothing, count = howMany } = options ?? {};
+    const { name: given, source, skeleton, render = (data) => data, isEmpty = isNothing, count = howMany, keep } = options ?? {};
     for (const [key, value] of Object.entries({ source, skeleton, render, isEmpty, count })) {
         if (typeof value !== 'function' && (key === 'source' || value !== undefined)) {
             throw new TypeError(`[depth-ui] fill() needs ${key} to be a function, and got ${describeValue(value)}.`);
         }
+    }
+    if (keep !== undefined && typeof keep !== 'boolean') {
+        throw new TypeError(`[depth-ui] fill() needs keep to be true or false, and got ${describeValue(keep)}.`);
     }
     const name = typeof given === 'string' && given.trim() ? given : 'this part';
     runs.get(region)?.abort();
     const run = new AbortController();
     runs.set(region, run);
 
-    const hadFocus = region.contains(document.activeElement);
-    if (skeleton) {
-        try {
-            put(contentOf(region), skeleton());
-        } catch (error) {
-            console.error(`[depth-ui] The skeleton for ${name} failed.`, error);
+    const isKept = keep === true && ['ready', 'empty'].includes(region.dataset.dpRegion);
+    // what is kept stays usable, so where focus is counts when the new content comes
+    let hadFocus = !isKept && region.contains(document.activeElement);
+    if (isKept) {
+        region.setAttribute('aria-busy', 'true');
+    } else {
+        if (skeleton) {
+            try {
+                put(contentOf(region), skeleton());
+            } catch (error) {
+                console.error(`[depth-ui] The skeleton for ${name} failed.`, error);
+            }
         }
+        applyState(region, 'loading');
     }
-    applyState(region, 'loading');
 
     const retry = /** @type {HTMLElement | null} */ (region.querySelector('[data-dp-retry]'));
     if (retry) {
@@ -457,13 +479,15 @@ export async function fill(region, options) {
 
     // A short wait is silent, the same way it is invisible
     const delay = parseFloat(getComputedStyle(region).getPropertyValue('--dp-skeleton-delay')) * 1000;
-    const timer = setTimeout(
-        () => {
-            saidLoading.add(region);
-            announce(`Loading ${name}`);
-        },
-        Number.isNaN(delay) ? 200 : delay
-    );
+    const timer = isKept
+        ? undefined
+        : setTimeout(
+              () => {
+                  saidLoading.add(region);
+                  announce(`Loading ${name}`);
+              },
+              Number.isNaN(delay) ? 200 : delay
+          );
 
     /** @type {{ state: RegionState, count?: number, error?: unknown }} */
     let ending;
@@ -473,21 +497,40 @@ export async function fill(region, options) {
         if (run.signal.aborted) {
             return;
         }
+        const box = contentOf(region);
+        // undefined for content that something else put there
+        const itemsBefore = region.dataset.dpRegion === 'empty' ? 0 : shownCounts.get(region);
+        /* Shows the new content, and says whether focus was in the old one */
+        const show = (swap) => {
+            if (isKept) {
+                hadFocus = swapKeepingPlace(box, swap);
+            } else {
+                swap();
+            }
+        };
         if (isEmpty(data)) {
-            applyState(region, 'empty');
+            show(() => applyState(region, 'empty'));
+            shownCounts.set(region, 0);
             ending = { state: 'empty' };
-            announce(`Nothing to show in ${name}`);
+            if (!isKept || itemsBefore !== 0) {
+                announce(`Nothing to show in ${name}`);
+            }
         } else {
-            const box = contentOf(region);
             const height = box.offsetHeight;
             const made = render(data);
             const items = count(data); // after render, which may work it out, and before put: one that throws must not show ready
-            put(box, made);
-            applyState(region, 'ready');
-            setUpContent(region);
-            hold(box, height);
+            show(() => {
+                put(box, made);
+                applyState(region, 'ready');
+                setUpContent(region);
+            });
+            if (!isKept) {
+                hold(box, height);
+            }
+            shownCounts.set(region, items);
             ending = { state: 'ready', count: items };
-            if (saidLoading.has(region) || hadFocus) {
+            const isNews = isKept ? itemsBefore !== undefined && itemsBefore !== items : hadFocus;
+            if (saidLoading.has(region) || isNews) {
                 announce(`Finished loading ${name}${items > 1 ? `, ${items} items` : ''}`);
             }
         }
@@ -496,11 +539,15 @@ export async function fill(region, options) {
             return;
         }
         console.error(`[depth-ui] Loading ${name} failed.`, error);
-        applyState(region, 'error');
         ending = { state: 'error', error };
-        // Say what to do next, not only what went wrong
-        const again = retry?.textContent.trim();
-        announce(again ? `Couldn't load ${name}. Use the ${again} button.` : `Couldn't load ${name}.`);
+        if (isKept) {
+            region.setAttribute('aria-busy', 'false'); // what it had stays, and nothing is read out
+        } else {
+            applyState(region, 'error');
+            // Say what to do next, not only what went wrong
+            const again = retry?.textContent.trim();
+            announce(again ? `Couldn't load ${name}. Use the ${again} button.` : `Couldn't load ${name}.`);
+        }
     } finally {
         clearTimeout(timer);
     }

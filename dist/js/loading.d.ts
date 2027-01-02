@@ -101,6 +101,10 @@ export type FillOptions<T = any> = {
      * - How many items arrived, for screen readers. The length of a list if left out.
      */
     count?: (data: T) => number;
+    /**
+     * - Loads new content without clearing the old. See fill().
+     */
+    keep?: boolean;
 };
 /**
  * HTML you wrote yourself, marked by dp.html(). Make it only with dp.html().
@@ -120,6 +124,7 @@ export type FillOptions<T = any> = {
  * @property {(data: T) => Made} [render] - Turns the data into what is shown. Text is shown as text; HTML only through dp.html('...'). Shows the data as it is if left out.
  * @property {(data: T) => boolean} [isEmpty] - Whether there is nothing to show. Empty lists and null count as nothing if left out.
  * @property {(data: T) => number} [count] - How many items arrived, for screen readers. The length of a list if left out.
+ * @property {boolean} [keep] - Loads new content without clearing the old. See fill().
  */
 /**
  * Loads content into a region: shows a skeleton only if the wait is long,
@@ -128,13 +133,23 @@ export type FillOptions<T = any> = {
  * so remove buttons and sortable tables in it work.
  * A newer call on the same region cancels the older one. The region sends
  * dp:state for loading and then for how it ended; a cancelled call sends no end.
+ *
+ * With keep, a region that is ready or empty goes on showing what it has while
+ * the new content is on its way: it is only marked busy, with no skeleton and no
+ * "Loading". When the new content comes, focus goes to the element of the same
+ * id, what the visitor was reading stays where it is, and it is read out only
+ * when the number of items changed. When it fails, the old content stays, the
+ * region keeps its state, and dp:state says 'error' with what was thrown. The
+ * first load, and one after an error, go as without keep. The content is
+ * replaced, so don't use keep around fields someone is filling in.
  * @template [T=any] What source gives back.
  * @example dp.fill(region, { name: 'the menu', source: (signal) => dp.fetchJson('menu.json', signal), skeleton: () => dp.skeletons.list(8), render: (items) => items.map((item) => item.name) })
  * @example dp.fill(region, { source: async () => 'Hello', render: () => dp.html('<p>My own <b>HTML</b></p>') })
+ * @example async function load() { await dp.fill(region, { source, render, keep: true }); setTimeout(load, 30000); } // stays up to date
  * @param {HTMLElement} region - An element with data-dp-region.
  * @param {FillOptions<T>} options - What to load and how to show it. Only source is needed.
- * @returns {Promise<void>} Done when the content, the empty state or the error state is showing. A failed load doesn't reject: the region shows its error state, with Try again.
- * @throws {TypeError} The promise rejects if region isn't an element, or an option you gave isn't a function.
+ * @returns {Promise<void>} Done when the content, the empty state or the error state is showing. A failed load doesn't reject: the region shows its error state, with Try again, or with keep what it had.
+ * @throws {TypeError} The promise rejects if region isn't an element, an option that takes a function got something else, or keep isn't true or false.
  */
 export declare function fill<T = any>(region: HTMLElement, options: FillOptions<T>): Promise<void>;
 export {};

@@ -492,3 +492,168 @@ for (const [how, source, ending] of [
         assert.deepEqual(said, ['Loading your orders', ending]);
     });
 }
+
+/* ---------- keep: new content without clearing the old ---------- */
+
+/** One row for each name, with an id and a button */
+const rows = (names) => names.map((name) => build(document, ['div', {}, name, ['button', { id: `remove-${name}` }, 'Remove']]));
+
+const orders = (data, more = {}) => ({ name: 'your orders', source: give(data), render: rows, keep: true, ...more });
+
+/** A region that shows these already, with a new list of what is read out from now on */
+async function makeKept(names) {
+    const said = listenToStatus();
+    const { region, box } = makeRegion();
+    await fill(region, orders(names));
+    await spoken();
+    said.length = 0;
+    return { region, box, said, heard: listen(region) };
+}
+
+/** A load that stays on its way until the test answers it */
+function wait() {
+    let answer, fail;
+    const source = () => new Promise((resolve, reject) => ([answer, fail] = [resolve, reject]));
+    return { source, answer: (data) => answer(data), fail: (error) => fail(error) };
+}
+
+test('keep: the first load, and one after an error, show the skeleton as always', async () => {
+    const { region, box } = makeRegion();
+    const request = wait();
+    const options = orders([], { source: request.source, skeleton: () => 'shapes' });
+    const first = fill(region, options);
+    assert.deepEqual([region.dataset.dpRegion, box.textContent], ['loading', 'shapes']);
+    request.fail(new Error('down'));
+    await first;
+    const second = fill(region, options);
+    assert.deepEqual([region.dataset.dpRegion, box.textContent], ['loading', 'shapes']);
+    request.answer(['one']);
+    await second;
+});
+
+for (const [from, before] of [
+    ['ready', ['oat']],
+    ['empty', []]
+]) {
+    test(`keep: from ${from}, what is there stays while the new is on its way, and the region is busy`, async () => {
+        const { region, box, said, heard } = await makeKept(before);
+        const shown = box.textContent;
+        const request = wait();
+        const run = fill(region, orders([], { source: request.source, skeleton: () => assert.fail('a skeleton') }));
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        assert.deepEqual(
+            [region.dataset.dpRegion, box.textContent, region.getAttribute('aria-busy'), box.inert, box.hidden],
+            [from, shown, 'true', false, from === 'empty']
+        );
+        assert.deepEqual(said, [], 'nothing says Loading');
+        request.answer(['oat', 'rye']);
+        await run;
+        assert.equal(region.getAttribute('aria-busy'), 'false');
+        assert.equal(box.textContent, 'oatRemoveryeRemove');
+        assert.deepEqual(heard, [{ state: 'loading' }, { state: 'ready', count: 2 }]);
+    });
+}
+
+for (const [how, options] of [
+    ['the source fails', { source: failing }],
+    [
+        'render throws',
+        {
+            render: () => {
+                throw new Error('down');
+            }
+        }
+    ],
+    ['render gives back something wrong', { render: () => ({ nope: true }) }],
+    [
+        'count throws',
+        {
+            count: () => {
+                throw new Error('down');
+            }
+        }
+    ]
+]) {
+    test(`keep: when ${how}, the old stays and only dp:state and the console tell`, async () => {
+        const { region, box, said, heard } = await makeKept(['oat']);
+        await fill(region, orders(['rye'], options));
+        await spoken();
+        assert.deepEqual([region.dataset.dpRegion, box.textContent, region.getAttribute('aria-busy'), box.hidden], ['ready', 'oatRemove', 'false', false]);
+        assert.deepEqual(
+            heard.map((detail) => detail.state),
+            ['loading', 'error']
+        );
+        assert.ok(heard[1].error instanceof Error);
+        assert.equal(errors.length, 1);
+        assert.deepEqual(said, []);
+    });
+}
+
+for (const [what, before, after, sentence] of [
+    ['more', ['oat'], ['oat', 'rye'], 'Finished loading your orders, 2 items'],
+    ['fewer', ['oat', 'rye'], ['rye'], 'Finished loading your orders'],
+    ['none left', ['oat'], [], 'Nothing to show in your orders'],
+    ['the first ones', [], ['oat', 'rye'], 'Finished loading your orders, 2 items'],
+    ['as many', ['oat'], ['rye'], undefined],
+    ['none still', [], [], undefined]
+]) {
+    test(`keep: read out only when the number of items changed: ${what}`, async () => {
+        const { region, said } = await makeKept(before);
+        await fill(region, orders(after));
+        await spoken();
+        assert.deepEqual(said, sentence ? [sentence] : []);
+    });
+}
+
+test('keep: content that fill() did not put there is not counted, so only none is read out', async () => {
+    const said = listenToStatus();
+    const { region } = makeRegion();
+    showState(region, 'ready');
+    await fill(region, orders(['oat', 'rye']));
+    await spoken();
+    assert.deepEqual(said, []);
+});
+
+test('keep: focus goes to the element with the same id in the new content', async () => {
+    const { region } = await makeKept(['oat', 'rye']);
+    region.querySelector('#remove-rye').focus();
+    await fill(region, orders(['new', 'oat', 'rye']));
+    assert.equal(document.activeElement, region.querySelector('#remove-rye'));
+    assert.equal(document.activeElement.isConnected, true);
+});
+
+test('keep: focus that came into the list while it loaded is kept too', async () => {
+    const { region } = await makeKept(['oat']);
+    const request = wait();
+    const run = fill(region, orders([], { source: request.source }));
+    region.querySelector('#remove-oat').focus();
+    request.answer(['oat']);
+    await run;
+    assert.equal(document.activeElement, region.querySelector('#remove-oat'));
+});
+
+test('keep: without an element of that id, focus goes to the region, as always', async () => {
+    const { region } = await makeKept(['oat']);
+    region.querySelector('#remove-oat').focus();
+    await fill(region, orders(['rye']));
+    assert.equal(document.activeElement, region);
+});
+
+test('keep: focus that left the list while it loaded is not taken back', async () => {
+    const { region } = await makeKept(['oat']);
+    region.querySelector('#remove-oat').focus();
+    const request = wait();
+    const run = fill(region, orders([], { source: request.source }));
+    document.body.focus();
+    request.answer(['rye']);
+    await run;
+    assert.equal(document.activeElement, document.body);
+});
+
+for (const value of [1, 'true', null, {}]) {
+    test(`fill rejects keep as ${JSON.stringify(value)}`, async () => {
+        const { region } = makeRegion();
+        await assert.rejects(fill(region, { source: give([1]), keep: /** @type {any} */ (value) }), { name: 'TypeError', message: /keep to be true or false/ });
+        assert.equal(region.dataset.dpRegion, '');
+    });
+}

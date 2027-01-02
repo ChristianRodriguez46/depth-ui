@@ -33,6 +33,7 @@ Where everything is.
 | Tooltips | `src/css/components/tooltip.css`, `src/js/tooltip.js`, `docs/tooltip.html` |
 | Dropdown menus | `src/css/components/menu.css`, `src/js/menu.js`, `docs/menu.html` |
 | The surface, placing and motion of the menu and the popover | `src/css/components/popover.css` |
+| Holding focus and the visitor's place while `keep` swaps a region's content | `src/js/keep-place.js` |
 | The `dp:state` event | `src/js/state-event.js` |
 | Setting up what `dp.fill()` puts in, without `loading.js` knowing the rest | `src/js/content-setup.js` |
 | How errors and warnings name a wrong value | `src/js/describe-value.js` |
