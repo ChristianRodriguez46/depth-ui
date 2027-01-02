@@ -1855,7 +1855,7 @@ def columns(browser):
 PART_SECTIONS = ["Quick reference", "Examples", "Versions", "Sizes", "States", "Do and don't", "Keyboard and screen readers", "JavaScript", "Restyle it", "Basic and Rendered"]
 ALWAYS_THERE = {"Quick reference", "Examples", "Keyboard and screen readers", "JavaScript", "Restyle it"}
 # A part page is one the page list gives an "about" line. These have one and are no part.
-NOT_PART_PAGES = {"javascript.html"}
+NOT_PART_PAGES = {"javascript.html", "words.html"}
 # A page that is a playground: its examples come first, one at a time, and what you look up is folded
 PLAYGROUND_PAGES = {f"{name}.html" for name in ("tiles", "alert", "states", "progress-ring", "meter", "chip", "avatar", "timeline",
                                               "description-list", "tabs", "pagination", "steps", "tooltip", "popover", "search")}
