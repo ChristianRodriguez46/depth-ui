@@ -187,8 +187,8 @@
     font-weight: 500;
     cursor: pointer;
 
-    /* With the label in a span, the word and the switch move under it once its
-       longest word leaves them no room */
+    /* With the label in a span, nothing is squeezed past its longest word: what
+       has no room beside it moves to the next line, the switch first */
     &:has(> span) {
         flex-wrap: wrap;
         justify-content: flex-end;
