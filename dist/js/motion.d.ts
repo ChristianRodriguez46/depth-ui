@@ -27,7 +27,7 @@ export declare function settled(element: Element, options?: {
  * was, so the next Tab goes on from there. Focus elsewhere is left alone.
  * The element stays in the page: remove hidden to show it again. Once it is
  * hidden it sends dp:close, with detail.reason 'code'. A dialog, a popover and
- * a toast don't, and nor does an element that was hidden already.
+ * a message of toast() don't, and nor does an element that was hidden already.
  * @example await dp.hide(notice);
  * @example await dp.hide(notice, { said: 'Message dismissed' });
  * @param {HTMLElement} element - What to hide.

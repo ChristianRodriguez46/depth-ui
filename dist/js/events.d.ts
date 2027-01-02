@@ -23,7 +23,7 @@ declare global {
          */
         'dp:select': CustomEvent<null>;
         /**
-         * An element you hid is gone: an alert, a chip or anything else closed by a data-dp-dismiss button or dp.hide(). It is hidden and focus has moved on. detail.reason is 'close' after the button and 'code' after dp.hide(). A dialog and a popover have close and toggle, and a toast has onClose. It bubbles, so one from an element inside reaches you too.
+         * An element you hid is gone: an alert, a chip or anything else closed by a data-dp-dismiss button or dp.hide(). It is hidden and focus has moved on. detail.reason is 'close' after the button and 'code' after dp.hide(). A dialog and a popover have close and toggle, and a message of dp.toast() has onClose. It bubbles, so one from an element inside reaches you too.
          * @sentBy The element that was hidden
          */
         'dp:close': CustomEvent<{ reason: Extract<CloseReason, 'close' | 'code'> }>;

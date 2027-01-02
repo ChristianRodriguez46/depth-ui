@@ -71,10 +71,10 @@ export async function settled(element, options) {
     await waitForMotion(element, () => findRunning(element, Boolean(subtree)));
 }
 
-/* A dialog and a popover have events of the browser's own, and a toast tells
-   its own call, so only the other elements say that they closed */
+/* A dialog and a popover have events of the browser's own, and a message of
+   toast() tells its own call, so only the other elements say that they closed */
 function sendClose(element, reason) {
-    if (!element.classList.contains('dp-toast')) {
+    if (!element.closest('.dp-toasts')) {
         element.dispatchEvent(new CustomEvent('dp:close', { bubbles: true, detail: { reason } }));
     }
 }
@@ -136,7 +136,7 @@ async function leave(element, said, entry) {
  * was, so the next Tab goes on from there. Focus elsewhere is left alone.
  * The element stays in the page: remove hidden to show it again. Once it is
  * hidden it sends dp:close, with detail.reason 'code'. A dialog, a popover and
- * a toast don't, and nor does an element that was hidden already.
+ * a message of toast() don't, and nor does an element that was hidden already.
  * @example await dp.hide(notice);
  * @example await dp.hide(notice, { said: 'Message dismissed' });
  * @param {HTMLElement} element - What to hide.

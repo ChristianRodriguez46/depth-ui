@@ -450,12 +450,22 @@ test('no dp:close when the hiding is called off', async () => {
 for (const [what, attributes, tag] of [
     ['a dialog, which has close', { open: '' }, 'dialog'],
     ['a popover, which has toggle', { popover: '' }, 'div'],
-    ['a toast, which tells its own call', { class: 'dp-toast' }, 'div']
+    ['a message of dp.toast(), which tells its own call', { class: 'dp-toasts' }, 'section']
 ]) {
     test(`no dp:close from ${what}`, async () => {
-        const part = addPart(attributes, tag);
+        const wrapper = addPart(attributes, tag);
+        // dp.toast() puts its messages in a region, so the one hidden is inside it
+        const part = wrapper.classList.contains('dp-toasts') ? build(document, ['div', { class: 'dp-toast' }]) : wrapper;
+        if (part !== wrapper) wrapper.append(part);
         const heard = watchClose(part);
         await hide(part);
         assert.equal(heard.length, 0);
     });
 }
+
+test('a toast written as HTML sends dp:close, as any element does', async () => {
+    const part = addPart({ class: 'dp-toast' });
+    const heard = watchClose(part);
+    await hide(part);
+    assert.equal(heard.length, 1);
+});
