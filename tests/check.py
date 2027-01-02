@@ -8707,6 +8707,35 @@ def check_backend_last(page, server):
     check("backend: with none left it says that was the last one, not to order soon", "last one" in said and "soon" not in said, said)
 
 
+def wait_until(is_true):
+    """Waits for something the server does, for at most five seconds."""
+    ends = time.monotonic() + 5
+    while not is_true() and time.monotonic() < ends:
+        time.sleep(0.01)
+    return is_true()
+
+
+def wait_for_log(page, server, held):
+    """Waits for the held back request to be over at the server, and for an answer sent after it to reach the page."""
+    log = lambda: server.shop.logs.get(backend_data.SPACE, [])
+    wait_until(lambda: any(f"wait={held}" in entry["path"] for entry in log()) and all(entry["status"] is not None for entry in log()))
+    page.evaluate("fetch('/api/view').then((answer) => answer.json())")
+
+
+def check_backend_refused(browser):
+    """A space the server will not give gets the server's own sentence, not an empty page"""
+    with backend.running() as server:
+        for name, query, status in (("a wrong space name", "?space=Menu", 400), ("a full server", "?space=late", 429)):
+            if status == 429:
+                for number in range(backend_data.MOST_SPACES):
+                    ask_backend(server, "GET", f"/api/orders?space=s{number}")
+            said = json.loads(ask_backend(server, "GET", f"/api/orders{query}")[1])["message"]
+            page = backend_page(browser, server, query=query)
+            shown = page.locator("body").inner_text()
+            check(f"backend: {name} shows what the server said", said in shown, said)
+            page.context.close()
+
+
 def check_backend_numbers(server):
     """A number nobody can read neither breaks a request nor leaves its line in the log open"""
     for name, path, headers, status in (("wait=\u00b2", "/api/orders?wait=%C2%B2", {}, 200), ("a wait of 5000 digits", f"/api/orders?wait={'9' * 5000}", {}, 200),
@@ -8755,7 +8784,7 @@ def check_backend_server(server):
 
     slow = threading.Thread(target=ask_backend, args=(server, "GET", "/api/orders?wait=400"))
     slow.start()
-    time.sleep(0.1)
+    wait_until(lambda: any("wait=400" in entry["path"] for entry in server.shop.logs.get(backend_data.SPACE, [])))
     started = time.monotonic()
     ask_backend(server, "GET", "/api/orders")
     check("backend server: a held back answer holds nothing else up", time.monotonic() - started < 0.2, time.monotonic() - started)
@@ -8864,7 +8893,7 @@ def check_backend_situations(page, server):
         check(f"backend {name}: both developers' views hold the request", all(panels), panels)
         if name == "failed":
             page.get_by_role("button", name="Send again").click()
-            page.wait_for_timeout(300)
+            page.wait_for_selector("#order-form[data-dp-state=sent]")
             check("backend failed: Send again sends it", len(server.shop.view(backend_data.SPACE)["rows"]) == samples + 1)
 
 
@@ -8903,7 +8932,7 @@ def check_backend_races(page, server):
     page.locator("#wait").fill("")
     page.locator("#words").fill("cookie")
     page.locator("#words").focus()
-    page.wait_for_timeout(400)
+    wait_for_log(page, server, 300)
     found = page.locator("#search-region .dp-list-title").all_inner_texts()
     check("backend: a slow first search doesn't replace the newer one, and focus stays",
           found == ["Sample Robin"] and page.evaluate("document.activeElement.id") == "words", found)
@@ -8916,7 +8945,7 @@ def check_backend_races(page, server):
     ask_backend(server, "POST", "/api/orders", {**backend_data.PERSON, "name": "Sample Newest"})
     button.focus()
     page.keyboard.press("Enter")
-    page.wait_for_timeout(400)
+    wait_for_log(page, server, 300)
     shown = page.locator("#table-region tbody th").all_inner_texts()
     check("backend: a slow first load doesn't replace the newer one, and focus stays",
           shown[-1:] == ["Sample Newest"] and button.evaluate("(el) => el === document.activeElement"), shown)
@@ -8972,10 +9001,12 @@ def check_backend_looks(browser, server):
         found = Axe().run(page).response["violations"]
         check(f"axe: backend {version}-{look}", not found, [(v["id"], [n["target"] for n in v["nodes"]][:3]) for v in found])
         page.context.close()
-    page = backend_page(browser, server, width=320)
+    page = backend_page(browser, server, width=320, reduced_motion="reduce")
     page.get_by_role("button", name="Nearly gone").focus()
     page.keyboard.press("Enter")
     page.wait_for_selector("body[data-ran=low]")
+    top = page.evaluate("Math.round(document.querySelector('#step').getBoundingClientRect().top)")
+    check("backend at 320: the result of the press is in view at once", -1 <= top < 450, top)
     wide = page.evaluate("document.documentElement.scrollWidth")
     tops = page.evaluate("[...document.querySelectorAll('#step .dp-card')].map((card) => Math.round(card.getBoundingClientRect().left))")
     check("backend at 320: run with the keyboard, nothing scrolls sideways, and the views stand in one column", wide <= 320 and len(set(tops)) == 1, (wide, tops))
@@ -9004,6 +9035,7 @@ def backend_checks(browser):
         check_backend_origin(browser, server)
         check_backend_foreign(browser, server)
         check_backend_heard(browser, server)
+        check_backend_refused(browser)
         check_backend_looks(browser, server)
         check_backend_server(server)
         check_backend_numbers(server)

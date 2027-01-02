@@ -192,6 +192,20 @@
         const regions = { table: byId('table-region'), list: byId('list-region'), search: byId('search-region') };
         const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
+        /** Resolves once isTrue() holds. It is looked at again after every change to the page. */
+        const until = (isTrue) =>
+            new Promise((done) => {
+                const watch = new MutationObserver(check);
+                function check() {
+                    if (isTrue()) {
+                        watch.disconnect();
+                        done();
+                    }
+                }
+                watch.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+                check();
+            });
+
         let isRunning = false; // a situation is being played
         let nextWish = null; // the wishes a situation has for its one request
         let stepStart = 0; // requests with a higher number belong to the step on show
@@ -584,6 +598,14 @@
 
         const showPart = (part) => document.querySelector(`[data-part="${part}"]`).click();
 
+        /** On a phone the views stand under the buttons: a press has to lead the eye to them. */
+        function bringIntoView(element) {
+            if (matchMedia('(max-width: 40rem)').matches) {
+                const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                element.scrollIntoView({ behavior: isStill ? 'instant' : 'smooth', block: 'start' });
+            }
+        }
+
         /** Takes the page and the orders back to how they start. */
         async function startOver(isEmpty) {
             try {
@@ -618,8 +640,9 @@
             async search({ fields, wish }) {
                 words.value = fields.first;
                 nextWish = wish;
-                search();
-                await pause(300); // long enough for the first search to say that it is loading
+                const first = search();
+                // the second word is typed once the first search has said that it is loading, or is over already
+                await Promise.race([first, until(() => byId('heard').textContent.includes('Loading'))]);
                 words.value = fields.second;
                 nextWish = '';
                 await search();
@@ -641,7 +664,8 @@
                 startStep(situation.title, `The backend: ${situation.answers}. The page should show: ${situation.shows}.`);
                 await PLAYS[situation.part](situation);
                 await showServer();
-                await pause(130); // the status line takes its words up to 100 ms later
+                await until(() => byId('dp-status').textContent); // the status line may take its words a moment later
+                bringIntoView(byId('step'));
                 document.body.dataset.ran = situation.name;
             } finally {
                 isRunning = false;
