@@ -4,6 +4,7 @@
    everything outside one is inert. */
 import { announce, topHost } from './status.js';
 import { hide } from './motion.js';
+import { tracePlace, returnFocus } from './hide-focus.js';
 import { describeValue } from './describe-value.js';
 
 /**
@@ -28,8 +29,8 @@ const LONGEST_TIMER_MS = 2_147_483_647;
 let region;
 /** @type {ResizeObserver | undefined} Watches the region's size while it holds toasts */
 let sizes;
-/** @type {HTMLElement | null} What had focus before it went into the region */
-let cameFrom = null;
+/** @type {HTMLElement[]} Where focus was before it went into the region, from tracePlace() */
+let cameFrom = [];
 /** @type {WeakMap<Element, () => void>} Ends the timer of each timed toast */
 const timers = new WeakMap();
 /** @type {WeakMap<Element, (reason: CloseReason) => void>} The onClose of each toast still waiting for its reason */
@@ -106,7 +107,7 @@ function makeRegion() {
     region.setAttribute('aria-label', 'Messages');
     region.addEventListener('focusin', ({ relatedTarget }) => {
         if (relatedTarget && !region.contains(/** @type {Node} */ (relatedTarget))) {
-            cameFrom = /** @type {HTMLElement} */ (relatedTarget);
+            cameFrom = tracePlace(relatedTarget);
         }
     });
     new MutationObserver((changes) => {
@@ -160,6 +161,10 @@ function followMoved(item) {
    landmark is left on the page. It follows every change in the region, so it
    works however a toast leaves, also by your own dp.hide(). */
 function tidyRegion() {
+    // dp.hide() leaves focus on a stand-in where the message with it was
+    if (region.contains(document.activeElement) && document.activeElement.matches('.dp-hidden')) {
+        returnFocus(cameFrom);
+    }
     for (const item of [...region.children]) {
         if (item.hasAttribute('hidden')) {
             item.remove();
@@ -170,16 +175,17 @@ function tidyRegion() {
         return;
     }
     sizes.disconnect();
+    cameFrom = [];
     if (typeof region.hidePopover === 'function' && region.matches(':popover-open')) {
         region.hidePopover();
     }
     measureReach();
 }
 
-/* Moves focus out of a toast that is about to close: to the next toast, else
-   back to where it was before the region. */
+/* Moves focus out of a toast that is about to close: back to where it was
+   before the region, else to the next toast. */
 function passFocusOn(item) {
-    if (!item.contains(document.activeElement)) {
+    if (!item.contains(document.activeElement) || returnFocus(cameFrom)) {
         return;
     }
     const all = [...region.children];
@@ -187,8 +193,7 @@ function passFocusOn(item) {
     const next = [...all.slice(at + 1), ...all.slice(0, at).reverse()].find(
         (other) => other.matches('.dp-toast') && !other.hasAttribute('data-dp-leaving') && !other.hasAttribute('hidden')
     );
-    const target = next?.querySelector('.dp-close') ?? (cameFrom?.isConnected ? cameFrom : null);
-    /** @type {HTMLElement | null | undefined} */ (target)?.focus();
+    /** @type {HTMLElement | null | undefined} */ (next?.querySelector('.dp-close'))?.focus();
 }
 
 /* A toast that is already on its way keeps the reason it left for */

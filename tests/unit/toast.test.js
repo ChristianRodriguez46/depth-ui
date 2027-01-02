@@ -165,17 +165,57 @@ test('the action runs once and closes the toast', async () => {
     assert.equal(toasts().length, 0);
 });
 
-test('focus moves to the next toast, then back to where it came from', async () => {
+const cameIn = (from) => region().dispatchEvent(Object.assign(new Event('focusin'), { relatedTarget: from }));
+
+for (const [what, press1] of [
+    ['its close button', (item) => press(closeOf(item))],
+    ['its action', (item) => press(item.querySelector('.dp-toast-action'))]
+]) {
+    test(`from a message, ${what} gives focus back to where it was, also with another message showing`, async () => {
+        const opener = build(page, ['button']);
+        page.body.append(opener);
+        const first = toast('One', { action: { label: 'Undo', onClick() {} } });
+        toast('Two');
+        cameIn(opener);
+        closeOf(first).focus();
+        await press1(first);
+        assert.equal(page.activeElement, opener);
+        opener.remove();
+    });
+}
+
+test('when where it was is gone, focus goes to what held it', async () => {
     const opener = build(page, ['button']);
-    page.body.append(opener);
+    const box = build(page, ['section']);
+    box.append(opener);
+    page.body.append(box);
+    const item = toast('One');
+    cameIn(opener);
+    opener.remove();
+    closeOf(item).focus();
+    await press(closeOf(item));
+    assert.equal(page.activeElement, box);
+    box.remove();
+});
+
+test('with nowhere to go back to, focus moves to the next toast', async () => {
     const [first, second] = [toast('One'), toast('Two')];
-    region().dispatchEvent(Object.assign(new Event('focusin'), { relatedTarget: opener }));
+    cameIn(null);
     closeOf(first).focus();
     await press(closeOf(first));
     assert.equal(page.activeElement, closeOf(second));
-    await press(closeOf(second));
-    assert.equal(page.activeElement, opener);
+});
+
+test('focus outside the message is never moved', async () => {
+    const [opener, typing] = [build(page, ['button']), build(page, ['input'])];
+    page.body.append(opener, typing);
+    const item = toast('One');
+    cameIn(opener);
+    typing.focus();
+    await press(closeOf(item));
+    assert.equal(page.activeElement, typing);
     opener.remove();
+    typing.remove();
 });
 
 test('the toasts follow a modal dialog in and out', () => {

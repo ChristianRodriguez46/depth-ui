@@ -4263,6 +4263,8 @@ def toast_reasons(ready, browser):
     check("toast: a message that moves into a dialog, out again or elsewhere is not gone, until it is taken out", found == [True, [], ["elsewhere code"]], found)
     page.context.close()
 
+    toast_focus(browser)
+
     page = open_sample(browser, "toast.html", "toast-close")
     remove = page.get_by_role("button", name="Remove order 1042")
     remove.focus()
@@ -4279,6 +4281,83 @@ def toast_reasons(ready, browser):
     found = [said, undone, remove.is_visible(), page.locator("#server").inner_text()]
     check("toast: the docs example for onClose works on an empty page: Undo keeps the order, closing deletes it",
           found == ["Order 1042 removed", [True, ""], False, "The server was told to delete order 1042."] and not page.problems, (found, page.problems[:2]))
+    page.context.close()
+
+
+def toast_focus(browser):
+    """Where focus goes when the message holding it closes: back where it was, as near as can be"""
+    body = """<main><h2>Sample orders</h2><ul id="list" class="dp-list">
+        <li class="dp-list-item"><button type="button" class="dp-button">Remove 1042</button></li>
+        <li class="dp-list-item"><button type="button" class="dp-button">Remove 1043</button></li></ul></main>"""
+    set_up = """(last) => {
+        const list = document.querySelector('#list');
+        if (last) list.lastElementChild.remove();
+        list.addEventListener('click', ({ target }) => {
+            const row = target.closest('li');
+            dp.hide(row);
+            dp.toast(`${target.textContent} done`, { action: { label: 'Undo', onClick: () => (row.hidden = false) } });
+        });
+        dp.toast('An older sample message');
+    }"""
+    where = "() => { const at = document.activeElement; return at.closest('.dp-toasts') ? 'messages' : at.tagName + ' ' + at.textContent.trim().split(/\\s+/).join(' ').slice(0, 40) }"
+
+    def run(last, press):
+        page = part_page(browser, body, start=True)
+        page.wait_for_timeout(300)
+        page.evaluate("async () => { window.dp = await import('/dist/js/depth-ui.js') }")
+        page.evaluate(set_up, last)
+        page.get_by_role("button", name="Remove 1042").focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(500)
+        before = page.evaluate(where)
+        # the visitor goes to the newest message and presses one of its buttons
+        page.locator(".dp-toast").last.locator(press).focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(600)
+        found = (before, page.evaluate(where))
+        page.context.close()
+        return found
+
+    for press, name in ((".dp-toast-action", "Undo"), (".dp-close", "the close button")):
+        before, after = run(False, press)
+        check(f"toast focus: after {name}, focus is on the next row's button again", before == after == "BUTTON Remove 1043", (before, after))
+        before, after = run(True, press)
+        check(f"toast focus: after {name}, focus is on the list's heading again when the last row went", before == after == "H2 Sample orders", (before, after))
+
+    # the place it was is a spot that goes away once focus leaves it
+    page = part_page(browser, '<main id="box"><div class="dp-alert" id="note"><p>Sample note</p><button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss="" hidden></button></div><p>After it</p></main>', start=True)
+    page.wait_for_timeout(300)
+    page.evaluate("""async () => { const dp = await import('/dist/js/depth-ui.js');
+        document.addEventListener('dp:close', ({ target }) => target.id === 'note' && dp.toast('Note dismissed', { action: { label: 'Undo', onClick() {} } }), { once: true }); }""")
+    page.get_by_role("button", name="Dismiss").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(500)
+    page.get_by_role("button", name="Undo").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(600)
+    found = page.evaluate("[document.activeElement.id, !!document.activeElement.closest('.dp-toasts'), document.querySelector('.dp-toasts .dp-hidden')]")
+    check("toast focus: when the place it was is gone, focus goes to what held it, never a hidden word among the messages", found == ["box", False, None], found)
+    page.context.close()
+
+    # another message's time runs out: someone typing is not moved; dp.hide() on the focused one gives focus back
+    page = part_page(browser, '<main><label>Sample name <input id="name"></label></main>', start=True)
+    page.wait_for_timeout(300)
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const input = document.querySelector('#name');
+        dp.toast('Timed sample', { timed: 200 });
+        const held = dp.toast('Held sample');
+        input.focus();
+        await wait(700);
+        const typing = [document.activeElement.id, document.querySelectorAll('.dp-toast').length];
+        held.querySelector('.dp-close').focus();
+        await dp.hide(held);
+        await wait(300);
+        return [typing, document.activeElement.id, document.querySelector('.dp-toasts .dp-hidden')];
+    }""")
+    check("toast focus: a message timing out leaves a typing visitor alone, and dp.hide() of the focused one gives focus back",
+          found == [["name", 1], "name", None], found)
     page.context.close()
 
 
@@ -4466,6 +4545,8 @@ def toast(browser):
     page.evaluate("() => dp.toast('Second sample message')")
     for _ in range(80):
         page.keyboard.press("Tab")
+        # the last place outside the messages is where the visitor was
+        page.evaluate("document.activeElement.closest('.dp-toasts') || (window.was = document.activeElement)")
         if page.evaluate("document.activeElement.matches('.dp-toast-action')"):
             break
     ring = page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
@@ -4473,7 +4554,12 @@ def toast(browser):
     page.keyboard.press("Tab")
     page.keyboard.press("Enter")
     page.wait_for_timeout(100)
-    check("toast: closing moves focus to the next toast", page.evaluate("document.activeElement.matches('.dp-toasts .dp-close')"))
+    check("toast: closing gives focus back to where it was, also with another message showing",
+          page.evaluate("document.activeElement === window.was"), page.evaluate("document.activeElement.outerHTML"))
+    for _ in range(80):
+        page.keyboard.press("Tab")
+        if page.evaluate("document.activeElement.matches('.dp-toasts .dp-close')"):
+            break
     page.keyboard.press("Space")
     page.wait_for_timeout(100)
     found = page.evaluate("[document.querySelectorAll('.dp-toasts .dp-toast').length, document.activeElement.tagName, document.querySelector('.dp-toasts').matches(':popover-open')]")

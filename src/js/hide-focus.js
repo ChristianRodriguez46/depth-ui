@@ -2,6 +2,9 @@
    Internal: used by motion.js. */
 import { announce } from './status.js';
 
+/* Where each stand-in was put: it is gone once focus leaves it, and that is still the place to go back to */
+const stoodIn = new WeakMap();
+
 /* Where a span is not allowed: the stand-in goes after the whole list or table */
 const ITEMS_ONLY = ['ul', 'ol', 'menu', 'dl', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'colgroup', 'select', 'optgroup', 'datalist'];
 
@@ -19,6 +22,7 @@ function holdFocusAfter(element, said, how) {
     stand.tabIndex = -1;
     stand.textContent = String(said ?? '');
     spot.after(stand);
+    stoodIn.set(stand, spot.parentNode);
     // switching window or tab also blurs, and focus is still here on return
     stand.addEventListener('blur', () => page.activeElement !== stand && stand.remove());
     takeFocus(stand, how);
@@ -150,6 +154,41 @@ function focusBox(item, how) {
         }
     }
     return lendFocus(box, how);
+}
+
+/**
+ * A control and what holds it, the nearest first, up to <body>. Read it while
+ * the control is on the page, to give focus back there later.
+ * @param {any} node - The control.
+ * @returns {HTMLElement[]}
+ */
+export function tracePlace(node) {
+    const place = [];
+    for (; node?.nodeType === 1 && node !== node.ownerDocument.body; node = node.parentNode ?? stoodIn.get(node)) {
+        place.push(node);
+    }
+    return place;
+}
+
+/**
+ * Gives focus back to a control, or as near to where it was as can be: one
+ * that is hidden now passes it on as hide() does, and one that is gone leaves
+ * it to what held it.
+ * @param {HTMLElement[]} place - From tracePlace().
+ * @returns {boolean} Whether focus moved.
+ */
+export function returnFocus(place) {
+    for (const node of place.filter((one) => one.isConnected)) {
+        const gone = node.closest('[hidden]');
+        if (gone) {
+            moveFocusOn(gone, node, '', {});
+            return true;
+        }
+        if (takeFocus(node, {}) || lendFocus(node, {})) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /**
