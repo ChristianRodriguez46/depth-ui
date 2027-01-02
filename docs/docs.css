@@ -698,6 +698,7 @@ body > .dp-nav .dp-nav-menu:not(:popover-open) { flex-wrap: wrap; justify-conten
 .doc-slots td:last-child, .doc-slots th:last-child { padding-inline-end: 0; }
 .doc-slots tbody th { font-weight: 400; }
 .doc-slots tbody th code { white-space: normal; }
+.doc-words tbody th code { white-space: nowrap; } /* the names are what a developer copies, and short */
 
 @container doc-slots (max-width: 34rem) {
     .doc-slots thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }

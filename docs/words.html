@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en" data-dp-theme="fig" data-dp-version="basic">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Words and languages, Depth UI</title>
+    <meta name="description" content="Say everything Depth UI says in your own language, with dp.setWords().">
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="../dist/fonts/playfair-display-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../dist/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../site/site.js"></script>
+    <script src="../dist/js/head.js"></script>
+    <link rel="stylesheet" href="../dist/depth-ui.css">
+    <link rel="stylesheet" href="../dist/depth-ui-rendered.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+    <a class="dp-skip" href="#main">Skip to the page</a>
+
+    <header class="dp-nav">
+        <a class="dp-nav-brand" href="../index.html">Depth UI</a>
+        <button type="button" class="doc-search-open" data-doc-search-open aria-haspopup="dialog" hidden>Search <kbd>Ctrl K</kbd></button>
+        <button type="button" class="dp-nav-toggle" popovertarget="doc-menu">Menu</button>
+        <nav class="dp-nav-menu" id="doc-menu" popover aria-label="Main">
+            <button type="button" class="dp-nav-close" popovertarget="doc-menu" popovertargetaction="hide">Close</button>
+            <ul class="dp-nav-links">
+                <li><a href="index.html" aria-current="true">Docs</a></li>
+                <li><a href="../index.html#examples">Examples</a></li>
+                <li data-doc-repeats><a href="themes.html">Themes</a></li>
+                <li><a href="https://christianrodriguez46.github.io/">Portfolio</a></li>
+            </ul>
+            <div class="doc-switches" data-doc-switches hidden>
+                <label><span class="dp-hidden">Version</span><select data-doc-setting="version"><option value="basic">Basic</option><option value="rendered">Rendered</option></select></label>
+                <label><span class="dp-hidden">Light or dark</span><select data-doc-setting="look"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            </div>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md"><span class="dp-hidden">Changelog, version </span><span data-doc-version>0.7.1</span></a>
+            <a class="doc-bar-link" href="https://github.com/ChristianRodriguez46/depth-ui">Code</a>
+            <div class="doc-menu-pages"><p class="doc-side-group">Get started</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Lay out a page</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="tiles.html">Tiles</a></li><li><a href="hero.html">Hero</a></li></ul><p class="doc-side-group">Show content</p><ul class="doc-pages"><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="table.html">Table</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="badge.html">Badge</a></li><li><a href="description-list.html">Description list</a></li><li><a href="timeline.html">Timeline</a></li><li><a href="avatar.html">Avatar</a></li><li><a href="chip.html">Chip</a></li></ul><p class="doc-side-group">Let people act</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="button-group.html">Button group</a></li><li><a href="close.html">Close button</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Fill in a form</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li><li><a href="search.html">Search</a></li></ul><p class="doc-side-group">Move around the site</p><ul class="doc-pages"><li><a href="navigation.html">Navigation</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="pagination.html">Pagination</a></li><li><a href="steps.html">Steps</a></li><li><a href="tabs.html">Tabs</a></li></ul><p class="doc-side-group">Say what&#x27;s happening</p><ul class="doc-pages"><li><a href="toast.html">Toast</a></li><li><a href="progress.html">Progress</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="loading.html">Loading</a></li><li><a href="alert.html">Alert</a></li><li><a href="states.html">Empty and error states</a></li><li><a href="progress-ring.html">Progress ring</a></li><li><a href="meter.html">Meter</a></li></ul><p class="doc-side-group">Show something on top</p><ul class="doc-pages"><li><a href="dialog.html">Dialog</a></li><li><a href="tooltip.html">Tooltip</a></li><li><a href="popover.html">Popover</a></li></ul><p class="doc-side-group">Change the look</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li><li><a href="words.html" aria-current="page">Words and languages</a></li><li><a href="depth.html">Depth levels</a></li><li><a href="motion.html">Motion</a></li><li><a href="object.html">3D object</a></li><li><a href="panel.html">Accessibility panel</a></li></ul><p class="doc-side-group">Look something up</p><ul class="doc-pages"><li><a href="javascript.html">JavaScript reference</a></li></ul></div>
+        </nav>
+    </header>
+
+    <div class="doc-layout dp-wrap">
+        <nav class="doc-side" aria-label="All pages"><p class="doc-side-group">Get started</p><ul class="doc-pages"><li><a href="index.html">Overview</a></li><li><a href="install.html">Installation</a></li><li><a href="start.html">Start a project</a></li><li><a href="support.html">Browser support</a></li></ul><p class="doc-side-group">Lay out a page</p><ul class="doc-pages"><li><a href="layout.html">Stack, cluster, split, grid</a></li><li><a href="tiles.html">Tiles</a></li><li><a href="hero.html">Hero</a></li></ul><p class="doc-side-group">Show content</p><ul class="doc-pages"><li><a href="card.html">Card</a></li><li><a href="list.html">List, table, gallery</a></li><li><a href="table.html">Table</a></li><li><a href="accordion.html">Accordion</a></li><li><a href="badge.html">Badge</a></li><li><a href="description-list.html">Description list</a></li><li><a href="timeline.html">Timeline</a></li><li><a href="avatar.html">Avatar</a></li><li><a href="chip.html">Chip</a></li></ul><p class="doc-side-group">Let people act</p><ul class="doc-pages"><li><a href="button.html">Button</a></li><li><a href="button-group.html">Button group</a></li><li><a href="close.html">Close button</a></li><li><a href="menu.html">Dropdown menu</a></li></ul><p class="doc-side-group">Fill in a form</p><ul class="doc-pages"><li><a href="form.html">Form</a></li><li><a href="fields.html">Field extras</a></li><li><a href="search.html">Search</a></li></ul><p class="doc-side-group">Move around the site</p><ul class="doc-pages"><li><a href="navigation.html">Navigation</a></li><li><a href="sidebar.html">Sidebar</a></li><li><a href="breadcrumb.html">Breadcrumb</a></li><li><a href="pagination.html">Pagination</a></li><li><a href="steps.html">Steps</a></li><li><a href="tabs.html">Tabs</a></li></ul><p class="doc-side-group">Say what&#x27;s happening</p><ul class="doc-pages"><li><a href="toast.html">Toast</a></li><li><a href="progress.html">Progress</a></li><li><a href="spinner.html">Spinner</a></li><li><a href="loading.html">Loading</a></li><li><a href="alert.html">Alert</a></li><li><a href="states.html">Empty and error states</a></li><li><a href="progress-ring.html">Progress ring</a></li><li><a href="meter.html">Meter</a></li></ul><p class="doc-side-group">Show something on top</p><ul class="doc-pages"><li><a href="dialog.html">Dialog</a></li><li><a href="tooltip.html">Tooltip</a></li><li><a href="popover.html">Popover</a></li></ul><p class="doc-side-group">Change the look</p><ul class="doc-pages"><li><a href="themes.html">Themes</a></li><li><a href="words.html" aria-current="page">Words and languages</a></li><li><a href="depth.html">Depth levels</a></li><li><a href="motion.html">Motion</a></li><li><a href="object.html">3D object</a></li><li><a href="panel.html">Accessibility panel</a></li></ul><p class="doc-side-group">Look something up</p><ul class="doc-pages"><li><a href="javascript.html">JavaScript reference</a></li></ul></nav>
+        <nav class="doc-rail" aria-labelledby="doc-rail-title"><p class="doc-toc-title" id="doc-rail-title">On this page</p><ul><li><a href="#own">Your own words</a></li><li><a href="#shop">A shop in Spanish</a></li><li><a href="#auto">With auto.js</a></li><li><a href="#wins">What wins</a></li><li><a href="#counting">Counting</a></li><li><a href="#later">After start()</a></li><li><a href="#css">Switches and steps without script</a></li><li><a href="#words">Every word</a></li><li><a href="#copy">The English, to copy</a></li></ul></nav>
+        <main class="doc-main" id="main" tabindex="-1">
+            <header class="doc-head">
+                <p class="doc-head-kicker">Change the look</p>
+                <h1>Words and languages</h1>
+                <p class="doc-head-intro">Your site says everything the library says in its own language. New in 0.8.0.</p>
+            </header>
+            <nav class="doc-toc" aria-labelledby="doc-toc-title"><p class="doc-toc-title" id="doc-toc-title">On this page</p><ul><li><a href="#own">Your own words</a></li><li><a href="#shop">A shop in Spanish</a></li><li><a href="#auto">With auto.js</a></li><li><a href="#wins">What wins</a></li><li><a href="#counting">Counting</a></li><li><a href="#later">After start()</a></li><li><a href="#css">Switches and steps without script</a></li><li><a href="#words">Every word</a></li><li><a href="#copy">The English, to copy</a></li></ul></nav>
+            <h2 id="own">Your own words</h2>
+<p class="doc-prose">Depth UI says a few things of its own: the close button, what a form asks for, what a screen reader hears while something loads. <code>dp.setWords()</code> puts your words in their place. Without it they stay in English.</p>
+<p class="doc-prose">Name only the words you change, and call it before <code>dp.start()</code>. A word is text, or a function that gets what it is about, such as a count. Calls add up, and an empty string gives a word its English back. Your words go in as text, so a tag shows as letters.</p>
+<h2 id="shop">A shop in Spanish</h2>
+<p class="doc-prose">A whole page: save it as <code>index.html</code> and open it through a web server. It is a sample, so change the words to yours.</p>
+<div class="doc-code"><div class="doc-code-bar"><span>index.html</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="A sample shop page in Spanish" data-doc-code><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="es"&gt;
+&lt;head&gt;
+    &lt;meta charset="utf-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+    &lt;title&gt;Tienda de ejemplo&lt;/title&gt;
+    &lt;link rel="icon" href="data:,"&gt;
+    &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist/depth-ui.css"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;main class="dp-wrap dp-stack"&gt;
+        &lt;h1&gt;Tienda de ejemplo&lt;/h1&gt;
+
+        &lt;form class="dp-form" id="pedido"&gt;
+            &lt;div class="dp-field"&gt;
+                &lt;label class="dp-field-label" for="nombre"&gt;Nombre&lt;/label&gt;
+                &lt;input class="dp-input" id="nombre" name="nombre" autocomplete="name" required&gt;
+            &lt;/div&gt;
+            &lt;div class="dp-field"&gt;
+                &lt;label class="dp-field-label" for="correo"&gt;Correo&lt;/label&gt;
+                &lt;input class="dp-input" id="correo" name="correo" type="email" autocomplete="email" required&gt;
+            &lt;/div&gt;
+            &lt;div class="dp-field"&gt;
+                &lt;label class="dp-field-label" for="nota"&gt;Nota&lt;/label&gt;
+                &lt;textarea class="dp-input" id="nota" name="nota" maxlength="60"&gt;&lt;/textarea&gt;
+                &lt;p class="dp-field-count"&gt;&lt;/p&gt;
+            &lt;/div&gt;
+            &lt;label class="dp-switch"&gt;&lt;span&gt;Para llevar&lt;/span&gt;&lt;input type="checkbox" role="switch" name="llevar"&gt;&lt;/label&gt;
+            &lt;div class="dp-actions"&gt;
+                &lt;button class="dp-button"&gt;Enviar el pedido&lt;/button&gt;
+                &lt;button type="button" class="dp-button dp-button--plain" id="carta"&gt;Ver la carta&lt;/button&gt;
+            &lt;/div&gt;
+        &lt;/form&gt;
+
+        &lt;section data-dp-region id="lista" hidden&gt;
+            &lt;div data-dp-content&gt;&lt;/div&gt;
+        &lt;/section&gt;
+    &lt;/main&gt;
+
+    &lt;script type="module"&gt;
+        import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist/js/depth-ui.js';
+
+        dp.setWords({
+            close: 'Cerrar',
+            messages: 'Avisos',
+            done: 'Hecho',
+            missing: 'Rellena este campo.',
+            wrong: (control) =&gt; (control.type === 'email' ? 'Escribe un correo, como ana@example.com.' : 'Revisa esta respuesta.'),
+            answersLeft: (count, names) =&gt; `Revisa estas respuestas (${count}): ${names.join(', ')}.`,
+            sending: 'Enviando',
+            sent: 'Pedido enviado. Gracias.',
+            charactersLeft: (count) =&gt; (count === 1 ? 'Queda 1 carácter' : `Quedan ${count} caracteres`),
+            loading: (name) =&gt; `Cargando ${name}`,
+            loaded: (name) =&gt; `Ya está ${name}`,
+            on: 'Sí',
+            off: 'No',
+            panel: {
+                title: 'Accesibilidad y colores',
+                theme: 'Colores',
+                look: 'Claro u oscuro',
+                text: 'Tamaño del texto',
+                motion: 'Movimiento',
+                toasts: 'Avisos',
+                contrast: 'Más contraste',
+                links: 'Subrayar los enlaces',
+                spacing: 'Texto más separado',
+                light: 'Claro',
+                dark: 'Oscuro',
+                normal: 'Normal',
+                stop: 'Sin movimiento',
+                stay: 'Hasta que los cierre',
+                timed: 'Se cierran solos',
+                reset: 'Restablecer todo',
+                device: () =&gt; 'Como mi dispositivo'
+            }
+        });
+        dp.start({ panel: { themes: { fig: 'Higo', orchard: 'Huerto', harbor: 'Puerto' } } });
+
+        dp.enhanceForm(document.querySelector('#pedido'), {
+            send: async () =&gt; {
+                // Your own request goes here
+                dp.toast('Pedido de ejemplo guardado', { tone: 'ok' });
+            }
+        });
+
+        document.querySelector('#carta').addEventListener('click', () =&gt; {
+            const lista = document.querySelector('#lista');
+            lista.hidden = false;
+            // Stands for a slow request of your own
+            const source = () =&gt; new Promise((arrive) =&gt; setTimeout(arrive, 800, 'Café, té y bizcocho de ejemplo.'));
+            dp.fill(lista, { name: 'la carta', source });
+        });
+    &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div>
+<p class="doc-prose">Once the words are in another language, say which in <code>lang</code> on <code>&lt;html&gt;</code>, as the sample does. Screen readers pick their voice by it. The names of the themes come from the panel's <code>themes</code> option, which also picks the themes the panel offers.</p>
+<h2 id="auto">With auto.js</h2>
+<p class="doc-prose">Call it in a module script before <code>auto.js</code>. Module scripts run in the order of the page.</p>
+<div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="setWords before auto.js" data-doc-code><code>&lt;script type="module"&gt;
+    import { setWords } from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist/js/depth-ui.js';
+    setWords({ close: 'Cerrar' });
+&lt;/script&gt;
+&lt;script type="module" src="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist/js/auto.js"&gt;&lt;/script&gt;</code></pre></div>
+<h2 id="wins">What wins</h2>
+<p class="doc-prose">The words nearest to a thing win:</p>
+<ul class="doc-prose"><li>What stands on the element or in the options: <code>data-dp-missing</code> and <code>data-dp-wrong</code> on a control, a message you set with <code>setCustomValidity()</code>, <code>sent</code> and <code>failed</code> of <code>dp.enhanceForm()</code>, <code>title</code> of the panel.</li><li>Then <code>dp.setWords()</code>.</li><li>Then the English.</li></ul>
+<p class="doc-prose">A function that throws, or gives something other than text, is named in the console and the English is used. A function that gives nothing leaves the English too. A name there is no word for is named in the console.</p>
+<p class="doc-prose">The browser has messages of its own for a wrong answer. They come in the language of the visitor's browser, which may not be the language of your page. Give <code>wrong</code> to say it your way.</p>
+<h2 id="counting">Counting</h2>
+<p class="doc-prose">Some languages have more than two forms of a word. <a href="https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules"><code>Intl.PluralRules</code></a> says which one a number takes, so you don't have to. Polish has three for whole numbers:</p>
+<div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="A Polish count with Intl.PluralRules" data-doc-code><code>const plural = new Intl.PluralRules('pl');
+const znaki = { one: 'znak', few: 'znaki', many: 'znaków' };
+
+dp.setWords({
+    charactersLeft: (count) =&gt; (count === 0 ? 'Limit osiągnięty' : `Jeszcze ${count} ${znaki[plural.select(count)]}`)
+});</code></pre></div>
+<h2 id="later">After start()</h2>
+<p class="doc-prose">What is said from then on uses the new words, and switches and steps change at once. Toasts already on screen keep theirs. The accessibility panel is built once, so the console says when a word comes too late for it.</p>
+<h2 id="css">Switches and steps without script</h2>
+<p class="doc-prose">CSS writes On and Off beside a switch, and what a screen reader hears before a finished or wrong step. <code>dp.setWords()</code> sets them from <code>on</code>, <code>off</code>, <code>done</code> and <code>problem</code>. A page without scripts sets them in its own CSS, with the colon and the space for the steps. A value set on one switch or one list of steps wins.</p>
+<div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="The four words CSS writes" data-doc-code><code>:root {
+    --dp-switch-on-label: "Sí";
+    --dp-switch-off-label: "No";
+    --dp-steps-done-label: "Hecho: ";
+    --dp-steps-error-label: "Problema: ";
+}</code></pre></div>
+<h2 id="words">Every word</h2>
+<p class="doc-prose">What each one says in English, and what a function of it gets.</p>
+<!-- words-table:begin --><div class="doc-slots doc-words"><table class="dp-table dp-table--stack"><caption class="dp-hidden">Every word</caption><thead><tr><th scope="col">Name</th><th scope="col">What it says</th><th scope="col">A function gets</th></tr></thead><tbody><tr><th scope="row"><code dir="ltr">messages</code></th><td data-label="What it says">The name of the region the toasts are in: &#x27;Messages&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">close</code></th><td data-label="What it says">The close button of a toast and of the panel: &#x27;Close&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">done</code></th><td data-label="What it says">&#x27;Done&#x27;, heard before an ok toast and before a finished step. Text only, as CSS writes it too.</td><td data-label="A function gets">Text only, no function</td></tr><tr><th scope="row"><code dir="ltr">error</code></th><td data-label="What it says">&#x27;Error&#x27;, heard before a danger toast.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">loading</code></th><td data-label="What it says">&#x27;Loading the menu&#x27;, from the name given to <code dir="ltr">fill()</code>.</td><td data-label="A function gets"><code dir="ltr">name: string</code></td></tr><tr><th scope="row"><code dir="ltr">loaded</code></th><td data-label="What it says">&#x27;Finished loading the menu, 8 items&#x27;. The English leaves out a count under 2.</td><td data-label="A function gets"><code dir="ltr">name: string, count: number</code></td></tr><tr><th scope="row"><code dir="ltr">loadFailed</code></th><td data-label="What it says">&quot;Couldn&#x27;t load the menu. Use the Try again button.&quot; button holds the words of the region&#x27;s retry button, and is undefined without one.</td><td data-label="A function gets"><code dir="ltr">name: string, button: string | undefined</code></td></tr><tr><th scope="row"><code dir="ltr">nothing</code></th><td data-label="What it says">&#x27;Nothing to show in the menu&#x27;.</td><td data-label="A function gets"><code dir="ltr">name: string</code></td></tr><tr><th scope="row"><code dir="ltr">thisPart</code></th><td data-label="What it says">&#x27;this part&#x27;, the name of a load without one.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">missing</code></th><td data-label="What it says">&#x27;Please fill this in.&#x27; <code dir="ltr">data-dp-missing</code> on the element wins.</td><td data-label="A function gets"><code dir="ltr">control: Control</code></td></tr><tr><th scope="row"><code dir="ltr">wrong</code></th><td data-label="What it says">A wrong answer. Without it, the browser&#x27;s own message, in the visitor&#x27;s language. <code dir="ltr">data-dp-wrong</code> and <code dir="ltr">setCustomValidity()</code> win.</td><td data-label="A function gets"><code dir="ltr">control: Control</code></td></tr><tr><th scope="row"><code dir="ltr">answersLeft</code></th><td data-label="What it says">&#x27;3 answers need a look: Name, Phone, Size.&#x27; count is all that are wrong, names holds the first three.</td><td data-label="A function gets"><code dir="ltr">count: number, names: string[]</code></td></tr><tr><th scope="row"><code dir="ltr">aQuestion</code></th><td data-label="What it says">&#x27;a question&#x27;, for a field without a name in answersLeft.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">sending</code></th><td data-label="What it says">&#x27;Sending&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">sent</code></th><td data-label="What it says">&#x27;Sent. Thank you.&#x27; The sent option of <code dir="ltr">enhanceForm()</code> wins.</td><td data-label="A function gets"><code dir="ltr">answer: any, data: FormData</code></td></tr><tr><th scope="row"><code dir="ltr">failed</code></th><td data-label="What it says">&#x27;That did not go through. Your answers are still here, so please try again.&#x27; The failed option of <code dir="ltr">enhanceForm()</code> wins.</td><td data-label="A function gets"><code dir="ltr">error: any</code></td></tr><tr><th scope="row"><code dir="ltr">charactersLeft</code></th><td data-label="What it says">&#x27;3 characters left&#x27;, and with 0 &#x27;No characters left&#x27;.</td><td data-label="A function gets"><code dir="ltr">count: number</code></td></tr><tr><th scope="row"><code dir="ltr">charactersOver</code></th><td data-label="What it says">&#x27;3 characters over the limit&#x27;.</td><td data-label="A function gets"><code dir="ltr">count: number</code></td></tr><tr><th scope="row"><code dir="ltr">sortedBy</code></th><td data-label="What it says">&#x27;Sorted by Price, ascending&#x27;. direction is already your word for it.</td><td data-label="A function gets"><code dir="ltr">column: string, direction: string</code></td></tr><tr><th scope="row"><code dir="ltr">ascending</code></th><td data-label="What it says">&#x27;ascending&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">descending</code></th><td data-label="What it says">&#x27;descending&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">dismissed</code></th><td data-label="What it says">&#x27;Message dismissed&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">removed</code></th><td data-label="What it says">&#x27;Apples removed&#x27;, when a chip goes.</td><td data-label="A function gets"><code dir="ltr">name: string</code></td></tr><tr><th scope="row"><code dir="ltr">on</code></th><td data-label="What it says">&#x27;On&#x27;, beside a switch. Text only.</td><td data-label="A function gets">Text only, no function</td></tr><tr><th scope="row"><code dir="ltr">off</code></th><td data-label="What it says">&#x27;Off&#x27;, beside a switch. Text only.</td><td data-label="A function gets">Text only, no function</td></tr><tr><th scope="row"><code dir="ltr">problem</code></th><td data-label="What it says">&#x27;Problem&#x27;, heard before a step that went wrong. Text only.</td><td data-label="A function gets">Text only, no function</td></tr><tr><th scope="row"><code dir="ltr">panel.title</code></th><td data-label="What it says">The panel&#x27;s heading and the button&#x27;s name: &#x27;Accessibility and colors&#x27;. The panel&#x27;s own title option wins.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.theme</code></th><td data-label="What it says">&#x27;Colors&#x27;. The names of the themes come from the panel&#x27;s themes option.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.version</code></th><td data-label="What it says">&#x27;Version&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.look</code></th><td data-label="What it says">&#x27;Light or dark&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.text</code></th><td data-label="What it says">&#x27;Text size&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.motion</code></th><td data-label="What it says">&#x27;Motion&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.toasts</code></th><td data-label="What it says">&#x27;Messages&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.contrast</code></th><td data-label="What it says">&#x27;Stronger contrast&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.links</code></th><td data-label="What it says">&#x27;Underline links&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.spacing</code></th><td data-label="What it says">&#x27;Wider text spacing&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.basic</code></th><td data-label="What it says">&#x27;Basic&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.rendered</code></th><td data-label="What it says">&#x27;Rendered&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.light</code></th><td data-label="What it says">&#x27;Light&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.dark</code></th><td data-label="What it says">&#x27;Dark&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.normal</code></th><td data-label="What it says">&#x27;Normal&#x27;, the usual text size.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.stop</code></th><td data-label="What it says">&#x27;Stop motion&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.stay</code></th><td data-label="What it says">&#x27;Stay until closed&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.timed</code></th><td data-label="What it says">&#x27;Close by themselves&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.reset</code></th><td data-label="What it says">&#x27;Reset everything&#x27;.</td><td data-label="A function gets">Nothing</td></tr><tr><th scope="row"><code dir="ltr">panel.device</code></th><td data-label="What it says">&#x27;Match my device&#x27;. It stands under Light or dark and under Motion, and a function gets which, for languages where the words differ.</td><td data-label="A function gets"><code dir="ltr">setting: &#x27;look&#x27; | &#x27;motion&#x27;</code></td></tr></tbody></table></div><!-- words-table:end -->
+<h2 id="copy">The English, to copy</h2>
+<p class="doc-prose">Copy it, translate what your site uses and take out the rest. We ship no translations, as a wrong one is worse than English.</p>
+<!-- words-english:begin --><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre dir="ltr" tabindex="0" role="region" aria-label="Every word in English, as a setWords() call" data-doc-code><code>dp.setWords({
+    messages: &#x27;Messages&#x27;,
+    close: &#x27;Close&#x27;,
+    done: &#x27;Done&#x27;,
+    error: &#x27;Error&#x27;,
+    loading: (name) =&gt; `Loading ${name}`,
+    loaded: (name, count) =&gt; `Finished loading ${name}${count &gt; 1 ? `, ${count} items` : &#x27;&#x27;}`,
+    loadFailed: (name, button) =&gt; (button ? `Couldn&#x27;t load ${name}. Use the ${button} button.` : `Couldn&#x27;t load ${name}.`),
+    nothing: (name) =&gt; `Nothing to show in ${name}`,
+    thisPart: &#x27;this part&#x27;,
+    missing: &#x27;Please fill this in.&#x27;,
+    wrong: (control) =&gt; control.validationMessage,
+    answersLeft: (count, names) =&gt; {
+        const more = count &gt; names.length ? ` and ${count - names.length} more` : &#x27;&#x27;;
+        return `${count} ${count === 1 ? &#x27;answer needs&#x27; : &#x27;answers need&#x27;} a look: ${names.join(&#x27;, &#x27;)}${more}.`;
+    },
+    aQuestion: &#x27;a question&#x27;,
+    sending: &#x27;Sending&#x27;,
+    sent: &#x27;Sent. Thank you.&#x27;,
+    failed: &#x27;That did not go through. Your answers are still here, so please try again.&#x27;,
+    charactersLeft: (count) =&gt; (count === 0 ? &#x27;No characters left&#x27; : `${count} ${count === 1 ? &#x27;character&#x27; : &#x27;characters&#x27;} left`),
+    charactersOver: (count) =&gt; `${count} ${count === 1 ? &#x27;character&#x27; : &#x27;characters&#x27;} over the limit`,
+    sortedBy: (column, direction) =&gt; `Sorted by ${column}, ${direction}`,
+    ascending: &#x27;ascending&#x27;,
+    descending: &#x27;descending&#x27;,
+    dismissed: &#x27;Message dismissed&#x27;,
+    removed: (name) =&gt; `${name} removed`,
+    on: &#x27;On&#x27;,
+    off: &#x27;Off&#x27;,
+    problem: &#x27;Problem&#x27;,
+    panel: {
+        title: &#x27;Accessibility and colors&#x27;,
+        theme: &#x27;Colors&#x27;,
+        version: &#x27;Version&#x27;,
+        look: &#x27;Light or dark&#x27;,
+        text: &#x27;Text size&#x27;,
+        motion: &#x27;Motion&#x27;,
+        toasts: &#x27;Messages&#x27;,
+        contrast: &#x27;Stronger contrast&#x27;,
+        links: &#x27;Underline links&#x27;,
+        spacing: &#x27;Wider text spacing&#x27;,
+        basic: &#x27;Basic&#x27;,
+        rendered: &#x27;Rendered&#x27;,
+        light: &#x27;Light&#x27;,
+        dark: &#x27;Dark&#x27;,
+        normal: &#x27;Normal&#x27;,
+        stop: &#x27;Stop motion&#x27;,
+        stay: &#x27;Stay until closed&#x27;,
+        timed: &#x27;Close by themselves&#x27;,
+        reset: &#x27;Reset everything&#x27;,
+        device: () =&gt; &#x27;Match my device&#x27;
+    }
+});</code></pre></div><!-- words-english:end -->
+            <nav class="doc-pager" aria-label="Previous and next page"><a class="doc-pager-prev" href="themes.html"><span>Previous</span> Themes</a><a class="doc-pager-next" href="depth.html"><span>Next</span> Depth levels</a></nav>
+            <footer class="doc-footer dp-footer">
+                <p>Depth UI <span data-doc-version>0.7.1</span> · <a href="https://github.com/ChristianRodriguez46/depth-ui/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/ChristianRodriguez46/depth-ui/edit/main/docs/words.html">Edit this page on GitHub</a></p>
+                <p>These pages are made with Depth UI. All names, prices and pictures in the examples are samples. <a href="../index.html">Depth UI home</a> · <a href="https://christianrodriguez46.github.io/">Back to the portfolio</a></p>
+            </footer>
+        </main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+</body>
+</html>

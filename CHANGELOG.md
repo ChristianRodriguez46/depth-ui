@@ -17,7 +17,7 @@ For pages that update from 0.7.
 
 ### New
 
-- `dp.setWords()` says everything the library says in your own words, such as another language: toasts, loading, forms, tables, switches, steps and the accessibility panel. Without it nothing changes.
+- `dp.setWords()` says everything the library says in your own words, such as another language: toasts, loading, forms, tables, switches, steps and the accessibility panel. Without it nothing changes. The new [Words and languages](https://christianrodriguez46.github.io/depth-ui/docs/words.html) page lists every word.
 - `data-dp-remember` on a sidebar keeps the visitor's collapsed or open choice in the browser, `head.js` puts it back before the first paint, and a page the Back button brings back takes it too. The sidebar sends `dp:state` when the visitor changes it.
 - `dp:state` from a loading region says what it shows now: `loading`, `ready` with the `count`, `empty`, or `error` with what was thrown. A `count` that throws now shows the error state without showing ready first.
 - `keep: true` on `dp.fill()` loads new content without clearing the old: no skeleton, focus and the place on the page stay, and a screen reader hears of it only when the number of items changed. A failed load leaves what was there and sends `dp:state` with the error.

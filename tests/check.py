@@ -10920,6 +10920,73 @@ def words_under_strict_rules(browser):
         page.context.close()
 
 
+CDN_ADDRESS = r"https://cdn\.jsdelivr\.net/gh/ChristianRodriguez46/depth-ui@[\d.]+/dist"
+
+
+def read_words_samples(browser):
+    """The code to copy on docs/words.html, by the label of its block, pointed at this copy of the library"""
+    page = open_page(browser, "docs/words.html")
+    blocks = page.evaluate("[...document.querySelectorAll('pre[data-doc-code]')].map((one) => [one.getAttribute('aria-label'), one.textContent])")
+    check("words docs: no errors on the page", not page.problems, page.problems[:2])
+    check_axe(page, "words docs")
+    page.context.close()
+    return {label: re.sub(CDN_ADDRESS, "/dist", code) for label, code in blocks}
+
+
+def words_docs(browser):
+    """The Words and languages page: its samples work as copied, and the Polish forms are the browser's own"""
+    samples = read_words_samples(browser)
+    shop = samples["A sample shop page in Spanish"]
+
+    def serve(page):
+        page.route("**/words-shop.html", lambda route: route.fulfill(content_type="text/html", body=shop))
+        page.warnings = []
+        page.on("console", lambda message: message.type == "warning" and page.warnings.append(message.text))
+
+    page = open_page(browser, "words-shop.html", before=serve, reduced_motion="reduce")
+    page.locator(".dp-panel-button").wait_for()
+    page.evaluate(HEAR_ALL)
+    send = page.get_by_role("button", name="Enviar el pedido")
+    send.click()
+    wait_heard(page, "Revisa estas respuestas (2): Nombre, Correo.")
+    page.fill("#nombre", "Ana de ejemplo")
+    page.fill("#correo", "ana")
+    send.click()
+    wait_heard(page, "Escribe un correo, como ana@example.com.")
+    page.fill("#nota", "x" * 59)
+    wait_heard(page, "Queda 1 carácter")
+    page.fill("#correo", "ana@example.com")
+    send.press("Enter")
+    wait_heard(page, "Pedido enviado. Gracias.")
+    wait_heard(page, "Hecho: ")
+    page.get_by_role("button", name="Ver la carta").click()
+    wait_heard(page, "Cargando la carta")
+    wait_heard(page, "Ya está la carta")
+    found = [page.evaluate("document.querySelector('.dp-panel-title').textContent"),
+             page.evaluate("getComputedStyle(document.querySelector('.dp-switch'), '::after').content"),
+             page.get_by_role("button", name="Cerrar").count()]
+    check("words docs: the Spanish shop works as copied", found[:2] == ["Accesibilidad y colores", '"No"'] and found[2] >= 1
+          and not page.warnings and not page.problems, (found, page.warnings, page.problems[:2]))
+    check_axe(page, "words docs shop")
+    page.context.close()
+
+    page = words_page(browser, body="<main></main>", script=samples["setWords before auto.js"])
+    page.locator("#dp-panel").wait_for(state="attached")
+    found = page.evaluate("document.querySelector('#dp-panel button').textContent")
+    check("words docs: the auto.js sample counts", found == "Cerrar" and not page.warnings, (found, page.warnings))
+    found = page.evaluate("""async (sample) => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const { sayWord } = await import('/dist/js/words.js');
+        new Function('dp', sample)(dp);
+        const forms = new Intl.PluralRules('pl').resolvedOptions().pluralCategories;
+        return [[0, 1, 2, 5, 12, 22, 25].map((count) => sayWord('charactersLeft', count)), forms.sort()];
+    }""", samples["A Polish count with Intl.PluralRules"])
+    check("words docs: the Polish count takes the browser's forms",
+          found == [["Limit osiągnięty", "Jeszcze 1 znak", "Jeszcze 2 znaki", "Jeszcze 5 znaków", "Jeszcze 12 znaków", "Jeszcze 22 znaki", "Jeszcze 25 znaków"],
+                    ["few", "many", "one", "other"]], found)
+    page.context.close()
+
+
 def words(browser):
     """setWords(): the library in the site's own words"""
     words_marked(browser)
@@ -10927,6 +10994,7 @@ def words(browser):
     words_in_css(browser)
     words_after_start(browser)
     words_under_strict_rules(browser)
+    words_docs(browser)
 
 
 PARTS = dict(contrast=contrast, shots=shots, docs_usability=docs_usability, resize_handle=resize_handle, usability_css=usability_css, loading=loading, pictures=pictures, forms=forms, keyboard=keyboard, fallbacks=fallbacks, themes=themes, columns=columns, layout=layout, badge=badge, spinner=spinner, motion=motion, progress=progress, fields=fields, button=button, button_group=button_group, breadcrumb=breadcrumb, navbar=navbar, layouts=layouts, accordion=accordion, close=close, toast=toast, dialog=dialog, table=table, menu=menu, sidebar=sidebar, tiles=tiles, cards=cards, depth=depth, focus=focus, focus_moves=focus_moves, search_reference=search_reference, reference=reference, alert=alert, states=states, progress_ring=progress_ring, meter=meter, description_list=description_list, timeline=timeline, avatar=avatar, chip=chip, pagination=pagination, steps=steps, tabs=tabs, tooltip=tooltip, popover=popover, search=search, backend=backend_checks, words=words)

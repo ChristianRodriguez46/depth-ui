@@ -284,6 +284,12 @@
                     "about": "Colors, font pairs, your own theme and how to override tokens."
                 },
                 {
+                    "file": "words.html",
+                    "title": "Words and languages",
+                    "also": ["translation", "i18n"],
+                    "about": "Everything the library says, in your own words or another language."
+                },
+                {
                     "file": "depth.html",
                     "title": "Depth levels",
                     "also": ["effects"],

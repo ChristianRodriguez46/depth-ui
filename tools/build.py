@@ -24,6 +24,7 @@ from jsdoc import ReferenceSourceError
 from names import place_names
 from page_reader import PageReader
 from reference import make_reference
+from words_page import make_word_lists
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, DIST = ROOT / "src", ROOT / "dist"
@@ -255,6 +256,9 @@ def write_docs_nav():
         if i + 1 < len(pages):
             pager += pager_link("next", "Next", pages[i + 1])
         text = fill(text, name, '<nav class="doc-pager" aria-label="Previous and next page">', "</nav>", pager)
+        if name == "words.html":
+            for place, content in make_word_lists((SRC / "js" / "words.js").read_text(encoding="utf-8")).items():
+                text = fill(text, name, f"<!-- {place}:begin -->", f"<!-- {place}:end -->", content)
         if name == "index.html":
             text = fill(text, name, "<!-- overview:begin -->", "<!-- overview:end -->", overview)
         return text

@@ -1,6 +1,7 @@
 /* setWords(): which words win, and what the console says about one it can't use. */
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { sayWord, setWords } from '../../src/js/words.js';
 
 /** The words these tests set */
@@ -109,5 +110,16 @@ test('a value of another kind is named and changes nothing', () => {
 test('setWords() needs an object', () => {
     for (const wrong of [undefined, null, 'Cerrar', ['Cerrar']]) {
         assert.throws(() => setWords(wrong), { name: 'TypeError', message: /^\[depth-ui\] setWords\(\) needs an object of words/ });
+    }
+});
+
+test('the docs page lists every word, and shows the English to copy', () => {
+    const page = readFileSync(new URL('../../docs/words.html', import.meta.url), 'utf8');
+    const listed = [...page.matchAll(/<tr><th scope="row"><code dir="ltr">([\w.]+)<\/code>/g)].map((found) => found[1]);
+    const [known] = listMessages(() => setWords({ zzzzzzzzzzzz: '' }));
+    const names = /It has: (.*)\.$/.exec(known)[1].split(', ');
+    assert.deepEqual(listed.sort(), names.filter((name) => name !== 'panel').sort());
+    for (const name of listed) {
+        assert.match(page, new RegExp(`\\n +${name.replace('panel.', '')}: `), name);
     }
 });
