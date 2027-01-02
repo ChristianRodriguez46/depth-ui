@@ -445,8 +445,13 @@ export function enhanceForm(element, options = {}) {
     // After the first try, a message goes as soon as its answer is right
     let showsKeptWords = false; // the words are about answers still in the form, and a change makes them untrue
     const changedNames = new Set(); // of the answers given since the last send began
+    // A control outside a form keeps its listeners when another form takes its place
+    const isOfAnotherForm = (control) => Boolean(control.form) && control.form !== element;
     const followAnswer = (event) => {
         const target = /** @type {Control} */ (event.target);
+        if (isOfAnotherForm(target)) {
+            return;
+        }
         changedNames.add(target.name);
         const status = findStatus(element);
         // "Draft saved." beside words that were never saved would mislead
@@ -479,6 +484,9 @@ export function enhanceForm(element, options = {}) {
     // A server's message stays while its answer is typed anew, and goes once it has changed
     const followChange = (event) => {
         const target = /** @type {Control} */ (event.target);
+        if (isOfAnotherForm(target)) {
+            return;
+        }
         changedNames.add(target.name);
         if (readServerMessage(target)) {
             afterPress(target, () => {

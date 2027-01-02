@@ -558,3 +558,26 @@ test('when no wrong control can be shown, the page ends on the tab of the first 
     page.press();
     assert.deepEqual(asked, ['name', 'quantity', 'name']);
 });
+
+test('a form that replaces another sends again, and alone hears a control outside both', async (t) => {
+    const page = refusingPage(t);
+    const outside = build(page.document, ['input', { name: 'code', form: 'order' }]);
+    page.document.body.append(outside);
+    dress(outside);
+    Object.defineProperty(outside, 'form', { get: () => page.form, configurable: true });
+    await page.send({ errors: { code: 'No such code.' } });
+    let sends = 0;
+    const old = page.form;
+    const next = build(page.document, ['form', {}, ['button', {}, 'Send']]);
+    old.remove();
+    page.document.body.append(next);
+    Object.defineProperty(next, 'elements', { get: () => [outside, next.querySelector('button')] });
+    next.reset = () => {};
+    page.form = next;
+    enhanceForm(next, { send: () => sends++ });
+    next.dispatchEvent(new Event('submit', { cancelable: true }));
+    assert.equal(sends, 1);
+    const line = old.querySelector('.dp-form-status').textContent;
+    outside.dispatchEvent(new Event('input'));
+    assert.equal(old.querySelector('.dp-form-status').textContent, line, 'the old form no longer answers');
+});

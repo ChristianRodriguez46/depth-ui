@@ -70,9 +70,9 @@ export function forgetServerMessage(control) {
  * @returns {{ control: Control, text: string }[]} The messages that were still there.
  */
 export function takeBackRefusal(form) {
-    const marked = refusals.get(form)?.marked ?? [];
     refusals.delete(form);
-    return marked.flatMap((control) => {
+    // By the controls, not the record: one outside the form may carry a message from a form this one replaced
+    return /** @type {Control[]} */ ([...form.elements]).flatMap((control) => {
         const text = readServerMessage(control);
         forgetServerMessage(control);
         return text ? [{ control, text }] : [];
