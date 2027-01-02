@@ -25,6 +25,7 @@ For pages that update from 0.7.
 
 ### Fixes
 
+- A form that a framework draws anew while it sends still shows what the send came to, and leaves no button busy.
 - On a short screen, such as a phone on its side or at 400% zoom, a dropdown menu can be 16rem tall. It was as low as 84px.
 - The navigation menu and the accessibility panel stay open when focus goes to something around them, or into a popover or menu opened from them, also one written elsewhere in the page.
 - After the browser's Back button, a character counter (`dp-field-count`) shows the count of the text that came back. Chrome showed 0.

@@ -282,6 +282,35 @@ function isStillWaiting(form, pressedAt, button) {
 }
 
 /**
+ * The line of the whole form. A framework may draw the inside of a form anew, so
+ * it is looked for at each use, not remembered.
+ * @param {HTMLFormElement} form
+ * @returns {Element} The line, made at the end of the form when there is none.
+ */
+function findStatus(form) {
+    let status = form.querySelector('.dp-form-status');
+    if (!status) {
+        status = document.createElement('p');
+        status.className = 'dp-form-status';
+        form.append(status);
+    }
+    return status;
+}
+
+/**
+ * Ends the busy look, also on a button drawn anew from the busy one.
+ * @param {HTMLFormElement} form
+ * @param {Element | undefined} pressed - The button that was marked.
+ */
+function clearBusy(form, pressed) {
+    const drawn = [...form.elements].filter((one) => /** @type {HTMLButtonElement} */ (one).type === 'submit' && one.hasAttribute('data-dp-busy'));
+    for (const button of [pressed, ...drawn]) {
+        button?.removeAttribute('data-dp-busy');
+        button?.removeAttribute('aria-disabled');
+    }
+}
+
+/**
  * The line of the whole form after a server's answer: its general words, the
  * texts that have no field line to stand at, and the summary.
  * @param {import('./server-messages.js').Refusal} refusal
@@ -399,12 +428,7 @@ export function enhanceForm(element, options = {}) {
     if (already) {
         return;
     }
-    let status = element.querySelector('.dp-form-status');
-    if (!status) {
-        status = document.createElement('p');
-        status.className = 'dp-form-status';
-        element.append(status);
-    }
+    findStatus(element);
     element.noValidate = true; // the messages here replace the browser's bubbles
     element.querySelectorAll('.dp-field').forEach(describeField);
 
@@ -414,6 +438,7 @@ export function enhanceForm(element, options = {}) {
     const followAnswer = (event) => {
         const target = /** @type {Control} */ (event.target);
         changedNames.add(target.name);
+        const status = findStatus(element);
         // "Draft saved." beside words that were never saved would mislead
         if (showsKeptWords && element.dataset.dpState === 'sent') {
             status.textContent = '';
@@ -477,7 +502,7 @@ export function enhanceForm(element, options = {}) {
     const startOver = () => {
         takeBackServerMessages(element);
         clearProblems(element);
-        status.textContent = '';
+        findStatus(element).textContent = '';
         delete element.dataset.dpState;
     };
 
@@ -496,7 +521,7 @@ export function enhanceForm(element, options = {}) {
             return;
         }
         takeBackServerMessages(element);
-        status.textContent = '';
+        findStatus(element).textContent = '';
         // A button with formnovalidate, such as Save draft, asks for no checks
         const pressed = /** @type {HTMLButtonElement | null} */ (event.submitter);
         const skipsChecks = pressed?.formNoValidate;
@@ -518,8 +543,8 @@ export function enhanceForm(element, options = {}) {
             // With more than one problem, name them, so nobody stops after fixing the first
             const asked = summary(wrong);
             if (asked.count > 1) {
-                status.textContent = asked.text;
-                announce(status.textContent);
+                findStatus(element).textContent = asked.text;
+                announce(asked.text);
             }
             const first = reachFirst(wrong);
             // Focus that doesn't move is not read again, so a lone problem is spoken here
@@ -570,16 +595,19 @@ export function enhanceForm(element, options = {}) {
             delete element.dataset.dpState;
         } else {
             element.dataset.dpState = state;
-            status.textContent = refusal ? '' : words;
+            findStatus(element).textContent = refusal ? '' : words;
         }
         element.querySelectorAll('.dp-field').forEach(describeField); // send() may have shown an error of its own
-        button?.removeAttribute('data-dp-busy');
-        button?.removeAttribute('aria-disabled');
+        clearBusy(element, button);
+        // Taken off the page while it sent: nobody is left to tell, or to move
+        if (!element.isConnected) {
+            return;
+        }
         if (refusal) {
             followOutside(); // a framework may have drawn new ones
             // Somebody who has answered anything since the press is busy, also in the field they pressed Enter in
             const isWaiting = !changedNames.size && isStillWaiting(element, pressedAt, button);
-            words = showRefusal(status, refusal, isWaiting);
+            words = showRefusal(findStatus(element), refusal, isWaiting);
         }
         announce(words);
     });

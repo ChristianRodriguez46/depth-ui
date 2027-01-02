@@ -450,3 +450,72 @@ test('a field left after input loses its message, also when no change came', asy
     page.act('quantity', 'input', 'focusout');
     assert.deepEqual([page.line('quantity'), page.line('name')], ['', BOTH.name]);
 });
+
+/** What a framework does when it draws the inside of the form anew. */
+function redraw(page, ...trees) {
+    page.form.replaceChildren(...trees.map((tree) => build(page.document, tree)));
+    page.form.elements.forEach(dress);
+}
+
+const linesOf = (page) => page.form.querySelectorAll('.dp-form-status');
+const SEND_BUTTON = ['button', { id: 'send', type: 'submit' }, 'Send'];
+
+test("a redraw that takes the form's line away while it sends gets one new line", async (t) => {
+    const page = refusingPage(t);
+    page.press();
+    redraw(page, ...ORDER, SEND_BUTTON);
+    await page.refuse({ errors: BOTH, message: 'Sold out.' });
+    assert.equal(linesOf(page).length, 1);
+    assert.equal(page.status(), `Sold out. ${SUMMARY}`);
+});
+
+test('a button drawn anew from the busy one is not left busy, and the form sends again', async (t) => {
+    let sends = 0;
+    const page = refusingPage(t, { sending: () => sends++ });
+    page.press();
+    redraw(page, ...ORDER, ['button', { id: 'send', type: 'submit', 'data-dp-busy': '', 'aria-disabled': 'true' }, 'Send']);
+    await page.refuse({ errors: BOTH });
+    assert.deepEqual([page.find('#send').hasAttribute('data-dp-busy'), page.find('#send').hasAttribute('aria-disabled')], [false, false]);
+    page.press();
+    assert.equal(sends, 2);
+});
+
+test("fields drawn anew while the form sends get the server's messages, and still are checked", async (t) => {
+    const page = refusingPage(t);
+    page.press();
+    redraw(page, ...ORDER, SEND_BUTTON);
+    const drawn = page.control('name');
+    await page.refuse({ errors: BOTH });
+    assert.equal(page.control('name'), drawn);
+    assert.deepEqual([page.line('name'), page.line('quantity')], [BOTH.name, BOTH.quantity]);
+    assert.equal(page.form.noValidate, true);
+    page.control('name').setAttribute('data-wrong', '');
+    page.press();
+    assert.equal(page.form.dataset.dpState, 'invalid');
+    assert.notEqual(page.line('name'), '');
+});
+
+test('a form taken off the page while it sends is left alone: nothing thrown, read out or focused', async (t) => {
+    const page = refusingPage(t);
+    page.find('#send').focus();
+    page.press();
+    await page.heard();
+    const before = page.document.activeElement;
+    page.form.remove();
+    await page.refuse({ errors: BOTH, message: 'Sold out.' });
+    assert.equal(await page.heard(), 'Sending');
+    assert.equal(page.document.activeElement, before);
+    assert.equal(page.form.dataset.dpState, 'error', 'back on the page, it sends again');
+});
+
+test("typing after a redraw keeps the summary in the new line, so it doesn't get stuck", async (t) => {
+    const page = refusingPage(t);
+    page.press();
+    redraw(page, ...ORDER, SEND_BUTTON);
+    await page.refuse({ errors: BOTH });
+    for (const name of ['name', 'quantity']) {
+        assert.notEqual(page.status(), '');
+        page.act(name, 'input', 'change');
+    }
+    assert.equal(page.status(), '');
+});

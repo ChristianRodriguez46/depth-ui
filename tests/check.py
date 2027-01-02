@@ -1062,6 +1062,30 @@ def form_field_errors_go_without_a_mouseup(browser):
     page.context.close()
 
 
+def form_survives_a_redraw(browser):
+    # a framework draws the inside of the form anew while it sends
+    page = order_page(browser)
+    page.get_by_role("button", name="Send").click()
+    page.evaluate("() => { const form = document.querySelector('form'); form.innerHTML = form.innerHTML; }")
+    found = refuse_order(page, BOTH_WRONG)
+    lines = page.locator("form .dp-form-status").count()
+    busy = page.locator("form [data-dp-busy], form [aria-disabled]").count()
+    check("form redraw: one form line with the summary, the messages at the new fields, no button left busy",
+          lines == 1 and found["form"] == BOTH_SUMMARY and found["name"] and found["focus"] == "name" and not busy, (lines, busy, found))
+    page.context.close()
+
+    page = order_page(browser)
+    page.get_by_role("button", name="Send").click()
+    page.evaluate("() => { document.body.tabIndex = -1; document.querySelector('form').remove(); window.said.splice(0); }")
+    page.wait_for_function("typeof window.refuse === 'function'")
+    page.evaluate("(cause) => window.refuse(cause)", BOTH_WRONG)
+    page.wait_for_timeout(300)
+    found = page.evaluate("[window.said.filter(Boolean), document.activeElement.localName]")
+    check("form redraw: a form taken off the page while it sends is not read out and moves no focus",
+          found == [[], "body"] and not page.problems, (found, page.problems))
+    page.context.close()
+
+
 def form_keeps_a_draft(browser):
     page = open_page(browser, SHOP, 375, 500, reduced_motion="reduce")
     page.evaluate("""async () => {
@@ -1180,6 +1204,7 @@ def forms(browser):
     form_field_errors_go_on_change(browser)
     form_follows_a_waiting_visitor(browser)
     form_field_errors_go_without_a_mouseup(browser)
+    form_survives_a_redraw(browser)
     form_field_errors_reach_every_kind(browser)
     form_docs_server_answer(browser)
     form_keeps_a_draft(browser)
