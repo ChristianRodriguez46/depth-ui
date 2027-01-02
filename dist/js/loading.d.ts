@@ -138,14 +138,15 @@ export type FillOptions<T = any> = {
  * the new content is on its way: it is only marked busy, with no skeleton and no
  * "Loading". When the new content comes, focus goes to the element of the same
  * id, what the visitor was reading stays where it is, and it is read out only
- * when the number of items changed. When it fails, the old content stays, the
+ * when the number of items changed, which a list the server wrote doesn't have
+ * on its first such load. When it fails, the old content stays, the
  * region keeps its state, and dp:state says 'error' with what was thrown. The
  * first load, and one after an error, go as without keep. The content is
  * replaced, so don't use keep around fields someone is filling in.
  * @template [T=any] What source gives back.
  * @example dp.fill(region, { name: 'the menu', source: (signal) => dp.fetchJson('menu.json', signal), skeleton: () => dp.skeletons.list(8), render: (items) => items.map((item) => item.name) })
  * @example dp.fill(region, { source: async () => 'Hello', render: () => dp.html('<p>My own <b>HTML</b></p>') })
- * @example async function load() { await dp.fill(region, { source, render, keep: true }); setTimeout(load, 30000); } // stays up to date
+ * @example let next; async function load() { await dp.fill(region, { source, render, keep: true }); clearTimeout(next); next = setTimeout(load, 30000); } // stays up to date
  * @param {HTMLElement} region - An element with data-dp-region.
  * @param {FillOptions<T>} options - What to load and how to show it. Only source is needed.
  * @returns {Promise<void>} Done when the content, the empty state or the error state is showing. A failed load doesn't reject: the region shows its error state, with Try again, or with keep what it had.

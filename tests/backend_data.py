@@ -123,7 +123,7 @@ SITUATIONS = [
     situation("files", "Three files", "201 for each file", "one message, from \"Uploading 1 of 3\" to \"Uploaded\"",
               [SENTENCES["uploading"].format(number=1, count=3), f"Done: {SENTENCES['uploaded']}"],
               "() => [...document.querySelectorAll('.dp-toasts .dp-toast-text')].map((text) => text.textContent).join() === 'Done: Uploaded'",
-              part="list", press="upload-three"),
+              part="list", press="upload-three", wish="wait=400"),
     situation("eight", "It fails eight times", "500 each time", "one message, not eight, read once",
               [f"Error: {SENTENCES['not_uploaded']}"],
               "() => document.querySelectorAll('.dp-toasts .dp-toast').length === 1",

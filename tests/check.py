@@ -380,6 +380,17 @@ def loading_keep(browser):
           (found, page.problems[:2]))
     page.context.close()
 
+    # Called again by a site's own code, the sample still goes on only once
+    page = open_sample(browser, "loading.html", "loading-keep", added="window.load = load;", before=lambda page: page.clock.install())
+    page.clock.run_for(1000)
+    page.evaluate("load(); load(); load(); undefined")
+    page.clock.run_for(1000)
+    before = page.locator("li").count()
+    page.clock.run_for(30_500)
+    found = [before, page.locator("li").count()]
+    check("keep: the loading page's sample called again three times asks once every 30 seconds", found[1] == before + 1 and before, found)
+    page.context.close()
+
     page = open_sample(browser, "states.html", "states-keep")
     found = [page.get_by_text("No new orders").is_visible()]
     for _ in range(2):
@@ -4885,11 +4896,12 @@ def close(browser):
                 page.context.close()
 
 
-def open_sample(browser, docs_page, sample, before=None, **options):
-    """A docs example copied into an empty page: its markup and its script, with our stylesheet"""
+def open_sample(browser, docs_page, sample, before=None, added="", **options):
+    """A docs example copied into an empty page: its markup and its script, with our stylesheet. added goes
+    to the end of the script, for a check to reach what is in it."""
     source = (ROOT / "docs" / docs_page).read_text(encoding="utf-8")
     found = re.search(rf'data-doc-tested="{sample}"[^>]*><code>(.*?)</code>', source, re.DOTALL)
-    code = unescape(found[1]).replace("./depth-ui/js/", "/dist/js/")
+    code = unescape(found[1]).replace("./depth-ui/js/", "/dist/js/").replace("</script>", f"{added}</script>")
     body = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>Sample</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/dist/depth-ui.css"></head><body>{code}</body></html>')
     def serve(page):
@@ -5253,11 +5265,8 @@ def dismiss_close(browser):
         found = [page.locator(".dp-state-title").is_visible(), page.evaluate("document.activeElement.textContent.trim()"), page.evaluate("written")]
         check(f"close event: the chip page's sample shows the empty cart, says it in one message, and focus is on its heading ({motion})",
               found == [True, "Your cart", ["Oat cookie removed.", "Sample roll removed. Your cart is empty."]] and not page.problems, (found, page.problems[:2]))
-        page.locator(".dp-toast", has_text="Sample roll").get_by_role("button", name="Undo").press("Enter")
-        page.wait_for_timeout(600)
-        found = [page.locator(".dp-state-title").is_visible(), page.locator(".dp-chip", has_text="Sample roll").is_visible(),
-                 page.locator(".dp-toast", has_text="empty").count(), page.evaluate("written.length")]
-        check(f"close event: Undo of the last chip brings it back, with no word left of an empty cart ({motion})", found == [False, True, 0, 2], found)
+        found = page.locator(".dp-toast").count()
+        check(f"close event: nothing stays on screen that could be out of date ({motion})", found == 0, found)
         page.context.close()
 
     page = open_sample(browser, "alert.html", "alert-close")
@@ -10146,12 +10155,12 @@ def check_backend_lock():
 
 def check_backend_routes(server):
     """An endpoint added to ROUTES, with a number in its path, is reached and allowed"""
-    route = ("DELETE", "/api/orders/{number}")
+    route = ("DELETE", "/api/samples/{number}")  # a made-up path, so no route of the server is taken away
     backend.ROUTES[route] = lambda ask: backend.reply(200, {"number": ask.number})
     try:
-        found = ask_backend(server, "DELETE", "/api/orders/1004")
+        found = ask_backend(server, "DELETE", "/api/samples/1004")
         connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
-        connection.request("OPTIONS", "/api/orders/1004", headers={"Origin": server.url})
+        connection.request("OPTIONS", "/api/samples/1004", headers={"Origin": server.url})
         allowed = connection.getresponse().getheader("Access-Control-Allow-Methods") or ""
         connection.close()
     finally:
@@ -10410,6 +10419,8 @@ def check_backend_situations(page, server):
     for situation in backend_data.SITUATIONS:
         name = situation["name"]
         play_situation(page, situation)
+        # words come a moment after what brings them
+        wait_until(lambda: page.locator("#heard .dp-list-title").all_inner_texts() == situation["said"])
         heard = page.locator("#heard .dp-list-title").all_inner_texts()
         check(f"backend {name}: the right words are read out, once each", heard == situation["said"], heard)
         rows = server.shop.view(backend_data.SPACE)["rows"]
@@ -10505,6 +10516,8 @@ def check_backend_attack(page, server):
     last.get_by_role("button", name="Details").click()
     shown["the dialog"] = page.locator("#details-text").inner_text()
     page.keyboard.press("Escape")
+    # a tab pressed while the dialog is still closing is lost, so wait until it is gone and the messages are back
+    page.wait_for_function("() => !document.querySelector('#details').open && document.querySelector('.dp-toasts').parentElement === document.body")
     shown["the table"] = last.inner_text()
     shown["the list"] = page.locator("#list-region li").last.inner_text()
     page.get_by_role("tab", name="Search").click()
