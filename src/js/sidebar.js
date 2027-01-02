@@ -101,12 +101,29 @@ export function restoreSidebar(sidebar) {
     matchButtons(sidebar);
 }
 
+/* The Back button can bring a page back as it was left, before a choice made since on another page */
+function restoreAgain(event) {
+    if (event.persisted) {
+        for (const sidebar of document.querySelectorAll('.dp-sidebar[data-dp-remember]')) {
+            restored.delete(sidebar);
+            restoreSidebar(sidebar);
+        }
+    }
+}
+
 /**
  * Makes every button with data-dp-sidebar-toggle collapse and expand the
  * .dp-sidebar around it. One listener covers buttons added later too. The
  * sidebar sends dp:state, and its choice is kept when it has data-dp-remember.
- * @returns {void}
+ * A page the Back button brings back takes the choice made since.
+ * @returns {() => void} Stops both.
+ * @example const stop = startSidebar();
  */
 export function startSidebar() {
     document.addEventListener('click', toggleSidebar);
+    addEventListener('pageshow', restoreAgain);
+    return () => {
+        document.removeEventListener('click', toggleSidebar);
+        removeEventListener('pageshow', restoreAgain);
+    };
 }

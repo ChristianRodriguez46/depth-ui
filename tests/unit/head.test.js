@@ -185,3 +185,28 @@ test('head.js works with storage blocked', () => {
     const page = readPage({}, { blocked: true });
     assert.equal(page.arrive({ 'data-dp-remember': 'main' }).hasAttribute('data-dp-collapsed'), false);
 });
+
+test('head.js loaded after the page was read puts the sidebars back at once, and watches nothing', () => {
+    const document = Object.assign(fakePage(), { readyState: 'complete' });
+    const sidebar = build(document, ['aside', { class: 'dp-sidebar', 'data-dp-remember': 'main' }]);
+    document.body.append(sidebar);
+    const localStorage = new FakeStorage();
+    localStorage.setItem('depth-ui-sidebar:main', 'collapsed');
+    let watched = 0;
+    class Observer {
+        observe() {
+            watched += 1;
+        }
+    }
+    vm.runInNewContext(script, { window: {}, localStorage, document, MutationObserver: Observer });
+    assert.deepEqual([sidebar.hasAttribute('data-dp-collapsed'), watched], [true, 0]);
+});
+
+test('head.js does not write over a change the page makes later, while it is still read', () => {
+    const page = readPage({ 'depth-ui-sidebar:main': 'collapsed' });
+    const sidebar = page.arrive({ 'data-dp-remember': 'main' });
+    sidebar.removeAttribute('data-dp-collapsed');
+    page.arrive({});
+    page.finish();
+    assert.equal(sidebar.hasAttribute('data-dp-collapsed'), false);
+});

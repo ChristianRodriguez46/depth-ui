@@ -72,7 +72,6 @@
         var watcher = new MutationObserver(putBackAll);
         watcher.observe(root, { childList: true, subtree: true });
         document.addEventListener('DOMContentLoaded', function () {
-            putBackAll();
             watcher.disconnect();
         });
     } else {

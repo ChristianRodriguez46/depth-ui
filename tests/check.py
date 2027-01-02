@@ -5318,6 +5318,19 @@ def sidebar_memory(browser):
     check("sidebar: without head.js dp.start() puts it back with no motion",
           len(looks) == 2 and int(looks[-1].split()[0]) < 80 and not moved and expanded == "false", (looks, frames, shift, moved, expanded))
 
+    page = open_sample(browser, "sidebar.html", "sidebar-remember", reduced_motion="no-preference")
+    page.wait_for_timeout(300)
+    found = page.evaluate("""() => {
+        const side = document.querySelector('.dp-sidebar'), heard = [], moved = [];
+        side.addEventListener('dp:state', () => heard.push(1));
+        addEventListener('transitionrun', (event) => side.contains(event.target) && moved.push(event.propertyName), true);
+        localStorage.setItem('depth-ui-sidebar:main', 'collapsed'); // chosen on the next page
+        dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+        return new Promise((done) => setTimeout(() => done([side.hasAttribute('data-dp-collapsed'), side.querySelector('button').getAttribute('aria-expanded'), heard.length, moved]), 300));
+    }""")
+    check("sidebar: a page the Back button brings back takes the choice made since, with no motion and no word", found == [True, "false", 0, []], found)
+    page.context.close()
+
     page = open_sample(browser, "sidebar.html", "sidebar-remember")
     page.get_by_role("button", name="Sidebar").click()
     found = page.evaluate("""async () => {

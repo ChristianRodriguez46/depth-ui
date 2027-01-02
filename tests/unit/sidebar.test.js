@@ -4,8 +4,14 @@ import assert from 'node:assert/strict';
 import { build, fakePage } from './dom.js';
 
 const document = fakePage();
+/* The window's events, to send the one the Back button brings */
+const shown = new EventTarget();
+globalThis.addEventListener = shown.addEventListener.bind(shown);
+globalThis.removeEventListener = shown.removeEventListener.bind(shown);
 const { startSidebar, restoreSidebar } = await import('../../src/js/sidebar.js');
 startSidebar();
+
+const pageshow = (persisted) => shown.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));
 
 const saved = new Map();
 let isBlocked = false;
@@ -141,3 +147,41 @@ for (const [what, block] of [
         assert.deepEqual([looks(part), part.heard.length], [[true, 'false'], 1]);
     });
 }
+
+test('a page brought back by the Back button takes the choice made since, without a word', () => {
+    const part = addSidebar({ 'data-dp-remember': 'main' });
+    restoreSidebar(part.sidebar);
+    saved.set('depth-ui-sidebar:main', 'collapsed');
+    pageshow(false);
+    assert.deepEqual(looks(part), [false, 'true'], 'a page just loaded is put back already');
+    pageshow(true);
+    assert.deepEqual([looks(part), part.heard], [[true, 'false'], []]);
+    assert.equal(part.sidebar.hasAttribute('data-dp-restoring'), false);
+});
+
+test('what startSidebar() gives back stops it', () => {
+    const stop = startSidebar();
+    stop();
+    const part = addSidebar({ 'data-dp-remember': 'main' });
+    saved.set('depth-ui-sidebar:main', 'collapsed');
+    click(part.button);
+    pageshow(true);
+    assert.deepEqual(looks(part), [false, 'true']);
+    startSidebar(); // the other tests go on with it
+});
+
+test('the sidebar says it changed once its button matches and the choice is kept', () => {
+    const part = addSidebar({ 'data-dp-remember': 'main' });
+    const found = [];
+    part.sidebar.addEventListener('dp:state', () => found.push([part.button.getAttribute('aria-expanded'), saved.get('depth-ui-sidebar:main')]));
+    click(part.button);
+    assert.deepEqual(found, [['false', 'collapsed']]);
+});
+
+test('the button of a sidebar inside a sidebar changes its own sidebar only', () => {
+    const outer = addSidebar();
+    const inner = addSidebar();
+    outer.sidebar.append(inner.sidebar);
+    click(inner.button);
+    assert.deepEqual([looks(inner), isCollapsed(outer.sidebar), outer.button.getAttribute('aria-expanded')], [[true, 'false'], false, 'true']);
+});

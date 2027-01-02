@@ -14,7 +14,7 @@ For pages that update from 0.7.
 
 ### New
 
-- `data-dp-remember` on a sidebar keeps the visitor's collapsed or open choice in the browser, and `head.js` puts it back before the first paint. The sidebar sends `dp:state` when the visitor changes it.
+- `data-dp-remember` on a sidebar keeps the visitor's collapsed or open choice in the browser, `head.js` puts it back before the first paint, and a page the Back button brings back takes it too. The sidebar sends `dp:state` when the visitor changes it.
 - `dp:state` from a loading region says what it shows now: `loading`, `ready` with the `count`, `empty`, or `error` with what was thrown. A `count` that throws now shows the error state without showing ready first.
 - `dp:close`: an alert, a chip or anything else closed by `data-dp-dismiss` or `dp.hide()` says so once it is gone, with `'close'` or `'code'` as `detail.reason`.
 - The JavaScript reference has a table of all events.
