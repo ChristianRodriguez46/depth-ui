@@ -117,6 +117,23 @@ function markScrolled(box) {
 }
 
 /**
+ * Waits until nothing scrolls box any more, 1 second at most: a swap would stop
+ * a smooth scroll part way. Timers, as frames stop in a hidden tab.
+ * @param {HTMLElement} box
+ * @returns {Promise<void>}
+ */
+export async function waitForStill(box) {
+    const scroller = findScroller(box);
+    const readPlace = () => `${scroller?.scrollTop} ${box.scrollTop}`;
+    const until = Date.now() + 1000;
+    let place;
+    do {
+        place = readPlace();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    } while (readPlace() !== place && Date.now() < until);
+}
+
+/**
  * Runs swap, which changes what box shows, and holds the visitor's place.
  * @param {HTMLElement} region - box, and what shows instead of it, such as an empty message.
  * @param {HTMLElement} box

@@ -19,7 +19,7 @@ import { announce } from './status.js';
 import { describeValue } from './describe-value.js';
 import { sendState } from './state-event.js';
 import { setUpContent } from './content-setup.js';
-import { swapKeepingPlace } from './keep-place.js';
+import { swapKeepingPlace, waitForStill } from './keep-place.js';
 
 const runs = new WeakMap(); // region -> its newest request, so an old answer can't win
 /* Regions that said "Loading" and have not said how it ended, also when a newer load took over */
@@ -498,6 +498,12 @@ export async function fill(region, options) {
             return;
         }
         const box = contentOf(region);
+        if (isKept) {
+            await waitForStill(box);
+            if (run.signal.aborted) {
+                return; // a newer load took over while the page was moving
+            }
+        }
         // undefined for content that something else put there
         const itemsBefore = region.dataset.dpRegion === 'empty' ? 0 : shownCounts.get(region);
         /* Shows the new content, and says whether focus was in the old one */

@@ -282,6 +282,32 @@ def loading_keep(browser):
         check(f"keep: what is read stays in place with {what}", abs(found[0] - found[1]) <= 1, found)
         page.context.close()
 
+    # New rows that arrive while the page is still on its way somewhere
+    for how, mark, what in (("scrollTo({ top: 1500 })", "#row-30", "a smooth scroll"),
+                            ("document.querySelector('a').click()", "#below", "a click on a link to a place on the page")):
+        page = ready(css="html { scroll-behavior: smooth }")
+        page.evaluate("document.body.insertAdjacentHTML('afterbegin', '<a href=\"#below\">Below the list</a>')")
+        found = page.evaluate("""async ({ how, mark }) => {
+            const rest = () => new Promise((resolve) => {
+                let at;
+                const look = () => (scrollY === at ? resolve() : ((at = scrollY), setTimeout(look, 300)));
+                setTimeout(look, 300);
+            });
+            const place = () => Math.round(document.querySelector(mark).getBoundingClientRect().top);
+            // where the mark ends up when nothing arrives on the way
+            (0, eval)(how);
+            await rest();
+            const goal = place();
+            scrollTo({ top: 0, behavior: 'instant' });
+            (0, eval)(how);
+            while (scrollY < 600) await new Promise(requestAnimationFrame); // the scroll is well under way
+            await load([101, 102, 103, ...range(1, 40)]);
+            await rest();
+            return [goal, place(), Math.round(scrollY)];
+        }""", {"how": how, "mark": mark})
+        check(f"keep: new rows don't stop {what} part way", abs(found[1] - found[0]) <= 2 and found[2] > 500, found)
+        page.context.close()
+
     # Focus in the empty message, which goes when rows arrive
     empty_shell = ('<section data-dp-region id="list"><div data-dp-when="empty"><button type="button">Check again</button>'
                    '<button type="button" id="remove-2">Same</button></div><ul class="dp-list" data-dp-content></ul></section>')

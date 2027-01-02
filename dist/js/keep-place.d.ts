@@ -1,4 +1,11 @@
 /**
+ * Waits until nothing scrolls box any more, 1 second at most: a swap would stop
+ * a smooth scroll part way. Timers, as frames stop in a hidden tab.
+ * @param {HTMLElement} box
+ * @returns {Promise<void>}
+ */
+export declare function waitForStill(box: HTMLElement): Promise<void>;
+/**
  * Runs swap, which changes what box shows, and holds the visitor's place.
  * @param {HTMLElement} region - box, and what shows instead of it, such as an empty message.
  * @param {HTMLElement} box
