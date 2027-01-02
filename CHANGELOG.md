@@ -57,6 +57,7 @@ For pages that update from 0.7.
 - The navigation marks the link of the section in view also when its id has an accent, a space or another letter that addresses write differently, such as `#café`. It never did. Tabs find such a section too when its id has a `%` of its own.
 - Firefox no longer warns in the console about a navigation link to `#`.
 - A tab that links to just `#` stays a link. It took the first section without an id as its panel.
+- What is closed with the mouse or by touch is read out in every browser: an alert's `data-dp-dismiss` button, and the `said` of `dp.hide()`. Safari gives a pressed button no focus, so a screen reader heard nothing there. The same goes for "Finished loading" after a press on "Try again". Tested in Safari's engine, WebKit, not yet on a Mac or an iPhone.
 
 ## 0.7.1 (2027-01-01)
 

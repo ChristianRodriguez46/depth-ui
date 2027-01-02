@@ -1,3 +1,5 @@
+/** What a visitor can move to or press */
+export declare const TAB_STOPS = "a[href], button, input, select, textarea, summary, [tabindex]";
 /**
  * How focus is to move on from held. A control that showed no focus ring was
  * clicked, and the page must not scroll under the pointer. Read this while held
@@ -25,13 +27,14 @@ export declare function returnFocus(place: HTMLElement[], how: FocusOptions): bo
 /**
  * Focus is about to go away with the element. It goes to a neighbor in the
  * set, else to what holds the set, else to a spot where the element was.
+ * Where focus wasn't inside, nothing moves and the words are only read out.
  * @param {Element} element - What is being hidden.
- * @param {HTMLElement} held - The control inside it with focus.
+ * @param {HTMLElement | null} held - The control inside it with focus.
  * @param {string} said - What a screen reader hears. Nothing if empty.
  * @param {FocusOptions} how - From chooseFocusOptions().
  * @returns {void}
  */
-export declare function moveFocusOn(element: Element, held: HTMLElement, said: string, how: FocusOptions): void;
+export declare function moveFocusOn(element: Element, held: HTMLElement | null, said: string, how: FocusOptions): void;
 /**
  * A dialog or popover is closed, not hidden: a hidden modal would leave the
  * whole page unusable. The browser gives focus back where it can.

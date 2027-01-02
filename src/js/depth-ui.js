@@ -21,6 +21,7 @@ import { startFields } from './field.js';
 import { startTables } from './table.js';
 import { addSettingsPanel } from './panel.js';
 import { startDialogs, revealDismiss } from './dialog.js';
+import { startPresses } from './last-press.js';
 import { startSidebar, restoreSidebar } from './sidebar.js';
 import { startTabFocus } from './tab-focus.js';
 import { describeValue } from './describe-value.js';
@@ -86,6 +87,7 @@ export function start(options = {}) {
     started = true;
     startSettings();
     startStatus();
+    startPresses();
     startDialogs();
     startSidebar();
     startMenu();

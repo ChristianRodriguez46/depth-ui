@@ -16,6 +16,7 @@
    The skeleton shows only when the wait is longer than --dp-skeleton-delay,
    and goes the moment the content is there. Nothing is held back on purpose. */
 import { announce } from './status.js';
+import { isVisitorIn } from './last-press.js';
 import { describeValue } from './describe-value.js';
 import { sendState } from './state-event.js';
 import { setUpContent } from './content-setup.js';
@@ -460,6 +461,7 @@ export async function fill(region, options) {
     const isKept = keep === true && ['ready', 'empty'].includes(region.dataset.dpRegion);
     // what is kept stays usable, so where focus is counts when the new content comes
     let hadFocus = !isKept && region.contains(document.activeElement);
+    const wasAsked = isVisitorIn(region); // such as with Try again
     if (isKept) {
         region.setAttribute('aria-busy', 'true');
     } else {
@@ -536,7 +538,7 @@ export async function fill(region, options) {
             }
             shownCounts.set(region, items);
             ending = { state: 'ready', count: items };
-            const isNews = isKept ? itemsBefore !== undefined && itemsBefore !== items : hadFocus;
+            const isNews = isKept ? itemsBefore !== undefined && itemsBefore !== items : wasAsked;
             if (saidLoading.has(region) || isNews) {
                 announce(`Finished loading ${name}${items > 1 ? `, ${items} items` : ''}`);
             }

@@ -18,7 +18,7 @@ Where everything is.
 | Everything Rendered adds | `src/css/rendered.css`, `src/js/rendered.js`, `src/js/effects/` |
 | The names a page imports (`import * as dp`) | `src/js/depth-ui.js` |
 | Skeletons and loading states | `src/css/components/skeleton.css`, `src/js/loading.js`, `src/js/skeletons.js` |
-| Hiding with motion, and where focus goes after | `src/js/motion.js`, `src/js/hide-focus.js` |
+| Hiding with motion, and where focus goes after | `src/js/motion.js`, `src/js/hide-focus.js`, `src/js/last-press.js` |
 | Form checks and states | `src/js/form.js` |
 | A server's messages at the fields | `src/js/server-messages.js` (what `fieldErrors` gives, and the record of it) |
 | What the console says about a value or an option | `src/js/dev-messages.js` |
