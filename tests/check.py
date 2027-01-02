@@ -671,6 +671,25 @@ def form_shows_server_words(browser):
     page.context.close()
 
 
+def form_wraps_long_message(browser):
+    for text in ("100%", "200%"):
+        page = open_page(browser, SHOP, 320, reduced_motion="reduce")
+        page.evaluate("""async (text) => {
+            const dp = await import('/dist/js/depth-ui.js');
+            document.documentElement.style.fontSize = text;
+            const word = 'Cardamom'.repeat(12);
+            document.body.innerHTML = `<main><form class="dp-form"><div class="dp-field"><label class="dp-field-label" for="code">Code</label>
+                <input class="dp-input" id="code" required data-dp-missing="${word}"></div>
+                <button type="submit" class="dp-button">Send</button></form></main>`;
+            dp.enhanceForm(document.querySelector('form'));
+        }""", text)
+        page.get_by_role("button", name="Send").click()
+        found = page.evaluate("""() => [document.documentElement.scrollWidth, innerWidth,
+            Math.round(document.querySelector('form').scrollWidth - document.querySelector('form').clientWidth)]""")
+        check(f"form: a long word in a field's message wraps at 320 px with {text} text", found[0] <= found[1] and found[2] <= 0, found)
+        page.context.close()
+
+
 def form_follows_outside_field(browser):
     page = open_page(browser, SHOP, reduced_motion="reduce")
     page.evaluate("""async () => {
@@ -850,6 +869,7 @@ def forms(browser):
     form_shows_server_words(browser)
     form_follows_outside_field(browser)
     form_opens_folds(browser)
+    form_wraps_long_message(browser)
     form_keeps_a_draft(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus

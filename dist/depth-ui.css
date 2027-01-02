@@ -2139,6 +2139,7 @@ textarea.dp-input {
 /* The space for an error is not kept free, so the form is not full of gaps;
    the message appears under its own field only. */
 .dp-field-error {
+    overflow-wrap: anywhere; /* as the form's status has it: a long word would widen the form */
     display: flex;
     gap: 0.5em;
     font-size: max(1rem, var(--dp-step-s));
