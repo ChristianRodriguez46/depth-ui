@@ -178,7 +178,11 @@ function reachFirst(wrong) {
         openAround(control);
         return control.checkVisibility?.() ?? true;
     };
-    return wrong.find(isReached) ?? wrong[0];
+    const reached = wrong.find(isReached);
+    if (!reached) {
+        openAround(wrong[0]); // none can be shown, so the page ends on the tab of the first one
+    }
+    return reached ?? wrong[0];
 }
 
 /** @param {HTMLElement} field @returns {HTMLElement} The field's one message line, made as its last part if it has none. */

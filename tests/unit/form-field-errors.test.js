@@ -544,3 +544,17 @@ test('a mistyped option is answered with the nearest name, not the first one clo
         '[depth-ui] enhanceForm() has no option "fieldErors". Did you mean fieldErrors?'
     ]);
 });
+
+test('when no wrong control can be shown, the page ends on the tab of the first one', (t) => {
+    const panel = (content) => ['div', { class: 'dp-tabs-panel', hidden: '' }, content];
+    const page = refusingPage(t, { fields: ORDER.map(panel) });
+    const asked = [];
+    for (const name of ['name', 'quantity']) {
+        const control = page.control(name);
+        control.setAttribute('data-wrong', '');
+        control.checkVisibility = () => false;
+        control.addEventListener('beforematch', () => asked.push(name));
+    }
+    page.press();
+    assert.deepEqual(asked, ['name', 'quantity', 'name']);
+});
