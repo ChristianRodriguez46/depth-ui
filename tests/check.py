@@ -974,18 +974,37 @@ def form_keeps_place_on_late_answer(browser):
     check("form fields: an answer changed since the press gets no message", found["quantity"] == "" and found["name"] and found["focus"] == "quantity", found)
     page.context.close()
 
-    page = order_page(browser)
-    page.evaluate("""() => { const form = document.querySelector('form');
+
+def form_in_closing_dialog(browser):
+    """The server refuses after the visitor has closed the dialog with the form, or while it is still leaving"""
+    put_in_dialog = """() => { const form = document.querySelector('form');
         const dialog = Object.assign(document.createElement('dialog'), { className: 'dp-dialog' });
-        form.replaceWith(dialog); dialog.append(form); dialog.showModal(); }""")
+        form.replaceWith(dialog); dialog.append(form); dialog.showModal(); }"""
+    page = order_page(browser)
+    page.evaluate(put_in_dialog)
     page.get_by_role("button", name="Send").click()
     page.keyboard.press("Escape")
-    page.wait_for_timeout(200)
+    # It closes once its motion is over, and only then does focus have its place
+    page.wait_for_function("!document.querySelector('dialog').open && document.activeElement !== document.body")
     before = page.evaluate("document.activeElement.localName")
     found = refuse_order(page, BOTH_WRONG)
     is_open = page.evaluate("document.querySelector('dialog').open")
     check("form fields: a dialog closed meanwhile stays closed, focus stays, and the words wait in it",
           not is_open and found["focus"] == before and found["form"] == BOTH_SUMMARY and found["name"], (is_open, before, found))
+    page.context.close()
+
+    page = order_page(browser)
+    page.evaluate(put_in_dialog)
+    page.get_by_role("button", name="Send").click()
+    page.wait_for_function("typeof window.refuse === 'function'")
+    page.evaluate("""async (cause) => { const dp = await import('/dist/js/depth-ui.js');
+        dp.hide(document.querySelector('dialog')); window.refuse(cause); }""", ONE_WRONG)
+    page.wait_for_function("!document.querySelector('dialog').open")
+    page.wait_for_timeout(300)
+    found = page.evaluate(ANSWERED)
+    line = "1 answer needs a look: How many."
+    check("form fields: an answer that comes while its dialog closes names the field, and is read out",
+          found["form"] == line and found["heard"] == [f"{line} Order 1 to 6 at a time."], found)
     page.context.close()
 
 
@@ -1342,6 +1361,7 @@ def forms(browser):
     form_wraps_long_message(browser)
     form_shows_field_errors(browser)
     form_keeps_place_on_late_answer(browser)
+    form_in_closing_dialog(browser)
     form_field_errors_go_on_change(browser)
     form_follows_a_waiting_visitor(browser)
     form_field_errors_go_without_a_mouseup(browser)
@@ -9433,6 +9453,14 @@ def tooltip(browser):
     shows = lambda key: page.locator(f"#{key}").is_visible()
     button, words = page.get_by_role("button", name="Save", exact=True), page.locator("#on-button")
     check("tooltip: hidden until asked for", not page.locator(".dp-tooltip:visible").count())
+    # Firefox puts a warning in the site's console for an empty id, and most controls have only one of the two attributes
+    page.evaluate("""() => { window.emptyIds = 0; const find = document.getElementById;
+        document.getElementById = function (id) { if (!id) window.emptyIds += 1; return find.call(this, id); }; }""")
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    check("tooltip: it looks for no element without an id", page.evaluate("window.emptyIds") == 0, page.evaluate("window.emptyIds"))
+    page.mouse.move(900, 700)
+    page.wait_for_timeout(400)
     check("tooltip: it is the icon button's name, also while hidden", page.get_by_role("button", name="Bold", exact=True).count() == 1)
     check("tooltip: it is the button's description, also while hidden", page.get_by_role("button", name="Save", description="Keeps a draft").count() == 1)
 

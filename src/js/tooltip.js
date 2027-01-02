@@ -26,6 +26,7 @@ function findPair(element) {
     const ids = `${control.getAttribute('aria-describedby') ?? ''} ${control.getAttribute('aria-labelledby') ?? ''}`;
     const tooltip = ids
         .split(/\s+/)
+        .filter(Boolean)
         .map((id) => control.ownerDocument.getElementById(id))
         .find((found) => found?.classList.contains('dp-tooltip'));
     return tooltip && 'showPopover' in tooltip ? { control, tooltip } : null;
