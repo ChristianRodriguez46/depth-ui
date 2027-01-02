@@ -925,6 +925,34 @@ def form_field_errors_reach_every_kind(browser):
     page.context.close()
 
 
+def form_docs_server_answer(browser):
+    """The example on the form page works in the page, and copied into an empty one without a server"""
+    docs = open_page(browser, "docs/form.html", reduced_motion="reduce", expect_errors=True)
+    example = docs.locator('[data-doc-example="server-answer"]')
+    copied = example.locator("[data-doc-code] code").inner_text() + example.locator('[aria-label^="JavaScript code"] code').first.inner_text()
+    # the example loads the library from the CDN; here it is the one just built
+    copied = copied.replace("https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist", BASE + "dist")
+    empty = open_page(browser, SHOP, reduced_motion="reduce", expect_errors=True)
+    empty.route("**/copied.html", lambda route: route.fulfill(content_type="text/html", body=f'<!doctype html><html lang="en"><title>Sample</title>{copied}'))
+    empty.goto(BASE + "copied.html")
+    empty.wait_for_selector(".dp-form-status", state="attached")
+    for where, page, form in (("on the page", docs, example), ("copied into an empty page", empty, empty)):
+        send = form.get_by_role("button", name="Send the order")
+        send.click()
+        page.wait_for_function("document.querySelector('#order').dataset.dpState === 'error'")
+        found = [page.locator("#order .dp-form-status").inner_text(), page.locator("#order .dp-field-error").all_inner_texts()]
+        check(f"form docs: the server's answer shows at the fields {where}",
+              found == ["Nothing was ordered. 2 answers need a look: Name on the order, How many.",
+                        ["There is already an order under this name.", "Order 1 to 6 at a time."]], found)
+        page.locator("#order [name=quantity]").fill("2")
+        send.click()
+        page.wait_for_function("document.querySelector('#order').dataset.dpState === 'sent'")
+        said = page.locator("#order .dp-form-status").inner_text()
+        check(f"form docs: a right answer is sent {where}", said == "Order 1042 is saved.", said)
+    docs.context.close()
+    empty.context.close()
+
+
 def form_keeps_a_draft(browser):
     page = open_page(browser, SHOP, 375, 500, reduced_motion="reduce")
     page.evaluate("""async () => {
@@ -1041,6 +1069,7 @@ def forms(browser):
     form_keeps_place_on_late_answer(browser)
     form_field_errors_go_on_change(browser)
     form_field_errors_reach_every_kind(browser)
+    form_docs_server_answer(browser)
     form_keeps_a_draft(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus

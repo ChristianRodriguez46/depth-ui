@@ -411,13 +411,15 @@ const SAMPLE_FORMS = {
     'server-answer': {
         send: async (data) => {
             await wait(700);
-            if (data.get('cookie') === 'Oat') {
-                throw new Error('Refused', { cause: { message: 'The oat cookie is sold out.' } });
+            if (data.get('quantity') > 6) {
+                const errors = { name: 'There is already an order under this name.', quantity: 'Order 1 to 6 at a time.' };
+                throw new Error('Refused', { cause: { message: 'Nothing was ordered.', errors } });
             }
             return { number: 1042 };
         },
-        sent: (answer) => `Order ${answer.number} received.`,
-        failed: (error) => error.cause?.message
+        sent: (order) => `Order ${order.number} is saved.`,
+        failed: (error) => error.cause?.message,
+        fieldErrors: (error) => error.cause?.errors
     },
     'save-draft': {
         send: () => wait(700),
