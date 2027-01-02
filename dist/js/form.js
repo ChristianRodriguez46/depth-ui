@@ -456,10 +456,17 @@ export function enhanceForm(element, options = {}) {
             });
         }
     };
+    // A mask that writes the value itself keeps change from firing in WebKit, so leaving the field counts too
+    const followLeaving = (event) => {
+        if (changedNames.has(/** @type {Control} */ (event.target).name)) {
+            followChange(event);
+        }
+    };
     watchMouse(element.ownerDocument);
     const listenTo = (control) => {
         control.addEventListener('input', followAnswer); // added again, the browser still keeps one
         control.addEventListener('change', followChange);
+        control.addEventListener('focusout', followLeaving);
     };
     listenTo(element);
     // A control outside the form, with form="id", is heard on its own: its events never reach the form

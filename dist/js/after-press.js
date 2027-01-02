@@ -4,13 +4,24 @@
 
 const watchedPages = new WeakSet();
 let isMouseDown = false;
+/** @type {(() => void)[]} What runs once the press ends. */
+const waiting = [];
+
+function endPress() {
+    isMouseDown = false;
+    // a tick later, so the click of this press comes first
+    waiting.splice(0).forEach((run) => setTimeout(run));
+}
 
 /** @param {Document} page Follows whether the mouse is down, once for each page. */
 export function watchMouse(page) {
     if (!watchedPages.has(page)) {
         watchedPages.add(page);
         page.addEventListener('mousedown', () => (isMouseDown = true), true);
-        page.addEventListener('mouseup', () => (isMouseDown = false), true);
+        // A drag ends without a mouseup, and so may the press that opens a menu, as Ctrl with a click on a Mac
+        for (const end of ['mouseup', 'dragend', 'contextmenu']) {
+            page.addEventListener(end, endPress, true);
+        }
     }
 }
 
@@ -22,10 +33,9 @@ export function watchMouse(page) {
  * @returns {void}
  */
 export function afterPress(left, run) {
-    const page = left.ownerDocument;
-    if (isMouseDown && page.activeElement !== left) {
-        // a tick later, so the click of this press comes first
-        page.addEventListener('mouseup', () => setTimeout(run), { capture: true, once: true });
+    // What still has focus isn't being left, and a native popup it opened may keep the mouseup
+    if (isMouseDown && left.ownerDocument.activeElement !== left) {
+        waiting.push(run);
     } else {
         run();
     }

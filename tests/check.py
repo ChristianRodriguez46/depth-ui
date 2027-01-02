@@ -1035,6 +1035,33 @@ def form_follows_a_waiting_visitor(browser):
     page.context.close()
 
 
+def form_field_errors_go_without_a_mouseup(browser):
+    # a drag ends with dragend and no mouseup
+    page = order_page(browser, after='<a id="dragged" href="#sample" draggable="true">Drag me</a><div id="drop" style="block-size: 60px">Sample</div>')
+    send_order(page, BOTH_WRONG)
+    page.locator("#dragged").drag_to(page.locator("#drop"))
+    page.locator("#quantity").focus()
+    page.keyboard.type("1")
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(100)
+    found = page.evaluate(ANSWERED)
+    check("form fields: after a drag a message still goes on change", found["quantity"] == "", found)
+    page.context.close()
+
+    # a mask that writes the value itself keeps change from firing in WebKit
+    page = order_page(browser)
+    send_order(page, BOTH_WRONG)
+    page.evaluate("document.getElementById('quantity').addEventListener('input', (event) => (event.target.value = event.target.value.slice(0, 2)))")
+    page.locator("#quantity").focus()
+    page.keyboard.press("End")
+    page.keyboard.type("1")
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(100)
+    found = page.evaluate(ANSWERED)
+    check("form fields: a field whose mask writes the value loses its message on leaving it", found["quantity"] == "", found)
+    page.context.close()
+
+
 def form_keeps_a_draft(browser):
     page = open_page(browser, SHOP, 375, 500, reduced_motion="reduce")
     page.evaluate("""async () => {
@@ -1152,6 +1179,7 @@ def forms(browser):
     form_keeps_place_on_late_answer(browser)
     form_field_errors_go_on_change(browser)
     form_follows_a_waiting_visitor(browser)
+    form_field_errors_go_without_a_mouseup(browser)
     form_field_errors_reach_every_kind(browser)
     form_docs_server_answer(browser)
     form_keeps_a_draft(browser)

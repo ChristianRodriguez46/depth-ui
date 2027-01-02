@@ -440,3 +440,13 @@ for (const [where, isMoved, place] of [
         assert.equal(page.document.activeElement, isMoved ? page.control('name') : before);
     });
 }
+
+test('a field left after input loses its message, also when no change came', async (t) => {
+    const page = refusingPage(t);
+    page.press();
+    await page.refuse({ errors: BOTH });
+    page.act('name', 'focusout');
+    assert.equal(page.line('name'), BOTH.name, 'nothing was typed, so the message stays');
+    page.act('quantity', 'input', 'focusout');
+    assert.deepEqual([page.line('quantity'), page.line('name')], ['', BOTH.name]);
+});
