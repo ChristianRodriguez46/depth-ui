@@ -5119,8 +5119,13 @@ def dismiss_close(browser):
             page.get_by_role("button", name=f"Remove {name}").press("Enter")
             page.wait_for_timeout(600)
         found = [page.locator(".dp-state-title").is_visible(), page.evaluate("document.activeElement.textContent.trim()"), page.evaluate("written")]
-        check(f"close event: the chip page's sample shows the empty cart, says it, and focus is on its heading ({motion})",
-              found == [True, "Your cart", ["Oat cookie removed", "Sample roll removed", "Your cart is empty"]] and not page.problems, (found, page.problems[:2]))
+        check(f"close event: the chip page's sample shows the empty cart, says it in one message, and focus is on its heading ({motion})",
+              found == [True, "Your cart", ["Oat cookie removed.", "Sample roll removed. Your cart is empty."]] and not page.problems, (found, page.problems[:2]))
+        page.locator(".dp-toast", has_text="Sample roll").get_by_role("button", name="Undo").press("Enter")
+        page.wait_for_timeout(600)
+        found = [page.locator(".dp-state-title").is_visible(), page.locator(".dp-chip", has_text="Sample roll").is_visible(),
+                 page.locator(".dp-toast", has_text="empty").count(), page.evaluate("written.length")]
+        check(f"close event: Undo of the last chip brings it back, with no word left of an empty cart ({motion})", found == [False, True, 0, 2], found)
         page.context.close()
 
     page = open_sample(browser, "alert.html", "alert-close")
