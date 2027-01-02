@@ -168,7 +168,7 @@ def render_event_row(event):
     detail = render_code(event["detail"]) if event["detail"] else "None"
     return (f'<tr><th scope="row"><a href="#event-{make_anchor(name)}">{render_code(name)}</a></th>'
             f'<td data-label="Sent by">{render_text(event["sent_by"])}</td><td data-label="detail">{detail}</td>'
-            f'<td data-label="Can be stopped">{"Yes, with preventDefault()" if event["stoppable"] else "No"}</td></tr>')
+            f'<td data-label="Can be stopped">{"Yes, with preventDefault()" if event["cancelable"] else "No"}</td></tr>')
 
 
 def render_event_table(events):

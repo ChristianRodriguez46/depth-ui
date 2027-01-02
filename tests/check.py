@@ -4205,7 +4205,7 @@ def close(browser):
 def open_sample(browser, docs_page, sample, **options):
     """A docs example copied into an empty page: its markup and its script, with our stylesheet"""
     source = (ROOT / "docs" / docs_page).read_text(encoding="utf-8")
-    found = re.search(rf'data-doc-sample="{sample}"[^>]*><code>(.*?)</code>', source, re.DOTALL)
+    found = re.search(rf'data-doc-tested="{sample}"[^>]*><code>(.*?)</code>', source, re.DOTALL)
     code = unescape(found[1]).replace("./depth-ui/js/", "/dist/js/")
     body = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>Sample</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/dist/depth-ui.css"></head><body>{code}</body></html>')
@@ -5287,7 +5287,7 @@ def sidebar_memory(browser):
 
     # The sidebar is painted while the rest of the page is still on its way: a script after it answers late
     source = (ROOT / "docs" / "sidebar.html").read_text(encoding="utf-8")
-    sample = unescape(re.search(r'data-doc-sample="sidebar-remember"[^>]*><code>(.*?)</code>', source, re.DOTALL)[1])
+    sample = unescape(re.search(r'data-doc-tested="sidebar-remember"[^>]*><code>(.*?)</code>', source, re.DOTALL)[1])
     sample = sample.replace("./depth-ui/js/", "/dist/js/")
     markup = sample[sample.index("<div"):].replace("</aside>", '</aside>\n    <script src="/slow.js"></script>')
 

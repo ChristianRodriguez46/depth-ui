@@ -7,7 +7,7 @@ import re
 ENTRY = "depth-ui.js"
 # A JSDoc block right before a declaration; it can't run past the end of another block
 BLOCK = r"/\*\*((?:(?!\*/).)*)\*/\s*"
-KNOWN_TAGS = ("example", "param", "property", "returns", "sentBy", "stoppable", "template", "throws", "type", "typedef")
+KNOWN_TAGS = ("cancelable", "example", "param", "property", "returns", "sentBy", "template", "throws", "type", "typedef")
 
 
 class ReferenceSourceError(Exception):
@@ -206,7 +206,7 @@ def read_export(source, shown, file, name, objects):
 
 
 def read_events(text):
-    """The events of events.d.ts, as {name, on, about, detail, sent_by, stoppable}."""
+    """The events of events.d.ts, as {name, on, about, detail, sent_by, cancelable}."""
     events = []
     for interface, members in re.findall(r"interface (\w+) \{(.*?)\n    \}", text, re.S):
         on = "an element" if interface == "GlobalEventHandlersEventMap" else "document"
@@ -214,7 +214,7 @@ def read_events(text):
             about, tags = read_block(block, "events.d.ts")
             marks = dict(tags)
             events.append({"name": name, "on": on, "about": join_lines(about), "detail": "" if detail == "null" else detail,
-                           "sent_by": join_lines(marks.get("sentBy") or on), "stoppable": "stoppable" in marks})
+                           "sent_by": join_lines(marks.get("sentBy") or on), "cancelable": "cancelable" in marks})
     listed = {name for _, name in re.findall(r"(['\"])(dp:[\w-]+)\1: ", text)}
     if missing := listed - {event["name"] for event in events if event["about"]}:
         raise ReferenceSourceError(f"src/js/events.d.ts: give each event a /** description */: {sorted(missing)}")

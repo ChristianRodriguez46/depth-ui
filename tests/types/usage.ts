@@ -57,3 +57,14 @@ dp.enhanceForm(orderForm, {
 dp.toast('Order removed', { onClose: (reason: dp.CloseReason) => reason !== 'action' });
 // @ts-expect-error: not a reason a message closes for
 dp.toast('Saved', { onClose: (reason) => reason === 'gone' });
+
+// an element found by a selector knows the events too
+document.querySelector('#orders')?.addEventListener('dp:state', (event) => {
+    const state: dp.RegionState | dp.SidebarState = event.detail.state;
+    const count: number | undefined = event.detail.count;
+    console.log(state, count);
+});
+document.querySelector('#notice')?.addEventListener('dp:close', (event) => {
+    const reason: 'close' | 'code' = event.detail.reason;
+    console.log(reason);
+});

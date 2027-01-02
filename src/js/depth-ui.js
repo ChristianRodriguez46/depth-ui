@@ -37,9 +37,11 @@ export { isDark, prefersReducedMotion } from './settings.js';
 export { version } from './version.js';
 
 /** @typedef {import('./toast.js').CloseReason} CloseReason Why something went away: the word onClose and dp:close give. */
+/** @typedef {import('./loading.js').RegionState} RegionState What a loading region shows. */
+/** @typedef {import('./sidebar.js').SidebarState} SidebarState Whether a sidebar is collapsed or open. */
 /** @typedef {import('./settings.js').Choices} Choices The settings dp.settings.set() takes, each with its values. */
 /** @typedef {keyof Choices} Setting The name of one setting, such as 'theme' or 'look'. */
-/** @typedef {import('./events.js').DpEventName} DpEventName The events Depth UI sends on document, such as 'dp:settings'. */
+/** @typedef {import('./events.js').DpEventName} DpEventName The names of the events Depth UI sends, such as 'dp:settings' or 'dp:state'. */
 
 let started = false;
 
