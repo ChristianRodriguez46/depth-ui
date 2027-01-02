@@ -39,22 +39,24 @@ let sizes;
 /** @type {HTMLElement[]} Where focus was before it went into the region, from tracePlace() */
 let cameFrom = [];
 /** @typedef {{ stop: () => void, recheck: () => void, restart: (ms: number) => void }} Timer */
-/** @type {WeakMap<Element, Timer>} The timer of each timed toast, and of each one with an id */
-const timers = new WeakMap();
+/**
+ * All that is known of one toast beside its element
+ * @typedef {object} Message
+ * @property {string | null} id - null for one without.
+ * @property {{ label: string, onClick: () => void }} [action] - What its button does now.
+ * @property {(reason: CloseReason) => void} [onClose] - Still waiting for its reason.
+ * @property {Timer} [timer] - A timed toast has one, and one with an id.
+ * @property {string} [words] - What was last read of one with an id,
+ * @property {string} [tone] - in which tone,
+ * @property {number} readAt - and when.
+ * @property {ReturnType<typeof setTimeout>} [waiting] - Newer words, waiting to be read.
+ */
+/** @type {WeakMap<Element, Message>} */
+const messages = new WeakMap();
 /** @type {Map<string, HTMLElement>} The newest toast of each id */
 const byId = new Map();
-/**
- * What was last read of a toast with an id, and the newer words still waiting
- * @typedef {{ id: string, words?: string, tone?: string, at: number, waiting?: ReturnType<typeof setTimeout> }} Reading
- */
-/** @type {WeakMap<Element, Reading>} */
-const readings = new WeakMap();
 /** @type {Set<string>} The ids whose older onClose is being told it was replaced */
 const replacing = new Set();
-/** @type {WeakMap<Element, { label: string, onClick: () => void }>} What each action button does now */
-const actions = new WeakMap();
-/** @type {WeakMap<Element, (reason: CloseReason) => void>} The onClose of each toast still waiting for its reason */
-const onCloses = new WeakMap();
 /** @type {string[]} Messages of this moment, read together so none is lost */
 let unsaid = [];
 /** @type {number | ((message: string) => number)} What setToastTime() set, else the default */
@@ -122,7 +124,7 @@ function comeBack() {
     returns.push(now);
     placeRegion();
     for (const item of region.children) {
-        timers.get(item)?.recheck();
+        messages.get(item)?.timer?.recheck();
     }
 }
 
@@ -161,7 +163,7 @@ function makeRegion() {
         const removed = /** @type {Element[]} */ (changes.flatMap((change) => [...change.removedNodes])).filter((node) => node.nodeType === 1);
         removed
             .flatMap((node) => (node.matches('.dp-toast') ? [node] : [...node.querySelectorAll('.dp-toast')]))
-            .forEach((item) => (item.isConnected ? followMoved(item) : forgetToast(item)));
+            .forEach((item) => (item.isConnected ? followMoved(item) : dropToast(item)));
         tidyRegion();
     }).observe(region, { childList: true, subtree: true, attributeFilter: ['hidden'] });
     sizes = new ResizeObserver(() => {
@@ -185,9 +187,12 @@ function callOnClose(onClose, reason) {
 
 /* Tells the call why its toast goes, once: the first reason counts */
 function reportClose(item, reason) {
-    const onClose = onCloses.get(item);
-    onCloses.delete(item);
-    callOnClose(onClose, reason);
+    const message = messages.get(item);
+    const onClose = message?.onClose;
+    if (onClose) {
+        message.onClose = undefined;
+        callOnClose(onClose, reason);
+    }
 }
 
 /* Tells the older call that a newer one changed its message. A toast() with the
@@ -199,23 +204,38 @@ function reportReplaced(id, onClose) {
     replacing.delete(id);
 }
 
-/* Your own code took the toast away: its time stops, and its call hears of it */
-function forgetToast(item) {
-    timers.get(item)?.stop();
-    releaseId(item);
+/* The one place that forgets a toast that is over: its time stops and its id no
+   longer names it. Words still waiting are read, unless the visitor closed it. */
+function forgetToast(item, reason) {
+    const message = messages.get(item);
+    if (!message) {
+        return;
+    }
+    message.timer?.stop();
+    if (reason === 'close' || reason === 'action') {
+        clearTimeout(message.waiting);
+    }
+    if (byId.get(message.id) === item) {
+        byId.delete(message.id);
+    }
+}
+
+/* Your own code took the toast away: it is forgotten, and its call hears of it */
+function dropToast(item) {
+    forgetToast(item, 'code');
     reportClose(item, 'code');
 }
 
 /* A toast your code put elsewhere on the page is out of the region's sight,
    so the page is watched until that one is hidden or gone */
 function followMoved(item) {
-    if (!onCloses.has(item)) {
+    if (!messages.get(item)?.onClose) {
         return;
     }
     const watcher = new MutationObserver(() => {
         if (!item.isConnected || item.hidden) {
             watcher.disconnect();
-            forgetToast(item);
+            dropToast(item);
         }
     });
     watcher.observe(document, { childList: true, subtree: true, attributeFilter: ['hidden'] });
@@ -233,7 +253,7 @@ function tidyRegion() {
     for (const item of [...region.children]) {
         if (item.hasAttribute('hidden')) {
             item.remove();
-            forgetToast(item);
+            dropToast(item);
         }
     }
     if (region.children.length) {
@@ -267,14 +287,10 @@ function passFocusOn(item) {
 /* A toast that is already on its way keeps the reason it left for */
 function closeToast(item, reason) {
     const isLeaving = item.hidden || item.hasAttribute('data-dp-leaving');
-    timers.get(item)?.stop();
+    messages.get(item)?.timer?.stop(); // before focus leaves it and lets the time run
     passFocusOn(item);
     hide(item);
-    // words the visitor has closed are not read out later
-    if (reason === 'close' || reason === 'action') {
-        clearTimeout(readings.get(item)?.waiting);
-    }
-    releaseId(item);
+    forgetToast(item, reason);
     if (!isLeaving) {
         reportClose(item, reason);
     }
@@ -334,7 +350,7 @@ function startTimer(item, ms) {
             run();
         }
     };
-    timers.set(item, { stop, recheck, restart });
+    messages.get(item).timer = { stop, recheck, restart };
     run();
     if (document.hidden) {
         hold('tab');
@@ -427,14 +443,14 @@ function setAction(item, action) {
     if (!button) {
         button = makeButton('dp-button dp-button--plain dp-button--small dp-toast-action');
         button.addEventListener('click', () => {
-            const { onClick } = actions.get(button);
+            const { action } = messages.get(item);
             closeToast(item, 'action');
-            onClick.call(actions.get(button));
+            action.onClick();
         });
         close.before(button);
     }
     button.textContent = action.label;
-    actions.set(button, action);
+    messages.get(item).action = action;
 }
 
 /* Puts the tone, the words and the button of a call into a toast */
@@ -470,7 +486,7 @@ function readId(id) {
     throw new TypeError(`toast() needs id to be text or a number, and got ${describeValue(id)}`);
 }
 
-/* The message of this id, unless it is gone or already leaving. One in the
+/* The toast of this id, unless it is gone or already leaving. One in the
    region counts also while a page has the region off for a moment. */
 function findShown(id) {
     const item = byId.get(id);
@@ -478,30 +494,20 @@ function findShown(id) {
     return isShown ? item : undefined;
 }
 
-/* The id no longer names this message */
-function releaseId(item) {
-    const id = readings.get(item)?.id;
-    if (id !== undefined && byId.get(id) === item) {
-        byId.delete(id);
-    }
-}
-
 /* A message that changes is read at once the first time and for a new tone,
    then at most once every 5 seconds, always ending with the newest words */
-function readChange(item, id, tone, words) {
-    const reading = readings.get(item) ?? /** @type {Reading} */ ({ id, at: 0 });
-    readings.set(item, reading);
-    clearTimeout(reading.waiting);
-    if (words === reading.words) {
+function readChange(message, tone, words) {
+    clearTimeout(message.waiting);
+    if (words === message.words) {
         return;
     }
     const read = () => {
-        Object.assign(reading, { words, tone, at: Date.now() });
+        Object.assign(message, { words, tone, readAt: Date.now() });
         speak(words);
     };
-    const waitMs = tone === reading.tone ? reading.at + SPEECH_GAP_MS - Date.now() : 0;
+    const waitMs = tone === message.tone ? message.readAt + SPEECH_GAP_MS - Date.now() : 0;
     if (waitMs > 0) {
-        reading.waiting = setTimeout(read, waitMs);
+        message.waiting = setTimeout(read, waitMs);
     } else {
         read();
     }
@@ -510,7 +516,7 @@ function readChange(item, id, tone, words) {
 /* Starts the time of a toast, or starts it over. One with an id is watched also
    when it stays, as a later call may give it a time while it is pointed at. */
 function setStayTime(item, ms, hasId) {
-    const timer = timers.get(item);
+    const { timer } = messages.get(item);
     if (timer) {
         timer.restart(ms);
     } else if (hasId || ms <= LONGEST_TIMER_MS) {
@@ -581,13 +587,11 @@ export function toast(message, options) {
     sizes.observe(region);
     const shown = findShown(name);
     const item = shown ?? buildToast();
-    const older = onCloses.get(item);
+    const record = shown ? messages.get(shown) : { id: name, readAt: 0 };
+    messages.set(item, record);
+    const older = record.onClose;
     writeToast(item, message, tone, action);
-    if (onClose) {
-        onCloses.set(item, onClose);
-    } else {
-        onCloses.delete(item);
-    }
+    record.onClose = onClose ?? undefined;
     if (!shown) {
         region.append(item);
         // down to the newest, but one taller than the region shows its start and its close button
@@ -600,7 +604,7 @@ export function toast(message, options) {
         speak(words);
     } else {
         byId.set(name, item);
-        readChange(item, name, tone, words);
+        readChange(record, tone, words);
     }
     setStayTime(item, findStayTime(message, tone, action, timed), name !== null);
     // last, so the change is done when the older call hears of it

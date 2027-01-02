@@ -4,11 +4,41 @@ export type Timer = {
     recheck: () => void;
     restart: (ms: number) => void;
 };
-export type Reading = {
-    id: string;
+export type Message = {
+    /**
+     * - null for one without.
+     */
+    id: string | null;
+    /**
+     * - What its button does now.
+     */
+    action?: {
+        label: string;
+        onClick: () => void;
+    };
+    /**
+     * - Still waiting for its reason.
+     */
+    onClose?: (reason: CloseReason) => void;
+    /**
+     * - A timed toast has one, and one with an id.
+     */
+    timer?: Timer;
+    /**
+     * - What was last read of one with an id,
+     */
     words?: string;
+    /**
+     * - in which tone,
+     */
     tone?: string;
-    at: number;
+    /**
+     * - and when.
+     */
+    readAt: number;
+    /**
+     * - Newer words, waiting to be read.
+     */
     waiting?: ReturnType<typeof setTimeout>;
 };
 /**
