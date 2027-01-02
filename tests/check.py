@@ -9444,10 +9444,32 @@ TOOLTIP_PLACE = """(key) => {
 }"""
 
 
+def tooltip_ids(browser):
+    """aria-describedby as people and frameworks write it: spaces around, doubled, a line break, empty, and beside a name"""
+    page = part_page(browser, """<main><span class="dp-tooltip" id="tip" role="tooltip" popover="manual">Keeps a draft</span><p id="more">More</p>
+        <button type="button" class="dp-button" id="a" aria-describedby="  more   tip ">A</button>
+        <button type="button" class="dp-button" id="b" aria-describedby="more
+            tip">B</button>
+        <button type="button" class="dp-button" id="c" aria-describedby="">C</button>
+        <button type="button" class="dp-button" id="d" aria-describedby="   " aria-labelledby=" tip">D</button></main>""", start=True)
+    page.evaluate("""() => { window.emptyIds = 0; const find = document.getElementById;
+        document.getElementById = function (id) { if (!id) window.emptyIds += 1; return find.call(this, id); }; }""")
+    found = {}
+    for key in "abcd":
+        page.mouse.move(900, 700)
+        page.wait_for_timeout(400)
+        page.locator(f"#{key}").hover()
+        page.wait_for_timeout(900)
+        found[key] = page.locator("#tip").is_visible()
+    check("tooltip: found in odd lists of ids, and no empty one asked for", found == {"a": True, "b": True, "c": False, "d": True} and page.evaluate("window.emptyIds") == 0, (found, page.evaluate("window.emptyIds")))
+    page.context.close()
+
+
 def tooltip(browser):
     """The tooltip: hover, keyboard focus and Escape, the pointer resting on it, taps, names, its place, and without a script"""
     check_part_page(browser, "tooltip")
     check_uses(browser, "tooltip", TOOLTIP_USES, ".dp-button, .dp-tooltip-word", start=True)
+    tooltip_ids(browser)
 
     page = part_page(browser, TOOLTIP_USES, start=True)
     shows = lambda key: page.locator(f"#{key}").is_visible()
