@@ -18,7 +18,7 @@ function toggleDialog(button, event) {
     const id = button.getAttribute('data-dp-dialog');
     const dialog = /** @type {HTMLDialogElement | null} */ (findById(id, button.ownerDocument));
     if (dialog?.localName !== 'dialog') {
-        console.warn(`Depth UI: data-dp-dialog="${id}" names no <dialog> on the page.`);
+        console.warn(`[depth-ui] data-dp-dialog="${id}" names no <dialog> on the page.`);
         return;
     }
     event.preventDefault(); // or a form is submitted, or command="show-modal" runs a second time
@@ -47,7 +47,7 @@ function dismiss(button, event) {
     const id = button.getAttribute('data-dp-dismiss');
     const target = id ? button.ownerDocument.getElementById(id) : button.closest('.dp-alert, .dp-chip');
     if (!target) {
-        console.warn(`Depth UI: data-dp-dismiss="${id}" has nothing to hide.`);
+        console.warn(`[depth-ui] data-dp-dismiss="${id}" has nothing to hide.`);
         return;
     }
     event.preventDefault();

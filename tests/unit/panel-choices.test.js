@@ -66,7 +66,7 @@ test('unknown names get one warning, and the rest works', () => {
     let found;
     const said = warnings(() => (found = listControls({ controls: ['text', 'Motion', 'size', 7] })));
     assert.deepEqual(found, ['text']);
-    assert.deepEqual(said, [`Depth UI: panel controls does not know Motion, size, 7; the names are ${NAMES}`]);
+    assert.deepEqual(said, [`[depth-ui] panel controls does not know Motion, size, 7; the names are ${NAMES}`]);
 });
 
 test('controls that is not a list gets a warning and the usual panel', () => {
@@ -74,7 +74,7 @@ test('controls that is not a list gets a warning and the usual panel', () => {
         let found;
         const said = warnings(() => (found = listControls({ controls })));
         assert.deepEqual(found, ALL, String(controls));
-        assert.deepEqual(said, [`Depth UI: panel controls takes a list of names, such as ['look', 'text']; the names are ${NAMES}`]);
+        assert.deepEqual(said, [`[depth-ui] panel controls takes a list of names, such as ['look', 'text']; the names are ${NAMES}`]);
     }
 });
 

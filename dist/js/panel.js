@@ -36,13 +36,13 @@ const toggle = ([name, value, label]) =>
 function chooseControls(controls, versions, offeredThemes) {
     if (!Array.isArray(controls)) {
         if (controls !== undefined) {
-            console.warn(`Depth UI: panel controls takes a list of names, such as ['look', 'text']; the names are ${NAMES.join(', ')}`);
+            console.warn(`[depth-ui] panel controls takes a list of names, such as ['look', 'text']; the names are ${NAMES.join(', ')}`);
         }
         return (name) => name !== 'version' || versions;
     }
     const unknown = controls.filter((name) => !NAMES.includes(name));
     if (unknown.length) {
-        console.warn(`Depth UI: panel controls does not know ${unknown.map(String).join(', ')}; the names are ${NAMES.join(', ')}`);
+        console.warn(`[depth-ui] panel controls does not know ${unknown.map(String).join(', ')}; the names are ${NAMES.join(', ')}`);
     }
     // Colors is a way back only when it offers the page's own theme
     const leadsBack = (name) => name !== 'theme' || offeredThemes.some(([value]) => value === findPageValue('theme'));
@@ -77,7 +77,7 @@ export function addSettingsPanel({ title = 'Accessibility and colors', themes = 
     const offered = Object.entries(given).filter(([value]) => isTheme(value));
     const refused = Object.keys(given).filter((value) => !isTheme(value));
     if (refused.length) {
-        console.warn(`Depth UI: these themes are left out of the panel; use lowercase letters, numbers and dashes: ${refused.join(', ')}`);
+        console.warn(`[depth-ui] these themes are left out of the panel; use lowercase letters, numbers and dashes: ${refused.join(', ')}`);
     }
     const belongs = chooseControls(controls, versions, offered);
     const isShown = (entry) => belongs(entry[0]);
