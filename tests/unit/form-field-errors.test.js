@@ -399,3 +399,9 @@ test('an option that enhanceForm() does not know is named, with the one that was
     enhanceForm(form(), { onSuccess: () => {} });
     assert.equal(said()[1], '[depth-ui] enhanceForm() has no option "onSuccess". It has: send, sent, failed, fieldErrors.');
 });
+
+test('a text that failed gives and a name that is no field also carries shows once', async (t) => {
+    const page = refusingPage(t, { options: { failed: (error) => error.cause?.errors.other?.[0] } });
+    await page.send({ errors: { ...BOTH, other: ['This code has expired.'] } });
+    assert.equal(page.status(), `This code has expired. ${SUMMARY}`);
+});

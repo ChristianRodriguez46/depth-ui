@@ -55,7 +55,8 @@ export function composeLine({ general, strays, marked, hasSummary }, summarise) 
     const wrong = marked.filter(isWrong);
     const lineless = wrong.filter((control) => !findField(control)).map(readServerMessage);
     const { count, text } = summarise(wrong);
-    return [general, ...new Set([...strays, ...lineless]), hasSummary && count ? text : ''].filter(Boolean).join(' ');
+    // once each: failed may give a text that also came under a name of its own
+    return [...new Set([general, ...strays, ...lineless]), hasSummary && count ? text : ''].filter(Boolean).join(' ');
 }
 
 /** @param {HTMLFormElement} form @returns {Refusal | undefined} */
