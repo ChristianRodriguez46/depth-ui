@@ -34,6 +34,7 @@ Where everything is.
 | Dropdown menus | `src/css/components/menu.css`, `src/js/menu.js`, `docs/menu.html` |
 | The surface, placing and motion of the menu and the popover | `src/css/components/popover.css` |
 | The `dp:state` event | `src/js/state-event.js` |
+| Setting up what `dp.fill()` puts in, without `loading.js` knowing the rest | `src/js/content-setup.js` |
 | How errors and warnings name a wrong value | `src/js/describe-value.js` |
 | Toasts and how long they stay | `src/js/toast.js`, `src/css/components/toast.css`, `docs/toast.html` |
 | Alerts and banners; the tones they share with toasts | `src/css/components/alert.css`, `src/css/components/tone.css` (`src/js/dialog.js` closes one), `docs/alert.html` |

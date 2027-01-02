@@ -24,6 +24,7 @@ import { startDialogs, revealDismiss } from './dialog.js';
 import { startSidebar, restoreSidebar } from './sidebar.js';
 import { startTabFocus } from './tab-focus.js';
 import { describeValue } from './describe-value.js';
+import { rememberSetUp } from './content-setup.js';
 
 export * as skeletons from './skeletons.js';
 export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
@@ -92,6 +93,7 @@ export function start(options = {}) {
     startPopovers();
     startTabFocus();
     setUp(document);
+    rememberSetUp(setUp);
     if (options.panel !== false) {
         addSettingsPanel(options.panel || {});
     }
@@ -99,7 +101,8 @@ export function start(options = {}) {
 }
 
 /**
- * Sets up Depth UI in content added after start(): navigation, tabs, menu buttons,
+ * Sets up Depth UI in content added after start(), except what dp.fill() puts
+ * in, which is set up by itself: navigation, tabs, menu buttons,
  * forms with data-dp-form, fields, tables, remembered sidebars, data-dp-dismiss buttons, 3D objects
  * and the Rendered effects. Safe to call as often as you like: what is set up
  * already is left as it is. Call it once the content is on the page; effects

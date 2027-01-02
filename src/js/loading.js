@@ -18,6 +18,7 @@
 import { announce } from './status.js';
 import { describeValue } from './describe-value.js';
 import { sendState } from './state-event.js';
+import { setUpContent } from './content-setup.js';
 
 const runs = new WeakMap(); // region -> its newest request, so an old answer can't win
 /* Regions that said "Loading" and have not said how it ended, also when a newer load took over */
@@ -414,6 +415,8 @@ function hold(box, height) {
 /**
  * Loads content into a region: shows a skeleton only if the wait is long,
  * then the content, the empty state or the error state with Try again.
+ * Once dp.start() has run, what it shows is set up as dp.refresh(region) does,
+ * so remove buttons and sortable tables in it work.
  * A newer call on the same region cancels the older one. The region sends
  * dp:state for loading and then for how it ended; a cancelled call sends no end.
  * @template [T=any] What source gives back.
@@ -481,6 +484,7 @@ export async function fill(region, options) {
             const items = count(data); // after render, which may work it out, and before put: one that throws must not show ready
             put(box, made);
             applyState(region, 'ready');
+            setUpContent(region);
             hold(box, height);
             ending = { state: 'ready', count: items };
             if (saidLoading.has(region) || hadFocus) {

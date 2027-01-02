@@ -32,7 +32,8 @@ export declare function start(options?: {
     panel?: false | import('./panel.js').PanelOptions;
 }): void;
 /**
- * Sets up Depth UI in content added after start(): navigation, tabs, menu buttons,
+ * Sets up Depth UI in content added after start(), except what dp.fill() puts
+ * in, which is set up by itself: navigation, tabs, menu buttons,
  * forms with data-dp-form, fields, tables, remembered sidebars, data-dp-dismiss buttons, 3D objects
  * and the Rendered effects. Safe to call as often as you like: what is set up
  * already is left as it is. Call it once the content is on the page; effects
