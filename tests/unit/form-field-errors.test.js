@@ -581,3 +581,18 @@ test('a form that replaces another sends again, and alone hears a control outsid
     outside.dispatchEvent(new Event('input'));
     assert.equal(old.querySelector('.dp-form-status').textContent, line, 'the old form no longer answers');
 });
+
+test('a server text without a full stop gets one when something follows it, unless it ends with a mark', async (t) => {
+    const page = refusingPage(t);
+    for (const [message, said] of [
+        ['Sold out', 'Sold out.'],
+        ['Sold out!', 'Sold out!'],
+        ['売り切れです。', '売り切れです。'],
+        ['We sent “Why?”', 'We sent “Why?”']
+    ]) {
+        await page.send({ errors: BOTH, message });
+        assert.equal(page.status(), `${said} ${SUMMARY}`);
+    }
+    await page.send({ errors: {}, message: 'Sold out' });
+    assert.equal(page.status(), 'Sold out');
+});

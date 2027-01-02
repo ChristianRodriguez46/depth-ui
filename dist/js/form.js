@@ -321,6 +321,17 @@ function clearBusy(form, pressed) {
 const listWrong = (marked) => marked.filter((control) => isWrong(control) && control.isConnected && !control.matches(':disabled'));
 
 /**
+ * @param {string[]} texts - A server's words may end without a full stop.
+ * @returns {string} One after the other, each that is followed closed with a mark.
+ */
+function joinSentences(texts) {
+    const said = texts.filter(Boolean);
+    // a mark of any script, also one inside a closing quote or bracket
+    const isClosed = (text) => /[\p{Sentence_Terminal}…:;]["'”’)\]]*$/u.test(text);
+    return said.map((text, at) => (at === said.length - 1 || isClosed(text) ? text : `${text}.`)).join(' ');
+}
+
+/**
  * The line of the whole form after a server's answer: its general words, the
  * texts that have no field line to stand at, and the summary.
  * @param {import('./server-messages.js').Refusal} refusal
@@ -331,7 +342,7 @@ function composeLine({ general, strays, marked, hasSummary }) {
     const lineless = wrong.filter((control) => !findField(control)).map(readServerMessage);
     const { count, text } = summary(wrong);
     // once each: failed may give a text that also came under a name of its own
-    return [...new Set([general, ...strays, ...lineless]), hasSummary && count ? text : ''].filter(Boolean).join(' ');
+    return joinSentences([...new Set([general, ...strays, ...lineless]), hasSummary && count ? text : '']);
 }
 
 /** @param {Element} status @param {import('./server-messages.js').Refusal} refusal Writes the form's line, and notes what it was given. */
@@ -351,7 +362,7 @@ function writeLine(status, refusal) {
  */
 function pickSpoken(line, wrong, isFocusMoving) {
     const unread = !isFocusMoving && summary(wrong).count === 1 && findField(wrong[0]);
-    return [line, unread ? problem(wrong[0]) : ''].filter(Boolean).join(' ');
+    return joinSentences([line, unread ? problem(wrong[0]) : '']);
 }
 
 /**
