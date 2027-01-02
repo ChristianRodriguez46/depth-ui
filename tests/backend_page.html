@@ -58,6 +58,7 @@
                             <a class="dp-tabs-tab" href="#order" data-part="order">Order</a>
                             <a class="dp-tabs-tab" href="#list" data-part="list">Orders</a>
                             <a class="dp-tabs-tab" href="#search" data-part="search">Search</a>
+                            <a class="dp-tabs-tab" href="#files" data-part="files">Files</a>
                         </div>
 
                         <section class="dp-tabs-panel" id="order">
@@ -95,6 +96,8 @@
                                     <button type="button" class="dp-button dp-button--plain dp-button--small" id="load-list">Load as a list</button>
                                 </div>
                                 <section data-dp-region id="table-region" aria-label="Orders in a table" tabindex="-1">
+                                    <h4>Saved orders</h4>
+                                    <p class="dp-field-hint" id="stale" hidden>Not up to date.</p>
                                     <div data-dp-content></div>
                                     <div class="dp-state" data-dp-when="empty" hidden>
                                         <p class="dp-state-title">No orders yet</p>
@@ -138,6 +141,16 @@
                                         <button type="button" class="dp-button dp-button--small" data-dp-retry>Try again</button>
                                     </div>
                                 </section>
+                            </div>
+                        </section>
+
+                        <section class="dp-tabs-panel" id="files">
+                            <div class="dp-stack">
+                                <p>The page makes small text samples itself. The server keeps only their name and size.</p>
+                                <div class="dp-actions">
+                                    <button type="button" class="dp-button dp-button--small" id="upload-three">Upload 3 sample files</button>
+                                    <button type="button" class="dp-button dp-button--plain dp-button--small" id="upload-eight">Upload 8, one by one</button>
+                                </div>
                             </div>
                         </section>
                     </div>
@@ -211,6 +224,7 @@
         let focusHolder = null; // the part that has the focus
 
         let sentences = {}; // the server's table of them
+        let round = 0; // Start over puts the orders back, so a removal from before it is forgotten
 
         /** One of the server's sentences, with its {names} filled in. */
         const sentence = (key, facts = {}) => sentences[key]?.replace(/\{(\w+)\}/g, (_, name) => facts[name]);
@@ -318,6 +332,7 @@
             }
             emptyPanel('rows', 'No orders.');
             view.rows.forEach((row) => note('rows', `${row.number}. ${row.name}`, `${row.quantity} x ${row.item}`));
+            view.uploads.forEach((file) => note('rows', file.name, `${file.size} bytes`));
             byId('saved-draft').textContent = view.draft ? `Draft: ${view.draft.name || 'no name'}, ${view.draft.note || 'no note'}` : 'No draft.';
             if (view.log.some((entry) => entry.status === null)) {
                 await pause(150);
@@ -523,6 +538,47 @@
             byId('details').showModal();
         }
 
+        /** Deletes on the server what was removed for good. */
+        async function deleteOrder(number) {
+            note('frontend', `Deleting order ${number}`);
+            try {
+                await ask(address(`/api/orders/${number}`), { method: 'DELETE' });
+            } catch (error) {
+                showTrouble(error.message);
+                return;
+            }
+            showServer();
+        }
+
+        /** Takes a row away at once, and deletes it once the message with Undo has closed for another reason. */
+        async function removeOrder(row, { number }) {
+            const region = regions.table;
+            const removedIn = round;
+            const gone = dp.hide(row);
+            const isLast = !row.parentElement.querySelector('tr:not([hidden]):not([data-dp-leaving])');
+            // the last one says both, so there is one thing to read out
+            const said = [sentence('removed', { number }), isLast && sentence('none_left')].filter(Boolean).join(' ');
+            dp.toast(said, {
+                action: {
+                    label: 'Undo',
+                    onClick: () => {
+                        row.hidden = false;
+                        dp.showState(region, 'ready');
+                    }
+                },
+                onClose: (reason) => {
+                    note('frontend', `onClose got "${reason}"`);
+                    if (reason !== 'action' && removedIn === round) {
+                        deleteOrder(number);
+                    }
+                }
+            });
+            await gone;
+            if (isLast && row.hidden) {
+                dp.showState(region, 'empty');
+            }
+        }
+
         function buildTable(orders) {
             const table = make('table', 'dp-table dp-table--stack');
             const head = table.createTHead().insertRow();
@@ -548,19 +604,70 @@
                     }),
                     makeButton('dp-button dp-button--plain dp-button--small', 'Details', () => showDetails(order))
                 );
+                const remove = makeButton('dp-button dp-button--plain dp-button--small', 'Remove', () => removeOrder(row, order));
+                remove.id = `remove-${order.number}`; // so focus stays on it when the list is loaded again
+                remove.setAttribute('aria-label', `Remove order ${order.number}`);
+                actions.append(remove);
                 row.insertCell().append(actions);
             });
             return table;
         }
 
-        async function loadOrders(kind) {
+        async function loadOrders(kind, keep = false) {
             const sources = {
                 table: (signal) => dp.fetchJson(address('/api/orders', takeWish()), signal),
                 list: (signal) => dp.fetchHtml(address('/api/orders', 'as=html', takeWish()), '#orders', signal)
             };
             const renders = { table: buildTable, list: (list) => list };
-            await dp.fill(regions[kind], { name: 'the saved orders', source: noted(sources[kind]), render: renders[kind] });
-            dp.refresh(regions[kind]); // gives a new table its sort buttons
+            // fill() sets up what it puts in, so a new table has its sort buttons
+            await dp.fill(regions[kind], { name: 'the saved orders', source: noted(sources[kind]), render: renders[kind], keep });
+        }
+
+        /* ---------- Files ---------- */
+
+        /** A small text file made here, never read from the computer. */
+        const makeSample = (number) => new File([`Sample file ${number}\n`], `sample-${number}.txt`, { type: 'text/plain' });
+
+        /** Sends one file. The server keeps its name and size. */
+        async function uploadFile(file, wish) {
+            note('frontend', 'Sending a file', file.name);
+            try {
+                await ask(address('/api/uploads', new URLSearchParams({ name: file.name }), wish), { method: 'POST', body: file });
+            } finally {
+                showServer();
+            }
+        }
+
+        /** Three files, told of by one message that changes. */
+        async function uploadThree() {
+            const wish = takeWish();
+            const count = 3;
+            try {
+                for (let number = 1; number <= count; number += 1) {
+                    dp.toast(sentence('uploading', { number, count }), { id: 'upload' });
+                    await uploadFile(makeSample(number), wish);
+                }
+                dp.toast(sentence('uploaded'), { id: 'upload', tone: 'ok', timed: true });
+            } catch {
+                dp.toast(sentence('not_uploaded'), { id: 'upload', tone: 'danger' });
+            }
+        }
+
+        /** Eight files, each on its own. However many fail, there is one message. */
+        async function uploadEight() {
+            const wish = takeWish();
+            for (let number = 1; number <= 8; number += 1) {
+                await uploadFile(makeSample(number), wish).catch(() => dp.toast(sentence('not_uploaded'), { id: 'upload-failed', tone: 'danger' }));
+            }
+        }
+
+        const UPLOADS = { 'upload-three': uploadThree, 'upload-eight': uploadEight };
+
+        /** Another visitor's order, sent from here so the next load finds one more. */
+        async function orderElsewhere() {
+            const body = new URLSearchParams({ name: 'Sample Sam', item: 'rye', quantity: '1' });
+            await ask(address('/api/orders'), { method: 'POST', body });
+            note('frontend', 'Somebody else ordered');
         }
 
         function buildResults(orders) {
@@ -614,6 +721,8 @@
                 showTrouble(error.message);
                 return false;
             }
+            round += 1;
+            byId('stale').hidden = true;
             orderForm.reset();
             words.value = '';
             byId('notices').replaceChildren();
@@ -633,9 +742,24 @@
                 byId(press).click();
                 await done;
             },
-            async list({ wish }) {
-                nextWish = wish;
+            async list({ press, wish }) {
+                nextWish = press === 'keep' ? '' : wish;
                 await loadOrders('table');
+                if (press === 'remove') {
+                    const button = byId('remove-1002');
+                    button.focus();
+                    button.click();
+                }
+                if (press === 'keep') {
+                    await orderElsewhere();
+                    await loadOrders('table', true);
+                    nextWish = wish;
+                    await loadOrders('table', true);
+                }
+            },
+            async files({ press, wish }) {
+                nextWish = wish;
+                await UPLOADS[press]();
             },
             async search({ fields, wish }) {
                 words.value = fields.first;
@@ -676,7 +800,7 @@
 
         document.documentElement.style.setProperty('--dp-content', '90rem'); // room for four views side by side
         document.querySelectorAll('#step .dp-card h4').forEach((heading) => {
-            heading.style.marginBlockStart = heading.previousElementSibling.matches('ol') ? '1.5rem' : '0.75rem';
+            heading.style.marginBlockStart = heading.previousElementSibling?.matches('ol') ? '1.5rem' : '0.75rem';
         });
         dp.start({ panel: { versions: true } });
         dp.enhanceForm(orderForm, { send, sent: sayWhenSent, failed: sayWhenFailed, fieldErrors: (error) => error.cause?.errors });
@@ -700,6 +824,22 @@
                 loadOrders(kind);
             })
         );
+        Object.entries(UPLOADS).forEach(([id, upload]) =>
+            byId(id).addEventListener('click', () => {
+                if (!isRunning) {
+                    startStep();
+                }
+                upload();
+            })
+        );
+        regions.table.addEventListener('dp:state', ({ detail }) => {
+            if (detail.state !== 'loading') {
+                byId('stale').hidden = detail.state !== 'error';
+            }
+            if (detail.state === 'error') {
+                note('frontend', 'dp:state says error', detail.error.message);
+            }
+        });
         byId('search-form').addEventListener('submit', (event) => event.preventDefault());
         words.addEventListener('input', () => {
             startStep();

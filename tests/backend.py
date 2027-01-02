@@ -44,6 +44,7 @@ MOST_BODY_BYTES = 4096
 MOST_BYTES_READ = 65536
 LONGEST_WAIT_MS = 5000
 WRITING = ("POST", "PUT", "PATCH", "DELETE")
+FILE_ROUTES = {("POST", "/api/uploads")}   # their body is a file itself, and its name is in the address
 ELSEWHERE = ("cross-site", "same-site")   # what a browser says of a request another website makes
 FILE_TYPES = {".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2"}
 POLICY = ("default-src 'none'; script-src 'self' 'nonce-{nonce}'; style-src 'self'; font-src 'self'; img-src data:; "
@@ -56,7 +57,7 @@ class Ask(NamedTuple):
     db: sqlite3.Connection
     space: str
     query: dict[str, str]
-    body: dict[str, str]
+    body: dict[str, str]   # a form's answers, or for a file route the file's name and size
     number: int | None = None   # the one in the path, for a route written with {number}
 
 
@@ -83,6 +84,15 @@ def post_order(ask: Ask) -> Reply:
     return reply(201, backend_data.save_order(ask.db, ask.space, ask.body))
 
 
+def delete_order(ask: Ask) -> Reply:
+    backend_data.remove_order(ask.db, ask.space, ask.number)
+    return reply(200, {"removed": ask.number})
+
+
+def post_upload(ask: Ask) -> Reply:
+    return reply(201, backend_data.save_upload(ask.db, ask.space, ask.body["name"], int(ask.body["size"])))
+
+
 def put_draft(ask: Ask) -> Reply:
     backend_data.save_draft(ask.db, ask.space, ask.body)
     return reply(200, {"saved": "draft"})
@@ -100,6 +110,8 @@ def post_reset(ask: Ask) -> Reply:
 ROUTES: dict[tuple[str, str], Callable[[Ask], Reply]] = {
     ("GET", "/api/orders"): get_orders,
     ("POST", "/api/orders"): post_order,
+    ("DELETE", "/api/orders/{number}"): delete_order,
+    ("POST", "/api/uploads"): post_upload,
     ("PUT", "/api/drafts/1"): put_draft,
     ("GET", "/api/search"): get_search,
     ("POST", "/api/reset"): post_reset,
@@ -172,6 +184,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return dict(parse_qsl(sent.decode("utf-8", "replace"), keep_blank_values=True))
         return None
 
+    def read_file(self, sent: bytes, name: str) -> dict[str, str] | None:
+        """The name and size of a file that was sent, or None after refusing one that is too large. What is in it is dropped."""
+        if len(sent) > MOST_BODY_BYTES:
+            self.refuse(413, "That is too much at once.")
+            return None
+        return {"name": name, "size": str(len(sent))}
+
     def send_page(self) -> None:
         nonce = secrets.token_urlsafe(16)
         page = PAGE.read_text(encoding="utf-8").replace("{nonce}", nonce)
@@ -222,7 +241,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not route:
             self.refuse(404, "Nothing here.")
             return
-        body = self.read_answers(sent)
+        is_file = (self.command, path) in FILE_ROUTES
+        body = self.read_file(sent, query.get("name", "")) if is_file else self.read_answers(sent)
         if body is None:
             return
         shop = self.server.shop

@@ -17,6 +17,7 @@ FIRST_NUMBER = 1001
 MOST_ROWS = 50
 MOST_NAME = 60
 MOST_NOTE = 200
+MOST_FILE_NAME = 60
 MOST_EACH_ORDER = 6
 LOW_STOCK = 2
 
@@ -43,6 +44,11 @@ SENTENCES = {
     "unreadable": "The backend's answer isn't JSON, so we can't tell if your {thing} was saved. Your answers are still here.",
     "one_found": "1 order found.",
     "many_found": "{count} orders found.",
+    "removed": "Order {number} removed.",
+    "none_left": "No orders left.",
+    "uploading": "Uploading {number} of {count}",
+    "uploaded": "Uploaded",
+    "not_uploaded": "The file was not uploaded.",
 }
 
 
@@ -103,9 +109,25 @@ SITUATIONS = [
               "() => document.querySelector('#order-note').value === 'Ring the bell twice.' && document.querySelector('#saved-draft').textContent.includes('Ring the bell')",
               press="draft", note="Ring the bell twice."),
     situation("late", "An old answer comes late", "the first search slow, the second quick", "the newest results",
-              ["Loading the search results", SENTENCES["one_found"]],
+              ["Loading the search results", "Finished loading the search results", SENTENCES["one_found"]],
               "() => document.querySelector('#search-region [data-dp-content]').textContent === 'Sample Robin2 x Box of oat cookies'",
               part="search", press="search", wish="wait=400", first="sample", second="cookie"),
+    situation("removed", "Remove an order", "200 once the message is closed", "the message with Undo, and nothing deleted yet",
+              [SENTENCES["removed"].format(number=1002)],
+              "() => !document.querySelector('#remove-1002').checkVisibility() && document.querySelector('.dp-toasts .dp-toast-action')?.textContent === 'Undo'",
+              part="list", press="remove"),
+    situation("keeps", "The list keeps up", "the list, then one more order, then a 500", "the old rows all the time, and \"Not up to date\"",
+              ["Finished loading the saved orders, 4 items"],
+              "() => document.querySelectorAll('#table-region tbody tr').length === 4 && document.querySelector('#stale').checkVisibility()",
+              part="list", press="keep", wish="answer=500", added=1),
+    situation("files", "Three files", "201 for each file", "one message, from \"Uploading 1 of 3\" to \"Uploaded\"",
+              [SENTENCES["uploading"].format(number=1, count=3), f"Done: {SENTENCES['uploaded']}"],
+              "() => [...document.querySelectorAll('.dp-toasts .dp-toast-text')].map((text) => text.textContent).join() === 'Done: Uploaded'",
+              part="files", press="upload-three"),
+    situation("eight", "It fails eight times", "500 each time", "one message, not eight, read once",
+              [f"Error: {SENTENCES['not_uploaded']}"],
+              "() => document.querySelectorAll('.dp-toasts .dp-toast').length === 1",
+              part="files", press="upload-eight", wish="answer=500"),
 ]
 
 
@@ -131,6 +153,7 @@ class Shop:
         self.db.executescript("""
             CREATE TABLE orders (space TEXT, number INTEGER, name TEXT, item TEXT, quantity INTEGER, note TEXT, PRIMARY KEY (space, number));
             CREATE TABLE drafts (space TEXT PRIMARY KEY, answers TEXT);
+            CREATE TABLE uploads (space TEXT, name TEXT, size INTEGER);
         """)
 
     def open_space(self, space: str) -> None:
@@ -175,13 +198,15 @@ class Shop:
         """The backend developer's view: the requests, and what is saved now."""
         self.open_space(space)
         with self.transaction() as db:
-            return {"log": [dict(entry) for entry in self.logs.get(space, [])], "rows": list_orders(db, space), "draft": read_draft(db, space)}
+            return {"log": [dict(entry) for entry in self.logs.get(space, [])], "rows": list_orders(db, space), "draft": read_draft(db, space),
+                    "uploads": list_uploads(db, space)}
 
 
 def start_over(db: sqlite3.Connection, space: str, empty: bool = False) -> None:
     """Puts a space back to the sample orders, or to none at all."""
     db.execute("DELETE FROM orders WHERE space = ?", (space,))
     db.execute("DELETE FROM drafts WHERE space = ?", (space,))
+    db.execute("DELETE FROM uploads WHERE space = ?", (space,))
     if not empty:
         db.executemany("INSERT INTO orders VALUES (?, ?, ?, ?, ?, '')",
                        [(space, number, *order) for number, order in enumerate(SAMPLE_ORDERS, FIRST_NUMBER)])
@@ -241,6 +266,26 @@ def save_order(db: sqlite3.Connection, space: str, answers: dict[str, str]) -> d
     left -= quantity
     notice = {"notice": say_left(item, left)} if left <= LOW_STOCK else {}
     return {"number": number, "name": name, "left": left, **notice}
+
+
+def remove_order(db: sqlite3.Connection, space: str, number: int) -> None:
+    """Takes one order away. Raises Refused when there is none of that number."""
+    if not db.execute("DELETE FROM orders WHERE space = ? AND number = ?", (space, number)).rowcount:
+        raise Refused(404, message="There is no such order.")
+
+
+def save_upload(db: sqlite3.Connection, space: str, name: str, size: int) -> dict:
+    """Notes a file's name and size, never what is in it. Raises Refused."""
+    if not 0 < len(name.strip()) <= MOST_FILE_NAME:
+        raise Refused(422, message=f"A file's name is 1 to {MOST_FILE_NAME} characters.")
+    if len(list_uploads(db, space)) >= MOST_ROWS:
+        raise Refused(429, message="The list is full. Start over to empty it.")
+    db.execute("INSERT INTO uploads VALUES (?, ?, ?)", (space, name.strip(), size))
+    return {"name": name.strip(), "size": size}
+
+
+def list_uploads(db: sqlite3.Connection, space: str) -> list[dict]:
+    return [dict(row) for row in db.execute("SELECT name, size FROM uploads WHERE space = ? ORDER BY rowid", (space,))]
 
 
 def save_draft(db: sqlite3.Connection, space: str, answers: dict[str, str]) -> None:

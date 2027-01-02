@@ -9794,6 +9794,18 @@ def check_backend_data():
     check("backend data: a sold out item is a 409", backend_refusal(shop, item="roll") == (409, {"message": "Seeded rolls are sold out. Nothing was saved."}))
     check("backend data: more than is left is a 409", backend_refusal(shop, item="bun", quantity="4") == (409, {"message": "Only 3 cinnamon buns are left. Nothing was saved."}))
     check("backend data: a refused order leaves the rows as they were", backend_rows(shop) == samples, backend_rows(shop))
+    with shop.transaction() as db:
+        refused = []
+        for name in ("", " ", "x" * 61):
+            try:
+                backend_data.save_upload(db, backend_data.SPACE, name, 3)
+            except backend_data.Refused as one:
+                refused.append(one.status)
+        try:
+            backend_data.remove_order(db, backend_data.SPACE, 4040)
+        except backend_data.Refused as one:
+            refused.append(one.status)
+    check("backend data: a file without a usable name and an order that isn't there are refused", refused == [422, 422, 422, 404], refused)
 
     with shop.transaction() as db:
         saved = backend_data.save_order(db, backend_data.SPACE, {**backend_data.PERSON, "item": "bun"})
@@ -10011,6 +10023,56 @@ def check_backend_unreadable(page):
     said = page.locator(".dp-form-status").inner_text()
     page.unroute("**/api/orders")
     check("backend: an answer that isn't JSON says so, not that no answer came", "isn't JSON" in said and "No answer" not in said, said)
+
+
+def check_backend_removed(page, server):
+    """The order is deleted once its message closed for another reason than Undo, and not at all after Undo"""
+    removed = next(one for one in backend_data.SITUATIONS if one["name"] == "removed")
+    numbers = lambda: [row["number"] for row in server.shop.view(backend_data.SPACE)["rows"]]
+    deletes = lambda: [entry for entry in server.shop.view(backend_data.SPACE)["log"] if entry["method"] == "DELETE"]
+    messages = page.locator(".dp-toasts .dp-toast")
+
+    play_situation(page, removed)
+    before = len(deletes())
+    check("backend removed: while the message shows, the order is still on the server", numbers() == [1001, 1002, 1003], numbers())
+    messages.get_by_role("button", name="Close").click()
+    wait_until(lambda: numbers() == [1001, 1003])
+    check("backend removed: closed without Undo, it is deleted, once", numbers() == [1001, 1003] and len(deletes()) == before + 1, (numbers(), len(deletes())))
+
+    play_situation(page, removed)
+    before = len(deletes())
+    messages.get_by_role("button", name="Undo").click()
+    page.wait_for_timeout(500)
+    check("backend removed: after Undo nothing is sent and the row is back",
+          page.locator("#remove-1002").is_visible() and len(deletes()) == before and numbers() == [1001, 1002, 1003], (len(deletes()), numbers()))
+
+    play_situation(page, removed)
+    for number in (1001, 1003):
+        page.get_by_role("button", name=f"Remove order {number}").press("Enter")
+        page.wait_for_timeout(500)
+    heard = page.locator("#heard .dp-list-title").all_inner_texts()
+    state = page.locator("#table-region").get_attribute("data-dp-region")
+    check("backend removed: the last one says both in one message, and the list shows it is empty",
+          heard[-1] == "Order 1003 removed. No orders left." and "No orders left." not in heard and state == "empty", (heard, state))
+    messages.filter(has_text="1003").get_by_role("button", name="Undo").press("Enter")
+    page.wait_for_timeout(500)
+    state = page.locator("#table-region").get_attribute("data-dp-region")
+    found = [state, page.locator("#remove-1003").is_visible(), page.get_by_text("No orders yet").first.is_visible()]
+    check("backend removed: Undo of the last one brings it back and takes the empty message away", found == ["ready", True, False], found)
+
+
+def check_backend_uploads(page, server):
+    """One message for many files, and the server keeps names and sizes only"""
+    files, eight = (next(one for one in backend_data.SITUATIONS if one["name"] == name) for name in ("files", "eight"))
+    play_situation(page, files)
+    kept = server.shop.view(backend_data.SPACE)["uploads"]
+    check("backend files: the server keeps the three names and sizes", kept == [{"name": f"sample-{n}.txt", "size": 14} for n in (1, 2, 3)], kept)
+    play_situation(page, eight)
+    log = [entry for entry in server.shop.view(backend_data.SPACE)["log"] if entry["path"].startswith("/api/uploads") and "answer=500" in entry["path"]]
+    check("backend eight: eight were sent and failed, and nothing was kept",
+          len(log) == 8 and {entry["status"] for entry in log} == {500} and not server.shop.view(backend_data.SPACE)["uploads"], len(log))
+    found = ask_backend(server, "POST", "/api/uploads?name=big.txt", {"text": "x" * 5000})[0]
+    check("backend server: a file over the limit is refused", found == 413, found)
 
 
 def check_backend_numbers(server):
@@ -10300,6 +10362,8 @@ def backend_checks(browser):
         check_backend_draft(page, server)
         check_backend_focus(page)
         check_backend_last(page, server)
+        check_backend_removed(page, server)
+        check_backend_uploads(page, server)
         check_backend_down(page, server)
         check_backend_unreadable(page)
         blocked = page.evaluate("window.blocked")

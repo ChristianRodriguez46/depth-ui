@@ -24,4 +24,4 @@ A new situation is one row in `SITUATIONS`. The page, the checks and the picture
 
 A new endpoint is one row in `ROUTES` in `backend.py`, and its method is then allowed. A path may end in a number: `("DELETE", "/api/orders/{number}")`, and the function reads `ask.number`.
 
-Add these to the end of an endpoint's address to try what goes wrong: `?wait=800` holds the answer back that many milliseconds, `?answer=401` refuses, `?answer=500` fails and saves nothing, and `?answer=drop` saves and then closes the connection without an answer.
+Add these to the end of an endpoint's address to try what goes wrong: `?wait=800` holds the answer back that many milliseconds, `?answer=401` refuses, `?answer=500` fails and saves nothing, and `?answer=drop` saves and then closes the connection without an answer. `POST /api/uploads?name=a.txt` takes a file itself as its body, and keeps only its name and size.
