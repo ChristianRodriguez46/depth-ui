@@ -4372,31 +4372,30 @@ def toast_focus(browser):
           found == [["name", 1], "name", None], found)
     page.context.close()
 
-    # a mouse can press a message's button far from where focus was: the page must not jump back there
+    # a mouse or a finger can press a message's button far from where focus was: the page must not jump back there
     for press, name in ((".dp-toast-action", "Undo"), (".dp-close", "the close button")):
-        page = part_page(browser, '<main><button type="button" id="start">Remove sample</button><div id="tall"></div><p>The end</p></main>', start=True)
+        page = part_page(browser, '<main><button type="button" id="start">Remove sample</button><div id="tall"></div><p>The end</p></main>', start=True, has_touch=True)
         page.wait_for_timeout(300)
         page.evaluate("""async () => { const dp = await import('/dist/js/depth-ui.js');
             document.querySelector('#tall').style.height = '3000px';
             document.querySelector('#start').onclick = () => dp.toast('Sample removed', { action: { label: 'Undo', onClick() {} } }); }""")
-        page.locator("#start").focus()
-        page.keyboard.press("Enter")
-        found = []
-        for by_mouse in (True, False):
-            page.evaluate("scrollTo({ top: 1500, behavior: 'instant' })")
-            button = page.locator(".dp-toast").last.locator(press)
-            if by_mouse:
-                button.click()
-            else:
-                button.focus()
-                page.keyboard.press("Enter")
-            page.wait_for_timeout(600)
-            found.append([page.evaluate("document.activeElement.id"), page.evaluate("scrollY > 1000")])
+        button = page.locator(".dp-toast").last.locator(press)
+
+        def press_key():
+            button.focus()
+            page.keyboard.press("Enter")
+
+        # Safari gives a button pressed by mouse or finger no focus, so there it may stay with the page
+        anywhere = ["start", ""] if browser.browser_type.name == "webkit" else ["start"]
+        for way, go, focused, stays in (("a mouse", button.click, anywhere, True), ("a finger", button.tap, anywhere, True), ("a keyboard", press_key, ["start"], False)):
             page.locator("#start").focus()
             page.keyboard.press("Enter")
-        focused = ["start", "", "body"] if browser.browser_type.name == "webkit" else ["start"]   # Safari gives a clicked button no focus
-        check(f"toast focus: after {name}, a mouse stays where the page was scrolled, and a keyboard goes back to the place",
-              found[0][0] in focused and found[0][1] and found[1] == ["start", False], found)
+            page.evaluate("scrollTo({ top: 1500, behavior: 'instant' })")
+            go()
+            page.wait_for_timeout(600)
+            found = page.evaluate("[document.activeElement.id, Math.round(scrollY), document.querySelectorAll('.dp-toast').length]")
+            check(f"toast focus: after {name} by {way}, the page {'stays where it is' if stays else 'goes back to what had focus'}",
+                  found[0] in focused and (found[1] == 1500 if stays else found[1] < 100) and not found[2], found)
         page.context.close()
 
 
