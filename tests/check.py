@@ -10697,6 +10697,49 @@ def wait_heard(page, part):
     page.wait_for_function("(part) => heard.some((one) => one.includes(part))", arg=part)
 
 
+# Which word stands where: by its place, so two words can't trade places unseen
+PLACES = """() => {
+    const panel = document.querySelector('#dp-panel'), all = (selector) => [...panel.querySelectorAll(selector)];
+    const written = (selector, pseudo) => getComputedStyle(document.querySelector(selector), pseudo).content;
+    return {
+        title: panel.querySelector('h2').textContent,
+        legends: all('legend').map((one) => one.textContent),
+        choices: all('input[type="radio"]').map((one) => [one.name, one.value, one.nextElementSibling.textContent]),
+        switches: all('.dp-switch').map((one) => [one.querySelector('input').name, one.querySelector('span').textContent]),
+        buttons: all('button').map((one) => one.textContent),
+        beside: [written('main .dp-switch:has(input:checked)', '::after'), written('main .dp-switch:has(input:not(:checked))', '::after')],
+        steps: [written('.dp-steps-item:first-child', '::before'), written('.dp-steps-item[data-dp-state="error"]', '::before')],
+    };
+}"""
+
+
+def list_places(say):
+    """What PLACES has to find. say gives a word by its name, and by what it is about."""
+    panel = lambda name, *facts: say(f"panel.{name}", *facts)
+    choices = [("theme", "fig", "‹fig›"), ("theme", "orchard", "‹orchard›"), ("version", "basic", panel("basic")), ("version", "rendered", panel("rendered")),
+               ("look", "", panel("device", "look")), ("look", "light", panel("light")), ("look", "dark", panel("dark")), ("text", "", panel("normal")),
+               *(("text", size, f"{size}%") for size in ("115", "130", "150")), ("motion", "", panel("device", "motion")), ("motion", "off", panel("stop")),
+               ("toasts", "stay", panel("stay")), ("toasts", "timed", panel("timed"))]
+    return {
+        "title": panel("title"),
+        "legends": [panel(name) for name in ("theme", "version", "look", "text", "motion", "toasts")],
+        "choices": [[f"dp-{name}", value, text] for name, value, text in choices],
+        "switches": [[f"dp-{name}", panel(name)] for name in ("contrast", "links", "spacing")],
+        "buttons": [say("close"), panel("reset")],
+        "beside": [f'"{say("on")}"', f'"{say("off")}"'],
+        "steps": [f'"✓" / "{say("done")}: "', f'"!" / "{say("problem")}: "'],
+    }
+
+
+def check_places(page, say, name):
+    found, wanted = page.evaluate(PLACES), list_places(say)
+    wrong = {place: found[place] for place in wanted if found[place] != wanted[place]}
+    check(name, not wrong, wrong)
+    first = page.toast_places
+    wanted = [say("messages"), [say("close")], ["‹plain›", f"{say('done')}: ‹saved›", f"{say('error')}: ‹broke›"]]
+    check(f"{name}, in the messages", first == wanted, first)
+
+
 def say_everything(page, mark):
     """Does everything the library speaks at, and gives back what it wrote. mark is how a word's sentence starts, by its name."""
     page.evaluate(HEAR_ALL)
@@ -10710,6 +10753,9 @@ def say_everything(page, mark):
         window.menu = document.querySelector('#menu');
     }""")
     wait_heard(page, "‹broke›")
+    page.toast_places = page.evaluate("""() => { const region = document.querySelector('.dp-toasts');
+        return [region.getAttribute('aria-label'), [...new Set([...region.querySelectorAll('.dp-close')].map((one) => one.getAttribute('aria-label')))],
+                [...region.querySelectorAll('.dp-toast-text')].map((one) => one.textContent)]; }""")
     # a load that takes long enough to be spoken of, then one that is empty, one that fails and one with no name
     page.evaluate("() => { window.done = dp.fill(menu, { name: '‹menu›', source: () => new Promise((answer) => (window.answer = answer)) }) }")
     wait_heard(page, mark["loading"])
@@ -10783,6 +10829,16 @@ ENGLISH_SAID = [
 ]
 
 
+ENGLISH_PLACES = {
+    "messages": "Messages", "close": "Close", "done": "Done", "error": "Error", "on": "On", "off": "Off", "problem": "Problem",
+    **{f"panel.{name}": text for name, text in (
+        ("title", "Accessibility and colors"), ("theme", "Colors"), ("version", "Version"), ("look", "Light or dark"), ("text", "Text size"),
+        ("motion", "Motion"), ("toasts", "Messages"), ("contrast", "Stronger contrast"), ("links", "Underline links"), ("spacing", "Wider text spacing"),
+        ("basic", "Basic"), ("rendered", "Rendered"), ("light", "Light"), ("dark", "Dark"), ("normal", "Normal"), ("stop", "Stop motion"),
+        ("stay", "Stay until closed"), ("timed", "Close by themselves"), ("reset", "Reset everything"), ("device", "Match my device"))},
+}
+
+
 def words_marked(browser):
     """Every word marked: nothing the library writes is left in English, and every word is written somewhere"""
     page = words_page(browser)
@@ -10790,6 +10846,7 @@ def words_marked(browser):
     mark = {name: f"«{name}" for name in WORD_NAMES}
     mark["charactersLeft0"] = "«charactersLeft|0"
     written = say_everything(page, mark)
+    check_places(page, lambda name, *facts: f"«{'|'.join([name, *facts])}»", "words: each marked word stands in its own place")
     unseen = [name for name in WORD_NAMES if not any(re.search(rf"«{re.escape(name)}[|»]", one) for one in written)]
     check("words: every word of setWords() is written or read out somewhere", not unseen, unseen)
     check("words: with every word the site's own, no English of the library is left", not find_english(written), find_english(written))
@@ -10810,6 +10867,7 @@ def words_english(browser):
             "charactersLeft0": "No characters left", "charactersOver": "over the limit", "ascending": ", ascending", "descending": ", descending",
             "dismissed": "Message dismissed", "removed": " removed"}
     written = say_everything(page, mark)
+    check_places(page, lambda name, *facts: ENGLISH_PLACES[name], "words: without setWords() each word stands where it did")
     missing = [one for one in ENGLISH_SAID if not any(text == one or (one.startswith('"') and text == one) for text in written)]
     check("words: without setWords() the sentences are word for word as before", not missing, missing)
     steps = page.evaluate(READ_ALL)
@@ -11089,6 +11147,43 @@ def words_docs_failures(browser, shop):
     page.context.close()
 
 
+def words_other_languages(browser):
+    """The words that need a rare case, in Spanish, and counts in languages with more than two forms"""
+    page = words_page(browser, body="""<main><section data-dp-region id="menu"><div data-dp-content></div></section>
+        <form><div class="dp-field"><input class="dp-input" required></div><div class="dp-field"><input class="dp-input" required></div>
+        <button class="dp-button">‹go›</button></form></main>""")
+    page.evaluate(HEAR_ALL)
+    page.evaluate("""async () => {
+        window.dp = await import('/dist/js/depth-ui.js');
+        dp.setWords({ thisPart: 'esta parte', aQuestion: 'una pregunta', nothing: (name) => `No hay nada en ${name}`,
+            loadFailed: (name) => `No se pudo cargar ${name}`, answersLeft: (count, names) => `Revisa: ${names.join(', ')}` });
+        dp.start();
+        dp.enhanceForm(document.querySelector('form'), { send: async () => {} });
+        window.menu = document.querySelector('#menu');
+    }""")
+    for name, call, words in (("loadFailed", "dp.fill(menu, { source: async () => { throw new Error('‹sample›') } })", "No se pudo cargar esta parte"),
+                              ("nothing and thisPart", "dp.fill(menu, { source: async () => [] })", "No hay nada en esta parte")):
+        page.evaluate(f"{call}.then(() => {{}})")
+        wait_heard(page, words)
+        check(f"words: {name} in Spanish", words in page.evaluate("heard"), page.evaluate("heard"))
+    page.get_by_role("button", name="‹go›").click()
+    wait_heard(page, "Revisa: una pregunta, una pregunta")
+    check("words: aQuestion in Spanish", True)
+    # each language's forms by the browser's own rules, through setWords()
+    for language, counts, forms in (("pl", [1, 2, 5, 22], ["one", "few", "many", "few"]),
+                                    ("ar", [0, 1, 2, 3, 11, 100], ["zero", "one", "two", "few", "many", "other"])):
+        found = page.evaluate("""async ([language, counts]) => {
+            const { setWords, sayWord } = await import('/dist/js/words.js');
+            const plural = new Intl.PluralRules(language);
+            setWords({ charactersLeft: (count) => `${count} ${plural.select(count)}` });
+            return counts.map((count) => sayWord('charactersLeft', count));
+        }""", [language, counts])
+        check(f"words: a {language} count takes its forms", found == [f"{count} {form}" for count, form in zip(counts, forms)], found)
+    page.context.close()
+
+
+
+
 def words(browser):
     """setWords(): the library in the site's own words"""
     words_marked(browser)
@@ -11097,6 +11192,7 @@ def words(browser):
     words_after_start(browser)
     words_in_switches(browser)
     words_under_strict_rules(browser)
+    words_other_languages(browser)
     words_docs(browser)
 
 
