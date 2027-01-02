@@ -528,3 +528,11 @@ test('the summary leaves out a field that is gone or disabled by now', async (t)
     page.act('town', 'input', 'change');
     assert.equal(page.status(), '1 answer needs a look: How many.');
 });
+
+test("after Save draft, a control without a field line still shows the server's word, though it fails our own check", async (t) => {
+    const page = refusingPage(t, { fields: [...ORDER, ['input', { name: 'code', 'data-wrong': '' }]] });
+    page.find('#send').formNoValidate = true;
+    await page.send({ errors: { code: 'No such code.' } });
+    assert.ok(page.status().startsWith('No such code.'), page.status());
+    assert.equal(page.control('code').getAttribute('aria-invalid'), 'true');
+});

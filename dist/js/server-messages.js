@@ -193,8 +193,9 @@ export function noteRefusal(form, errors, { namesAtPress, changedNames, general 
             strays.push(text);
         } else if (!changedNames.has(name)) {
             marked.push(...controls);
-            // one message at a time, and our own comes first: it goes as soon as the answer is right
-            const refused = controls.filter((control) => !failsOwnCheck(control));
+            // One message at a time, and our own comes first: it goes as soon as the answer is right. A control
+            // without a field line shows none of ours, so the server's is kept.
+            const refused = controls.filter((control) => !failsOwnCheck(control) || !findField(control));
             refused.forEach((control) => messages.set(control, { text, controls: refused }));
         }
     }
