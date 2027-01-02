@@ -6,13 +6,13 @@
 const MOST_MARKS = 50;
 
 /** @param {Element} box @param {string} id @returns {HTMLElement | undefined} */
-const findById = (box, id) => /** @type {HTMLElement[]} */ ([...box.querySelectorAll('[id]')]).find((element) => element.id === id);
+const findInBox = (box, id) => /** @type {HTMLElement[]} */ ([...box.querySelectorAll('[id]')]).find((element) => element.id === id);
 
 /* The element in box that stands where old stood: the same id, else the only
    one of its kind with the same words */
 function findTwin(box, old) {
     if (old.id) {
-        return findById(box, old.id);
+        return findInBox(box, old.id);
     }
     const alike = [...box.querySelectorAll(old.localName)].filter((element) => element.textContent === old.textContent);
     return alike.length === 1 ? alike[0] : undefined;
@@ -26,6 +26,34 @@ function findScroller(element) {
         }
     }
     return document.scrollingElement;
+}
+
+/* Whether element says where the visitor is in content: one with no box has
+   no place, and one that sticks stays where it is while the page moves */
+function isMark(element, content) {
+    if (!element.getClientRects().length) {
+        return false;
+    }
+    for (let node = element; node && node !== content; node = node.parentElement) {
+        if (/sticky|fixed/.test(getComputedStyle(node).position)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* The first elements of content that start in sight below viewTop */
+function findMarks(content, viewTop) {
+    const marks = [];
+    for (const old of content.querySelectorAll('*')) {
+        if (old.getBoundingClientRect().top >= viewTop && isMark(old, content)) {
+            marks.push({ old, from: 'top' });
+            if (marks.length === MOST_MARKS) {
+                break;
+            }
+        }
+    }
+    return marks;
 }
 
 /* Notes what of content is in sight in scroller. The function it gives back
@@ -42,12 +70,7 @@ function markReading(scroller, content) {
     const measure = (element, from) => element.getBoundingClientRect()[from] - findTop(isPage ? document.scrollingElement : scroller);
     // all of it above the view: the visitor reads what comes after it
     const isBehind = scroller !== content && content.getBoundingClientRect().bottom <= viewTop;
-    const marks = isBehind
-        ? [{ old: content, from: 'bottom' }]
-        : [...content.querySelectorAll('*')]
-              .filter((element) => element.getBoundingClientRect().top >= viewTop)
-              .slice(0, MOST_MARKS)
-              .map((old) => ({ old, from: 'top' }));
+    const marks = isBehind ? [{ old: content, from: 'bottom' }] : findMarks(content, viewTop);
     const places = marks.map(({ old, from }) => ({ old, from, at: measure(old, from) }));
     return (newScroller = scroller, newContent = content) => {
         scroller = newScroller;
@@ -84,7 +107,7 @@ function markScrolled(box) {
             const restoreReading = markReading(element, element);
             return () => {
                 // box itself has no steps, so it is its own twin
-                const twin = (id && element !== box && findById(box, id)) || path.reduce((node, at) => node?.children[at], box);
+                const twin = (id && element !== box && findInBox(box, id)) || path.reduce((node, at) => node?.children[at], box);
                 if (twin?.localName === localName) {
                     twin.scrollTo({ top: scrollTop, left: scrollLeft, behavior: 'instant' });
                     restoreReading(twin, twin);
@@ -95,14 +118,15 @@ function markScrolled(box) {
 
 /**
  * Runs swap, which changes what box shows, and holds the visitor's place.
+ * @param {HTMLElement} region - box, and what shows instead of it, such as an empty message.
  * @param {HTMLElement} box
  * @param {() => void} swap
- * @returns {boolean} Whether focus was in box. It is then on the element of the
- *   same id if there is one, else the caller has to give it a place.
+ * @returns {boolean} Whether focus was in region. If its element went, it is then
+ *   on the one of the same id if there is one, else the caller has to give it a place.
  */
-export function swapKeepingPlace(box, swap) {
+export function swapKeepingPlace(region, box, swap) {
     const focused = /** @type {HTMLElement} */ (document.activeElement);
-    const hadFocus = box.contains(focused);
+    const hadFocus = region.contains(focused);
     const restores = markScrolled(box);
     const restoreReading = markReading(findScroller(box), box);
     swap();
@@ -110,7 +134,7 @@ export function swapKeepingPlace(box, swap) {
     restoreReading();
     if (hadFocus && !(box.contains(focused) && document.activeElement === focused)) {
         // one that was only moved is its own twin
-        const twin = box.contains(focused) ? focused : focused.id && findById(box, focused.id);
+        const twin = box.contains(focused) ? focused : focused.id && findInBox(box, focused.id);
         if (twin) {
             twin.focus({ preventScroll: true });
         }

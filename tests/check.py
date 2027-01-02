@@ -246,6 +246,55 @@ def loading_keep(browser):
             check(f"keep: what is read stays in place: {what}, {after}", abs(found[0] - found[1]) <= 1, found)
             page.context.close()
 
+    # Elements that have no box, and ones that stay where they are as the page scrolls, say nothing of the reader's place
+    for kind, what in (("input", "a hidden input in each row"), ("menu", "a closed menu in each row"), ("head", "a table head that sticks")):
+        page = ready('<section data-dp-region id="list"><div data-dp-content></div></section>', "th { position: sticky; top: 0 }")
+        found = page.evaluate("""async (kind) => {
+            const withFirst = (numbers, name, set) => rows(numbers).map((row) => {
+                const first = document.createElement(name);
+                set(first, row);
+                row.prepend(first);
+                return row;
+            });
+            const render = {
+                input: (numbers) => withFirst(numbers, 'input', (input) => Object.assign(input, { type: 'hidden', name: 'order' })),
+                menu: (numbers) => withFirst(numbers, 'div', (menu, row) => { menu.setAttribute('popover', ''); menu.textContent = `Edit ${row.id}`; }),
+                head: (numbers) => {
+                    const table = document.createElement('table');
+                    table.className = 'dp-table';
+                    table.innerHTML = '<thead><tr><th>Order</th></tr></thead><tbody></tbody>';
+                    table.tBodies[0].append(...numbers.map((number) => {
+                        const row = document.createElement('tr');
+                        row.id = `row-${number}`;
+                        row.insertCell().textContent = `Sample order ${number}`;
+                        return row;
+                    }));
+                    return [table];
+                }
+            }[kind];
+            await load(range(1, 120), render);
+            document.querySelector('#row-60').scrollIntoView({ block: 'center', behavior: 'instant' });
+            const place = () => Math.round(document.querySelector('#row-60').getBoundingClientRect().top);
+            const before = place();
+            await load([201, 202, 203, ...range(1, 120)], render);
+            return [before, place()];
+        }""", kind)
+        check(f"keep: what is read stays in place with {what}", abs(found[0] - found[1]) <= 1, found)
+        page.context.close()
+
+    # Focus in the empty message, which goes when rows arrive
+    empty_shell = ('<section data-dp-region id="list"><div data-dp-when="empty"><button type="button">Check again</button>'
+                   '<button type="button" id="remove-2">Same</button></div><ul class="dp-list" data-dp-content></ul></section>')
+    for name, now_on, what in (("Check again", "list", "the region"), ("Same", "remove-2", "the element of the same id")):
+        page = ready(empty_shell)
+        page.evaluate("load([])")
+        page.get_by_role("button", name=name).focus()
+        page.evaluate("load([1, 2, 3])")
+        wait_until(lambda: page.evaluate("document.activeElement.id") == now_on)
+        found = page.evaluate("document.activeElement.id")
+        check(f"keep: focus in the empty message goes to {what} when rows arrive", found == now_on, found)
+        page.context.close()
+
     page = ready()
     found = page.evaluate("""async () => {
         await load([101, ...range(1, 40)]);

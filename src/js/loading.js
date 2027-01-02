@@ -503,7 +503,7 @@ export async function fill(region, options) {
         /* Shows the new content, and says whether focus was in the old one */
         const show = (swap) => {
             if (isKept) {
-                hadFocus = swapKeepingPlace(box, swap);
+                hadFocus = swapKeepingPlace(region, box, swap);
             } else {
                 swap();
             }
