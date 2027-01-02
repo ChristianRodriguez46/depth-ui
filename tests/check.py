@@ -10220,12 +10220,45 @@ def check_backend_removed(page, server):
     heard = page.locator("#heard .dp-list-title").all_inner_texts()
     state = page.locator("#table-region").get_attribute("data-dp-region")
     check("backend removed: the last one says both in one message, and the list shows it is empty",
-          heard[-1] == "Order 1003 removed. No orders left." and "No orders left." not in heard and state == "empty", (heard, state))
+          heard[-1] == "Order 1003 removed. It was the last one." and len([one for one in heard if "last one" in one]) == 1 and state == "empty", (heard, state))
     messages.filter(has_text="1003").get_by_role("button", name="Undo").press("Enter")
     page.wait_for_timeout(500)
     state = page.locator("#table-region").get_attribute("data-dp-region")
     found = [state, page.locator("#remove-1003").is_visible(), page.get_by_text("No orders yet").first.is_visible()]
     check("backend removed: Undo of the last one brings it back and takes the empty message away", found == ["ready", True, False], found)
+
+
+def check_backend_taken_back(page, server):
+    """Undo counts from its first moment, and a load while a removal waits does not bring the order back"""
+    removed = next(one for one in backend_data.SITUATIONS if one["name"] == "removed")
+    deletes = lambda: [entry for entry in server.shop.view(backend_data.SPACE)["log"] if entry["method"] == "DELETE"]
+    message = lambda number: page.locator(".dp-toasts .dp-toast", has_text=str(number))
+    play_situation(page, removed)
+    before = len(deletes())
+    page.evaluate("""() => new Promise((done) => {
+        document.querySelector('#remove-1001').click();
+        const look = () => {
+            const undo = [...document.querySelectorAll('.dp-toast')].find((one) => one.textContent.includes('1001'))?.querySelector('.dp-toast-action');
+            if (undo) {
+                undo.click();
+                done();
+            } else {
+                requestAnimationFrame(look);
+            }
+        };
+        look();
+    })""")
+    wait_until(lambda: not page.locator("#table-region tr[data-dp-leaving]").count())
+    check("backend removed: Undo pressed as soon as it shows keeps the row", page.locator("#remove-1001").is_visible() and len(deletes()) == before)
+
+    page.get_by_role("button", name="Load as a table").click()
+    wait_until(lambda: page.locator("#table-region tbody tr").count() == 2)
+    found = [page.locator("#table-region tbody tr").count(), page.locator("#remove-1002").count()]
+    check("backend removed: a load while the removal waits leaves the order out", found == [2, 0], found)
+    message(1002).get_by_role("button", name="Undo").click()
+    wait_until(lambda: page.locator("#remove-1002").is_visible())
+    check("backend removed: Undo after that load brings the order back, and nothing was sent",
+          page.locator("#remove-1002").is_visible() and len(deletes()) == before, len(deletes()) - before)
 
 
 def check_backend_uploads(page, server):
@@ -10530,6 +10563,7 @@ def backend_checks(browser):
         check_backend_focus(page)
         check_backend_last(page, server)
         check_backend_removed(page, server)
+        check_backend_taken_back(page, server)
         check_backend_uploads(page, server)
         check_backend_down(page, server)
         check_backend_unreadable(page)

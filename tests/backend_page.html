@@ -220,6 +220,7 @@
 
         let sentences = {}; // the server's table of them
         let round = 0; // Start over puts the orders back, so a removal from before it is forgotten
+        const removing = new Set(); // removed here, and not yet deleted on the server
 
         /** One of the server's sentences, with its {names} filled in. */
         const sentence = (key, facts = {}) => sentences[key]?.replace(/\{(\w+)\}/g, (_, name) => facts[name]);
@@ -544,6 +545,8 @@
             } catch (error) {
                 showTrouble(error.message);
                 return;
+            } finally {
+                removing.delete(number);
             }
             showServer();
         }
@@ -552,16 +555,22 @@
         async function removeOrder(row, { number }) {
             const region = regions.table;
             const removedIn = round;
-            const gone = dp.hide(row);
-            const isLast = !row.parentElement.querySelector('tr:not([hidden]):not([data-dp-leaving])');
+            removing.add(number);
+            await dp.hide(row); // first, so that Undo can't come while the row is still fading
+            const isLast = !row.parentElement.querySelector('tr:not([hidden])');
             // the last one says both, so there is one thing to read out
             const said = [sentence('removed', { number }), isLast && sentence('none_left')].filter(Boolean).join(' ');
             dp.toast(said, {
                 action: {
                     label: 'Undo',
                     onClick: () => {
+                        removing.delete(number);
                         row.hidden = false;
-                        dp.showState(region, 'ready');
+                        if (row.isConnected) {
+                            dp.showState(region, 'ready');
+                        } else {
+                            loadOrders('table', true); // the table was drawn again without it
+                        }
                     }
                 },
                 onClose: (reason) => {
@@ -571,8 +580,7 @@
                     }
                 }
             });
-            await gone;
-            if (isLast && row.hidden) {
+            if (isLast) {
                 dp.showState(region, 'empty');
             }
         }
@@ -614,7 +622,9 @@
 
         async function loadOrders(kind, keep = false) {
             const sources = {
-                table: (signal) => dp.fetchJson(address('/api/orders', takeWish()), signal),
+                // the server still has what waits for Undo, so it is left out here
+                table: async (signal) =>
+                    (await dp.fetchJson(address('/api/orders', takeWish()), signal)).filter((order) => !removing.has(order.number)),
                 list: (signal) => dp.fetchHtml(address('/api/orders', 'as=html', takeWish()), '#orders', signal)
             };
             const renders = { table: buildTable, list: (list) => list };
@@ -721,6 +731,7 @@
                 return false;
             }
             round += 1;
+            removing.clear();
             byId('stale').hidden = true;
             orderForm.reset();
             words.value = '';

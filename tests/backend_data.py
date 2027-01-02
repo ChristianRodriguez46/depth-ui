@@ -45,7 +45,7 @@ SENTENCES = {
     "one_found": "1 order found.",
     "many_found": "{count} orders found.",
     "removed": "Order {number} removed.",
-    "none_left": "No orders left.",
+    "none_left": "It was the last one.",
     "uploading": "Uploading {number} of {count}",
     "uploaded": "Uploaded",
     "not_uploaded": "The file was not uploaded.",
