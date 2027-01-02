@@ -13,7 +13,7 @@ For pages that update from 0.7.
 
 ### New
 
-- `fieldErrors` of `dp.enhanceForm()` shows a server's message at each field: it gets what `send` threw and gives back the names of fields with their messages. Each looks like the form's own, the first wrong field gets focus, and a message goes when its answer changes. An option `enhanceForm()` doesn't know is now named in the console.
+- `fieldErrors` of `dp.enhanceForm()` shows a server's message at each field: it gets what `send` threw and gives back the names of fields with their messages. Each looks like the form's own, the first wrong field gets focus, and a message goes when its answer changes. Where focus doesn't move, the form's line names the field. An option `enhanceForm()` doesn't know is now named in the console.
 - Tooltips (`dp-tooltip`, `dp-tooltip-word`): a few words on hover and keyboard focus, closed with Escape. `dp.start()` runs them.
 - Popovers (`dp-popover`, `dp-popover-title`): a small box with real content on the browser's own `popover` attribute, placed like the dropdown menu. It needs no script.
 - `dp.setToastTime()` sets how long timed toasts stay: milliseconds, a function that gets the message, or `null` for the default.

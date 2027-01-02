@@ -153,7 +153,7 @@
 &lt;/form&gt;</code></pre></div>
 </section><section class="doc-example" data-doc-example="server-answer" aria-labelledby="server-answer-title">
     <h3 id="server-answer-title">The server's answer</h3>
-    <p class="doc-prose">Your server has the last word. <code>sent</code> and <code>failed</code> pick the words for the whole form from its answer, and <code>fieldErrors</code> puts its message at each field, looking like the form's own. It gives back the name of each field with its message, or with a list whose first text shows. Press Send the order: the sample server takes no more than 6. A message goes when its answer changes, and the words go in as text, never as HTML.</p>
+    <p class="doc-prose">Your server has the last word. <code>sent</code> and <code>failed</code> pick the words for the whole form from its answer, and <code>fieldErrors</code> puts its message at each field, looking like the form's own. It gives back each field&rsquo;s <code>name</code> attribute with its message, or with a list whose first text shows. A group of choices uses the name they share. Press Send the order: the sample server takes no more than 6. A message goes when its answer changes, and the words go in as text, never as HTML.</p>
     <div class="doc-states" hidden></div>
     <div class="doc-preview" data-dp-content data-doc-preview>
         <form class="dp-form" id="order" action="#" method="get">
@@ -172,7 +172,7 @@
     </div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for The server's answer" data-doc-code><code></code></pre></div>
     <p class="doc-prose">Paste the HTML and then this into an empty page.</p>
-    <div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript code for The server's answer"><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist/depth-ui.css"&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>Script</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="Script code for The server's answer"><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist/depth-ui.css"&gt;
 &lt;script type="module"&gt;
     import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist/js/depth-ui.js';
 
@@ -195,7 +195,7 @@
         fieldErrors: (error) =&gt; error.cause?.errors // { quantity: 'Order 1 to 6 at a time.' }
     });
 &lt;/script&gt;</code></pre></div>
-    <details class="dp-fold" name="doc-server-answers"><summary>A list from the server</summary><div class="dp-fold-body"><p class="doc-prose">A server may send <code>[{ field, message }]</code>. Turn it into names and messages:</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript code for A list from the server"><code>fieldErrors: (error) =&gt;
+    <details class="dp-fold" name="doc-server-answers"><summary>A list from the server</summary><div class="dp-fold-body"><p class="doc-prose">A server may send <code>[{ field, message }]</code>. Turn it into names and messages. If a field comes twice, its last message shows:</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript code for A list from the server"><code>fieldErrors: (error) =&gt;
     error.cause?.errors &amp;&amp; Object.fromEntries(error.cause.errors.map((one) =&gt; [one.field, one.message]))</code></pre></div></div></details>
     <details class="dp-fold" name="doc-server-answers"><summary>Only a status</summary><div class="dp-fold-body"><p class="doc-prose">Put the status in what <code>send</code> throws, and say the words yourself:</p><div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript code for Only a status"><code>// in send():
 if (!response.ok) throw new Error('Refused', { cause: { status: response.status } });
@@ -227,7 +227,7 @@ fieldErrors: (error) =&gt; error.cause?.errors</code></pre></div></div></details
     </div>
     <div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="HTML code for Save draft" data-doc-code><code></code></pre></div>
     <p class="doc-prose">Paste the HTML and then this into an empty page.</p>
-    <div class="doc-code"><div class="doc-code-bar"><span>JavaScript</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript code for Save draft"><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist/depth-ui.css"&gt;
+    <div class="doc-code"><div class="doc-code-bar"><span>Script</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="Script code for Save draft"><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist/depth-ui.css"&gt;
 &lt;script type="module"&gt;
     import * as dp from 'https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist/js/depth-ui.js';
 
