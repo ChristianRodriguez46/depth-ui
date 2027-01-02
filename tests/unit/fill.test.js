@@ -394,3 +394,21 @@ test('showState sends only a real change, so a listener that calls it ends', () 
     showState(region, 'empty');
     assert.deepEqual(heard, [{ state: 'empty' }]);
 });
+
+test('render runs before count, so a render that filters can keep the number for it', async () => {
+    const { region, box } = makeRegion();
+    const counts = [];
+    region.addEventListener('dp:state', ({ detail }) => counts.push(detail.count));
+    let kept = 0;
+    await fill(region, {
+        source: give(['Sample oat', 'Sold out', 'Sample rye']),
+        render: (items) => {
+            const shown = items.filter((item) => item !== 'Sold out');
+            kept = shown.length;
+            return shown;
+        },
+        count: () => kept
+    });
+    assert.deepEqual(counts, [undefined, 2]);
+    assert.equal(box.textContent, 'Sample oatSample rye');
+});

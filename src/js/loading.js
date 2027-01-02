@@ -57,14 +57,14 @@ export function showState(region, state) {
     }
     // only a change is news, so a listener that calls this again comes to an end
     const isNews = region.dataset.dpRegion !== state;
-    setState(region, state);
+    applyState(region, state);
     if (isNews) {
         sendState(region, { state });
     }
 }
 
 /* What a state looks like on the region, without telling anyone */
-function setState(region, state) {
+function applyState(region, state) {
     const box = contentOf(region);
     region.dataset.dpRegion = state;
     region.setAttribute('aria-busy', String(state === 'loading'));
@@ -443,7 +443,7 @@ export async function fill(region, options) {
             console.error(`[depth-ui] The skeleton for ${name} failed.`, error);
         }
     }
-    setState(region, 'loading');
+    applyState(region, 'loading');
 
     const retry = /** @type {HTMLElement | null} */ (region.querySelector('[data-dp-retry]'));
     if (retry) {
@@ -470,15 +470,16 @@ export async function fill(region, options) {
             return;
         }
         if (isEmpty(data)) {
-            setState(region, 'empty');
+            applyState(region, 'empty');
             ending = { state: 'empty' };
             announce(`Nothing to show in ${name}`);
         } else {
-            const items = count(data); // first: one that throws must not show ready
             const box = contentOf(region);
             const height = box.offsetHeight;
-            put(box, render(data));
-            setState(region, 'ready');
+            const made = render(data);
+            const items = count(data); // after render, which may work it out, and before put: one that throws must not show ready
+            put(box, made);
+            applyState(region, 'ready');
             hold(box, height);
             ending = { state: 'ready', count: items };
             if (spoke || hadFocus) {
@@ -490,7 +491,7 @@ export async function fill(region, options) {
             return;
         }
         console.error(`[depth-ui] Loading ${name} failed.`, error);
-        setState(region, 'error');
+        applyState(region, 'error');
         ending = { state: 'error', error };
         // Say what to do next, not only what went wrong
         const again = retry?.textContent.trim();
