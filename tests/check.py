@@ -10918,6 +10918,39 @@ def words_after_start(browser):
     page.context.close()
 
 
+# Each switch with its word's height in lines, and what of it reaches past it or is cut
+SWITCH_PARTS = """() => [...document.querySelectorAll('.dp-switch')].filter((one) => one.checkVisibility()).map((one) => {
+    const word = getComputedStyle(one, '::after'), box = one.getBoundingClientRect(), label = one.querySelector('span');
+    const inside = [label, one.querySelector('input')].every((part) => { const own = part.getBoundingClientRect();
+        return own.left >= box.left - 0.5 && own.right <= Math.min(box.right, innerWidth) + 0.5; });
+    return { lines: Math.round(parseFloat(word.height) / parseFloat(word.lineHeight)), whole: inside && label.scrollWidth <= label.clientWidth + 1 };
+})"""
+
+
+def words_in_switches(browser):
+    """A long word beside a switch stays on one line, in the page and in the panel, on a narrow phone and with large text"""
+    body = """<main style="padding: 1rem"><label class="dp-switch"><span>Benachrichtigungen über Lieferungen</span>
+        <input type="checkbox" role="switch"></label><label class="dp-switch"><span>Newsletter</span><input type="checkbox" role="switch" checked></label></main>"""
+    for text in ("100%", "200%"):
+        page = words_page(browser, body=body, width=320)
+        page.evaluate("""async (text) => {
+            const dp = await import('/dist/js/depth-ui.js');
+            document.documentElement.style.fontSize = text;
+            dp.setWords({ on: 'Eingeschaltet', off: 'Ausgeschaltet', panel: { contrast: 'Stärkerer Kontrast', spacing: 'Größere Textabstände' } });
+            dp.start();
+        }""", text)
+        for where in ("page", "panel"):
+            if where == "panel":
+                page.evaluate("document.querySelector('.dp-panel').showPopover()")
+            found = [one for one in page.evaluate(SWITCH_PARTS)]
+            wide = page.evaluate(PANEL_CUT) if where == "panel" else page.evaluate("[document.documentElement.scrollWidth - innerWidth, []]")
+            check(f"words: a long switch word stays whole at 320px, {text} text, in the {where}",
+                  found and all(one == {"lines": 1, "whole": True} for one in found) and wide[0] <= 0 and not wide[1], (found, wide))
+        found = page.evaluate("[...new Set([...document.querySelectorAll('.dp-panel .dp-choice span')].map((one) => getComputedStyle(one).textAlign))]")
+        check(f"words: a panel choice on two lines stands centered, {text} text", found == ["center"], found)
+        page.context.close()
+
+
 def words_under_strict_rules(browser):
     """The words CSS writes are set under a Content-Security-Policy that allows no inline styles"""
     with backend.running() as server:
@@ -11008,6 +11041,7 @@ def words(browser):
     words_english(browser)
     words_in_css(browser)
     words_after_start(browser)
+    words_in_switches(browser)
     words_under_strict_rules(browser)
     words_docs(browser)
 

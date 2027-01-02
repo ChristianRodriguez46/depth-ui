@@ -2441,19 +2441,13 @@ textarea.dp-input {
 .dp-panel .dp-choices {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
+    text-align: center; /* a choice on two lines stands like the others */
 }
 
 /* Spaced letters need wider boxes to keep their words whole */
 [data-dp-spacing="wide"] .dp-panel .dp-choices { grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); }
 
 /* In a row too narrow for both, the label goes above its switch */
-.dp-panel .dp-switch {
-    flex-wrap: wrap;
-    row-gap: var(--dp-space-2);
-
-    & span { flex: 1 1 0; min-inline-size: 0; }
-}
-
 .dp-panel > div:has(> .dp-switch) { container-type: inline-size; }
 
 @container (max-width: 13.5em) {
@@ -2468,6 +2462,20 @@ textarea.dp-input {
     min-block-size: var(--dp-target);
     font-weight: 500;
     cursor: pointer;
+
+    /* With the label in a span, the word and the switch move under it once its
+       longest word leaves them no room */
+    &:has(> span) {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        row-gap: var(--dp-space-2);
+    }
+
+    & > span {
+        flex: 1 1 0;
+        max-inline-size: 100%;
+        overflow-wrap: break-word;
+    }
 
     & input {
         flex: none;
@@ -2494,7 +2502,10 @@ textarea.dp-input {
     &::after {
         content: var(--dp-switch-off-label, "Off");
         order: 1;
-        min-inline-size: 2rem; /* another language may need more */
+        /* In the row it takes the word itself, never broken to make room.
+           2rem is what a switch that sizes itself counts for On or Off. */
+        flex: 0 0 max-content;
+        inline-size: 2rem;
         margin-inline-start: auto;
         font-size: var(--dp-step-s);
         font-weight: 600;
