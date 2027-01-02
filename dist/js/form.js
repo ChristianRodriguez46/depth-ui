@@ -284,7 +284,8 @@ function isStillWaiting(form, pressedAt, button) {
     const focused = document.activeElement;
     // A site that disables its button, or a framework that draws anew, drops focus on the page
     const isThere = focused === pressedAt || focused === button || focused === document.body;
-    return isThere && !form.closest('dialog:not([open])');
+    // A dialog on its way out is still open, but inert already
+    return isThere && !form.closest('dialog:not([open]), [inert]');
 }
 
 /**
