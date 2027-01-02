@@ -9377,6 +9377,91 @@ def chip(browser):
     check("chip: a mouse click announces the removal too", said == "Apple removed", said)
     page.context.close()
     dismiss_close(browser)
+    said_on_close(browser)
+
+
+def said_on_close(browser):
+    """What is closed by mouse, touch or keyboard is read out once. Safari gives a pressed button no focus, so there nothing moves"""
+    body = """<main id="box"><p>Sample</p><input class="dp-input" id="field" aria-label="Sample field"><div style="block-size: 90rem"></div>
+        <div class="dp-alert" id="alert"><p class="dp-alert-text">Saved</p><button type="button" class="dp-close" data-dp-dismiss aria-label="Close" hidden></button></div>
+        <h2>Sample cart</h2><ul class="dp-list"><li class="dp-list-item" id="item">Tea <button type="button">Remove</button></li><li class="dp-list-item">Jam <button type="button">Remove</button></li></ul>
+        <table class="dp-table"><tbody><tr id="row"><td>One</td><td><button type="button">Remove</button></td></tr><tr><td>Two</td><td><button type="button">Remove</button></td></tr></tbody></table>
+        <div id="note">A note <button type="button"><span>Hide</span></button></div>
+        <dialog class="dp-dialog" id="ask" aria-label="Sample question"><button type="button">Done</button></dialog>
+        <div style="block-size: 90rem"></div></main>"""
+    listen = """async () => {
+        window.dp = await import('/dist/js/depth-ui.js');
+        window.heard = [];
+        document.addEventListener('focusin', ({ target }) => target.matches('.dp-hidden') && target.textContent && heard.push(target.textContent));
+        const line = document.querySelector('#dp-status');
+        new MutationObserver(() => line.textContent && heard.push(line.textContent)).observe(line, { childList: true });
+        for (const id of ['item', 'row', 'note', 'ask']) {
+            const part = document.getElementById(id);
+            part.querySelector('button').addEventListener('click', () => dp.hide(part, { said: `${id} gone` }));
+        }
+    }"""
+    wanted = {"alert": "Message dismissed", "item": "item gone", "row": "row gone", "note": "note gone", "ask": "ask gone"}
+    ways = {"mouse": lambda button: button.click(), "touch": lambda button: button.tap(), "keyboard": lambda button: button.press("Enter")}
+    for way, press in ways.items():
+        page = part_page(browser, body, start=True, has_touch=True)
+        page.evaluate(listen)
+        for ident, words in wanted.items():
+            button = page.locator(f"#{ident} button")
+            button.scroll_into_view_if_needed() if ident != "ask" else page.evaluate("document.querySelector('#ask').showModal()")
+            before = page.evaluate("heard.length = 0, scrollY")
+            press(button)
+            page.locator(f"#{ident}").wait_for(state="hidden")
+            page.wait_for_timeout(300)  # the status line may get its text a moment later
+            heard, moved = page.evaluate("[heard, scrollY]")
+            check(f"close, {way}: '{words}' is read out once, and the page stays where it is", heard == [words] and moved == before, (heard, before, moved))
+        check(f"close, {way}: no errors", not page.problems, page.problems[:2])
+        page.context.close()
+
+    # The button is switched off while the server answers, and no browser leaves focus on it then
+    page = part_page(browser, body, start=True)
+    page.evaluate(listen)
+    page.evaluate("""() => {
+        const note = document.querySelector('#note'), old = note.querySelector('button'), button = old.cloneNode(true);
+        old.replaceWith(button);
+        button.addEventListener('click', () => { button.disabled = true; setTimeout(() => dp.hide(note, { said: 'note gone' }), 300); });
+    }""")
+    page.locator("#note button").click()
+    page.locator("#note").wait_for(state="hidden")
+    page.wait_for_timeout(300)
+    first = page.evaluate("heard.splice(0)")
+    page.evaluate("async () => { document.querySelector('#note').hidden = false; await dp.hide(document.querySelector('#note'), { said: 'again' }); }")
+    page.wait_for_timeout(300)
+    found = [first, page.evaluate("heard")]
+    check("close: a button switched off while it waits still counts, and only once", found == [["note gone"], []], found)
+    page.context.close()
+
+    # Only what the visitor just did: not a press that was long ago, or on something else, or by a script
+    page = part_page(browser, body, start=True)
+    page.evaluate(listen)
+    page.evaluate("for (const button of document.querySelectorAll('main button')) button.replaceWith(button.cloneNode(true))")
+    gone = "(id) => { heard.length = 0; return dp.hide(document.getElementById(id), { said: 'gone' }) }"
+    for ident, name, act in (("item", "focus went on to a field", lambda: (page.locator("#item button").click(), page.focus("#field"))),
+                             ("row", "the last press was on something else", lambda: (page.locator("#row button").click(), page.locator("#note").click(position={"x": 5, "y": 5}))),
+                             ("note", "a script pressed it", lambda: page.evaluate("document.querySelector('#note button').click()"))):
+        act()
+        page.evaluate(gone, ident)
+        page.wait_for_timeout(300)
+        check(f"close: nothing is read out when {name}", page.evaluate("heard") == [], page.evaluate("heard"))
+    page.context.close()
+
+    page = part_page(browser, """<div id="box" data-dp-region="error" aria-busy="false"><div class="dp-region-content"></div>
+        <div data-dp-when="error"><button type="button" data-dp-retry>Try again</button></div></div>""", start=True)
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        let isWorking = false;
+        await dp.fill(document.querySelector('#box'), { name: 'the menu', render: () => '<p>Soup</p>',
+            source: async () => { if (!isWorking) { isWorking = true; throw new Error('Sample'); } return ['Soup']; } });
+    }""")
+    page.get_by_role("button", name="Try again").click()
+    page.wait_for_timeout(600)
+    found = page.evaluate("document.querySelector('#dp-status').textContent")
+    check("close: after a press on Try again, the end of a quick load is read out", found == "Finished loading the menu", found)
+    page.context.close()
 
 
 def search_box(ident="q", value="", button=True, extra=""):

@@ -3,6 +3,7 @@
    setting and the panel's Stop motion), so with motion off nothing runs and
    these settle at once. The script only waits for the motion to end. */
 import { chooseFocusOptions, closeOverlay, moveFocusOn } from './hide-focus.js';
+import { forgetPress, isVisitorIn } from './last-press.js';
 
 /* The hide() under way on each element, with the inert it had before */
 const leaving = new WeakMap();
@@ -80,14 +81,15 @@ function sendClose(element, reason) {
 }
 
 async function leave(element, said, entry) {
+    const words = isVisitorIn(element) ? said : '';
     const page = element.ownerDocument;
     const isOverlay = element.localName === 'dialog' || (element.hasAttribute('popover') && typeof element.hidePopover === 'function');
     const held = element.contains(page.activeElement) ? /** @type {HTMLElement} */ (page.activeElement) : null;
     const how = chooseFocusOptions(held);
     // an open modal inside would stay modal under hidden, with nothing on screen to close
     const modals = isOverlay ? [] : [...element.querySelectorAll('dialog:modal')];
-    if (held && !isOverlay && !modals.length) {
-        moveFocusOn(element, held, said, how);
+    if (!isOverlay && !modals.length) {
+        moveFocusOn(element, held, words, how);
     }
     element.inert = true;
     // only what data-dp-leaving starts is leaving motion; a countdown already running is not
@@ -107,17 +109,18 @@ async function leave(element, said, entry) {
         return; // called off
     }
     if (isOverlay) {
-        closeOverlay(element, held, said, how);
+        closeOverlay(element, held, words, how);
     } else {
         modals.forEach((dialog) => dialog.close());
         element.hidden = true;
         // with a modal open nothing outside it could take focus, so it moves now
         const { activeElement, body } = page;
-        if (held && modals.length && (!activeElement || activeElement === body || element.contains(activeElement))) {
-            moveFocusOn(element, held, said, how);
+        if (modals.length && (!activeElement || activeElement === body || element.contains(activeElement))) {
+            moveFocusOn(element, held, words, how);
         }
     }
     element.removeAttribute('data-dp-leaving');
+    forgetPress(element);
     if (!isOverlay && !entry.wasHidden) {
         sendClose(element, entry.reason);
     }
@@ -141,7 +144,7 @@ async function leave(element, said, entry) {
  * @example await dp.hide(notice, { said: 'Message dismissed' });
  * @param {HTMLElement} element - What to hide.
  * @param {object} [options] - All optional.
- * @param {string} [options.said] - What a screen reader hears when focus moves on. Nothing if left out. Always used as text, never as HTML.
+ * @param {string} [options.said] - What a screen reader hears when focus was inside, or the visitor just pressed a button in it. Nothing if left out. Always used as text, never as HTML.
  * @returns {Promise<void>} Settles once the element is hidden or closed, or the hiding is called off.
  * @throws {TypeError} When element is not an element.
  */

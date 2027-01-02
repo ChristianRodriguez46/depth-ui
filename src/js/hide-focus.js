@@ -35,7 +35,8 @@ const isOneOfSet = (element) =>
     element.classList.contains('dp-list-item') ||
     ['dp-tiles', 'dp-grid', 'dp-chips'].some((grid) => element.parentNode?.classList?.contains(grid));
 
-const TAB_STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]';
+/** What a visitor can move to or press */
+export const TAB_STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]';
 const findTabStops = (box) => [...box.querySelectorAll(TAB_STOPS)].filter((stop) => stop.getAttribute('tabindex') !== '-1');
 const HEADINGS = 'h1, h2, h3, h4, h5, h6';
 /* Where the search for a list's heading ends: a heading further out names something else */
@@ -195,19 +196,18 @@ export function returnFocus(place, how) {
 /**
  * Focus is about to go away with the element. It goes to a neighbor in the
  * set, else to what holds the set, else to a spot where the element was.
+ * Where focus wasn't inside, nothing moves and the words are only read out.
  * @param {Element} element - What is being hidden.
- * @param {HTMLElement} held - The control inside it with focus.
+ * @param {HTMLElement | null} held - The control inside it with focus.
  * @param {string} said - What a screen reader hears. Nothing if empty.
  * @param {FocusOptions} how - From chooseFocusOptions().
  * @returns {void}
  */
 export function moveFocusOn(element, held, said, how) {
-    if (isOneOfSet(element) && (focusNeighbor(element, held, how) || focusFieldControl(element, how) || focusBox(element, how))) {
-        if (said) {
-            announce(String(said));
-        }
-    } else {
-        holdFocusAfter(element, said, how);
+    if (held && !(isOneOfSet(element) && (focusNeighbor(element, held, how) || focusFieldControl(element, how) || focusBox(element, how)))) {
+        holdFocusAfter(element, said, how); // heard as focus comes to it
+    } else if (said) {
+        announce(String(said));
     }
 }
 
@@ -231,7 +231,11 @@ export function closeOverlay(element, held, said, how) {
     } else if (element.localName === 'dialog' && element.open) {
         element.close();
     }
-    if (held && isFocusLost()) {
-        holdFocusAfter(element, said, how);
+    if (isFocusLost()) {
+        if (held) {
+            holdFocusAfter(element, said, how);
+        } else if (said) {
+            announce(String(said));
+        }
     }
 }
