@@ -106,7 +106,7 @@ SITUATIONS = [
     situation("late", "An old answer comes late", "the first search slow, the second quick", "the newest results",
               ["Loading the search results", SENTENCES["one_found"]],
               "() => document.querySelector('#search-region [data-dp-content]').textContent === 'Sample Robin2 x Box of oat cookies'",
-              part="search", press="search", wish="wait=500", first="sample", second="cookie"),
+              part="search", press="search", wish="wait=400", first="sample", second="cookie"),
 ]
 
 

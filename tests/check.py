@@ -8614,6 +8614,13 @@ def ask_backend(server, method, path, answers=None, **headers):
         connection.close()
 
 
+def page_elsewhere(browser):
+    """A page on another origin. One small file of it is enough."""
+    page = browser.new_page()
+    page.goto(f"http://127.0.0.1:{elsewhere.server_port}/dist/depth-ui.css")
+    return page
+
+
 def check_backend_draft(page, server):
     """A draft that fails is saved again, never sent as an order"""
     for wish, said in (("500", "your draft was not saved"), ("drop", "your draft was saved")):
@@ -8632,29 +8639,15 @@ def check_backend_draft(page, server):
               said in words and found["rows"] == rows and (found["draft"] or {}).get("name") == "Sample Draft", (words, found["rows"][len(rows):], found["draft"]))
 
 
-def check_backend_focus(page, server):
-    """A button that goes away with the focus on it leaves the focus somewhere, and column 2 says when it doesn't"""
-    find = lambda name: next(one for one in backend_data.SITUATIONS if one["name"] == name)
-    where = "() => [document.activeElement === document.body, document.activeElement.id, document.querySelector('#focused').textContent]"
-    play_situation(page, find("failed"))
-    page.get_by_role("button", name="Send again").focus()
-    page.keyboard.press("Enter")
-    page.wait_for_selector("#order-form[data-dp-state=sent]")
-    found = page.evaluate(where)
-    check("backend: after Send again the focus stays in the form", found[1] == "send" and "lost" not in found[2], found)
-    play_situation(page, find("lost"))
-    page.get_by_role("button", name="Load the saved orders").focus()
-    page.keyboard.press("Enter")
-    page.wait_for_selector("#table-region tbody tr")
-    found = page.evaluate(where)
-    check("backend: after Load the saved orders the focus is on the orders", found[1] == "table-region" and "lost" not in found[2], found)
-    page.get_by_role("tab", name="Order", exact=True).click()
+def check_backend_focus(page):
+    """Column 2 says when nothing has the focus. That a button's going away never does that is checked with its situation."""
+    start_backend_over(page)
     page.evaluate("""() => {
         const button = document.querySelector('#notices').appendChild(document.createElement('button'));
         button.focus();
         button.remove();
     }""")
-    found = page.evaluate(where)
+    found = page.evaluate(FOCUS_NOW)
     check("backend: column 2 says when nothing has the focus", "Focus was lost" in found[2], found)
 
 
@@ -8819,8 +8812,7 @@ def check_backend_foreign(browser, server):
               found == 403 and site not in server.shop.spaces and site not in server.shop.logs, (found, sorted(server.shop.spaces)))
     found = ask_backend(server, "GET", "/", Origin=None, **{"Sec-Fetch-Site": "cross-site"})[0]
     check("backend server: the page still opens from a link on another website", found == 200, found)
-    page = browser.new_page()
-    page.goto(f"http://127.0.0.1:{elsewhere.server_port}/docs/form.html")
+    page = page_elsewhere(browser)
     page.evaluate("(url) => new Promise((done) => { const picture = new Image(); picture.onload = picture.onerror = done; picture.src = `${url}/api/orders?space=filled`; })", server.url)
     check("backend: a picture on another origin makes no space", "filled" not in server.shop.spaces, sorted(server.shop.spaces))
     page.close()
@@ -8929,6 +8921,10 @@ def play_situation(page, situation):
     page.wait_for_selector(f"body[data-ran={situation['name']}]")
 
 
+# Whether nothing has the focus, what has it, and what column 2 says about it
+FOCUS_NOW = "() => [document.activeElement === document.body, document.activeElement.id, document.querySelector('#focused').textContent]"
+
+
 def check_backend_situations(page, server):
     samples = len(backend_data.SAMPLE_ORDERS)
     for situation in backend_data.SITUATIONS:
@@ -8942,9 +8938,19 @@ def check_backend_situations(page, server):
         panels = page.evaluate("['frontend', 'requests'].map((id) => document.querySelectorAll(`#${id} li:not([data-none])`).length)")
         check(f"backend {name}: both developers' views hold the request", all(panels), panels)
         if name == "failed":
-            page.get_by_role("button", name="Send again").click()
+            page.get_by_role("button", name="Send again").focus()
+            page.keyboard.press("Enter")
             page.wait_for_selector("#order-form[data-dp-state=sent]")
             check("backend failed: Send again sends it", len(server.shop.view(backend_data.SPACE)["rows"]) == samples + 1)
+            found = page.evaluate(FOCUS_NOW)
+            check("backend: after Send again the focus stays in the form", found[1] == "send" and "lost" not in found[2], found)
+        if name == "lost":
+            page.get_by_role("button", name="Load the saved orders").focus()
+            page.keyboard.press("Enter")
+            page.wait_for_selector("#table-region tbody tr")
+            found = page.evaluate(FOCUS_NOW)
+            check("backend: after Load the saved orders the focus is on the orders", found[1] == "table-region" and "lost" not in found[2], found)
+            page.get_by_role("tab", name="Order", exact=True).click()
 
 
 def start_backend_over(page):
@@ -9030,8 +9036,7 @@ def check_backend_attack(page, server):
 
 
 def check_backend_origin(browser, server):
-    page = browser.new_page()
-    page.goto(f"http://127.0.0.1:{elsewhere.server_port}/docs/form.html")
+    page = page_elsewhere(browser)
     before = server.shop.view(backend_data.SPACE)["rows"]
     # no-cors is how another site can always send a form: it can't read the answer, but the request arrives
     page.evaluate("""async (url) => {
@@ -9075,7 +9080,7 @@ def backend_checks(browser):
         check_backend_attack(page, server)
         check_backend_races(page, server)
         check_backend_draft(page, server)
-        check_backend_focus(page, server)
+        check_backend_focus(page)
         check_backend_last(page, server)
         check_backend_down(page, server)
         check_backend_unreadable(page)
