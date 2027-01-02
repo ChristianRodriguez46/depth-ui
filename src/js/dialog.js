@@ -77,13 +77,16 @@ function handleClick(event) {
 
 /* Escape, or closedby's click outside. The browser only lets some of these be
    prevented; the others close at once. Either way there is no answer: WebKit
-   would keep the last one. */
+   would keep the last one. A dialog already leaving has its answer, and keeps
+   it whatever is pressed next. */
 function leaveInstead(event) {
     if (event.defaultPrevented) {
         return;
     }
     const dialog = /** @type {HTMLDialogElement} */ (event.target);
-    dialog.returnValue = '';
+    if (!dialog.hasAttribute('data-dp-leaving')) {
+        dialog.returnValue = '';
+    }
     if (event.cancelable) {
         event.preventDefault();
         hide(dialog);

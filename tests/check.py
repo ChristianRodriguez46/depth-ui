@@ -4304,6 +4304,7 @@ def toast_focus(browser):
 
     def run(last, press):
         page = part_page(browser, body, start=True)
+        page.emulate_media(reduced_motion="no-preference")
         page.wait_for_timeout(300)
         page.evaluate("async () => { window.dp = await import('/dist/js/depth-ui.js') }")
         page.evaluate(set_up, last)
@@ -4386,6 +4387,7 @@ def toast_kept(browser):
 
     def ready():
         page = part_page(browser, "<main><p>Sample page</p></main>", start=True)
+        page.emulate_media(reduced_motion="no-preference")
         page.wait_for_timeout(300)
         page.evaluate(set_up)
         return page
@@ -4507,6 +4509,39 @@ def dialog_answers(browser):
     page.wait_for_timeout(600)
     found = page.evaluate("[document.activeElement.textContent, window.closes]")
     check("dialog: after an answer, focus is back on the opener and close came once", found == ["Delete order 1042", 1], found)
+    page.context.close()
+
+
+def dialog_second_press(browser):
+    """A dialog already leaving with an answer keeps it, whatever is pressed next"""
+    page = part_page(browser, """<main><button type="button" data-dp-dialog="ask">Delete order</button>
+        <dialog id="ask" class="dp-dialog" closedby="any" aria-label="Delete sample order">
+        <button type="button" class="dp-button" data-dp-dialog="ask" value="delete">Delete</button></dialog></main>""", start=True)
+    page.emulate_media(reduced_motion="no-preference")  # the answer is at risk while the dialog leaves
+    page.wait_for_timeout(300)
+    page.evaluate("document.querySelector('#ask').addEventListener('close', (event) => (window.said = event.target.returnValue))")
+
+    def answer(press):
+        page.evaluate("window.said = undefined")
+        page.get_by_role("button", name="Delete order").click()
+        page.wait_for_timeout(400)
+        box = page.get_by_role("button", name="Delete", exact=True).bounding_box()
+        press(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.wait_for_timeout(700)
+        return page.evaluate("[document.querySelector('#ask').open, window.said]")
+
+    def then_escape(x, y):
+        page.mouse.click(x, y)
+        page.keyboard.press("Escape")
+
+    def then_outside(x, y):
+        page.mouse.click(x, y)
+        page.wait_for_timeout(30)
+        page.mouse.click(1200, 700)
+
+    found = [answer(page.mouse.dblclick), answer(then_escape), answer(then_outside)]
+    check("dialog: a double click, Escape or a click outside right after the answer leaves the answer",
+          found == [[False, "delete"]] * 3 and not page.problems, (found, page.problems[:2]))
     page.context.close()
 
 
@@ -5022,6 +5057,7 @@ def dialog(browser):
     page.context.close()
 
     dialog_answers(browser)
+    dialog_second_press(browser)
 
     out = ROOT / "tests" / "shots" / "dialog"
     out.mkdir(parents=True, exist_ok=True)
