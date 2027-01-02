@@ -7,6 +7,22 @@
  */
 export declare function chooseFocusOptions(held: HTMLElement | null): FocusOptions;
 /**
+ * A control and what holds it, the nearest first, up to <body>. Read it while
+ * the control is on the page, to give focus back there later.
+ * @param {any} node - The control.
+ * @returns {HTMLElement[]}
+ */
+export declare function tracePlace(node: any): HTMLElement[];
+/**
+ * Gives focus back to a control, or as near to where it was as can be: one
+ * that is hidden now passes it on as hide() does, and one that is gone leaves
+ * it to what held it.
+ * @param {HTMLElement[]} place - From tracePlace().
+ * @param {FocusOptions} how - From chooseFocusOptions().
+ * @returns {boolean} Whether focus moved.
+ */
+export declare function returnFocus(place: HTMLElement[], how: FocusOptions): boolean;
+/**
  * Focus is about to go away with the element. It goes to a neighbor in the
  * set, else to what holds the set, else to a spot where the element was.
  * @param {Element} element - What is being hidden.

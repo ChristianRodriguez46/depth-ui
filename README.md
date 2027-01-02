@@ -207,7 +207,7 @@ dp.start();
 | `dp.skeletons.cards()`, `.list()`, `.table()`, `.form()`, `.nav()`, `.gallery()`, `.hero()` | Ready-made skeletons. |
 | `dp.enhanceForm(form, { send, sent, failed })` | Checks a form's answers in the page and shows sending, sent and failed. `sent` and `failed` are text, or a function of the server's answer. A submit button with `data-dp-keep-answers`, such as Save draft, leaves the form filled in. |
 | `dp.addSettingsPanel(options)` | Adds the accessibility panel, if `start()` left it out. |
-| `dp.toast(message, { tone, action, timed })` | Shows a short message in a corner and reads it out. It stays until it is closed, unless you pass `timed` (`true` or milliseconds) or the `toasts` setting is `'timed'`. An error, or a toast with an `action` such as Undo, always stays. |
+| `dp.toast(message, { tone, action, timed, onClose })` | Shows a short message in a corner and reads it out. It stays until it is closed, unless you pass `timed` (`true` or milliseconds) or the `toasts` setting is `'timed'`. An error, or a toast with an `action` such as Undo, always stays. `onClose(reason)` runs once when the message is over. |
 | `dp.setToastTime(time)` | Sets how long timed toasts stay: milliseconds, a function of the message, or `null` for the default of 30 seconds. |
 | `dp.announce(message)` | Reads a short message out to screen readers, from inside an open modal dialog too. |
 | `dp.settings.get(name)`, `.set(choices)`, `.reset()` | Reads and changes the visitor's settings, such as theme, look, text size and motion. `toasts` is `'stay'` to keep every toast until it is closed, or `'timed'` to let them close by themselves. |
@@ -216,7 +216,7 @@ dp.start();
 | `await dp.hide(element, { said })` | Hides an element after its leaving motion (`data-dp-leaving` while it goes). If focus was inside, it moves on: to the next one when you hide a list item, a table row or something in a grid or tiles, else to the spot where the element was. `said` is what a screen reader hears then. |
 | `dp.version` | The Depth UI version, such as `'0.7.1'`. |
 
-The parts also send events you can listen for: `dp:select` on a tab's panel when it shows, `dp:dismiss` on what a dismiss button is about to hide (`preventDefault()` keeps it), and `dp:settings` on `document` when a setting changes.
+The parts also send events you can listen for: `dp:select` on a tab's panel when it shows, `dp:dismiss` on what a dismiss button is about to hide (`preventDefault()` keeps it), `dp:close` once it or anything hidden with `dp.hide()` is gone, `dp:state` on a loading region or a sidebar when it changes, and `dp:settings` on `document` when a setting changes. A toast tells its own call through `onClose`, a dialog has the browser's `close` event, and a button's `value` is its `returnValue`. A sidebar with `data-dp-remember="main"` stays as the visitor left it.
 
 `render` gives back elements, text, or a list of them. Text is shown as text, even when it looks like HTML, so words from a visitor stay words. For HTML you wrote yourself, give back `dp.html('<p>...</p>')`. Never wrap text or data from a server or a visitor in it. The [JavaScript reference](https://christianrodriguez46.github.io/depth-ui/docs/javascript.html) has every function with its arguments and examples.
 

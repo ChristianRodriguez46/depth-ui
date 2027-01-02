@@ -16,18 +16,17 @@
    The skeleton shows only when the wait is longer than --dp-skeleton-delay,
    and goes the moment the content is there. Nothing is held back on purpose. */
 import { announce } from './status.js';
+import { describeValue } from './describe-value.js';
+import { sendState } from './state-event.js';
 
 const runs = new WeakMap(); // region -> its newest request, so an old answer can't win
 
 const STATES = ['loading', 'ready', 'empty', 'error'];
 
-/** @param {unknown} value @returns {string} What a wrong value is, for error messages. */
-const kind = (value) => (value === null ? 'null' : Array.isArray(value) ? 'a list' : typeof value);
-
 /** @param {unknown} region @param {string} name */
 function needElement(region, name) {
     if (!(region instanceof Element)) {
-        throw new TypeError(`[depth-ui] ${name}() needs an element, and got ${kind(region)}.`);
+        throw new TypeError(`[depth-ui] ${name}() needs an element, and got ${describeValue(region)}.`);
     }
 }
 
@@ -42,6 +41,7 @@ const contentOf = (region) => /** @type {HTMLElement | null} */ (region.querySel
  * Sets the state of a region by hand. fill() does this for you.
  * Handy when you load things yourself: the region shows its content when
  * it is 'ready', and the part marked data-dp-when="empty" or "error" only in that state.
+ * When this changes the state, the region sends dp:state.
  * @example dp.showState(document.querySelector('[data-dp-region]'), 'empty')
  * @param {HTMLElement} region - An element with data-dp-region.
  * @param {RegionState} state - 'loading' (the shapes show while you wait), 'ready' (the content shows), 'empty' (there was nothing to show) or 'error' (it went wrong).
@@ -52,9 +52,19 @@ export function showState(region, state) {
     needElement(region, 'showState');
     if (!STATES.includes(state)) {
         const hint = /** @type {unknown} */ (state) === 'loaded' ? " 'loaded' is now 'ready'." : '';
-        const given = typeof state === 'string' ? JSON.stringify(state) : kind(state);
+        const given = typeof state === 'string' ? JSON.stringify(state) : describeValue(state);
         throw new TypeError(`[depth-ui] showState() knows ${STATES.join(', ')}, not ${given}.${hint}`);
     }
+    // only a change is news, so a listener that calls this again comes to an end
+    const isNews = region.dataset.dpRegion !== state;
+    applyState(region, state);
+    if (isNews) {
+        sendState(region, { state });
+    }
+}
+
+/* What a state looks like on the region, without telling anyone */
+function applyState(region, state) {
     const box = contentOf(region);
     region.dataset.dpRegion = state;
     region.setAttribute('aria-busy', String(state === 'loading'));
@@ -325,7 +335,7 @@ const OWN_HTML = Symbol.for('depth-ui.own-html');
  */
 export function html(markup) {
     if (typeof markup !== 'string') {
-        throw new TypeError(`[depth-ui] html() needs a string, and got ${kind(markup)}.`);
+        throw new TypeError(`[depth-ui] html() needs a string, and got ${describeValue(markup)}.`);
     }
     return Object.freeze({ [OWN_HTML]: markup });
 }
@@ -350,7 +360,7 @@ function put(box, made) {
     const items = Array.isArray(made) ? made : [made];
     for (const item of items) {
         if (!(item instanceof Node) && typeof item !== 'string' && typeof item !== 'number') {
-            throw new TypeError(`[depth-ui] render() gave back ${kind(item)}. Give back text, elements, or dp.html('...') for your own HTML.`);
+            throw new TypeError(`[depth-ui] render() gave back ${describeValue(item)}. Give back text, elements, or dp.html('...') for your own HTML.`);
         }
     }
     box.replaceChildren(...items.map((item) => (typeof item === 'number' ? String(item) : item)));
@@ -402,7 +412,8 @@ function hold(box, height) {
 /**
  * Loads content into a region: shows a skeleton only if the wait is long,
  * then the content, the empty state or the error state with Try again.
- * A newer call on the same region cancels the older one.
+ * A newer call on the same region cancels the older one. The region sends
+ * dp:state for loading and then for how it ended; a cancelled call sends no end.
  * @template [T=any] What source gives back.
  * @example dp.fill(region, { name: 'the menu', source: (signal) => dp.fetchJson('menu.json', signal), skeleton: () => dp.skeletons.list(8), render: (items) => items.map((item) => item.name) })
  * @example dp.fill(region, { source: async () => 'Hello', render: () => dp.html('<p>My own <b>HTML</b></p>') })
@@ -416,7 +427,7 @@ export async function fill(region, options) {
     const { name: given, source, skeleton, render = (data) => data, isEmpty = isNothing, count = howMany } = options ?? {};
     for (const [key, value] of Object.entries({ source, skeleton, render, isEmpty, count })) {
         if (typeof value !== 'function' && (key === 'source' || value !== undefined)) {
-            throw new TypeError(`[depth-ui] fill() needs ${key} to be a function, and got ${kind(value)}.`);
+            throw new TypeError(`[depth-ui] fill() needs ${key} to be a function, and got ${describeValue(value)}.`);
         }
     }
     const name = typeof given === 'string' && given.trim() ? given : 'this part';
@@ -432,7 +443,7 @@ export async function fill(region, options) {
             console.error(`[depth-ui] The skeleton for ${name} failed.`, error);
         }
     }
-    showState(region, 'loading');
+    applyState(region, 'loading');
 
     const retry = /** @type {HTMLElement | null} */ (region.querySelector('[data-dp-retry]'));
     if (retry) {
@@ -450,21 +461,27 @@ export async function fill(region, options) {
         Number.isNaN(delay) ? 200 : delay
     );
 
+    /** @type {{ state: RegionState, count?: number, error?: unknown }} */
+    let ending;
     try {
+        sendState(region, { state: 'loading' });
         const data = await source(run.signal);
         if (run.signal.aborted) {
             return;
         }
         if (isEmpty(data)) {
-            showState(region, 'empty');
+            applyState(region, 'empty');
+            ending = { state: 'empty' };
             announce(`Nothing to show in ${name}`);
         } else {
             const box = contentOf(region);
             const height = box.offsetHeight;
-            put(box, render(data));
-            showState(region, 'ready');
+            const made = render(data);
+            const items = count(data); // after render, which may work it out, and before put: one that throws must not show ready
+            put(box, made);
+            applyState(region, 'ready');
             hold(box, height);
-            const items = count(data);
+            ending = { state: 'ready', count: items };
             if (spoke || hadFocus) {
                 announce(`Finished loading ${name}${items > 1 ? `, ${items} items` : ''}`);
             }
@@ -474,7 +491,8 @@ export async function fill(region, options) {
             return;
         }
         console.error(`[depth-ui] Loading ${name} failed.`, error);
-        showState(region, 'error');
+        applyState(region, 'error');
+        ending = { state: 'error', error };
         // Say what to do next, not only what went wrong
         const again = retry?.textContent.trim();
         announce(again ? `Couldn't load ${name}. Use the ${again} button.` : `Couldn't load ${name}.`);
@@ -493,5 +511,10 @@ export async function fill(region, options) {
             region.tabIndex = -1;
             region.focus({ preventScroll: true });
         }
+    }
+
+    // last, so a listener that moves focus or loads again has the final word
+    if (!run.signal.aborted) {
+        sendState(region, ending);
     }
 }

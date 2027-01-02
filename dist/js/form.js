@@ -11,7 +11,7 @@
    same checks. <form data-dp-form> gets that from start() and refresh()
    without any script of yours. Own wording: data-dp-missing and data-dp-wrong
    on a control. */
-import { kindOf, warnUnknownOptions } from './dev-messages.js';
+import { warnUnknownOptions } from './dev-messages.js';
 import { describeField, findControls, findField, findOwn, giveId, setDescribed } from './field-parts.js';
 import {
     failsOwnCheck,
@@ -28,6 +28,7 @@ import {
 } from './server-messages.js';
 import { afterPress, watchMouse } from './after-press.js';
 import { announce } from './status.js';
+import { describeValue } from './describe-value.js';
 
 /** @typedef {import('./field-parts.js').Control} Control */
 
@@ -63,7 +64,8 @@ function pickWords(name, option, ownWords, ...given) {
         // Nothing, or an empty string, is how a site says it has no words for this one
         if (words !== undefined && words !== null && typeof words !== 'string') {
             const forFields = name === 'failed' && typeof words === 'object' ? ' For messages at the fields, use fieldErrors.' : '';
-            console.warn(`[depth-ui] The "${name}" function of enhanceForm() gave ${kindOf(words)}, not text, so the form uses its own words.${forFields}`);
+            const given = describeValue(words, { withArticle: true });
+            console.warn(`[depth-ui] The "${name}" function of enhanceForm() gave ${given}, not text, so the form uses its own words.${forFields}`);
         }
     } catch (error) {
         console.error(`[depth-ui] The "${name}" function of enhanceForm() failed, so the form uses its own words.`, error);
@@ -443,13 +445,14 @@ export function enhanceForm(element, options = {}) {
     const { send, sent, failed } = options;
     let { fieldErrors } = options;
     if (!(element instanceof Element) || element.localName !== 'form') {
-        const kind = element === null ? 'null' : element instanceof Element ? `<${element.localName}>` : typeof element;
+        const kind = element instanceof Element ? `<${element.localName}>` : describeValue(element, { listAs: 'object' });
         throw new TypeError(`[depth-ui] enhanceForm() needs a <form>, and got ${kind}.`);
     }
     warnUnknownOptions('enhanceForm', options, ['send', 'sent', 'failed', 'fieldErrors']);
     // Said now: a server may not refuse anything until the site is live
     if (fieldErrors !== undefined && fieldErrors !== null && typeof fieldErrors !== 'function') {
-        console.warn(`[depth-ui] "fieldErrors" of enhanceForm() has to be a function of what send() threw, and got ${kindOf(fieldErrors)}.`);
+        const given = describeValue(fieldErrors, { withArticle: true });
+        console.warn(`[depth-ui] "fieldErrors" of enhanceForm() has to be a function of what send() threw, and got ${given}.`);
         fieldErrors = undefined;
     }
     const already = forms.has(element);

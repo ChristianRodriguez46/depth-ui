@@ -1,5 +1,3 @@
-/** @param {unknown} value @returns {string} What a value is, such as "a number". */
-export declare function kindOf(value: unknown): string;
 /**
  * Warns about each option a function doesn't have, so a typo isn't silent.
  * @param {string} functionName - Such as 'enhanceForm'.

@@ -6,6 +6,7 @@ export type RegionState = 'loading' | 'ready' | 'empty' | 'error';
  * Sets the state of a region by hand. fill() does this for you.
  * Handy when you load things yourself: the region shows its content when
  * it is 'ready', and the part marked data-dp-when="empty" or "error" only in that state.
+ * When this changes the state, the region sends dp:state.
  * @example dp.showState(document.querySelector('[data-dp-region]'), 'empty')
  * @param {HTMLElement} region - An element with data-dp-region.
  * @param {RegionState} state - 'loading' (the shapes show while you wait), 'ready' (the content shows), 'empty' (there was nothing to show) or 'error' (it went wrong).
@@ -123,7 +124,8 @@ export type FillOptions<T = any> = {
 /**
  * Loads content into a region: shows a skeleton only if the wait is long,
  * then the content, the empty state or the error state with Try again.
- * A newer call on the same region cancels the older one.
+ * A newer call on the same region cancels the older one. The region sends
+ * dp:state for loading and then for how it ended; a cancelled call sends no end.
  * @template [T=any] What source gives back.
  * @example dp.fill(region, { name: 'the menu', source: (signal) => dp.fetchJson('menu.json', signal), skeleton: () => dp.skeletons.list(8), render: (items) => items.map((item) => item.name) })
  * @example dp.fill(region, { source: async () => 'Hello', render: () => dp.html('<p>My own <b>HTML</b></p>') })

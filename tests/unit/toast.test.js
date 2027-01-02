@@ -9,13 +9,18 @@ const page = fakePage();
 
 /* The stand-in page's observer never fires. This one does, when an element
    inside the watched one gets hidden, which is what toast.js waits for. */
+const watchers = [];
 globalThis.MutationObserver = class {
     constructor(callback) {
         this.callback = callback;
     }
 
+    disconnect() {}
+
     observe(target) {
-        const prototype = Object.getPrototypeOf(target);
+        watchers.push(this);
+        // the page has no attributes of its own, so its elements' setAttribute is the one to hear
+        const prototype = Object.getPrototypeOf(target === page ? page.body : target);
         const { setAttribute } = prototype;
         const { callback } = this;
         prototype.setAttribute = function (name, value) {
@@ -160,17 +165,57 @@ test('the action runs once and closes the toast', async () => {
     assert.equal(toasts().length, 0);
 });
 
-test('focus moves to the next toast, then back to where it came from', async () => {
+const cameIn = (from) => region().dispatchEvent(Object.assign(new Event('focusin'), { relatedTarget: from }));
+
+for (const [what, press1] of [
+    ['its close button', (item) => press(closeOf(item))],
+    ['its action', (item) => press(item.querySelector('.dp-toast-action'))]
+]) {
+    test(`from a message, ${what} gives focus back to where it was, also with another message showing`, async () => {
+        const opener = build(page, ['button']);
+        page.body.append(opener);
+        const first = toast('One', { action: { label: 'Undo', onClick() {} } });
+        toast('Two');
+        cameIn(opener);
+        closeOf(first).focus();
+        await press1(first);
+        assert.equal(page.activeElement, opener);
+        opener.remove();
+    });
+}
+
+test('when where it was is gone, focus goes to what held it', async () => {
     const opener = build(page, ['button']);
-    page.body.append(opener);
+    const box = build(page, ['section']);
+    box.append(opener);
+    page.body.append(box);
+    const item = toast('One');
+    cameIn(opener);
+    opener.remove();
+    closeOf(item).focus();
+    await press(closeOf(item));
+    assert.equal(page.activeElement, box);
+    box.remove();
+});
+
+test('with nowhere to go back to, focus moves to the next toast', async () => {
     const [first, second] = [toast('One'), toast('Two')];
-    region().dispatchEvent(Object.assign(new Event('focusin'), { relatedTarget: opener }));
+    cameIn(null);
     closeOf(first).focus();
     await press(closeOf(first));
     assert.equal(page.activeElement, closeOf(second));
-    await press(closeOf(second));
-    assert.equal(page.activeElement, opener);
+});
+
+test('focus outside the message is never moved', async () => {
+    const [opener, typing] = [build(page, ['button']), build(page, ['input'])];
+    page.body.append(opener, typing);
+    const item = toast('One');
+    cameIn(opener);
+    typing.focus();
+    await press(closeOf(item));
+    assert.equal(page.activeElement, typing);
     opener.remove();
+    typing.remove();
 });
 
 test('the toasts follow a modal dialog in and out', () => {
@@ -520,4 +565,153 @@ test('a message hidden halfway by dp.hide() stops counting', async (t) => {
     t.mock.timers.tick(5000);
     await settle();
     assert.equal(item.hasAttribute('hidden') || item.hasAttribute('data-dp-leaving'), false);
+});
+
+/* onClose. The stand-in observer doesn't see remove(), so tests tell it. */
+const takeOut = (item) => {
+    item.remove();
+    watchers.forEach((watcher) => watcher.callback([{ removedNodes: [item] }]));
+};
+/** A toast that takes a while to leave, and the reasons its call was told */
+function showTold(message = 'Saved', options = {}) {
+    const told = [];
+    const item = toast(message, { ...options, onClose: (reason) => told.push(reason) });
+    return { item, told };
+}
+const makeSlowToLeave = (item) => {
+    const motion = { playState: 'running', playbackRate: 1, timeline: page.timeline, effect: { getComputedTiming: () => ({ endTime: 20 }) } };
+    motion.finished = new Promise((resolve) => setTimeout(() => resolve((motion.playState = 'finished')), 20));
+    item.getAnimations = () => (item.hasAttribute('data-dp-leaving') ? [motion] : []);
+};
+const over = () => new Promise((resolve) => setTimeout(resolve, 120));
+
+test('onClose gets close as the message starts to leave, once however often it is pressed', async () => {
+    const { item, told } = showTold();
+    makeSlowToLeave(item);
+    closeOf(item).dispatchEvent(new Event('click'));
+    assert.deepEqual([told.join(), isLeaving(item), item.hidden], ['close', true, false]);
+    closeOf(item).dispatchEvent(new Event('click'));
+    await hide(item);
+    await over();
+    assert.deepEqual(told, ['close']);
+});
+
+test('onClose gets action before the button runs its onClick', async () => {
+    const order = [];
+    const item = toast('Removed', { action: { label: 'Undo', onClick: () => order.push('undo') }, onClose: (reason) => order.push(reason) });
+    await press(item.querySelector('.dp-toast-action'));
+    assert.deepEqual(order, ['action', 'undo']);
+});
+
+test('onClose gets time as the message starts to leave', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const { item, told } = showTold('Saved', { timed: 2000 });
+    makeSlowToLeave(item);
+    t.mock.timers.tick(2000);
+    assert.deepEqual([told.join(), isLeaving(item)], ['time', true]);
+});
+
+test('onClose gets code once dp.hide() has hidden it, not before', async () => {
+    const { item, told } = showTold();
+    makeSlowToLeave(item);
+    const done = hide(item);
+    hide(item);
+    assert.deepEqual(told, []);
+    await done;
+    await over();
+    assert.deepEqual(told, ['code']);
+});
+
+test('onClose gets code when the element is taken out', async () => {
+    const { item, told } = showTold();
+    takeOut(item);
+    await settle();
+    takeOut(item);
+    assert.deepEqual(told, ['code']);
+});
+
+test('onClose does not run for a toast your code put elsewhere, until that one is gone', async () => {
+    const { item, told } = showTold();
+    page.body.append(item);
+    watchers.forEach((watcher) => watcher.callback([{ removedNodes: [item] }]));
+    await settle();
+    assert.deepEqual(told, []);
+    await hide(item);
+    await settle();
+    assert.deepEqual(told, ['code']);
+});
+
+test('the first reason counts: the time ends while dp.hide() already takes it away', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const { item, told } = showTold('Saved', { timed: 2000 });
+    item.getAnimations = () => [];
+    t.mock.timers.tick(1999);
+    const done = hide(item);
+    t.mock.timers.tick(1);
+    await done;
+    await settle();
+    assert.deepEqual(told, ['code']);
+});
+
+test('a hiding that was called off leaves the reason to what closes it later', async () => {
+    const { item, told } = showTold();
+    makeSlowToLeave(item);
+    const done = hide(item);
+    item.removeAttribute('data-dp-leaving');
+    await done;
+    await press(closeOf(item));
+    await over();
+    assert.deepEqual(told, ['close']);
+});
+
+test('an onClose that throws is logged and the message still closes', async (t) => {
+    const error = t.mock.method(console, 'error', () => {});
+    const item = toast('Saved', {
+        onClose: () => {
+            throw new Error('sample');
+        }
+    });
+    await press(closeOf(item));
+    assert.equal(item.parentNode, null);
+    assert.equal(error.mock.callCount(), 1);
+    assert.equal(error.mock.calls[0].arguments.at(-1).message, 'sample');
+});
+
+for (const [what, onClose] of [
+    ['a string', 'save'],
+    ['a number', 0],
+    ['false', false],
+    ['an object', {}]
+]) {
+    test(`refuses ${what} as onClose`, () => {
+        assert.throws(() => toast('Saved', { onClose }), { name: 'TypeError', message: /onClose to be a function/ });
+        assert.equal(toasts().length, 0);
+    });
+}
+
+for (const onClose of [undefined, null]) {
+    test(`onClose ${onClose} is as if left out`, async () => {
+        const item = toast('Saved', { onClose });
+        await press(closeOf(item));
+        assert.equal(item.parentNode, null);
+    });
+}
+
+test('onClose may show another toast, also when it was the last one', async () => {
+    const item = toast('First', { onClose: () => toast('Second') });
+    await press(closeOf(item));
+    assert.deepEqual([toasts().length, region().popoverOpen], [1, true]);
+    const other = toast('Third', { onClose: () => toast('Fourth') });
+    takeOut(other);
+    await settle();
+    assert.equal(toasts().length, 2);
+});
+
+test('a message inside something your code removed from the region is heard of too', async () => {
+    const { item, told } = showTold();
+    const wrapper = build(page, ['div']);
+    wrapper.append(item);
+    takeOut(wrapper);
+    await settle();
+    assert.deepEqual(told, ['code']);
 });

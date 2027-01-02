@@ -2,7 +2,7 @@
    record of which control each is about. The browser calls a refused control
    valid, so this record is what says it is wrong. Internal: used by form.js,
    which writes the messages. */
-import { kindOf } from './dev-messages.js';
+import { describeValue } from './describe-value.js';
 import { findField, NON_ANSWER_TYPES } from './field-parts.js';
 
 /** @typedef {import('./field-parts.js').Control} Control */
@@ -130,7 +130,7 @@ function readMessages(given) {
         } else if (given instanceof Promise) {
             help = ' Read the answer in send(), and put what it says in the cause of the error.';
         }
-        console.warn(`[depth-ui] fieldErrors() gave ${kindOf(given)}, not { fieldName: 'message' }.${help}`);
+        console.warn(`[depth-ui] fieldErrors() gave ${describeValue(given, { withArticle: true })}, not { fieldName: 'message' }.${help}`);
         return found;
     }
     for (const [name, value] of Object.entries(given)) {
@@ -141,7 +141,7 @@ function readMessages(given) {
             const help = isPlainObject(value)
                 ? `Names are flat, as the name attribute has them, such as "${name}.city".`
                 : 'Give a message, or a list of them.';
-            console.warn(`[depth-ui] fieldErrors() gave ${kindOf(value)} for "${name}", not text, so it is skipped. ${help}`);
+            console.warn(`[depth-ui] fieldErrors() gave ${describeValue(value, { withArticle: true })} for "${name}", not text, so it is skipped. ${help}`);
         }
     }
     return found;

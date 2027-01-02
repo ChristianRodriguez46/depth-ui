@@ -25,7 +25,9 @@ export declare function settled(element: Element, options?: {
  * the next one, else the previous one, else to the heading over the list, else
  * to the list itself. From anything else it goes to a spot where the element
  * was, so the next Tab goes on from there. Focus elsewhere is left alone.
- * The element stays in the page: remove hidden to show it again.
+ * The element stays in the page: remove hidden to show it again. Once it is
+ * hidden it sends dp:close, with detail.reason 'code'. A dialog, a popover and
+ * a message of toast() don't, and nor does an element that was hidden already.
  * @example await dp.hide(notice);
  * @example await dp.hide(notice, { said: 'Message dismissed' });
  * @param {HTMLElement} element - What to hide.
@@ -35,5 +37,15 @@ export declare function settled(element: Element, options?: {
  * @throws {TypeError} When element is not an element.
  */
 export declare function hide(element: HTMLElement, options?: {
+    said?: string;
+}): Promise<void>;
+/**
+ * hide(), for the library's own buttons: dp:close says who asked.
+ * @param {HTMLElement} element - What to hide.
+ * @param {'close' | 'code'} reason - 'close' for the visitor, 'code' for the page's script.
+ * @param {{ said?: string }} [options] - As for hide().
+ * @returns {Promise<void>} As for hide().
+ */
+export declare function hideBecause(element: HTMLElement, reason: 'close' | 'code', options?: {
     said?: string;
 }): Promise<void>;

@@ -349,7 +349,30 @@ const open = document.querySelector(&#x27;dialog[open]&#x27;);
 if (open) {
     dp.hide(open);
 }</code></pre></div>
-<h3 id="frameworks">With a framework</h3><p class="doc-prose">The attributes keep working on elements added later, because one listener serves the page. If your framework holds the state, call the element's own <code>showModal()</code> and listen for its <code>close</code> event, which fires however it was closed. <code>dp.hide()</code> closes it with the closing motion.</p><div class="doc-code"><div class="doc-code-bar"><span>JSX</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript for a framework component" data-doc-code><code>import { useRef } from 'react';
+<h3 id="which-button">Which button closed it</h3><p class="doc-prose">New in 0.8.0: give a closing button a <code>value</code>, and it is the dialog's <code>returnValue</code> when the browser's <code>close</code> event comes, after the closing motion. A button without <code>value</code> leaves <code>returnValue</code> as it is. Opening with a <code>data-dp-dialog</code> button clears the old answer, and so does leaving with Escape or a click outside. A page that keeps the dialog open in <code>cancel</code> keeps the answer too.</p><p class="doc-prose">When your own code opens the dialog with <code>showModal()</code>, set <code>dialog.returnValue = ''</code> first, or the last answer may still be there.</p><div class="doc-code"><div class="doc-code-bar"><span>HTML</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="A question that hears which button answered it" data-doc-code data-doc-tested="dialog-answer"><code>&lt;button type="button" class="dp-button" data-dp-dialog="ask"&gt;Delete order 1042&lt;/button&gt;
+&lt;p id="result" role="status"&gt;&lt;/p&gt;
+
+&lt;dialog class="dp-dialog" id="ask" aria-labelledby="ask-title"&gt;
+    &lt;div class="dp-dialog-head"&gt;
+        &lt;h2 class="dp-dialog-title" id="ask-title"&gt;Delete this order?&lt;/h2&gt;
+    &lt;/div&gt;
+    &lt;div class="dp-dialog-foot dp-actions"&gt;
+        &lt;button type="button" class="dp-button dp-button--plain" data-dp-dialog="ask" value="keep" autofocus&gt;Keep&lt;/button&gt;
+        &lt;button type="button" class="dp-button" data-dp-dialog="ask" value="delete"&gt;Delete&lt;/button&gt;
+    &lt;/div&gt;
+&lt;/dialog&gt;
+
+&lt;script type="module"&gt;
+    import * as dp from './depth-ui/js/depth-ui.js';
+
+    dp.start();
+    const ask = document.querySelector('#ask');
+    ask.addEventListener('close', () =&gt; {
+        // Empty after Escape, and 'keep' after the other button
+        const answer = ask.returnValue === 'delete' ? 'Order 1042 deleted.' : 'Order 1042 kept.';
+        document.querySelector('#result').textContent = answer;
+    });
+&lt;/script&gt;</code></pre></div><h3 id="frameworks">With a framework</h3><p class="doc-prose">The attributes keep working on elements added later, because one listener serves the page. If your framework holds the state, call the element's own <code>showModal()</code> and listen for its <code>close</code> event, which fires however it was closed. <code>dp.hide()</code> closes it with the closing motion.</p><div class="doc-code"><div class="doc-code-bar"><span>JSX</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="JavaScript for a framework component" data-doc-code><code>import { useRef } from 'react';
 import * as dp from 'depth-ui';
 
 export function Hours() {

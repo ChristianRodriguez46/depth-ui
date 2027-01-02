@@ -1,16 +1,4 @@
-/* What the console tells a developer about a value or an option that can't be
-   used. Internal. */
-
-/** @param {unknown} value @returns {string} What a value is, such as "a number". */
-export function kindOf(value) {
-    if (Array.isArray(value)) {
-        return 'an array';
-    }
-    if (value instanceof Promise) {
-        return 'a promise';
-    }
-    return typeof value === 'object' ? 'an object' : `a ${typeof value}`;
-}
+/* Tells a developer in the console about an option a function doesn't have. Internal. */
 
 /** @param {string} one @param {string} other @returns {number} How many letters to add, take out or change to get from one to the other. */
 function countEdits(one, other) {

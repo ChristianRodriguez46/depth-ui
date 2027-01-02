@@ -299,6 +299,15 @@ class FakeElement extends FakeNode {
         return null;
     }
 
+    toggleAttribute(name, force = !this.hasAttribute(name)) {
+        if (force) {
+            this.setAttribute(name, '');
+        } else {
+            this.removeAttribute(name);
+        }
+        return force;
+    }
+
     focus() {
         this.ownerDocument.activeElement = this;
     }

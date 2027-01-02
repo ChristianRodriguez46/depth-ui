@@ -21,8 +21,9 @@ import { startFields } from './field.js';
 import { startTables } from './table.js';
 import { addSettingsPanel } from './panel.js';
 import { startDialogs, revealDismiss } from './dialog.js';
-import { startSidebar } from './sidebar.js';
+import { startSidebar, restoreSidebar } from './sidebar.js';
 import { startTabFocus } from './tab-focus.js';
+import { describeValue } from './describe-value.js';
 
 export * as skeletons from './skeletons.js';
 export { fill, showState, fetchJson, fetchHtml, html } from './loading.js';
@@ -35,9 +36,12 @@ export * as settings from './settings-api.js';
 export { isDark, prefersReducedMotion } from './settings.js';
 export { version } from './version.js';
 
+/** @typedef {import('./toast.js').CloseReason} CloseReason Why something went away: the word onClose and dp:close give. */
+/** @typedef {import('./loading.js').RegionState} RegionState What a loading region shows. */
+/** @typedef {import('./sidebar.js').SidebarState} SidebarState Whether a sidebar is collapsed or open. */
 /** @typedef {import('./settings.js').Choices} Choices The settings dp.settings.set() takes, each with its values. */
 /** @typedef {keyof Choices} Setting The name of one setting, such as 'theme' or 'look'. */
-/** @typedef {import('./events.js').DpEventName} DpEventName The events Depth UI sends on document, such as 'dp:settings'. */
+/** @typedef {import('./events.js').DpEventName} DpEventName The names of the events Depth UI sends, such as 'dp:settings' or 'dp:state'. */
 
 let started = false;
 
@@ -52,6 +56,7 @@ function setUp(part) {
     [...(around ? [around] : []), ...all('.dp-tabs')].forEach(startTabs);
     all('form[data-dp-form]').forEach(startForm);
     all('.dp-object').forEach(watchPicture);
+    all('.dp-sidebar[data-dp-remember]').forEach(restoreSidebar);
     all('[data-dp-dismiss]').forEach(revealDismiss);
     all('[popovertarget]').forEach(markMenuButton);
     startFields(part);
@@ -95,7 +100,7 @@ export function start(options = {}) {
 
 /**
  * Sets up Depth UI in content added after start(): navigation, tabs, menu buttons,
- * forms with data-dp-form, fields, tables, data-dp-dismiss buttons, 3D objects
+ * forms with data-dp-form, fields, tables, remembered sidebars, data-dp-dismiss buttons, 3D objects
  * and the Rendered effects. Safe to call as often as you like: what is set up
  * already is left as it is. Call it once the content is on the page; effects
  * skip content that is not. It also stops the effects of parts you took off
@@ -107,8 +112,7 @@ export function start(options = {}) {
  */
 export function refresh(part = document) {
     if (!(part instanceof Node) || typeof (/** @type {any} */ (part).querySelectorAll) !== 'function') {
-        const kind = part === null ? 'null' : typeof part;
-        throw new TypeError(`[depth-ui] refresh() needs an element or the document, and got ${kind}.`);
+        throw new TypeError(`[depth-ui] refresh() needs an element or the document, and got ${describeValue(part, { listAs: 'object' })}.`);
     }
     setUp(part);
 }

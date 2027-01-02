@@ -9,11 +9,18 @@ Versions follow [semantic versioning](https://semver.org). This covers the libra
 For pages that update from 0.7.
 
 - A timed toast stays 30 seconds by default. Before, it was 5 seconds plus 60 ms for each character, up to 30 seconds.
+- A `value` on a closing `data-dp-dialog` button is now the dialog's answer, its `returnValue`. Opening with our button clears the old answer, and so does Escape or a click outside.
 - A positive number as `timed` now closes the toast after that many milliseconds. Before, the toast stayed.
+- Taking `.dp-toasts` off the page no longer clears its messages. To close them all: `for (const toast of document.querySelectorAll('.dp-toasts .dp-toast')) dp.hide(toast);`.
 
 ### New
 
-- `fieldErrors` of `dp.enhanceForm()` shows a server's message at each field: it gets what `send` threw and gives back the names of fields with their messages. Each looks like the form's own, the first wrong field gets focus, and a message goes when its answer changes. Where focus doesn't move, the form's line names the field. An option `enhanceForm()` doesn't know is now named in the console.
+- `data-dp-remember` on a sidebar keeps the visitor's collapsed or open choice in the browser, `head.js` puts it back before the first paint, and a page the Back button brings back takes it too. The sidebar sends `dp:state` when the visitor changes it.
+- `dp:state` from a loading region says what it shows now: `loading`, `ready` with the `count`, `empty`, or `error` with what was thrown. A `count` that throws now shows the error state without showing ready first.
+- `dp:close`: an alert, a chip or anything else closed by `data-dp-dismiss` or `dp.hide()` says so once it is gone, with `'close'` or `'code'` as `detail.reason`.
+- The JavaScript reference has a table of all events.
+- Which button closed a dialog: a button's `value` is its `returnValue` when `close` comes.
+- `onClose` on `dp.toast()` runs once when that message is over, with why: `'time'`, `'close'`, `'action'` or `'code'`.
 - Tooltips (`dp-tooltip`, `dp-tooltip-word`): a few words on hover and keyboard focus, closed with Escape. `dp.start()` runs them.
 - Popovers (`dp-popover`, `dp-popover-title`): a small box with real content on the browser's own `popover` attribute, placed like the dropdown menu. It needs no script.
 - `dp.setToastTime()` sets how long timed toasts stay: milliseconds, a function that gets the message, or `null` for the default.
@@ -22,16 +29,16 @@ For pages that update from 0.7.
 - `sent` and `failed` of `dp.enhanceForm()` can be functions, to show the server's own words. `sent` gets what `send` gave back and the FormData it got, `failed` what `send` threw. The words go in as text, and a function that gives none leaves the usual sentence.
 - `data-dp-keep-answers` on a submit button, such as "Save draft", leaves the answers in the form after sending. The next change takes the sent words away.
 - The accessibility panel takes `controls`, a list of what it holds: `dp.start({ panel: { controls: ['look', 'text', 'motion'] } })`. A saved choice that differs from your HTML brings its control too, so a visitor can change it back. That includes visitors who used a theme switch of your own: without `theme` in the list, they get the Colors choice in the panel, as long as `themes` offers your page's own theme.
+- `fieldErrors` of `dp.enhanceForm()` shows a server's message at each field: it gets what `send` threw and gives back the names of fields with their messages. Each looks like the form's own, the first wrong field gets focus, and a message goes when its answer changes. Where focus doesn't move, the form's line names the field. An option `enhanceForm()` doesn't know is now named in the console.
 
 ### Fixes
 
-- A form that a framework draws anew while it sends still shows what the send came to, and leaves no button busy.
+- A message stays on screen when the page takes away the dialog around it, or replaces the body. It was gone until the next message, and its time and `onClose` went with it.
+- Closing a message with focus, or pressing its Undo, gives focus back to where you were before you went to the messages, or as near as can be. It could be left on a hidden word among the messages, or go to another message. After a mouse press the page stays where it is scrolled.
 - On a short screen, such as a phone on its side or at 400% zoom, a dropdown menu can be 16rem tall. It was as low as 84px.
 - The navigation menu and the accessibility panel stay open when focus goes to something around them, or into a popover or menu opened from them, also one written elsewhere in the page.
 - After the browser's Back button, a character counter (`dp-field-count`) shows the count of the text that came back. Chrome showed 0.
 - A very long word in a form's message wraps instead of scrolling the page sideways.
-- Pressing Send with a wrong field inside a closed fold (`details`) opens every fold around it and goes there. When it was the only wrong field, nothing happened.
-- A very long word in a field's message wraps instead of widening the form.
 - A field outside its form, with `form="id"`, loses its message as soon as its answer is right, and the summary follows.
 - The accessibility panel no longer gets wider than a phone screen with large text or wider text spacing, which cut off its Close button, choices and switches. With normal text it looks as before.
 - With storage blocked or full, each choice no longer drops the one before. They all last until the page closes, or until `reset()`.
@@ -40,6 +47,9 @@ For pages that update from 0.7.
 - A stopped effect leaves nothing behind, and choosing Stop motion levels a card that is tilting.
 - A tilting card moves at the same speed on every screen, not faster at 120 Hz.
 - A card taken off the page while it tilts is level when it comes back, and follows the pointer again.
+- A form that a framework draws anew while it sends still shows what the send came to, and leaves no button busy.
+- Pressing Send with a wrong field inside a closed fold (`details`) opens every fold around it and goes there. When it was the only wrong field, nothing happened.
+- A very long word in a field's message wraps instead of widening the form.
 
 ## 0.7.1 (2027-01-01)
 

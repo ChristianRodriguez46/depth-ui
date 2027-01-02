@@ -4055,6 +4055,10 @@ textarea.dp-input {
         transition: inline-size var(--dp-fast) var(--dp-ease);
 
         & .dp-sidebar-toggle::before { transition: rotate var(--dp-fast) var(--dp-ease); }
+
+        /* A remembered choice is put back, not asked for, so nothing moves */
+        &[data-dp-restoring],
+        &[data-dp-restoring] .dp-sidebar-toggle::before { transition: none; }
     }
 
     /* What is inside takes its final width at once, and the frame reveals or

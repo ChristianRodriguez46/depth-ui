@@ -71,6 +71,14 @@ export async function settled(element, options) {
     await waitForMotion(element, () => findRunning(element, Boolean(subtree)));
 }
 
+/* A dialog and a popover have events of the browser's own, and a message of
+   toast() tells its own call, so only the other elements say that they closed */
+function sendClose(element, reason) {
+    if (!element.closest('.dp-toasts')) {
+        element.dispatchEvent(new CustomEvent('dp:close', { bubbles: true, detail: { reason } }));
+    }
+}
+
 async function leave(element, said, entry) {
     const page = element.ownerDocument;
     const isOverlay = element.localName === 'dialog' || (element.hasAttribute('popover') && typeof element.hidePopover === 'function');
@@ -110,6 +118,9 @@ async function leave(element, said, entry) {
         }
     }
     element.removeAttribute('data-dp-leaving');
+    if (!isOverlay && !entry.wasHidden) {
+        sendClose(element, entry.reason);
+    }
 }
 
 /**
@@ -123,7 +134,9 @@ async function leave(element, said, entry) {
  * the next one, else the previous one, else to the heading over the list, else
  * to the list itself. From anything else it goes to a spot where the element
  * was, so the next Tab goes on from there. Focus elsewhere is left alone.
- * The element stays in the page: remove hidden to show it again.
+ * The element stays in the page: remove hidden to show it again. Once it is
+ * hidden it sends dp:close, with detail.reason 'code'. A dialog, a popover and
+ * a message of toast() don't, and nor does an element that was hidden already.
  * @example await dp.hide(notice);
  * @example await dp.hide(notice, { said: 'Message dismissed' });
  * @param {HTMLElement} element - What to hide.
@@ -132,14 +145,25 @@ async function leave(element, said, entry) {
  * @returns {Promise<void>} Settles once the element is hidden or closed, or the hiding is called off.
  * @throws {TypeError} When element is not an element.
  */
-export async function hide(element, options) {
+export function hide(element, options) {
+    return hideBecause(element, 'code', options);
+}
+
+/**
+ * hide(), for the library's own buttons: dp:close says who asked.
+ * @param {HTMLElement} element - What to hide.
+ * @param {'close' | 'code'} reason - 'close' for the visitor, 'code' for the page's script.
+ * @param {{ said?: string }} [options] - As for hide().
+ * @returns {Promise<void>} As for hide().
+ */
+export async function hideBecause(element, reason, options) {
     needElement(element, 'hide');
     const { said = '' } = options ?? {};
     const earlier = leaving.get(element);
     if (earlier && element.hasAttribute('data-dp-leaving')) {
         return earlier.done; // already on its way
     }
-    const entry = { wasInert: earlier ? earlier.wasInert : element.inert, done: Promise.resolve() };
+    const entry = { wasInert: earlier ? earlier.wasInert : element.inert, wasHidden: element.hidden, reason, done: Promise.resolve() };
     leaving.set(element, entry);
     entry.done = leave(element, said, entry);
     return entry.done;

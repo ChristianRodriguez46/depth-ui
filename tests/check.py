@@ -18,6 +18,7 @@ import sys
 import threading
 import time
 import urllib.parse
+from html import unescape
 from pathlib import Path
 
 from axe_playwright_python.sync_playwright import Axe
@@ -194,6 +195,7 @@ SHIFT = """new PerformanceObserver((list) => {
 
 
 def loading(browser):
+    region_states(browser)
     waits["menu.html"] = 1.5
     # A modal dialog makes the rest of the page inert, so messages are read from inside it
     page = open_page(browser, "docs/button.html")
@@ -4628,6 +4630,489 @@ def close(browser):
                 page.context.close()
 
 
+def open_sample(browser, docs_page, sample, **options):
+    """A docs example copied into an empty page: its markup and its script, with our stylesheet"""
+    source = (ROOT / "docs" / docs_page).read_text(encoding="utf-8")
+    found = re.search(rf'data-doc-tested="{sample}"[^>]*><code>(.*?)</code>', source, re.DOTALL)
+    code = unescape(found[1]).replace("./depth-ui/js/", "/dist/js/")
+    body = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>Sample</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/dist/depth-ui.css"></head><body>{code}</body></html>')
+    page = open_page(browser, "sample-copy.html", before=lambda p: p.route("**/sample-copy.html", lambda route: route.fulfill(
+        body=body, content_type="text/html; charset=utf-8")), **options)
+    page.wait_for_timeout(300)
+    return page
+
+
+def toast_reasons(ready, browser):
+    """onClose: when each reason comes, and what is not a reason to run it"""
+    page = ready(before=lambda page: page.clock.install(), reduced_motion="no-preference")
+    page.evaluate("""() => {
+        window.told = [];
+        window.show = (name, options) => dp.toast(name, { ...options, onClose: (reason) => {
+            const item = [...document.querySelectorAll('.dp-toast')].find((one) => one.textContent.includes(name));
+            told.push([name, reason, item ? item.hasAttribute('data-dp-leaving') : 'gone']);
+        } });
+        show('Sample timed', { timed: 2000 });
+        show('Sample closed');
+        window.taken = show('Sample taken out');
+        window.hidden_ = show('Sample hidden');
+    }""")
+    page.clock.run_for(2100)
+    page.locator(".dp-toast", has_text="Sample closed").get_by_role("button", name="Close").click()
+    page.evaluate("() => { taken.remove(); hidden_.getAnimations(); window.done = dp.hide(hidden_); dp.hide(hidden_); }")
+    page.clock.run_for(2000)
+    page.wait_for_timeout(500)
+    found = page.evaluate("told")
+    check("toast: onClose gets time and close as the message starts to leave, code once it is gone",
+          sorted(found) == [["Sample closed", "close", True], ["Sample hidden", "code", "gone"], ["Sample taken out", "code", "gone"], ["Sample timed", "time", True]], found)
+    page.context.close()
+
+    page = ready()
+    found = page.evaluate("""async () => {
+        const told = [];
+        const show = (name) => dp.toast(name, { onClose: (reason) => told.push(`${name} ${reason}`) });
+        const frame = () => new Promise((resolve) => setTimeout(resolve, 60));
+        const inDialog = show('dialog');
+        const dialog = document.body.appendChild(document.createElement('dialog'));
+        dialog.innerHTML = '<button type="button">OK</button>';
+        dialog.showModal();
+        await frame();
+        const moved = dialog.contains(inDialog);
+        dialog.close();
+        await frame();
+        const elsewhere = show('elsewhere');
+        document.querySelector('.doc-main').append(elsewhere);
+        await frame();
+        const before = [...told];
+        elsewhere.remove();
+        await frame();
+        return [moved, before, told];
+    }""")
+    check("toast: a message that moves into a dialog, out again or elsewhere is not gone, until it is taken out", found == [True, [], ["elsewhere code"]], found)
+    page.context.close()
+
+    toast_focus(browser)
+    toast_kept(browser)
+    toast_cleared(browser)
+
+    page = open_sample(browser, "toast.html", "toast-close")
+    remove = page.get_by_role("button", name="Remove order 1042")
+    remove.focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(400)
+    found = page.evaluate("[document.activeElement.tagName, document.activeElement.textContent]")
+    check("toast: after the last order, the sample's focus is on the heading over the list", found == ["H2", "Your orders"], found)
+    said = page.locator("#dp-status").inner_text()
+    page.get_by_role("button", name="Undo").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(600)
+    undone = [remove.is_visible(), page.locator("#server").inner_text()]
+    remove.click()
+    page.get_by_role("button", name="Close").click()
+    page.wait_for_timeout(600)
+    found = [said, undone, remove.is_visible(), page.locator("#server").inner_text()]
+    check("toast: the docs example for onClose works on an empty page: Undo keeps the order, closing deletes it",
+          found == ["Order 1042 removed", [True, ""], False, "The server was told to delete order 1042."] and not page.problems, (found, page.problems[:2]))
+    page.context.close()
+
+
+def toast_focus(browser):
+    """Where focus goes when the message holding it closes: back where it was, as near as can be"""
+    body = """<main><h2>Sample orders</h2><ul id="list" class="dp-list">
+        <li class="dp-list-item"><button type="button" class="dp-button">Remove 1042</button></li>
+        <li class="dp-list-item"><button type="button" class="dp-button">Remove 1043</button></li></ul></main>"""
+    set_up = """(last) => {
+        const list = document.querySelector('#list');
+        if (last) list.lastElementChild.remove();
+        list.addEventListener('click', ({ target }) => {
+            const row = target.closest('li');
+            dp.hide(row);
+            dp.toast(`${target.textContent} done`, { action: { label: 'Undo', onClick: () => (row.hidden = false) } });
+        });
+        dp.toast('An older sample message');
+    }"""
+    where = "() => { const at = document.activeElement; return at.closest('.dp-toasts') ? 'messages' : at.tagName + ' ' + at.textContent.trim().split(/\\s+/).join(' ').slice(0, 40) }"
+
+    def run(last, press):
+        page = part_page(browser, body, start=True)
+        page.emulate_media(reduced_motion="no-preference")
+        page.wait_for_timeout(300)
+        page.evaluate("async () => { window.dp = await import('/dist/js/depth-ui.js') }")
+        page.evaluate(set_up, last)
+        page.get_by_role("button", name="Remove 1042").focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(500)
+        before = page.evaluate(where)
+        # the visitor goes to the newest message and presses one of its buttons
+        page.locator(".dp-toast").last.locator(press).focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(600)
+        found = (before, page.evaluate(where))
+        page.context.close()
+        return found
+
+    for press, name in ((".dp-toast-action", "Undo"), (".dp-close", "the close button")):
+        before, after = run(False, press)
+        check(f"toast focus: after {name}, focus is on the next row's button again", before == after == "BUTTON Remove 1043", (before, after))
+        before, after = run(True, press)
+        check(f"toast focus: after {name}, focus is on the list's heading again when the last row went", before == after == "H2 Sample orders", (before, after))
+
+    # the place it was is a spot that goes away once focus leaves it
+    page = part_page(browser, '<main id="box"><div class="dp-alert" id="note"><p>Sample note</p><button type="button" class="dp-close" aria-label="Dismiss" data-dp-dismiss="" hidden></button></div><p>After it</p></main>', start=True)
+    page.wait_for_timeout(300)
+    page.evaluate("""async () => { const dp = await import('/dist/js/depth-ui.js');
+        document.addEventListener('dp:close', ({ target }) => target.id === 'note' && dp.toast('Note dismissed', { action: { label: 'Undo', onClick() {} } }), { once: true }); }""")
+    page.get_by_role("button", name="Dismiss").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(500)
+    page.get_by_role("button", name="Undo").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(600)
+    found = page.evaluate("[document.activeElement.id, !!document.activeElement.closest('.dp-toasts'), document.querySelector('.dp-toasts .dp-hidden')]")
+    check("toast focus: when the place it was is gone, focus goes to what held it, never a hidden word among the messages", found == ["box", False, None], found)
+    page.context.close()
+
+    # another message's time runs out: someone typing is not moved; dp.hide() on the focused one gives focus back
+    page = part_page(browser, '<main><label>Sample name <input id="name"></label></main>', start=True)
+    page.wait_for_timeout(300)
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const input = document.querySelector('#name');
+        dp.toast('Timed sample', { timed: 200 });
+        const held = dp.toast('Held sample');
+        input.focus();
+        await wait(700);
+        const typing = [document.activeElement.id, document.querySelectorAll('.dp-toast').length];
+        held.querySelector('.dp-close').focus();
+        await dp.hide(held);
+        await wait(300);
+        return [typing, document.activeElement.id, document.querySelector('.dp-toasts .dp-hidden')];
+    }""")
+    check("toast focus: a message timing out leaves a typing visitor alone, and dp.hide() of the focused one gives focus back",
+          found == [["name", 1], "name", None], found)
+    page.context.close()
+
+    # a mouse or a finger can press a message's button far from where focus was: the page must not jump back there
+    for press, name in ((".dp-toast-action", "Undo"), (".dp-close", "the close button")):
+        page = part_page(browser, '<main><button type="button" id="start">Remove sample</button><div id="tall"></div><p>The end</p></main>', start=True, has_touch=True)
+        page.wait_for_timeout(300)
+        page.evaluate("""async () => { const dp = await import('/dist/js/depth-ui.js');
+            document.querySelector('#tall').style.height = '3000px';
+            document.querySelector('#start').onclick = () => dp.toast('Sample removed', { action: { label: 'Undo', onClick() {} } }); }""")
+        button = page.locator(".dp-toast").last.locator(press)
+
+        def press_key():
+            # by Tab, as a visitor gets there: after a tap, Firefox doesn't count a script's focus() as the keyboard's
+            for _ in range(1 if press == ".dp-toast-action" else 2):
+                page.keyboard.press("Tab")
+            keys.append(button.evaluate("(one) => one.matches(':focus-visible')"))
+            page.keyboard.press("Enter")
+
+        # Safari gives a button pressed by mouse or finger no focus, so there it may stay with the page
+        anywhere = ["start", ""] if browser.browser_type.name == "webkit" else ["start"]
+        keys = []
+        for way, go, focused, stays in (("a mouse", button.click, anywhere, True), ("a finger", button.tap, anywhere, True), ("a keyboard", press_key, ["start"], False)):
+            page.locator("#start").focus()
+            page.keyboard.press("Enter")
+            page.evaluate("scrollTo({ top: 1500, behavior: 'instant' })")
+            go()
+            page.wait_for_timeout(600)
+            found = page.evaluate("[document.activeElement.id, Math.round(scrollY), document.querySelectorAll('.dp-toast').length]")
+            check(f"toast focus: after {name} by {way}, the page {'stays where it is' if stays else 'goes back to what had focus'}",
+                  found[0] in focused and (found[1] == 1500 if stays else found[1] < 100) and not found[2], found + keys)
+        page.context.close()
+
+
+def toast_kept(browser):
+    """A message stays, and its call hears once, when the page takes away the dialog or the body around it"""
+    set_up = """async () => {
+        window.dp = await import('/dist/js/depth-ui.js');
+        window.told = []; window.written = [];
+        new MutationObserver((changes) => changes.forEach((change) => {
+            const line = change.target.nodeType === 1 ? change.target : change.target.parentElement;
+            if (line?.getAttribute('role') === 'status' && line.textContent) window.written.push(line.textContent);
+        })).observe(document, { childList: true, characterData: true, subtree: true });
+        window.dialog = (id) => {
+            const made = document.body.appendChild(document.createElement('dialog'));
+            made.id = id; made.innerHTML = '<p>Sample dialog</p><button type="button">OK</button>';
+            made.showModal();
+            return made;
+        };
+        window.say = (text, options) => dp.toast(text, { ...options, onClose: (reason) => told.push(`${text} ${reason}`) });
+    }"""
+    now = """() => [[...document.querySelectorAll('.dp-toast-text')].map((text) => text.textContent),
+        document.querySelector('.dp-toasts')?.parentNode.id || document.querySelector('.dp-toasts')?.parentNode.localName || null,
+        !!document.querySelector('.dp-toasts:popover-open'), told.slice(), written.filter((text) => text.includes('Timed')).length,
+        [...document.querySelectorAll('.dp-toast')].every((item) => item.hasAttribute('data-dp-shown'))]"""
+
+    def ready():
+        page = part_page(browser, "<main><p>Sample page</p></main>", start=True)
+        page.emulate_media(reduced_motion="no-preference")
+        page.wait_for_timeout(300)
+        page.evaluate(set_up)
+        return page
+
+    page = ready()
+    page.evaluate("() => { window.below = dialog('below'); window.above = dialog('above'); say('Timed sample', { timed: 2000 }); say('Kept sample'); }")
+    page.wait_for_timeout(1200)
+    page.evaluate("above.remove()")
+    page.wait_for_timeout(300)
+    found = page.evaluate(now)
+    check("toast kept: with its dialog gone, a message moves to the dialog under it, silently and without entering again",
+          found == [["Timed sample", "Kept sample"], "below", True, [], 1, True], found)
+    page.wait_for_timeout(900)
+    found = page.evaluate("told")
+    check("toast kept: its time goes on instead of starting over, and onClose runs once", found == ["Timed sample time"], found)
+    page.locator(".dp-toasts .dp-close").click()
+    page.wait_for_timeout(600)
+    found = page.evaluate("told")
+    check("toast kept: the close button tells once after the move", found == ["Timed sample time", "Kept sample close"], found)
+    page.context.close()
+
+    # the browser doesn't always say that focus or the mouse left a message that was taken away
+    for what, go in (("focus", lambda page: page.locator(".dp-toasts .dp-close").focus()), ("the mouse", lambda page: page.locator(".dp-toast").hover())):
+        page = ready()
+        page.evaluate("() => { window.above = dialog('above'); say('Timed sample', { timed: 900 }); }")
+        page.wait_for_timeout(200)
+        go(page)
+        page.wait_for_timeout(1100)
+        waited = page.evaluate("told.length")
+        page.evaluate("above.remove()")
+        page.wait_for_timeout(300)
+        page.mouse.move(5, 5)
+        page.evaluate("document.activeElement.blur()")
+        page.wait_for_timeout(1500)
+        found = [waited, page.evaluate("told")]
+        check(f"toast kept: with its dialog gone while {what} was in it, its time still ends", found == [0, ["Timed sample time"]], found)
+        page.context.close()
+
+    for what, take in (("the body is replaced", "document.body.replaceWith(document.createElement('body'))"),
+                       ("a framework swaps the whole page content", "document.body.replaceChildren(document.createElement('main'))")):
+        page = ready()
+        page.evaluate("() => { window.undone = 0; say('Undo sample', { action: { label: 'Undo', onClick: () => undone++ } }); say('Timed sample', { timed: 1500 }); }")
+        page.wait_for_timeout(300)
+        page.evaluate(take)
+        page.wait_for_timeout(300)
+        found = page.evaluate(now)
+        page.get_by_role("button", name="Undo").focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(300)
+        # where the visitor was is gone with the old body, so the next message has focus and waits
+        held = page.evaluate("!!document.activeElement.closest('.dp-toasts')")
+        page.evaluate("document.activeElement.blur()")
+        page.wait_for_timeout(1500)
+        after = page.evaluate("[told, undone, document.querySelectorAll('.dp-toast').length]")
+        check(f"toast kept: the messages stay when {what}, Undo still works and each call hears once",
+              found == [["Undo sample", "Timed sample"], "body", True, [], 1, True]
+              and held and after == [["Undo sample action", "Timed sample time"], 1, 0], (found, held, after))
+        page.context.close()
+
+
+def toast_cleared(browser):
+    """A site that closes all messages itself, and one whose own code takes the region away again and again"""
+    set_up = """async () => {
+        window.dp = await import('/dist/js/depth-ui.js');
+        window.told = []; window.taken = 0;
+        window.say = (text) => dp.toast(text, { onClose: (reason) => told.push(`${text} ${reason}`) });
+        window.now = () => [document.querySelectorAll('.dp-toast').length, Boolean(document.querySelector('.dp-toasts')), told.slice().sort()];
+    }"""
+    page = part_page(browser, "<main><p>Sample page</p></main>", start=True)
+    page.evaluate(set_up)
+    page.evaluate("() => { say('One'); say('Two'); say('Three'); }")
+    page.wait_for_timeout(300)
+    page.evaluate("() => { for (const toast of document.querySelectorAll('.dp-toasts .dp-toast')) dp.hide(toast); }")
+    page.wait_for_timeout(700)
+    found = page.evaluate("now()")
+    check("toast cleared: the docs' line closes every message, and each call hears once", [found[0], found[2]] == [0, ["One code", "Three code", "Two code"]], found)
+    page.context.close()
+
+    take = "const region = document.querySelector('.dp-toasts'); if (region && watching) { region.remove(); taken++; }"
+    for when, watch in (("at once", f"new MutationObserver(() => {{ {take} }}).observe(document.documentElement, {{ childList: true, subtree: true }})"),
+                        ("a moment later", f"setInterval(() => {{ {take} }}, 50)"),
+                        ("before each frame", f"(function look() {{ {take} requestAnimationFrame(look); }})()")):
+        page = part_page(browser, "<main><p>Sample page</p></main>", start=True)
+        warned = []
+        page.on("console", lambda message: warned.append(message.text) if message.type == "warning" else None)
+        page.evaluate(set_up)
+        page.evaluate(f"() => {{ window.watching = true; {watch}; say('One'); say('Two'); }}")
+        page.wait_for_timeout(1500)
+        taken = page.evaluate("taken")
+        page.wait_for_timeout(800)
+        found = [page.evaluate("taken") == taken <= 6, page.evaluate("now()"), len(warned)]
+        check(f"toast cleared: a page that takes the region away {when} wins after a few tries, and each call hears once",
+              found == [True, [0, False, ["One code", "Two code"]], 1], (taken, found, warned[:2]))
+        page.evaluate("() => { window.watching = false; say('Later'); }")
+        page.wait_for_timeout(400)
+        found = page.evaluate("now()")
+        check(f"toast cleared: after that, a new message shows on its own ({when})", found == [1, True, ["One code", "Two code"]], found)
+        page.context.close()
+
+
+def dismiss_close(browser):
+    """dp:close: what a hidden element says, and the chip page's sample on an empty page"""
+    page = part_page(browser, """<main id="box"><h2>Sample cart</h2><ul id="row" class="dp-chips">
+        <li class="dp-chip">Oat <button type="button" class="dp-close dp-close--small" data-dp-dismiss="" aria-label="Remove Oat" hidden></button></li></ul>
+        <div class="dp-alert" id="note"><p>Sample note</p></div><div id="pop" popover>Sample</div>
+        <dialog id="ask"><p>Sample question</p></dialog></main>""", start=True)
+    page.evaluate("""() => {
+        window.heard = [];
+        document.addEventListener('dp:close', ({ target, detail }) => heard.push([target.id || target.className, detail.reason, target.hidden,
+            target.hasAttribute('data-dp-leaving'), document.activeElement.textContent.trim()]));
+    }""")
+    page.get_by_role("button", name="Remove Oat").press("Enter")
+    page.wait_for_timeout(700)
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const note = document.querySelector('#note'), pop = document.querySelector('#pop'), ask = document.querySelector('#ask');
+        await Promise.all([dp.hide(note), dp.hide(note)]);
+        await dp.hide(note);
+        pop.showPopover();
+        await dp.hide(pop);
+        ask.showModal();
+        await dp.hide(ask);
+        await dp.hide(dp.toast('Sample'));
+    }""")
+    found = page.evaluate("heard")
+    check("close event: a chip and an alert say so once, hidden and with focus moved on; dialogs, popovers and toasts don't",
+          [one[:4] for one in found] == [["dp-chip", "close", True, False], ["note", "code", True, False]] and found[0][4] == "Sample cart", found)
+    page.context.close()
+
+    for motion in ("no-preference", "reduce"):
+        page = open_sample(browser, "chip.html", "chip-close", reduced_motion=motion)
+        page.wait_for_timeout(300)
+        page.evaluate("""() => {
+            window.written = [];
+            new MutationObserver(() => {
+                const text = document.querySelector('#dp-status').textContent;
+                if (text && text !== written.at(-1)) written.push(text);
+            }).observe(document.querySelector('#dp-status'), { childList: true, characterData: true, subtree: true });
+        }""")
+        for name in ("Oat cookie", "Sample roll"):
+            page.get_by_role("button", name=f"Remove {name}").press("Enter")
+            page.wait_for_timeout(600)
+        found = [page.locator(".dp-state-title").is_visible(), page.evaluate("document.activeElement.textContent.trim()"), page.evaluate("written")]
+        check(f"close event: the chip page's sample shows the empty cart, says it, and focus is on its heading ({motion})",
+              found == [True, "Your cart", ["Oat cookie removed", "Sample roll removed", "Your cart is empty"]] and not page.problems, (found, page.problems[:2]))
+        page.context.close()
+
+    page = open_sample(browser, "alert.html", "alert-close")
+    page.get_by_role("button", name="Dismiss").click()
+    page.wait_for_timeout(600)
+    page.reload()
+    page.wait_for_timeout(300)
+    found = [page.locator("#hours-notice").is_visible(), page.evaluate("localStorage.getItem('hours-notice')")]
+    check("close event: the alert page's sample stays closed after a new page", found == [False, "seen"] and not page.problems, (found, page.problems[:2]))
+    source = (ROOT / "docs" / "alert.html").read_text(encoding="utf-8")
+    check("close event: the alert page's sample is hidden until the script has looked, so a closed one never flashes",
+          'id="hours-notice" hidden&gt;' in source, "")
+    page.context.close()
+
+
+def dialog_answers(browser):
+    """The dialog page's sample on an empty page: the answer is the pressed button's value, and never a stale one"""
+    page = open_sample(browser, "dialog.html", "dialog-answer", reduced_motion="no-preference")
+    opener = page.get_by_role("button", name="Delete order 1042")
+
+    def answer(leave):
+        opener.click()
+        page.wait_for_timeout(400)
+        leave()
+        page.wait_for_timeout(600)
+        return page.evaluate("[document.querySelector('#ask').open, document.querySelector('#ask').returnValue, document.querySelector('#result').textContent]")
+
+    press = lambda name: lambda: page.get_by_role("button", name=name, exact=True).press("Enter")
+    escape = lambda: page.keyboard.press("Escape")
+    found = [answer(press("Delete")), answer(escape), answer(press("Keep")), answer(press("Delete")), answer(escape)]
+    check("dialog: the pressed button's value is the answer, and Escape after Delete gives an empty one",
+          found == [[False, "delete", "Order 1042 deleted."], [False, "", "Order 1042 kept."], [False, "keep", "Order 1042 kept."],
+                    [False, "delete", "Order 1042 deleted."], [False, "", "Order 1042 kept."]] and not page.problems, (found, page.problems[:2]))
+    page.evaluate("document.querySelector('#ask').addEventListener('cancel', (event) => event.preventDefault())")
+    page.evaluate("document.querySelector('#ask').addEventListener('close', () => { window.closes = (window.closes || 0) + 1 })")
+    opener.click()
+    page.evaluate("document.querySelector('#ask').returnValue = 'draft'")
+    escape()
+    page.wait_for_timeout(300)
+    found = page.evaluate("[document.querySelector('#ask').open, document.querySelector('#ask').returnValue]")
+    check("dialog: one kept open in cancel keeps its answer too", found == [True, "draft"], found)
+    press("Delete")()
+    page.wait_for_timeout(600)
+    found = page.evaluate("[document.activeElement.textContent, window.closes]")
+    check("dialog: after an answer, focus is back on the opener and close came once", found == ["Delete order 1042", 1], found)
+    page.context.close()
+
+
+def dialog_second_press(browser):
+    """A dialog already leaving with an answer keeps it, whatever is pressed next"""
+    page = part_page(browser, """<main><button type="button" data-dp-dialog="ask">Delete order</button>
+        <dialog id="ask" class="dp-dialog" closedby="any" aria-label="Delete sample order">
+        <button type="button" class="dp-button" data-dp-dialog="ask" value="delete">Delete</button></dialog></main>""", start=True)
+    page.emulate_media(reduced_motion="no-preference")  # the answer is at risk while the dialog leaves
+    page.wait_for_timeout(300)
+    page.evaluate("document.querySelector('#ask').addEventListener('close', (event) => (window.said = event.target.returnValue))")
+
+    def answer(press):
+        page.evaluate("window.said = undefined")
+        page.get_by_role("button", name="Delete order").click()
+        page.wait_for_timeout(400)
+        box = page.get_by_role("button", name="Delete", exact=True).bounding_box()
+        press(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.wait_for_timeout(700)
+        return page.evaluate("[document.querySelector('#ask').open, window.said]")
+
+    def then_escape(x, y):
+        page.mouse.click(x, y)
+        page.keyboard.press("Escape")
+
+    def then_outside(x, y):
+        page.mouse.click(x, y)
+        page.wait_for_timeout(30)
+        page.mouse.click(1200, 700)
+
+    found = [answer(page.mouse.dblclick), answer(then_escape), answer(then_outside)]
+    check("dialog: a double click, Escape or a click outside right after the answer leaves the answer",
+          found == [[False, "delete"]] * 3 and not page.problems, (found, page.problems[:2]))
+    page.context.close()
+
+
+def region_states(browser):
+    """dp:state from a loading region: the sample on an empty page, and a retry that keeps the keyboard"""
+    page = open_sample(browser, "loading.html", "loading-state")
+    found = [page.get_by_role("heading", name="12 orders").is_visible(), page.locator("#orders li").count()]
+    check("state event: the loading page's sample names the count above the list", found == [True, 12] and not page.problems, (found, page.problems[:2]))
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const orders = document.querySelector('#orders'), title = document.querySelector('#title');
+        await dp.fill(orders, { source: async () => ['Sample'], render: () => null });
+        const one = title.textContent;
+        dp.showState(orders, 'loading');
+        dp.showState(orders, 'ready');
+        return [one, title.textContent];
+    }""")
+    check("state event: the loading page's sample says 1 order, and only Orders without a count", found == ["1 order", "Orders"], found)
+    page.context.close()
+
+    page = part_page(browser, """<main id="box"><section data-dp-region id="orders"><div data-dp-content></div>
+        <div class="dp-state" data-dp-when="error" hidden><button type="button" class="dp-button" data-dp-retry>Try again</button></div></section></main>""",
+        expect_errors=True)
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const orders = document.querySelector('#orders');
+        window.heard = [];
+        let tries = 0;
+        document.addEventListener('dp:state', ({ target, detail }) => heard.push([target.id, detail.state, detail.count ?? null, detail.error?.message ?? null,
+            target.dataset.dpRegion, target.querySelector('[data-dp-content]').textContent, document.activeElement.textContent.trim()]));
+        await dp.fill(orders, { source: async () => { if (!tries++) throw new Error('Sample failure'); return ['Sample'] } });
+    }""")
+    page.get_by_role("button", name="Try again").press("Enter")
+    page.wait_for_timeout(300)
+    found = page.evaluate("heard")
+    check("state event: each state once it shows, with count and error, also after Try again",
+          [one[:5] for one in found] == [["orders", "loading", None, None, "loading"], ["orders", "error", None, "Sample failure", "error"],
+                                          ["orders", "loading", None, None, "loading"], ["orders", "ready", 1, None, "ready"]] and found[-1][5] == "Sample", found)
+    page.context.close()
+
+
 def toast(browser):
     """Toasts: the region and its names, narrow and right-to-left screens, keyboard, modal dialogs, motion, time and colors"""
     load = "async () => { window.dp = await import('/dist/js/depth-ui.js') }"
@@ -4703,6 +5188,8 @@ def toast(browser):
     page.evaluate("() => dp.toast('Second sample message')")
     for _ in range(80):
         page.keyboard.press("Tab")
+        # the last place outside the messages is where the visitor was
+        page.evaluate("document.activeElement.closest('.dp-toasts') || (window.was = document.activeElement)")
         if page.evaluate("document.activeElement.matches('.dp-toast-action')"):
             break
     ring = page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
@@ -4710,7 +5197,12 @@ def toast(browser):
     page.keyboard.press("Tab")
     page.keyboard.press("Enter")
     page.wait_for_timeout(100)
-    check("toast: closing moves focus to the next toast", page.evaluate("document.activeElement.matches('.dp-toasts .dp-close')"))
+    check("toast: closing gives focus back to where it was, also with another message showing",
+          page.evaluate("document.activeElement === window.was"), page.evaluate("document.activeElement.outerHTML"))
+    for _ in range(80):
+        page.keyboard.press("Tab")
+        if page.evaluate("document.activeElement.matches('.dp-toasts .dp-close')"):
+            break
     page.keyboard.press("Space")
     page.wait_for_timeout(100)
     found = page.evaluate("[document.querySelectorAll('.dp-toasts .dp-toast').length, document.activeElement.tagName, document.querySelector('.dp-toasts').matches(':popover-open')]")
@@ -4945,6 +5437,8 @@ def toast(browser):
         check(f"toast: after several short ones the newest is in view: {width}px", found[1] == [True, True, True], found)
         page.context.close()
 
+    toast_reasons(ready, browser)
+
     folder = SHOTS / "toast"
     folder.mkdir(parents=True, exist_ok=True)
     for version in ("basic", "rendered"):
@@ -5101,6 +5595,9 @@ def dialog(browser):
         check("dialog without scripts: the form closes it", not page.locator("#cancel-order").is_visible())
     check("dismiss without scripts: no button that does nothing", not page.locator("#sample-notice [data-dp-dismiss]").is_visible())
     page.context.close()
+
+    dialog_answers(browser)
+    dialog_second_press(browser)
 
     out = ROOT / "tests" / "shots" / "dialog"
     out.mkdir(parents=True, exist_ok=True)
@@ -5295,6 +5792,107 @@ def table(browser):
     table_keeps_sort(browser)
 
 
+# What each frame shows, from the first one the sidebar is in: its width, and where the content beside it starts
+WATCH_SIDEBAR = """window.widths = []; window.moved = []; window.shift = 0;
+try { new PerformanceObserver((list) => { for (const entry of list.getEntries()) window.shift += entry.value; }).observe({ type: 'layout-shift', buffered: true }); } catch {}
+addEventListener('transitionrun', (event) => { if (event.target.closest?.('.dp-sidebar')) window.moved.push(event.propertyName); }, true);
+const look = () => {
+    const side = document.querySelector('.dp-sidebar'), card = document.querySelector('.dp-sidebar ~ *');
+    const sheet = side && getComputedStyle(side).display === 'flex';
+    if (sheet && card) window.widths.push(`${Math.round(side.getBoundingClientRect().width)} ${Math.round(card.getBoundingClientRect().left)}`);
+    requestAnimationFrame(look);
+};
+requestAnimationFrame(look);"""
+
+
+def sidebar_memory(browser):
+    """data-dp-remember: the sample on an empty page, the first paint with and without head.js, and one added later"""
+    page = open_sample(browser, "sidebar.html", "sidebar-remember")
+    side, button = page.locator(".dp-sidebar"), page.get_by_role("button", name="Sidebar")
+    button.press("Enter")
+    said = [page.locator("#said").inner_text()]
+    kept = page.evaluate("localStorage.getItem('depth-ui-sidebar:main')")
+    page.reload()
+    page.wait_for_timeout(500)
+    found = [said, kept, side.evaluate("(el) => el.hasAttribute('data-dp-collapsed')"), button.get_attribute("aria-expanded"),
+             page.locator("#said").inner_text().startswith("Collapse")]
+    check("sidebar: the sample keeps the choice over a new page, the button matches, and putting it back says nothing",
+          found == [["The sidebar is collapsed."], "collapsed", True, "false", True] and not page.problems, (found, page.problems[:2]))
+    button.press("Enter")
+    page.reload()
+    page.wait_for_timeout(500)
+    found = [page.evaluate("localStorage.getItem('depth-ui-sidebar:main')"), button.get_attribute("aria-expanded"), side.bounding_box()["width"] > 150]
+    check("sidebar: open is kept too", found == ["open", "true", True], found)
+    page.context.close()
+
+    # The sidebar is painted while the rest of the page is still on its way: a script after it answers late
+    source = (ROOT / "docs" / "sidebar.html").read_text(encoding="utf-8")
+    sample = unescape(re.search(r'data-doc-tested="sidebar-remember"[^>]*><code>(.*?)</code>', source, re.DOTALL)[1])
+    sample = sample.replace("./depth-ui/js/", "/dist/js/")
+    markup = sample[sample.index("<div"):].replace("</aside>", '</aside>\n    <script src="/slow.js"></script>')
+
+    def visit(head):
+        body = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+                f'<title>Sample</title><link rel="icon" href="data:,">{head}<link rel="stylesheet" href="/dist/depth-ui.css"></head><body>{markup}</body></html>')
+
+        def slow(route):
+            time.sleep(0.6)
+            route.fulfill(body="", content_type="text/javascript")
+
+        def serve(page):
+            page.add_init_script("localStorage.setItem('depth-ui-sidebar:main', 'collapsed');" + WATCH_SIDEBAR)
+            page.route("**/sample-copy.html", lambda route: route.fulfill(body=body, content_type="text/html; charset=utf-8"))
+            page.route("**/slow.js", slow)
+            page.route("**/*.woff2", lambda route: route.abort())  # a late font would shift the words by itself
+
+        page = open_page(browser, "sample-copy.html", before=serve)
+        page.wait_for_timeout(600)
+        found = page.evaluate("[[...new Set(widths)], widths.length, shift, moved, document.querySelector('[data-dp-sidebar-toggle]').getAttribute('aria-expanded')]")
+        page.context.close()
+        return found
+
+    looks, frames, shift, moved, expanded = visit('<script src="/dist/js/head.js"></script>')
+    check("sidebar: with head.js it is collapsed from the first frame, nothing shifts and nothing moves",
+          len(looks) == 1 and int(looks[0].split()[0]) < 80 and frames > 5 and shift == 0 and not moved and expanded == "false", (looks, frames, shift, moved, expanded))
+    looks, frames, shift, moved, expanded = visit("")
+    check("sidebar: without head.js dp.start() puts it back with no motion",
+          len(looks) == 2 and int(looks[-1].split()[0]) < 80 and not moved and expanded == "false", (looks, frames, shift, moved, expanded))
+
+    page = open_sample(browser, "sidebar.html", "sidebar-remember", reduced_motion="no-preference")
+    page.wait_for_timeout(300)
+    found = page.evaluate("""() => {
+        const side = document.querySelector('.dp-sidebar'), heard = [], moved = [];
+        side.addEventListener('dp:state', () => heard.push(1));
+        addEventListener('transitionrun', (event) => side.contains(event.target) && moved.push(event.propertyName), true);
+        localStorage.setItem('depth-ui-sidebar:main', 'collapsed'); // chosen on the next page
+        dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+        return new Promise((done) => setTimeout(() => done([side.hasAttribute('data-dp-collapsed'), side.querySelector('button').getAttribute('aria-expanded'), heard.length, moved]), 300));
+    }""")
+    check("sidebar: a page the Back button brings back takes the choice made since, with no motion and no word", found == [True, "false", 0, []], found)
+    page.context.close()
+
+    page = open_sample(browser, "sidebar.html", "sidebar-remember")
+    page.get_by_role("button", name="Sidebar").click()
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const later = document.querySelector('.dp-sidebar-layout').cloneNode(true);
+        const side = later.querySelector('.dp-sidebar');
+        side.removeAttribute('data-dp-collapsed');
+        later.querySelector('button').setAttribute('aria-expanded', 'true');
+        later.querySelector('#said').removeAttribute('id');
+        document.body.append(later);
+        dp.refresh(later);
+        const heard = [];
+        document.addEventListener('dp:state', ({ target, detail }) => heard.push([target === side, detail.state]));
+        const put = [side.hasAttribute('data-dp-collapsed'), later.querySelector('button').getAttribute('aria-expanded'), heard.length];
+        later.querySelector('button').click();
+        return [put, heard];
+    }""")
+    check("sidebar: dp.refresh() puts back one that came later, and only its own button's click is news",
+          found == [[True, "false", 0], [[True, "open"]]], found)
+    page.context.close()
+
+
 def sidebar(browser):
     """Beside or above its content, collapsing, the rail, sticky, RTL, big text, forced colors and no script"""
     page_path = "docs/sidebar.html"
@@ -5447,6 +6045,8 @@ def sidebar(browser):
     check("sidebar: without scripts the links show and the button does not",
           example.locator(".dp-sidebar-link").first.is_visible() and not example.locator(".dp-sidebar-toggle").is_visible())
     page.context.close()
+
+    sidebar_memory(browser)
 
     folder = SHOTS / "sidebar"
     folder.mkdir(parents=True, exist_ok=True)
@@ -6730,14 +7330,18 @@ def toast_clear(browser, html):
         await dp.hide(item);
         await next();
         const closed = read();
-        dp.toast('Sample');
+        const kept = dp.toast('Sample');
         await next();
-        document.querySelector('.dp-toasts').remove(); // as a router that swaps the page does
+        document.querySelector('.dp-toasts').remove(); // as a router that swaps the page does: the toast stays
         await next();
-        return [before, open, closed, read()];
+        const swapped = [read(), kept.isConnected];
+        await dp.hide(kept);
+        await next();
+        return [before, open, closed, ...swapped, read()];
     }""")
-    before, opened, closed, removed = found
-    check("focus: the room for a toast is there only while a toast is", opened != before and before == closed == removed, found)
+    before, opened, closed, swapped, is_kept, gone = found
+    check("focus: the room for a toast is there only while a toast is, also when a router swaps the page around it",
+          opened != before and is_kept and swapped == opened and before == closed == gone, found)
     page.context.close()
 
 
@@ -8417,6 +9021,7 @@ def chip(browser):
     said = page.evaluate("document.getElementById('dp-status').textContent")
     check("chip: a mouse click announces the removal too", said == "Apple removed", said)
     page.context.close()
+    dismiss_close(browser)
 
 
 def search_box(ident="q", value="", button=True, extra=""):

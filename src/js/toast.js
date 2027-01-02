@@ -4,6 +4,19 @@
    everything outside one is inert. */
 import { announce, topHost } from './status.js';
 import { hide } from './motion.js';
+import { chooseFocusOptions, returnFocus, tracePlace } from './hide-focus.js';
+import { describeValue } from './describe-value.js';
+
+/**
+ * Why something went away. The onClose of toast() gets one of these, and a
+ * dp:close event carries 'close' or 'code'.
+ * - 'time': its time was over
+ * - 'close': the visitor pressed the close or dismiss button
+ * - 'action': the visitor pressed the message's own button, such as Undo
+ * - 'replaced': a newer message took its place. Nothing sends this yet.
+ * - 'code': your code hid it with dp.hide(), or took the element out
+ * @typedef {'time' | 'close' | 'action' | 'replaced' | 'code'} CloseReason
+ */
 
 /** The word a screen reader hears before the message, for each tone */
 const TONES = { neutral: '', ok: 'Done', danger: 'Error' };
@@ -14,12 +27,19 @@ const LONGEST_TIMER_MS = 2_147_483_647;
 
 /** @type {HTMLElement | undefined} */
 let region;
+/** How often in a short time the region comes back to a page that takes it away */
+const MOST_RETURNS = 3;
+const SHORT_TIME_MS = 2000;
+/** @type {number[]} When the region came back lately */
+let returns = [];
 /** @type {ResizeObserver | undefined} Watches the region's size while it holds toasts */
 let sizes;
-/** @type {HTMLElement | null} What had focus before it went into the region */
-let cameFrom = null;
-/** @type {WeakMap<Element, () => void>} Ends the timer of each timed toast */
+/** @type {HTMLElement[]} Where focus was before it went into the region, from tracePlace() */
+let cameFrom = [];
+/** @type {WeakMap<Element, { stop: () => void, recheck: () => void }>} The timer of each timed toast */
 const timers = new WeakMap();
+/** @type {WeakMap<Element, (reason: CloseReason) => void>} The onClose of each toast still waiting for its reason */
+const onCloses = new WeakMap();
 /** @type {string[]} Messages of this moment, read together so none is lost */
 let unsaid = [];
 /** @type {number | ((message: string) => number)} What setToastTime() set, else the default */
@@ -63,6 +83,32 @@ function placeRegion() {
         region.showPopover();
     }
     held?.focus();
+    // a page that takes the region away at once leaves no change of size to notice
+    setTimeout(comeBack, 100);
+}
+
+/* The page took away the dialog or the body that held the region: its messages
+   stay on screen. A page whose own code takes the region away each time gets
+   its way after a few tries, and the messages close. */
+function comeBack() {
+    if (region.isConnected || !region.children.length) {
+        return;
+    }
+    const now = Date.now();
+    returns = returns.filter((at) => now - at < SHORT_TIME_MS);
+    if (returns.length === MOST_RETURNS) {
+        returns = [];
+        region.replaceChildren();
+        console.warn(
+            '[depth-ui] This page keeps taking .dp-toasts away, so its messages are closed. To close them yourself, call dp.hide() on each .dp-toast.'
+        );
+        return;
+    }
+    returns.push(now);
+    placeRegion();
+    for (const item of region.children) {
+        timers.get(item)?.recheck();
+    }
 }
 
 /* Says how far up from the window's end the open region reaches. base.css adds
@@ -92,16 +138,21 @@ function makeRegion() {
     region.setAttribute('aria-label', 'Messages');
     region.addEventListener('focusin', ({ relatedTarget }) => {
         if (relatedTarget && !region.contains(/** @type {Node} */ (relatedTarget))) {
-            cameFrom = /** @type {HTMLElement} */ (relatedTarget);
+            cameFrom = tracePlace(relatedTarget);
         }
     });
     new MutationObserver((changes) => {
-        // a toast your own code removed stops counting down too; one it moved goes on
-        const removed = /** @type {Element[]} */ (changes.flatMap((change) => [...change.removedNodes]));
-        removed.filter((gone) => !gone.isConnected).forEach((gone) => timers.get(gone)?.());
+        // a toast your own code removed stops counting down too, also one inside what it removed; one it moved goes on
+        const removed = /** @type {Element[]} */ (changes.flatMap((change) => [...change.removedNodes])).filter((node) => node.nodeType === 1);
+        removed
+            .flatMap((node) => (node.matches('.dp-toast') ? [node] : [...node.querySelectorAll('.dp-toast')]))
+            .forEach((item) => (item.isConnected ? followMoved(item) : forgetToast(item)));
         tidyRegion();
     }).observe(region, { childList: true, subtree: true, attributeFilter: ['hidden'] });
-    sizes = new ResizeObserver(measureReach);
+    sizes = new ResizeObserver(() => {
+        comeBack();
+        measureReach();
+    });
     // a window that only gets taller or shorter moves the region without resizing it
     addEventListener('resize', measureReach);
     // toggle and close don't bubble, so listen in the capture phase
@@ -109,30 +160,71 @@ function makeRegion() {
     document.addEventListener('close', followDialogs, true);
 }
 
+/* Tells the call why its toast goes, once: the first reason counts */
+function reportClose(item, reason) {
+    const onClose = onCloses.get(item);
+    onCloses.delete(item);
+    try {
+        onClose?.(reason);
+    } catch (error) {
+        console.error('[depth-ui] The onClose of a toast failed.', error);
+    }
+}
+
+/* Your own code took the toast away: its time stops, and its call hears of it */
+function forgetToast(item) {
+    timers.get(item)?.stop();
+    reportClose(item, 'code');
+}
+
+/* A toast your code put elsewhere on the page is out of the region's sight,
+   so the page is watched until that one is hidden or gone */
+function followMoved(item) {
+    if (!onCloses.has(item)) {
+        return;
+    }
+    const watcher = new MutationObserver(() => {
+        if (!item.isConnected || item.hidden) {
+            watcher.disconnect();
+            forgetToast(item);
+        }
+    });
+    watcher.observe(document, { childList: true, subtree: true, attributeFilter: ['hidden'] });
+}
+
 /* Takes away hidden toasts and closes the region once it is empty, so no empty
    landmark is left on the page. It follows every change in the region, so it
    works however a toast leaves, also by your own dp.hide(). */
 function tidyRegion() {
+    // dp.hide() leaves focus on a stand-in where the message with it was
+    const focused = /** @type {HTMLElement} */ (document.activeElement);
+    if (region.contains(focused) && focused.matches('.dp-hidden')) {
+        returnFocus(cameFrom, chooseFocusOptions(focused));
+    }
     for (const item of [...region.children]) {
         if (item.hasAttribute('hidden')) {
-            timers.get(item)?.();
             item.remove();
+            forgetToast(item);
         }
     }
     if (region.children.length) {
         return;
     }
     sizes.disconnect();
+    cameFrom = [];
     if (typeof region.hidePopover === 'function' && region.matches(':popover-open')) {
         region.hidePopover();
     }
     measureReach();
 }
 
-/* Moves focus out of a toast that is about to close: to the next toast, else
-   back to where it was before the region. */
+/* Moves focus out of a toast that is about to close: back to where it was
+   before the region, else to the next toast. The page scrolls there for a
+   keyboard only: a mouse can press a toast far from where focus was. */
 function passFocusOn(item) {
-    if (!item.contains(document.activeElement)) {
+    const focused = /** @type {HTMLElement} */ (document.activeElement);
+    const how = chooseFocusOptions(focused);
+    if (!item.contains(focused) || returnFocus(cameFrom, how)) {
         return;
     }
     const all = [...region.children];
@@ -140,14 +232,18 @@ function passFocusOn(item) {
     const next = [...all.slice(at + 1), ...all.slice(0, at).reverse()].find(
         (other) => other.matches('.dp-toast') && !other.hasAttribute('data-dp-leaving') && !other.hasAttribute('hidden')
     );
-    const target = next?.querySelector('.dp-close') ?? (cameFrom?.isConnected ? cameFrom : null);
-    /** @type {HTMLElement | null | undefined} */ (target)?.focus();
+    /** @type {HTMLElement | null | undefined} */ (next?.querySelector('.dp-close'))?.focus(how);
 }
 
-async function closeToast(item) {
-    timers.get(item)?.();
+/* A toast that is already on its way keeps the reason it left for */
+function closeToast(item, reason) {
+    const isLeaving = item.hidden || item.hasAttribute('data-dp-leaving');
+    timers.get(item)?.stop();
     passFocusOn(item);
-    await hide(item);
+    hide(item);
+    if (!isLeaving) {
+        reportClose(item, reason);
+    }
 }
 
 /* Closes the toast after ms. The time stands still while the pointer or focus
@@ -162,7 +258,7 @@ function startTimer(item, ms) {
     const run = () => {
         since = Date.now();
         // a visitor who chose 'stay' while it counted down keeps this one too
-        timer = setTimeout(() => (chosenTiming() === 'stay' ? stop() : closeToast(item)), Math.max(leftMs, 0));
+        timer = setTimeout(() => (chosenTiming() === 'stay' ? stop() : closeToast(item, 'time')), Math.max(leftMs, 0));
     };
     const hold = (reason) => {
         if (!holds.size) {
@@ -185,7 +281,16 @@ function startTimer(item, ms) {
         clearTimeout(timer);
         ended.abort();
     };
-    timers.set(item, stop);
+    // A toast taken away together with its dialog may never hear that focus or the mouse has left it
+    const recheck = () => {
+        if (!item.contains(document.activeElement)) {
+            release('focus');
+        }
+        if (!item.matches(':hover')) {
+            release('pointer');
+        }
+    };
+    timers.set(item, { stop, recheck });
     run();
     if (document.hidden) {
         hold('tab');
@@ -257,6 +362,12 @@ function checkAction(action) {
     }
 }
 
+function checkOnClose(onClose) {
+    if (onClose !== undefined && onClose !== null && typeof onClose !== 'function') {
+        throw new TypeError(`toast() needs onClose to be a function, and got ${describeValue(onClose)}`);
+    }
+}
+
 function buildToast(message, tone, action) {
     const item = make('div', tone === 'neutral' ? 'dp-toast' : `dp-toast dp-toast--${tone}`);
     const icon = make('span', 'dp-toast-icon');
@@ -270,14 +381,14 @@ function buildToast(message, tone, action) {
     if (action) {
         const button = makeButton('dp-button dp-button--plain dp-button--small dp-toast-action', action.label);
         button.addEventListener('click', () => {
-            closeToast(item);
+            closeToast(item, 'action');
             action.onClick();
         });
         item.append(button);
     }
     const close = makeButton('dp-close');
     close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', () => closeToast(item));
+    close.addEventListener('click', () => closeToast(item, 'close'));
     item.append(close);
     return item;
 }
@@ -291,6 +402,7 @@ function buildToast(message, tone, action) {
  * pointer or focus is on the toast, and while the tab is hidden.
  * @example dp.toast('Saved', { tone: 'ok' })
  * @example dp.toast('Item removed', { action: { label: 'Undo', onClick: restore } })
+ * @example dp.toast('Order removed', { action: { label: 'Undo', onClick: putBack }, onClose: (reason) => reason !== 'action' && deleteOnServer() })
  * @example dp.toast('Saved', { timed: 8000 }) // closes after 8 seconds
  * @param {string} message - Plain text. It is shown as text, never as HTML.
  * @param {object} [options] - All optional.
@@ -301,15 +413,22 @@ function buildToast(message, tone, action) {
  *   was set), false keeps it. Left out, undefined or null: the page decides. A
  *   number over 2147483647 keeps it. Anything else warns in the console and
  *   keeps it.
+ * @param {((reason: CloseReason) => void) | null} [options.onClose] - Runs once
+ *   when this message is over, with why: 'time', 'close' or 'action' as soon as
+ *   it starts to leave ('action' before the button's onClick), 'code' once
+ *   dp.hide() or your own code has taken it away. It does not run when the
+ *   visitor leaves the page. An error it throws goes to the console, and the
+ *   message still closes. null is as if left out.
  * @returns {HTMLElement} The toast. Close it yourself with dp.hide().
- * @throws {TypeError} When message is empty or not text, or action lacks a label or an onClick function.
+ * @throws {TypeError} When message is empty or not text, action lacks a label or an onClick function, or onClose is not a function.
  */
 export function toast(message, options) {
     if (typeof message !== 'string' || !message.trim()) {
         throw new TypeError('toast() needs a message');
     }
-    const { tone: asked = 'neutral', action, timed } = options ?? {};
+    const { tone: asked = 'neutral', action, timed, onClose } = options ?? {};
     checkAction(action);
+    checkOnClose(onClose);
     const tone = Object.hasOwn(TONES, asked) ? asked : 'neutral';
     if (tone !== asked) {
         console.warn(`[depth-ui] toast() knows the tones neutral, ok and danger, not ${String(asked)}.`);
@@ -320,6 +439,9 @@ export function toast(message, options) {
     placeRegion();
     sizes.observe(region);
     const item = buildToast(message, tone, action);
+    if (onClose) {
+        onCloses.set(item, onClose);
+    }
     region.append(item);
     // down to the newest, but one taller than the region shows its start and its close button
     region.scrollTop = item.offsetTop;
