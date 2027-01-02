@@ -35,7 +35,9 @@ function countEdits(one, other) {
  */
 export function warnUnknownOptions(functionName, options, known) {
     for (const name of Object.keys(options ?? {}).filter((one) => !known.includes(one))) {
-        const meant = known.find((one) => countEdits(name.toLowerCase(), one.toLowerCase()) <= 2);
+        const countTo = (one) => countEdits(name.toLowerCase(), one.toLowerCase());
+        // the nearest of them, and none that is more than two letters away
+        const meant = known.filter((one) => countTo(one) <= 2).sort((one, other) => countTo(one) - countTo(other))[0];
         const help = meant ? `Did you mean ${meant}?` : `It has: ${known.join(', ')}.`;
         console.warn(`[depth-ui] ${functionName}() has no option "${name}". ${help}`);
     }

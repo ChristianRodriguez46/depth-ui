@@ -536,3 +536,11 @@ test("after Save draft, a control without a field line still shows the server's 
     assert.ok(page.status().startsWith('No such code.'), page.status());
     assert.equal(page.control('code').getAttribute('aria-invalid'), 'true');
 });
+
+test('a mistyped option is answered with the nearest name, not the first one close to it', (t) => {
+    const page = refusingPage(t, { options: { Sent: () => '', fieldErors: () => ({}) } });
+    assert.deepEqual(page.warnings(), [
+        '[depth-ui] enhanceForm() has no option "Sent". Did you mean sent?',
+        '[depth-ui] enhanceForm() has no option "fieldErors". Did you mean fieldErrors?'
+    ]);
+});
