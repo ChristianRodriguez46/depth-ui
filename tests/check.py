@@ -935,7 +935,7 @@ def form_docs_server_answer(browser):
     """The example on the form page works in the page, and copied into an empty one without a server"""
     docs = open_page(browser, "docs/form.html", reduced_motion="no-preference", expect_errors=True)
     example = docs.locator('[data-doc-example="server-answer"]')
-    copied = example.locator("[data-doc-code] code").inner_text() + example.locator('[aria-label^="JavaScript code"] code').first.inner_text()
+    copied = example.locator("[data-doc-code] code").inner_text() + example.locator('[aria-label^="Script code"] code').first.inner_text()
     # the example loads the library from the CDN; here it is the one just built
     copied = copied.replace("https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist", BASE + "dist")
     empty = open_page(browser, SHOP, reduced_motion="no-preference", expect_errors=True)
