@@ -308,8 +308,8 @@ def take_pictures(folder: Path) -> None:
     """Runs every situation and saves a picture of its four views, wide and on a phone, then the whole page twice."""
     from playwright.sync_api import sync_playwright   # only this command needs it
 
-    def open_page(server: Backend, width: int, **saved: str):
-        context = browser.new_context(viewport={"width": width, "height": 900}, color_scheme="light", reduced_motion="reduce")
+    def open_page(server: Backend, width: int, height: int = 900, **saved: str):
+        context = browser.new_context(viewport={"width": width, "height": height}, color_scheme="light", reduced_motion="reduce")
         context.add_init_script(f"localStorage.setItem('depth-ui', JSON.stringify({json.dumps(saved)}))")
         page = context.new_page()
         page.goto(server.url)
@@ -325,7 +325,7 @@ def take_pictures(folder: Path) -> None:
     with running() as server, sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome")
         for suffix, width in (("", 1440), ("-phone", 375)):
-            page = open_page(server, width)
+            page = open_page(server, width, height=4000)   # the step fits, so nothing of it is left unpainted
             for situation in backend_data.SITUATIONS:
                 play(page, situation)
                 page.locator("#step").screenshot(path=folder / f"{situation['name']}{suffix}.png")

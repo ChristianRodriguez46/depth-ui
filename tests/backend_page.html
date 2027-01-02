@@ -419,7 +419,14 @@
                 note('frontend', 'send() gave back', ...listValues(answer));
                 return answer;
             } catch (error) {
-                note('frontend', 'send() threw', ...listValues(error.cause ?? { error: error.name }));
+                const { isUnanswered, isUnreadable, ...refusal } = error.cause ?? {};
+                let what = listValues(refusal);
+                if (isUnanswered) {
+                    what = [`${refusal.error}: no answer came`];
+                } else if (isUnreadable) {
+                    what = [`status: ${refusal.status}`, 'The answer was not JSON.'];
+                }
+                note('frontend', 'send() threw', ...what);
                 throw error;
             } finally {
                 showServer();
@@ -685,7 +692,9 @@
 
         document.documentElement.style.setProperty('--dp-content', '90rem'); // room for four views side by side
         byId('step').style.padding = '0.75rem 1rem'; // room around the headings, in a picture of the step too
-        document.querySelectorAll('#step ol + h4').forEach((heading) => (heading.style.marginBlockStart = '1.5rem'));
+        document.querySelectorAll('#step .dp-card h4').forEach((heading) => {
+            heading.style.marginBlockStart = heading.previousElementSibling.matches('ol') ? '1.5rem' : '0.75rem';
+        });
         dp.start({ panel: { versions: true } });
         dp.enhanceForm(orderForm, { send, sent: sayWhenSent, failed: sayWhenFailed });
         // Capture, so this runs before the form's own listener calls send()
