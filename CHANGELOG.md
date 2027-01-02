@@ -55,7 +55,7 @@ For pages that update from 0.7.
 - Pressing Send with a wrong field inside a closed fold (`details`) opens every fold around it and goes there. When it was the only wrong field, nothing happened.
 - A very long word in a field's message wraps instead of widening the form.
 - The navigation marks the link of the section in view also when its id has an accent, a space or another letter that addresses write differently, such as `#café`. It never did. Tabs find such a section too when its id has a `%` of its own.
-- Firefox no longer warns in the console about a navigation link to `#`, or a button with an empty `popovertarget`.
+- Firefox no longer warns in the console about a navigation link to `#`.
 - A tab that links to just `#` stays a link. It took the first section without an id as its panel.
 
 ## 0.7.1 (2027-01-01)

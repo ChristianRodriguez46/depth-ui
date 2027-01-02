@@ -3937,22 +3937,39 @@ NAMED_SECTIONS = (("an accent", "#caf\u00e9"), ("a space", "#opening%20hours"), 
                   ("a percent sign and an accent", "#100%-caf\u00e9"), ("a written %20", "#a%20b"), ("plain letters", "#plain"))
 
 
+# A button that names nothing to open. Firefox itself warns about the empty name when it is pressed.
+OPENS_NOTHING = '<button type="button" popovertarget="">Nothing to open</button>'
+
+
+def browser_says_of_empty_name(browser):
+    """What the browser writes in the console for that button on a page without the library, at the same address as the shop"""
+    plain = f'<!doctype html><html lang="en"><title>Sample</title>{OPENS_NOTHING}'
+    page = open_page(browser, SHOP, expect_errors=True,
+                     before=lambda p: p.route("**/" + SHOP, lambda route: route.fulfill(content_type="text/html", body=plain)))
+    said = []
+    page.on("console", lambda message: said.append(message.text))
+    page.get_by_role("button", name="Nothing to open").click()
+    page.evaluate("new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))")  # a warning comes after the click
+    page.context.close()
+    return said
+
+
 def navbar_marks_sections_of_any_name(browser):
     """An id with an accent, a space or a percent sign, as the address has it or as it is written; and a link that only says #"""
     page = open_page(browser, SHOP, reduced_motion="reduce", expect_errors=True)
     said = []
     page.on("console", lambda message: said.append(message.text))
-    page.evaluate("""async () => {
+    page.evaluate("""async (button) => {
         const dp = await import('/dist/js/depth-ui.js');
         const ids = ['caf\u00e9', 'opening hours', '50%', '100%-wool', '100%-caf\u00e9', 'a%20b', 'plain'];
         const links = ['#', '#nowhere%', '#caf\u00e9', '#opening%20hours', '#50%', '#100%-wool', '#100%-caf\u00e9', '#a%20b', '#plain'].map((href) => `<li><a href="${href}">${href}</a></li>`).join('');
         document.body.innerHTML = `<nav class="dp-nav" aria-label="Sample"><div class="dp-nav-menu"><ul class="dp-nav-links">${links}</ul></div></nav>
             <main>${ids.map((id) => `<section id="${id}" style="block-size: 150vh"><h2>${id}</h2></section>`).join('')}</main>
-            <button type="button" popovertarget="">Nothing to open</button>`;
+            ${button}`;
         window.emptyIds = 0; const find = document.getElementById;
         document.getElementById = function (id) { if (!id) window.emptyIds += 1; return find.call(this, id); };
         dp.refresh();
-    }""")
+    }""", OPENS_NOTHING)
     for at, (name, href) in enumerate(NAMED_SECTIONS):
         page.evaluate("(at) => document.querySelectorAll('section')[at].scrollIntoView()", at)
         # the mark comes when the browser gets to it: waited for, and 3 seconds without one is a failure
@@ -3963,8 +3980,9 @@ def navbar_marks_sections_of_any_name(browser):
         found = page.evaluate("[...document.querySelectorAll('.dp-nav-links [aria-current]')].map((link) => link.getAttribute('href'))")
         check(f"navbar: the link to the section in view is marked, with {name} in its id", found == [href], found)
     page.get_by_role("button", name="Nothing to open").click()
-    empty = page.evaluate("window.emptyIds")
-    check("navbar: a link to # and a button that opens nothing ask for no element without an id", not empty and not said, (empty, said[:3]))
+    page.evaluate("new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))")
+    empty, without_us = page.evaluate("window.emptyIds"), browser_says_of_empty_name(browser)
+    check("navbar: a link to # and a button that opens nothing ask for no element without an id", not empty and said == without_us, (empty, said[:3], without_us[:3]))
     page.context.close()
 
 
