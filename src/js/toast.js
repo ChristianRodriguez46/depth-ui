@@ -111,9 +111,11 @@ function makeRegion() {
         }
     });
     new MutationObserver((changes) => {
-        // a toast your own code removed stops counting down too; one it moved goes on
-        const removed = /** @type {Element[]} */ (changes.flatMap((change) => [...change.removedNodes]));
-        removed.forEach((item) => (item.isConnected ? followMoved(item) : forgetToast(item)));
+        // a toast your own code removed stops counting down too, also one inside what it removed; one it moved goes on
+        const removed = /** @type {Element[]} */ (changes.flatMap((change) => [...change.removedNodes])).filter((node) => node.nodeType === 1);
+        removed
+            .flatMap((node) => (node.matches('.dp-toast') ? [node] : [...node.querySelectorAll('.dp-toast')]))
+            .forEach((item) => (item.isConnected ? followMoved(item) : forgetToast(item)));
         tidyRegion();
     }).observe(region, { childList: true, subtree: true, attributeFilter: ['hidden'] });
     sizes = new ResizeObserver(() => {
@@ -150,8 +152,7 @@ function forgetToast(item) {
 /* A toast your code put elsewhere on the page is out of the region's sight,
    so the page is watched until that one is hidden or gone */
 function followMoved(item) {
-    // the region itself moving into or out of a dialog takes its toasts along
-    if (region.contains(item) || !onCloses.has(item)) {
+    if (!onCloses.has(item)) {
         return;
     }
     const watcher = new MutationObserver(() => {

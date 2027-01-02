@@ -706,3 +706,12 @@ test('onClose may show another toast, also when it was the last one', async () =
     await settle();
     assert.equal(toasts().length, 2);
 });
+
+test('a message inside something your code removed from the region is heard of too', async () => {
+    const { item, told } = showTold();
+    const wrapper = build(page, ['div']);
+    wrapper.append(item);
+    takeOut(wrapper);
+    await settle();
+    assert.deepEqual(told, ['code']);
+});
