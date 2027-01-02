@@ -1007,6 +1007,32 @@ def form_opens_folds_in_motion(browser):
             page.context.close()
 
 
+def form_follows_a_waiting_visitor(browser):
+    # typing goes on in the field where Enter was pressed, as the answer arrives
+    page = order_page(browser)
+    page.locator("#name").press("Enter")
+    page.wait_for_function("typeof window.refuse === 'function'")
+    page.locator("#name").press("End")
+    page.keyboard.type(" and")
+    page.evaluate("setTimeout(() => window.refuse({ errors: { quantity: 'Order 1 to 6 at a time.' } }), 100)")
+    page.keyboard.type(" Robin typed on", delay=30)
+    page.wait_for_timeout(300)
+    found = page.evaluate("[document.activeElement.id, document.getElementById('name').value, document.getElementById('quantity').value]")
+    check("form fields: every letter typed while the answer arrives stays in its field",
+          found == ["name", "Sample and Robin typed on", "9"], found)
+    page.context.close()
+
+    # a site that disables its button while it sends drops the focus on the page
+    page = order_page(browser)
+    page.evaluate("""() => { const button = document.querySelector('[type=submit]');
+        button.addEventListener('click', () => setTimeout(() => (button.disabled = true))); }""")
+    page.get_by_role("button", name="Send").click()
+    page.wait_for_function("document.activeElement === document.body")
+    found = refuse_order(page, ONE_WRONG)
+    check("form fields: focus that fell to the page still goes to the wrong field", found["focus"] == "quantity", found)
+    page.context.close()
+
+
 def form_keeps_a_draft(browser):
     page = open_page(browser, SHOP, 375, 500, reduced_motion="reduce")
     page.evaluate("""async () => {
@@ -1123,6 +1149,7 @@ def forms(browser):
     form_shows_field_errors(browser)
     form_keeps_place_on_late_answer(browser)
     form_field_errors_go_on_change(browser)
+    form_follows_a_waiting_visitor(browser)
     form_field_errors_reach_every_kind(browser)
     form_docs_server_answer(browser)
     form_keeps_a_draft(browser)

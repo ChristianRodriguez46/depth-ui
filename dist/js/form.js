@@ -273,12 +273,12 @@ function takeBackServerMessages(form) {
  * @param {Element} form
  * @param {Element | null} pressedAt - What had focus when the form was sent.
  * @param {Element | undefined} button - The button that shows as busy.
- * @returns {boolean} Is the visitor still where they pressed, in a form still open to them?
+ * @returns {boolean} Is focus still where the visitor left it, in a form still open to them?
  */
 function isStillWaiting(form, pressedAt, button) {
     const focused = document.activeElement;
-    // Focus falls to the page when what had it is drawn anew
-    const isThere = focused === pressedAt || focused === button || (pressedAt?.isConnected === false && focused === document.body);
+    // A site that disables its button, or a framework that draws anew, drops focus on the page
+    const isThere = focused === pressedAt || focused === button || focused === document.body;
     return isThere && !form.closest('dialog:not([open])');
 }
 
@@ -548,7 +548,9 @@ export function enhanceForm(element, options = {}) {
         button?.removeAttribute('aria-disabled');
         if (refusal) {
             followOutside(); // a framework may have drawn new ones
-            words = showRefusal(status, refusal, isStillWaiting(element, pressedAt, button));
+            // Somebody who has answered anything since the press is busy, also in the field they pressed Enter in
+            const isWaiting = !changedNames.size && isStillWaiting(element, pressedAt, button);
+            words = showRefusal(status, refusal, isWaiting);
         }
         announce(words);
     });

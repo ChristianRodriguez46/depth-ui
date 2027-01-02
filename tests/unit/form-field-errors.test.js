@@ -405,3 +405,25 @@ test('a text that failed gives and a name that is no field also carries shows on
     await page.send({ errors: { ...BOTH, other: ['This code has expired.'] } });
     assert.equal(page.status(), `This code has expired. ${SUMMARY}`);
 });
+
+// each place a visitor who is still waiting may be found in, and each reason they are not
+for (const [where, isMoved, place] of [
+    ['on what had focus at the press', true, () => {}],
+    ['on the button that was pressed', true, (page) => page.find('#send').focus()],
+    ['on the page itself, as when a site disabled the button', true, (page) => (page.document.activeElement = page.document.body)],
+    ['in another field', false, (page) => page.control('quantity').focus()],
+    ['where they were, after answering something', false, (page) => page.act('quantity', 'input')],
+    ['where they were, after a change without input', false, (page) => page.act('quantity', 'change')]
+]) {
+    test(`a late answer ${isMoved ? 'moves' : 'leaves'} a visitor ${where}`, async (t) => {
+        const page = refusingPage(t);
+        const start = build(page.document, ['button', { type: 'button' }, 'Elsewhere']);
+        page.document.body.append(start);
+        start.focus();
+        page.press();
+        place(page);
+        const before = page.document.activeElement;
+        await page.refuse({ errors: { name: BOTH.name } });
+        assert.equal(page.document.activeElement, isMoved ? page.control('name') : before);
+    });
+}
