@@ -4271,6 +4271,8 @@ def toast_reasons(ready, browser):
     remove.focus()
     page.keyboard.press("Enter")
     page.wait_for_timeout(400)
+    found = page.evaluate("[document.activeElement.tagName, document.activeElement.textContent]")
+    check("toast: after the last order, the sample's focus is on the heading over the list", found == ["H2", "Your orders"], found)
     said = page.locator("#dp-status").inner_text()
     page.get_by_role("button", name="Undo").focus()
     page.keyboard.press("Enter")
@@ -4460,14 +4462,23 @@ def dismiss_close(browser):
           [one[:4] for one in found] == [["dp-chip", "close", True, False], ["note", "code", True, False]] and found[0][4] == "Sample cart", found)
     page.context.close()
 
-    page = open_sample(browser, "chip.html", "chip-close")
-    for name in ("Oat cookie", "Sample roll"):
-        page.get_by_role("button", name=f"Remove {name}").press("Enter")
-        page.wait_for_timeout(600)
-    found = [page.get_by_text("Your cart is empty").is_visible(), page.evaluate("document.activeElement.textContent.trim()")]
-    check("close event: the chip page's sample shows the empty cart after the last item, and focus is on its heading",
-          found == [True, "Your cart"] and not page.problems, (found, page.problems[:2]))
-    page.context.close()
+    for motion in ("no-preference", "reduce"):
+        page = open_sample(browser, "chip.html", "chip-close", reduced_motion=motion)
+        page.wait_for_timeout(300)
+        page.evaluate("""() => {
+            window.written = [];
+            new MutationObserver(() => {
+                const text = document.querySelector('#dp-status').textContent;
+                if (text && text !== written.at(-1)) written.push(text);
+            }).observe(document.querySelector('#dp-status'), { childList: true, characterData: true, subtree: true });
+        }""")
+        for name in ("Oat cookie", "Sample roll"):
+            page.get_by_role("button", name=f"Remove {name}").press("Enter")
+            page.wait_for_timeout(600)
+        found = [page.locator(".dp-state-title").is_visible(), page.evaluate("document.activeElement.textContent.trim()"), page.evaluate("written")]
+        check(f"close event: the chip page's sample shows the empty cart, says it, and focus is on its heading ({motion})",
+              found == [True, "Your cart", ["Oat cookie removed", "Sample roll removed", "Your cart is empty"]] and not page.problems, (found, page.problems[:2]))
+        page.context.close()
 
     page = open_sample(browser, "alert.html", "alert-close")
     page.get_by_role("button", name="Dismiss").click()
@@ -4476,6 +4487,9 @@ def dismiss_close(browser):
     page.wait_for_timeout(300)
     found = [page.locator("#hours-notice").is_visible(), page.evaluate("localStorage.getItem('hours-notice')")]
     check("close event: the alert page's sample stays closed after a new page", found == [False, "seen"] and not page.problems, (found, page.problems[:2]))
+    source = (ROOT / "docs" / "alert.html").read_text(encoding="utf-8")
+    check("close event: the alert page's sample is hidden until the script has looked, so a closed one never flashes",
+          'id="hours-notice" hidden&gt;' in source, "")
     page.context.close()
 
 
@@ -4550,6 +4564,16 @@ def region_states(browser):
     page = open_sample(browser, "loading.html", "loading-state")
     found = [page.get_by_role("heading", name="12 orders").is_visible(), page.locator("#orders li").count()]
     check("state event: the loading page's sample names the count above the list", found == [True, 12] and not page.problems, (found, page.problems[:2]))
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const orders = document.querySelector('#orders'), title = document.querySelector('#title');
+        await dp.fill(orders, { source: async () => ['Sample'], render: () => null });
+        const one = title.textContent;
+        dp.showState(orders, 'loading');
+        dp.showState(orders, 'ready');
+        return [one, title.textContent];
+    }""")
+    check("state event: the loading page's sample says 1 order, and only Orders without a count", found == ["1 order", "Orders"], found)
     page.context.close()
 
     page = part_page(browser, """<main id="box"><section data-dp-region id="orders"><div data-dp-content></div>

@@ -177,7 +177,10 @@
     const cart = document.querySelector('#cart');
     cart.addEventListener('dp:close', () =&gt; {
         // Counts what is left, so it doesn't matter which element closed
-        if (!cart.querySelector('li:not([hidden])')) dp.showState(cart, 'empty');
+        if (!cart.querySelector('li:not([hidden])')) {
+            dp.showState(cart, 'empty');
+            dp.announce('Your cart is empty'); // showState() is silent
+        }
     });
 &lt;/script&gt;</code></pre></div></div></details>
 <details class="dp-fold doc-lookup"><summary><h2 id="restyle">Restyle it</h2></summary><div class="dp-fold-body"><p class="doc-prose">A chip takes its look from the theme's tokens. Set them on <code>.dp-chip</code> to change only chips, or on <code>:root</code> for the whole site. Your own styles win over the library without any extra weight, because the library sits in <a href="themes.html#layers">cascade layers</a>.</p><div class="doc-slots"><table class="dp-table"><caption class="dp-hidden">Tokens this part uses</caption><thead><tr><th scope="col">Token</th><th scope="col">Changes</th></tr></thead><tbody><tr><th scope="row"><code>--dp-line</code></th><td data-label="Changes">The edge</td></tr><tr><th scope="row"><code>--dp-ink</code></th><td data-label="Changes">The words, and the hover tint</td></tr><tr><th scope="row"><code>--dp-step-s</code></th><td data-label="Changes">The size of the words</td></tr><tr><th scope="row"><code>--dp-space-2</code></th><td data-label="Changes">The room between chips</td></tr></tbody></table></div><div class="doc-code"><div class="doc-code-bar"><span>CSS</span><button type="button" class="dp-button dp-button--plain dp-button--small" data-doc-copy hidden>Copy</button></div><pre tabindex="0" role="region" aria-label="CSS to restyle this part" data-doc-code><code>.dp-chip {
