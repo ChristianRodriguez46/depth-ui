@@ -715,3 +715,285 @@ test('a message inside something your code removed from the region is heard of t
     await settle();
     assert.deepEqual(told, ['code']);
 });
+
+/* ---------- id: one message that changes ---------- */
+
+const { announce } = await import('../../src/js/status.js');
+const words = (item) => item.querySelector('.dp-toast-text').textContent;
+const buttonOf = (item) => item.querySelector('.dp-toast-action');
+const undo = (onClick = () => {}) => ({ label: 'Undo', onClick });
+/** Lets onClose calls be checked: each reason with the name of the message it was given with */
+const reasons = () => {
+    const heard = [];
+    return { heard, as: (name) => (reason) => heard.push(`${name}: ${reason}`) };
+};
+
+test('a call with the id of a message on screen changes that message in its place', () => {
+    const other = toast('Another');
+    const item = toast('Uploading 1 of 3', { id: 'upload', action: { label: 'Stop', onClick() {} } });
+    toast('Later');
+    const same = toast('Uploaded', { id: 'upload', tone: 'ok' });
+    assert.equal(same, item);
+    assert.equal(toasts().length, 3);
+    assert.deepEqual([...toasts()].map(words), ['Another', 'Done: Uploaded', 'Later']);
+    assert.equal(same.className, 'dp-toast dp-toast--ok');
+    assert.equal(buttonOf(same), null);
+    assert.equal(other.className, 'dp-toast');
+    const back = toast('Failed', { id: 'upload', action: undo() });
+    assert.equal(back.className, 'dp-toast');
+    assert.equal(words(back), 'Failed');
+    assert.equal(buttonOf(back).textContent, 'Undo');
+    assert.deepEqual(
+        back.children.map((child) => child.className.split(' ').at(-1)),
+        ['dp-toast-icon', 'dp-toast-text', 'dp-toast-action', 'dp-close']
+    );
+});
+
+test('without an id every call adds a message, also with undefined or null', () => {
+    toast('Saved');
+    toast('Saved', { id: undefined });
+    toast('Saved', { id: null });
+    assert.equal(toasts().length, 3);
+});
+
+test('a number and the same text are one id, and it is not written into the page', () => {
+    const item = toast('Removed', { id: 7041 });
+    assert.equal(toast('Removed again', { id: '7041' }), item);
+    const values = [item, ...item.descendants()].flatMap((element) => [...element.attributeMap.values()]);
+    assert.equal(
+        values.some((value) => value.includes('7041')),
+        false
+    );
+});
+
+for (const id of [{}, [], true, () => {}, Number.NaN, 10n]) {
+    test(`refuses the id ${typeof id} ${String(id)}, and changes nothing`, () => {
+        assert.throws(() => toast('Saved', { id: /** @type {any} */ (id) }), { name: 'TypeError', message: /toast\(\) needs id to be text or a number/ });
+        assert.equal(toasts().length, 0);
+    });
+}
+
+test('a message that is gone or already leaving is not changed: a new one comes', async () => {
+    const first = toast('One', { id: 'upload' });
+    await press(closeOf(first));
+    const second = toast('Two', { id: 'upload' });
+    assert.notEqual(second, first);
+    second.setAttribute('data-dp-leaving', '');
+    const third = toast('Three', { id: 'upload' });
+    assert.notEqual(third, second);
+    third.remove(); // your own code, before anything has noticed
+    assert.notEqual(toast('Four', { id: 'upload' }), third);
+});
+
+test('the older call hears replaced once, after the change, and the newer one its own reason', async () => {
+    const { heard, as } = reasons();
+    const seen = [];
+    const item = toast('Order removed', {
+        id: 'removed',
+        action: undo(),
+        onClose: (reason) => {
+            seen.push(words(item));
+            as('first')(reason);
+        }
+    });
+    toast('Another order removed', { id: 'removed', action: undo(), onClose: as('second') });
+    assert.deepEqual(heard, ['first: replaced']);
+    assert.deepEqual(seen, ['Another order removed']);
+    await press(closeOf(item));
+    assert.deepEqual(heard, ['first: replaced', 'second: close']);
+});
+
+test('Undo runs what the newest call gave', async () => {
+    const pressed = [];
+    const item = toast('One', { id: 'removed', action: undo(() => pressed.push('one')) });
+    toast('Two', { id: 'removed', action: undo(() => pressed.push('two')) });
+    await press(buttonOf(item));
+    assert.deepEqual(pressed, ['two']);
+});
+
+test('an onClose that shows a message with its own id loses nothing and does not loop', async () => {
+    const { heard, as } = reasons();
+    let calls = 0;
+    const onClose = (reason) => {
+        calls += 1;
+        assert.ok(calls < 10, 'an endless loop');
+        heard.push(reason);
+        if (reason === 'replaced') toast('From onClose', { id: 'upload', onClose });
+    };
+    const item = toast('One', { id: 'upload', onClose });
+    assert.equal(toast('Two', { id: 'upload', onClose: as('two') }), item);
+    assert.deepEqual([...toasts()].map(words), ['Two', 'From onClose'], 'the newer words are not written over');
+    assert.deepEqual(heard, ['replaced']);
+    for (const shown of toasts()) await press(closeOf(shown));
+    assert.deepEqual(heard, ['replaced', 'two: close', 'close']);
+});
+
+test('after that, the id still names the message it changed', () => {
+    const item = toast('One', { id: 'upload', onClose: () => toast('From onClose', { id: 'upload' }) });
+    toast('Two', { id: 'upload' });
+    assert.equal(toast('Three', { id: 'upload' }), item);
+    assert.deepEqual([...toasts()].map(words), ['Three', 'From onClose']);
+});
+
+test('focus stays on the button when the new call has one, and goes to close when it has none', () => {
+    const item = toast('One', { id: 'removed', action: undo() });
+    const button = buttonOf(item);
+    button.focus();
+    toast('Two', { id: 'removed', action: { label: 'Put back', onClick() {} } });
+    assert.equal(buttonOf(item), button);
+    assert.equal(page.activeElement, button);
+    toast('Three', { id: 'removed' });
+    assert.equal(page.activeElement, closeOf(item));
+});
+
+/* ---------- id: the time ---------- */
+
+/** A clock that only moves when told to */
+const stopClock = (t) => t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+
+test('the time comes from the newest call and starts over', (t) => {
+    stopClock(t);
+    const item = toast('One', { id: 'upload', timed: 1000 });
+    t.mock.timers.tick(900);
+    toast('Two', { id: 'upload', timed: 2000 });
+    t.mock.timers.tick(1900);
+    assert.equal(isLeaving(item), false);
+    t.mock.timers.tick(100);
+    assert.equal(isLeaving(item), true);
+});
+
+test('a newer call that stays takes the time away', (t) => {
+    stopClock(t);
+    const item = toast('Saving', { id: 'save', timed: 1000 });
+    toast('Removed', { id: 'save', action: undo() });
+    t.mock.timers.tick(60_000);
+    assert.equal(isLeaving(item), false);
+});
+
+for (const [held, enter, leave] of [
+    ['points at', 'pointerenter', 'pointerleave'],
+    ['has focus in', 'focusin', 'focusout']
+]) {
+    for (const before of [1000, undefined]) {
+        test(`the time stays stopped while the visitor ${held} the message (the call before was ${before ? 'timed' : 'not'})`, (t) => {
+            stopClock(t);
+            const item = toast('One', { id: 'upload', timed: before });
+            item.dispatchEvent(new Event(enter));
+            toast('Two', { id: 'upload', timed: 1000 });
+            t.mock.timers.tick(60_000);
+            assert.equal(isLeaving(item), false);
+            item.dispatchEvent(Object.assign(new Event(leave), { relatedTarget: null }));
+            t.mock.timers.tick(1000);
+            assert.equal(isLeaving(item), true);
+        });
+    }
+}
+
+test('a changed message the visitor chose to keep stays when its time is over, also when hovered later', (t) => {
+    stopClock(t);
+    const item = toast('One', { id: 'upload', timed: 1000 });
+    page.documentElement.setAttribute('data-dp-toasts', 'stay');
+    t.mock.timers.tick(1000);
+    page.documentElement.removeAttribute('data-dp-toasts');
+    item.dispatchEvent(new Event('pointerenter'));
+    item.dispatchEvent(new Event('pointerleave'));
+    t.mock.timers.tick(60_000);
+    assert.equal(isLeaving(item), false);
+});
+
+/* ---------- id: what is read out ---------- */
+
+/** Every message read out from now on */
+function listenForSpeech() {
+    announce('ready');
+    const line = page.querySelector('[role="status"]');
+    const said = [];
+    let text = line.textContent;
+    Object.defineProperty(line, 'textContent', {
+        configurable: true,
+        get: () => text,
+        set: (value) => {
+            text = value;
+            if (value && value !== 'ready') said.push(value);
+        }
+    });
+    return said;
+}
+/** The words of one moment are read together, just after it */
+const pass = async (t, ms) => {
+    await null;
+    t.mock.timers.tick(ms);
+    await null;
+};
+
+test('300 calls in 10 seconds are read three times at most, and the last words are read', async (t) => {
+    stopClock(t);
+    const said = listenForSpeech();
+    for (let i = 0; i < 299; i += 1) {
+        toast(`Uploading ${i + 1} of 300`, { id: 'upload' });
+        await pass(t, 33);
+    }
+    toast('Uploaded', { id: 'upload', tone: 'ok' });
+    await pass(t, 30_000);
+    assert.ok(said.length <= 3, said.join(' | '));
+    assert.equal(said[0], 'Uploading 1 of 300');
+    assert.equal(said.at(-1), 'Done: Uploaded');
+});
+
+test('new words wait 5 seconds, a new tone does not, and the same words are not read again', async (t) => {
+    stopClock(t);
+    const said = listenForSpeech();
+    toast('Uploading 1 of 3', { id: 'upload' });
+    await pass(t, 10);
+    toast('Uploading 2 of 3', { id: 'upload' });
+    toast('Uploading 3 of 3', { id: 'upload' });
+    await pass(t, 4980);
+    assert.deepEqual(said, ['Uploading 1 of 3']);
+    await pass(t, 100);
+    assert.deepEqual(said, ['Uploading 1 of 3', 'Uploading 3 of 3']);
+    await pass(t, 6000);
+    toast('Uploading 3 of 3', { id: 'upload' });
+    await pass(t, 6000);
+    assert.equal(said.length, 2);
+    toast('No connection', { id: 'upload', tone: 'danger' });
+    await pass(t, 200);
+    assert.equal(said.at(-1), 'Error: No connection');
+});
+
+test('words that changed back before their turn are not read', async (t) => {
+    stopClock(t);
+    const said = listenForSpeech();
+    toast('Online', { id: 'net' });
+    await pass(t, 10);
+    toast('Offline', { id: 'net' });
+    toast('Online', { id: 'net' });
+    await pass(t, 20_000);
+    assert.deepEqual(said, ['Online']);
+});
+
+for (const [how, press_] of [
+    ['the close button', closeOf],
+    ['Undo', buttonOf]
+]) {
+    test(`words still waiting are not read once the visitor closed the message with ${how}`, async (t) => {
+        stopClock(t);
+        const said = listenForSpeech();
+        const item = toast('One', { id: 'upload', action: undo() });
+        await pass(t, 10);
+        toast('Two', { id: 'upload', action: undo() });
+        press_(item).dispatchEvent(new Event('click'));
+        await pass(t, 20_000);
+        assert.deepEqual(said, ['One']);
+    });
+}
+
+test('words still waiting are read when the message closes by its time', async (t) => {
+    stopClock(t);
+    const said = listenForSpeech();
+    toast('One', { id: 'upload' });
+    await pass(t, 10);
+    toast('Uploaded', { id: 'upload', timed: 1000 });
+    await pass(t, 2000);
+    await pass(t, 5000);
+    assert.deepEqual(said, ['One', 'Uploaded']);
+});

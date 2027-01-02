@@ -13,7 +13,7 @@ import { describeValue } from './describe-value.js';
  * - 'time': its time was over
  * - 'close': the visitor pressed the close or dismiss button
  * - 'action': the visitor pressed the message's own button, such as Undo
- * - 'replaced': a newer message took its place. Nothing sends this yet.
+ * - 'replaced': a newer toast() with the same id changed the message
  * - 'code': your code hid it with dp.hide(), or took the element out
  * @typedef {'time' | 'close' | 'action' | 'replaced' | 'code'} CloseReason
  */
@@ -24,6 +24,8 @@ const TONES = { neutral: '', ok: 'Done', danger: 'Error' };
 const DEFAULT_TIME_MS = 30_000;
 /** The longest wait setTimeout can hold, in ms. It fires at once past this. */
 const LONGEST_TIMER_MS = 2_147_483_647;
+/** The shortest time between two readings of one message's changing words, in ms */
+const SPEECH_GAP_MS = 5000;
 
 /** @type {HTMLElement | undefined} */
 let region;
@@ -36,8 +38,21 @@ let returns = [];
 let sizes;
 /** @type {HTMLElement[]} Where focus was before it went into the region, from tracePlace() */
 let cameFrom = [];
-/** @type {WeakMap<Element, { stop: () => void, recheck: () => void }>} The timer of each timed toast */
+/** @typedef {{ stop: () => void, recheck: () => void, restart: (ms: number) => void }} Timer */
+/** @type {WeakMap<Element, Timer>} The timer of each timed toast, and of each one with an id */
 const timers = new WeakMap();
+/** @type {Map<string, HTMLElement>} The newest toast of each id */
+const byId = new Map();
+/**
+ * What was last read of a toast with an id, and the newer words still waiting
+ * @typedef {{ id: string, words?: string, tone?: string, at: number, waiting?: ReturnType<typeof setTimeout> }} Reading
+ */
+/** @type {WeakMap<Element, Reading>} */
+const readings = new WeakMap();
+/** @type {Set<string>} The ids whose older onClose is being told it was replaced */
+const replacing = new Set();
+/** @type {WeakMap<Element, { label: string, onClick: () => void }>} What each action button does now */
+const actions = new WeakMap();
 /** @type {WeakMap<Element, (reason: CloseReason) => void>} The onClose of each toast still waiting for its reason */
 const onCloses = new WeakMap();
 /** @type {string[]} Messages of this moment, read together so none is lost */
@@ -160,10 +175,7 @@ function makeRegion() {
     document.addEventListener('close', followDialogs, true);
 }
 
-/* Tells the call why its toast goes, once: the first reason counts */
-function reportClose(item, reason) {
-    const onClose = onCloses.get(item);
-    onCloses.delete(item);
+function callOnClose(onClose, reason) {
     try {
         onClose?.(reason);
     } catch (error) {
@@ -171,9 +183,26 @@ function reportClose(item, reason) {
     }
 }
 
+/* Tells the call why its toast goes, once: the first reason counts */
+function reportClose(item, reason) {
+    const onClose = onCloses.get(item);
+    onCloses.delete(item);
+    callOnClose(onClose, reason);
+}
+
+/* Tells the older call that a newer one changed its message. A toast() with the
+   same id from inside that onClose adds a message of its own: changing this one
+   again would write over the newer words, and could go on without end. */
+function reportReplaced(id, onClose) {
+    replacing.add(id);
+    callOnClose(onClose, 'replaced');
+    replacing.delete(id);
+}
+
 /* Your own code took the toast away: its time stops, and its call hears of it */
 function forgetToast(item) {
     timers.get(item)?.stop();
+    releaseId(item);
     reportClose(item, 'code');
 }
 
@@ -241,13 +270,19 @@ function closeToast(item, reason) {
     timers.get(item)?.stop();
     passFocusOn(item);
     hide(item);
+    // words the visitor has closed are not read out later
+    if (reason === 'close' || reason === 'action') {
+        clearTimeout(readings.get(item)?.waiting);
+    }
+    releaseId(item);
     if (!isLeaving) {
         reportClose(item, reason);
     }
 }
 
-/* Closes the toast after ms. The time stands still while the pointer or focus
-   is on it, and while the tab is hidden. */
+/* Closes the toast after ms, and never when ms is longer than a timer holds.
+   The time stands still while the pointer or focus is on it, and while the tab
+   is hidden, also through a restart. */
 function startTimer(item, ms) {
     const holds = new Set();
     const ended = new AbortController();
@@ -257,8 +292,10 @@ function startTimer(item, ms) {
     let timer;
     const run = () => {
         since = Date.now();
-        // a visitor who chose 'stay' while it counted down keeps this one too
-        timer = setTimeout(() => (chosenTiming() === 'stay' ? stop() : closeToast(item, 'time')), Math.max(leftMs, 0));
+        if (leftMs <= LONGEST_TIMER_MS) {
+            // a visitor who chose 'stay' while it counted down keeps this one too
+            timer = setTimeout(() => (chosenTiming() === 'stay' ? (leftMs = Infinity) : closeToast(item, 'time')), Math.max(leftMs, 0));
+        }
     };
     const hold = (reason) => {
         if (!holds.size) {
@@ -290,7 +327,14 @@ function startTimer(item, ms) {
             release('pointer');
         }
     };
-    timers.set(item, { stop, recheck });
+    const restart = (newMs) => {
+        clearTimeout(timer);
+        leftMs = newMs;
+        if (!holds.size) {
+            run();
+        }
+    };
+    timers.set(item, { stop, recheck, restart });
     run();
     if (document.hidden) {
         hold('tab');
@@ -368,29 +412,110 @@ function checkOnClose(onClose) {
     }
 }
 
-function buildToast(message, tone, action) {
-    const item = make('div', tone === 'neutral' ? 'dp-toast' : `dp-toast dp-toast--${tone}`);
+/* The button, such as Undo, as the newest call wants it. One that stays is the
+   same element, so it keeps focus; one that goes hands focus to the close button. */
+function setAction(item, action) {
+    let button = item.querySelector('.dp-toast-action');
+    const close = item.querySelector('.dp-close');
+    if (!action) {
+        if (button && button === document.activeElement) {
+            close.focus(chooseFocusOptions(button));
+        }
+        button?.remove();
+        return;
+    }
+    if (!button) {
+        button = makeButton('dp-button dp-button--plain dp-button--small dp-toast-action');
+        button.addEventListener('click', () => {
+            const { onClick } = actions.get(button);
+            closeToast(item, 'action');
+            onClick.call(actions.get(button));
+        });
+        close.before(button);
+    }
+    button.textContent = action.label;
+    actions.set(button, action);
+}
+
+/* Puts the tone, the words and the button of a call into a toast */
+function writeToast(item, message, tone, action) {
+    item.classList.remove(...Object.keys(TONES).map((name) => `dp-toast--${name}`));
+    if (tone !== 'neutral') {
+        item.classList.add(`dp-toast--${tone}`);
+    }
+    const prefix = TONES[tone] ? [make('span', 'dp-hidden', `${TONES[tone]}: `)] : [];
+    item.querySelector('.dp-toast-text').replaceChildren(...prefix, document.createTextNode(message));
+    setAction(item, action);
+}
+
+function buildToast() {
+    const item = make('div', 'dp-toast');
     const icon = make('span', 'dp-toast-icon');
     icon.setAttribute('aria-hidden', 'true');
-    const text = make('p', 'dp-toast-text');
-    if (TONES[tone]) {
-        text.append(make('span', 'dp-hidden', `${TONES[tone]}: `));
-    }
-    text.append(document.createTextNode(message));
-    item.append(icon, text);
-    if (action) {
-        const button = makeButton('dp-button dp-button--plain dp-button--small dp-toast-action', action.label);
-        button.addEventListener('click', () => {
-            closeToast(item, 'action');
-            action.onClick();
-        });
-        item.append(button);
-    }
     const close = makeButton('dp-close');
     close.setAttribute('aria-label', 'Close');
     close.addEventListener('click', () => closeToast(item, 'close'));
-    item.append(close);
+    item.append(icon, make('p', 'dp-toast-text'), close);
     return item;
+}
+
+/** @returns {string | null} The id as text, or null when the call has none. */
+function readId(id) {
+    if (id === undefined || id === null) {
+        return null;
+    }
+    if (typeof id === 'string' || Number.isFinite(id)) {
+        return String(id);
+    }
+    throw new TypeError(`toast() needs id to be text or a number, and got ${describeValue(id)}`);
+}
+
+/* The message of this id, unless it is gone or already leaving. One in the
+   region counts also while a page has the region off for a moment. */
+function findShown(id) {
+    const item = byId.get(id);
+    const isShown = item && !item.hidden && !item.hasAttribute('data-dp-leaving') && (item.parentNode === region || item.isConnected);
+    return isShown ? item : undefined;
+}
+
+/* The id no longer names this message */
+function releaseId(item) {
+    const id = readings.get(item)?.id;
+    if (id !== undefined && byId.get(id) === item) {
+        byId.delete(id);
+    }
+}
+
+/* A message that changes is read at once the first time and for a new tone,
+   then at most once every 5 seconds, always ending with the newest words */
+function readChange(item, id, tone, words) {
+    const reading = readings.get(item) ?? /** @type {Reading} */ ({ id, at: 0 });
+    readings.set(item, reading);
+    clearTimeout(reading.waiting);
+    if (words === reading.words) {
+        return;
+    }
+    const read = () => {
+        Object.assign(reading, { words, tone, at: Date.now() });
+        speak(words);
+    };
+    const waitMs = tone === reading.tone ? reading.at + SPEECH_GAP_MS - Date.now() : 0;
+    if (waitMs > 0) {
+        reading.waiting = setTimeout(read, waitMs);
+    } else {
+        read();
+    }
+}
+
+/* Starts the time of a toast, or starts it over. One with an id is watched also
+   when it stays, as a later call may give it a time while it is pointed at. */
+function setStayTime(item, ms, hasId) {
+    const timer = timers.get(item);
+    if (timer) {
+        timer.restart(ms);
+    } else if (hasId || ms <= LONGEST_TIMER_MS) {
+        startTimer(item, ms);
+    }
 }
 
 /**
@@ -400,10 +525,18 @@ function buildToast(message, tone, action) {
  * always stays, and so does every toast when data-dp-toasts is "stay", as the
  * visitor can choose in the settings panel. The time stands still while the
  * pointer or focus is on the toast, and while the tab is hidden.
+ *
+ * With an id, a call changes the message of that id while it is on screen,
+ * instead of adding one: its words, tone, button and time all come from the
+ * newest call. The first words are read out at once, and so is a new tone.
+ * After that the newest words are read at most once every 5 seconds, the last
+ * ones always, unless the visitor closed the message first. Give each thing its
+ * own id, such as `removed-${order.number}`, where each needs its own Undo.
  * @example dp.toast('Saved', { tone: 'ok' })
  * @example dp.toast('Item removed', { action: { label: 'Undo', onClick: restore } })
  * @example dp.toast('Order removed', { action: { label: 'Undo', onClick: putBack }, onClose: (reason) => reason !== 'action' && deleteOnServer() })
  * @example dp.toast('Saved', { timed: 8000 }) // closes after 8 seconds
+ * @example dp.toast('Uploading 1 of 3', { id: 'upload' }); dp.toast('Uploaded', { id: 'upload', tone: 'ok' }) // one message
  * @param {string} message - Plain text. It is shown as text, never as HTML.
  * @param {object} [options] - All optional.
  * @param {'neutral' | 'ok' | 'danger'} [options.tone] - 'danger' is for errors. 'neutral' if left out or unknown.
@@ -413,22 +546,30 @@ function buildToast(message, tone, action) {
  *   was set), false keeps it. Left out, undefined or null: the page decides. A
  *   number over 2147483647 keeps it. Anything else warns in the console and
  *   keeps it.
+ * @param {string | number | null} [options.id] - Names the message, so a later
+ *   call with the same id changes it. 7 and '7' are the same id. It is not
+ *   written into the page. Left out, undefined or null: every call adds one.
  * @param {((reason: CloseReason) => void) | null} [options.onClose] - Runs once
- *   when this message is over, with why: 'time', 'close' or 'action' as soon as
+ *   when this message is over, with why: 'replaced' after a newer call with its
+ *   id has changed it (a toast() with that id from inside this onClose adds a
+ *   message of its own), 'time', 'close' or 'action' as soon as
  *   it starts to leave ('action' before the button's onClick), 'code' once
  *   dp.hide() or your own code has taken it away. It does not run when the
  *   visitor leaves the page. An error it throws goes to the console, and the
  *   message still closes. null is as if left out.
- * @returns {HTMLElement} The toast. Close it yourself with dp.hide().
- * @throws {TypeError} When message is empty or not text, action lacks a label or an onClick function, or onClose is not a function.
+ * @returns {HTMLElement} The toast. Close it yourself with dp.hide(). A call that
+ *   changed a message gives back that same element.
+ * @throws {TypeError} When message is empty or not text, action lacks a label or an onClick function, id is not text or a number, or onClose is not a function.
  */
 export function toast(message, options) {
     if (typeof message !== 'string' || !message.trim()) {
         throw new TypeError('toast() needs a message');
     }
-    const { tone: asked = 'neutral', action, timed, onClose } = options ?? {};
+    const { tone: asked = 'neutral', action, timed, onClose, id } = options ?? {};
     checkAction(action);
     checkOnClose(onClose);
+    const named = readId(id);
+    const name = replacing.has(named) ? null : named;
     const tone = Object.hasOwn(TONES, asked) ? asked : 'neutral';
     if (tone !== asked) {
         console.warn(`[depth-ui] toast() knows the tones neutral, ok and danger, not ${String(asked)}.`);
@@ -438,17 +579,33 @@ export function toast(message, options) {
     }
     placeRegion();
     sizes.observe(region);
-    const item = buildToast(message, tone, action);
+    const shown = findShown(name);
+    const item = shown ?? buildToast();
+    const older = onCloses.get(item);
+    writeToast(item, message, tone, action);
     if (onClose) {
         onCloses.set(item, onClose);
+    } else {
+        onCloses.delete(item);
     }
-    region.append(item);
-    // down to the newest, but one taller than the region shows its start and its close button
-    region.scrollTop = item.offsetTop;
-    speak(TONES[tone] ? `${TONES[tone]}: ${message}` : message);
-    const stayMs = findStayTime(message, tone, action, timed);
-    if (stayMs <= LONGEST_TIMER_MS) {
-        startTimer(item, stayMs);
+    if (!shown) {
+        region.append(item);
+        // down to the newest, but one taller than the region shows its start and its close button
+        region.scrollTop = item.offsetTop;
+    } else if (!older && item.parentNode !== region) {
+        followMoved(item);
+    }
+    const words = TONES[tone] ? `${TONES[tone]}: ${message}` : message;
+    if (name === null) {
+        speak(words);
+    } else {
+        byId.set(name, item);
+        readChange(item, name, tone, words);
+    }
+    setStayTime(item, findStayTime(message, tone, action, timed), name !== null);
+    // last, so the change is done when the older call hears of it
+    if (older) {
+        reportReplaced(name, older);
     }
     return item;
 }

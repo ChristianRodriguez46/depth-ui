@@ -69,6 +69,10 @@ dp.enhanceForm(orderForm, { send: async () => {}, fieldErrors: () => ({ quantity
 
 // onClose gets one of the reasons by name
 dp.toast('Order removed', { onClose: (reason: dp.CloseReason) => reason !== 'action' });
+dp.toast('Uploading', { id: 'upload' });
+dp.toast('Order removed', { id: 1042 });
+// @ts-expect-error: an id is text or a number
+dp.toast('Order removed', { id: {} });
 // @ts-expect-error: not a reason a message closes for
 dp.toast('Saved', { onClose: (reason) => reason === 'gone' });
 

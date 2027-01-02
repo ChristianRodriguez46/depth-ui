@@ -5113,6 +5113,69 @@ def region_states(browser):
     page.context.close()
 
 
+def toast_id(ready, browser):
+    """One message that changes: focus, no second entrance, what is read out, a pointer on it, and the docs sample"""
+    page = ready(reduced_motion="no-preference", before=lambda page: page.clock.install())
+    page.evaluate("""() => {
+        window.item = dp.toast('Sample order removed', { id: 'removed', action: { label: 'Undo', onClick() {} } });
+    }""")
+    page.clock.run_for(1000)
+    page.wait_for_timeout(500)
+    page.locator(".dp-toasts .dp-toast-action").focus()
+    found = page.evaluate("""() => {
+        const button = document.activeElement;
+        const same = dp.toast('Two sample orders removed', { id: 'removed', tone: 'ok', action: { label: 'Undo both', onClick() {} } });
+        return [same === item, document.activeElement === button, button.textContent, document.querySelectorAll('.dp-toasts .dp-toast').length,
+                item.getAnimations({ subtree: true }).filter((one) => ['opacity', 'translate'].includes(one.transitionProperty)).length,
+                getComputedStyle(item).opacity];
+    }""")
+    check("toast id: the message changes in its place, focus stays on its button, and it doesn't enter again",
+          found == [True, True, "Undo both", 1, 0, "1"], found)
+    found = page.evaluate("""() => {
+        dp.toast('Sample order put back', { id: 'removed' });
+        return [document.activeElement === item.querySelector('.dp-close'), item.querySelector('.dp-toast-action'), item.getAttribute('class')];
+    }""")
+    check("toast id: with no button in the new call, focus goes to the close button", found == [True, None, "dp-toast"], found)
+    page.evaluate("document.activeElement.blur()")
+    page.locator(".dp-toasts .dp-toast-text").hover()
+    page.evaluate("dp.toast('Saved', { id: 'removed', timed: 2000 })")
+    page.clock.run_for(5000)
+    stayed = page.locator(".dp-toasts .dp-toast").count()
+    page.mouse.move(900, 100)
+    page.clock.run_for(2100)
+    page.wait_for_timeout(600)
+    found = [stayed, page.locator(".dp-toasts .dp-toast").count()]
+    check("toast id: its time stays stopped while the pointer is on it, and runs once it leaves", found == [1, 0], found)
+    page.context.close()
+
+    page = ready(before=lambda page: page.clock.install(time=0))
+    page.clock.pause_at(60_000)  # only run_for() moves it, so the ten seconds are ten seconds
+    page.evaluate("""() => {
+        dp.announce('ready');
+        window.written = [];
+        const line = document.querySelector('#dp-status');
+        new MutationObserver(() => line.textContent && written.push(line.textContent)).observe(line, { childList: true, characterData: true, subtree: true });
+    }""")
+    page.clock.run_for(200)
+    page.evaluate("written.length = 0")
+    for file in range(1, 100):
+        page.evaluate("(file) => { dp.toast(`Uploading ${file} of 100`, { id: 'upload' }) }", file)
+        page.clock.run_for(100)
+    page.evaluate("dp.toast('Uploaded', { id: 'upload', tone: 'ok' })")
+    page.clock.run_for(20000)
+    found = page.evaluate("written")
+    check("toast id: 100 calls in 10 seconds are read three times at most, and the last words are read",
+          2 <= len(found) <= 3 and found[0] == "Uploading 1 of 100" and found[-1] == "Done: Uploaded", found)
+    page.context.close()
+
+    page = open_sample(browser, "toast.html", "toast-id", reduced_motion="no-preference")
+    page.get_by_role("button", name="Upload 3 sample files").click()
+    page.wait_for_selector(".dp-toasts .dp-toast--ok", timeout=8000)
+    found = [page.locator(".dp-toasts .dp-toast").count(), page.locator(".dp-toasts .dp-toast-text").text_content()]
+    check("toast id: the docs sample ends with one message that says Uploaded", found == [1, "Done: Uploaded"] and not page.problems, (found, page.problems[:2]))
+    page.context.close()
+
+
 def toast(browser):
     """Toasts: the region and its names, narrow and right-to-left screens, keyboard, modal dialogs, motion, time and colors"""
     load = "async () => { window.dp = await import('/dist/js/depth-ui.js') }"
@@ -5438,6 +5501,7 @@ def toast(browser):
         page.context.close()
 
     toast_reasons(ready, browser)
+    toast_id(ready, browser)
 
     folder = SHOTS / "toast"
     folder.mkdir(parents=True, exist_ok=True)
