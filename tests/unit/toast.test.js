@@ -42,6 +42,8 @@ const press = async (element) => {
 const closeOf = (item) => item.querySelector('.dp-close');
 
 beforeEach(async () => {
+    toast('Between tests'); // words a test left waiting go with it, not into the next one
+    await settle();
     for (const item of toasts()) await hide(item);
     for (const item of toasts()) item.remove();
     page.documentElement.removeAttribute('data-dp-toasts');
@@ -116,7 +118,7 @@ test('many toasts at once share one region and are all read out', async () => {
     for (let i = 0; i < 50; i += 1) toast(`Message ${i}`);
     assert.equal(toasts().length, 50);
     assert.equal(page.querySelectorAll('.dp-toasts').length, 1);
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    await new Promise((resolve) => setTimeout(resolve, 300));
     const said = page.querySelector('[role="status"]').textContent;
     assert.ok(said.includes('Message 0\n') && said.endsWith('Message 49'), said);
 });
@@ -944,12 +946,13 @@ test('new words wait 5 seconds, a new tone does not, and the same words are not 
     stopClock(t);
     const said = listenForSpeech();
     toast('Uploading 1 of 3', { id: 'upload' });
-    await pass(t, 10);
+    await pass(t, 100);
     toast('Uploading 2 of 3', { id: 'upload' });
     toast('Uploading 3 of 3', { id: 'upload' });
-    await pass(t, 4980);
+    await pass(t, 4880);
     assert.deepEqual(said, ['Uploading 1 of 3']);
-    await pass(t, 100);
+    await pass(t, 200);
+    await pass(t, 100); // the waiting words, then the moment in which they are read
     assert.deepEqual(said, ['Uploading 1 of 3', 'Uploading 3 of 3']);
     await pass(t, 6000);
     toast('Uploading 3 of 3', { id: 'upload' });
@@ -964,7 +967,7 @@ test('words that changed back before their turn are not read', async (t) => {
     stopClock(t);
     const said = listenForSpeech();
     toast('Online', { id: 'net' });
-    await pass(t, 10);
+    await pass(t, 100);
     toast('Offline', { id: 'net' });
     toast('Online', { id: 'net' });
     await pass(t, 20_000);
@@ -979,7 +982,7 @@ for (const [how, press_] of [
         stopClock(t);
         const said = listenForSpeech();
         const item = toast('One', { id: 'upload', action: undo() });
-        await pass(t, 10);
+        await pass(t, 100);
         toast('Two', { id: 'upload', action: undo() });
         press_(item).dispatchEvent(new Event('click'));
         await pass(t, 20_000);
@@ -991,9 +994,89 @@ test('words still waiting are read when the message closes by its time', async (
     stopClock(t);
     const said = listenForSpeech();
     toast('One', { id: 'upload' });
-    await pass(t, 10);
+    await pass(t, 100);
     toast('Uploaded', { id: 'upload', timed: 1000 });
     await pass(t, 2000);
     await pass(t, 5000);
+    await pass(t, 100);
     assert.deepEqual(said, ['One', 'Uploaded']);
+});
+
+test('words still waiting are dropped once a newer message has the id, however the older one went', async (t) => {
+    stopClock(t);
+    const said = listenForSpeech();
+    toast('One', { id: 'upload' });
+    await pass(t, 100);
+    toast('Old', { id: 'upload', timed: 1000 });
+    await pass(t, 2000);
+    toast('New', { id: 'upload' });
+    await pass(t, 200);
+    await pass(t, 20_000);
+    assert.deepEqual(said, ['One', 'New']);
+});
+
+test('words of two ids that wait into the same moment are read together', async (t) => {
+    stopClock(t);
+    const said = listenForSpeech();
+    toast('First 1', { id: 'first' });
+    await pass(t, 1);
+    toast('Second 1', { id: 'second' });
+    await pass(t, 200);
+    toast('First done', { id: 'first' });
+    toast('Second done', { id: 'second' });
+    for (let ms = 0; ms < 6000; ms += 1) {
+        await pass(t, 1);
+    }
+    assert.equal(said.at(-1), 'First done\nSecond done');
+});
+
+test('of one message only the newest words of a moment are read', async (t) => {
+    stopClock(t);
+    const said = listenForSpeech();
+    toast('Uploading 1 of 3', { id: 'upload' });
+    await pass(t, 10);
+    toast('Uploaded', { id: 'upload', tone: 'ok' });
+    await pass(t, 200);
+    assert.deepEqual(said, ['Done: Uploaded']);
+});
+
+test('messages your code moved and then removed leave nothing listening on the page', async (t) => {
+    const signals = [];
+    const listen = page.addEventListener.bind(page);
+    t.mock.method(page, 'addEventListener', (type, listener, options) => {
+        if (type === 'visibilitychange') signals.push(options.signal);
+        listen(type, listener, options);
+    });
+    const box = page.createElement('div');
+    page.body.append(box);
+    for (let i = 0; i < 100; i += 1) {
+        const item = toast(`Sample ${i}`, { id: i });
+        box.append(item);
+        watchers.forEach((watcher) => watcher.callback([{ removedNodes: [item] }]));
+        item.remove();
+        // the region's observer does not see into the box: only what watches the page hears of it
+        watchers.slice(1).forEach((watcher) => watcher.callback([]));
+    }
+    await settle();
+    assert.equal(signals.length, 100);
+    assert.equal(signals.filter((signal) => !signal.aborted).length, 0);
+    box.remove();
+});
+
+test('an empty id is as left out: each call adds its own message', () => {
+    assert.notEqual(toast('One thing', { id: '' }), toast('Another thing', { id: '' }));
+    assert.equal(toasts().length, 2);
+});
+
+test('the error for an id that is NaN says NaN', () => {
+    assert.throws(() => toast('Saved', { id: Number.NaN }), { name: 'TypeError', message: /and got NaN$/ });
+});
+
+test('a message that closed is not changed again, even when your code shows its element', async () => {
+    const item = toast('One', { id: 'upload' });
+    await press(closeOf(item));
+    item.hidden = false;
+    item.removeAttribute('data-dp-leaving');
+    region().append(item);
+    assert.notEqual(toast('Two', { id: 'upload' }), item);
 });

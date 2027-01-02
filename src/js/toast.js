@@ -26,6 +26,8 @@ const DEFAULT_TIME_MS = 30_000;
 const LONGEST_TIMER_MS = 2_147_483_647;
 /** The shortest time between two readings of one message's changing words, in ms */
 const SPEECH_GAP_MS = 5000;
+/** How long the words of a toast with an id wait for others of the same moment, in ms */
+const SAME_MOMENT_MS = 80;
 
 /** @type {HTMLElement | undefined} */
 let region;
@@ -50,6 +52,7 @@ let cameFrom = [];
  * @property {string} [tone] - in which tone,
  * @property {number} readAt - and when.
  * @property {ReturnType<typeof setTimeout>} [waiting] - Newer words, waiting to be read.
+ * @property {boolean} [isWatched] - Your code moved it, and the page is watched for its end.
  */
 /** @type {WeakMap<Element, Message>} */
 const messages = new WeakMap();
@@ -57,8 +60,8 @@ const messages = new WeakMap();
 const byId = new Map();
 /** @type {Set<string>} The ids whose older onClose is being told it was replaced */
 const replacing = new Set();
-/** @type {string[]} Messages of this moment, read together so none is lost */
-let unsaid = [];
+/** @type {Map<object, string>} Messages of this moment, read together so none is lost. Of one with an id, the newest. */
+const unsaid = new Map();
 /** @type {number | ((message: string) => number)} What setToastTime() set, else the default */
 let siteTime = DEFAULT_TIME_MS;
 let isAskingSiteTime = false;
@@ -205,7 +208,8 @@ function reportReplaced(id, onClose) {
 }
 
 /* The one place that forgets a toast that is over: its time stops and its id no
-   longer names it. Words still waiting are read, unless the visitor closed it. */
+   longer names it. Words still waiting are read, unless the visitor closed it,
+   so its id is kept until then: a newer message of that id drops them. */
 function forgetToast(item, reason) {
     const message = messages.get(item);
     if (!message) {
@@ -213,8 +217,21 @@ function forgetToast(item, reason) {
     }
     message.timer?.stop();
     if (reason === 'close' || reason === 'action') {
-        clearTimeout(message.waiting);
+        dropWaiting(message);
     }
+    if (message.waiting === undefined) {
+        releaseId(item, message);
+    }
+}
+
+/** @param {Message} message */
+function dropWaiting(message) {
+    clearTimeout(message.waiting);
+    message.waiting = undefined;
+}
+
+/** @param {Element} item @param {Message} message */
+function releaseId(item, message) {
     if (byId.get(message.id) === item) {
         byId.delete(message.id);
     }
@@ -229,9 +246,12 @@ function dropToast(item) {
 /* A toast your code put elsewhere on the page is out of the region's sight,
    so the page is watched until that one is hidden or gone */
 function followMoved(item) {
-    if (!messages.get(item)?.onClose) {
+    const message = messages.get(item);
+    // one with no time to stop and no onClose to tell leaves nothing behind
+    if (!message || message.isWatched || !(message.onClose || message.timer)) {
         return;
     }
+    message.isWatched = true;
     const watcher = new MutationObserver(() => {
         if (!item.isConnected || item.hidden) {
             watcher.disconnect();
@@ -405,15 +425,26 @@ function findStayTime(message, tone, action, timed) {
     return asked === true ? readSiteTime(message) : asked;
 }
 
-/** @param {string} text */
-function speak(text) {
-    if (!unsaid.length) {
-        queueMicrotask(() => {
-            announce(unsaid.join('\n'));
-            unsaid = [];
-        });
+function sayUnsaid() {
+    if (unsaid.size) {
+        announce([...unsaid.values()].join('\n'));
+        unsaid.clear();
     }
-    unsaid.push(text);
+}
+
+/* Reads words together with the others of the same moment: one said alone right
+   after would take their place in the status line. Messages that change often
+   end in answers of their own, each a moment apart, so their words wait for
+   those. */
+/** @param {string} text @param {object} [message] - One with an id: its words wait a moment. */
+function speak(text, message) {
+    unsaid.delete(message); // its older words of this moment are out of date
+    unsaid.set(message ?? {}, text);
+    if (message) {
+        setTimeout(sayUnsaid, SAME_MOMENT_MS);
+    } else {
+        queueMicrotask(sayUnsaid);
+    }
 }
 
 function checkAction(action) {
@@ -477,13 +508,14 @@ function buildToast() {
 
 /** @returns {string | null} The id as text, or null when the call has none. */
 function readId(id) {
-    if (id === undefined || id === null) {
+    // an empty one too: two different things must not share a message by accident
+    if (id === undefined || id === null || id === '') {
         return null;
     }
     if (typeof id === 'string' || Number.isFinite(id)) {
         return String(id);
     }
-    throw new TypeError(`toast() needs id to be text or a number, and got ${describeValue(id)}`);
+    throw new TypeError(`toast() needs id to be text or a number, and got ${Number.isNaN(id) ? 'NaN' : describeValue(id)}`);
 }
 
 /* The toast of this id, unless it is gone or already leaving. One in the
@@ -496,14 +528,18 @@ function findShown(id) {
 
 /* A message that changes is read at once the first time and for a new tone,
    then at most once every 5 seconds, always ending with the newest words */
-function readChange(message, tone, words) {
-    clearTimeout(message.waiting);
+function readChange(item, tone, words) {
+    const message = messages.get(item);
+    dropWaiting(message);
     if (words === message.words) {
         return;
     }
     const read = () => {
-        Object.assign(message, { words, tone, readAt: Date.now() });
-        speak(words);
+        Object.assign(message, { words, tone, readAt: Date.now(), waiting: undefined });
+        speak(words, message);
+        if (!findShown(message.id)) {
+            releaseId(item, message); // it closed while these words waited
+        }
     };
     const waitMs = tone === message.tone ? message.readAt + SPEECH_GAP_MS - Date.now() : 0;
     if (waitMs > 0) {
@@ -554,11 +590,11 @@ function setStayTime(item, ms, hasId) {
  *   keeps it.
  * @param {string | number | null} [options.id] - Names the message, so a later
  *   call with the same id changes it. 7 and '7' are the same id. It is not
- *   written into the page. Left out, undefined or null: every call adds one.
+ *   written into the page. Left out, undefined, null or '': every call adds one.
  * @param {((reason: CloseReason) => void) | null} [options.onClose] - Runs once
- *   when this message is over, with why: 'replaced' after a newer call with its
- *   id has changed it (a toast() with that id from inside this onClose adds a
- *   message of its own), 'time', 'close' or 'action' as soon as
+ *   when this message is over, or when a newer call with its id changes it,
+ *   with why: 'replaced' after such a call (a toast() with that id from inside
+ *   this onClose adds a message of its own), 'time', 'close' or 'action' as soon as
  *   it starts to leave ('action' before the button's onClick), 'code' once
  *   dp.hide() or your own code has taken it away. It does not run when the
  *   visitor leaves the page. An error it throws goes to the console, and the
@@ -586,6 +622,10 @@ export function toast(message, options) {
     placeRegion();
     sizes.observe(region);
     const shown = findShown(name);
+    const previous = shown || name === null ? undefined : messages.get(byId.get(name));
+    if (previous) {
+        dropWaiting(previous); // nobody should hear older words after the newer ones
+    }
     const item = shown ?? buildToast();
     const record = shown ? messages.get(shown) : { id: name, readAt: 0 };
     messages.set(item, record);
@@ -596,17 +636,18 @@ export function toast(message, options) {
         region.append(item);
         // down to the newest, but one taller than the region shows its start and its close button
         region.scrollTop = item.offsetTop;
-    } else if (!older && item.parentNode !== region) {
-        followMoved(item);
     }
     const words = TONES[tone] ? `${TONES[tone]}: ${message}` : message;
     if (name === null) {
         speak(words);
     } else {
         byId.set(name, item);
-        readChange(record, tone, words);
+        readChange(item, tone, words);
     }
     setStayTime(item, findStayTime(message, tone, action, timed), name !== null);
+    if (shown && item.parentNode !== region) {
+        followMoved(item);
+    }
     // last, so the change is done when the older call hears of it
     if (older) {
         reportReplaced(name, older);

@@ -40,6 +40,10 @@ export type Message = {
      * - Newer words, waiting to be read.
      */
     waiting?: ReturnType<typeof setTimeout>;
+    /**
+     * - Your code moved it, and the page is watched for its end.
+     */
+    isWatched?: boolean;
 };
 /**
  * Shows a short message in a corner of the screen and reads it out. It stays
@@ -71,11 +75,11 @@ export type Message = {
  *   keeps it.
  * @param {string | number | null} [options.id] - Names the message, so a later
  *   call with the same id changes it. 7 and '7' are the same id. It is not
- *   written into the page. Left out, undefined or null: every call adds one.
+ *   written into the page. Left out, undefined, null or '': every call adds one.
  * @param {((reason: CloseReason) => void) | null} [options.onClose] - Runs once
- *   when this message is over, with why: 'replaced' after a newer call with its
- *   id has changed it (a toast() with that id from inside this onClose adds a
- *   message of its own), 'time', 'close' or 'action' as soon as
+ *   when this message is over, or when a newer call with its id changes it,
+ *   with why: 'replaced' after such a call (a toast() with that id from inside
+ *   this onClose adds a message of its own), 'time', 'close' or 'action' as soon as
  *   it starts to leave ('action' before the button's onClick), 'code' once
  *   dp.hide() or your own code has taken it away. It does not run when the
  *   visitor leaves the page. An error it throws goes to the console, and the
