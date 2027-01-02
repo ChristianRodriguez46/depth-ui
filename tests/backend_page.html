@@ -691,7 +691,6 @@
         /* ---------- Start ---------- */
 
         document.documentElement.style.setProperty('--dp-content', '90rem'); // room for four views side by side
-        byId('step').style.padding = '0.75rem 1rem'; // room around the headings, in a picture of the step too
         document.querySelectorAll('#step .dp-card h4').forEach((heading) => {
             heading.style.marginBlockStart = heading.previousElementSibling.matches('ol') ? '1.5rem' : '0.75rem';
         });

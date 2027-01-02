@@ -328,7 +328,9 @@ def take_pictures(folder: Path) -> None:
             page = open_page(server, width, height=4000)   # the step fits, so nothing of it is left unpainted
             for situation in backend_data.SITUATIONS:
                 play(page, situation)
-                page.locator("#step").screenshot(path=folder / f"{situation['name']}{suffix}.png")
+                step = page.locator("#step")
+                step.evaluate("(part) => { part.style.padding = '0.75rem 1rem'; }")   # room around the headings, in the picture only
+                step.screenshot(path=folder / f"{situation['name']}{suffix}.png")
         for name, saved in (("dark", {"look": "dark"}), ("rendered", {"version": "rendered"})):
             page = open_page(server, 1440, **saved)
             play(page, backend_data.SITUATIONS[1])
