@@ -2,6 +2,7 @@
    after a choice, and aria-expanded on the button. The popover attribute does
    the rest without this file: opening, Escape and closing on a click outside.
    The listeners sit on the document, so menus added later work too. */
+import { findById } from './find-by-id.js';
 
 const TYPEAHEAD_PAUSE_MS = 500;
 const CHECKABLE = ['menuitemcheckbox', 'menuitemradio'];
@@ -21,7 +22,7 @@ const elementOf = (event) => (event.target instanceof Element ? /** @type {HTMLE
 
 /** The menu a button opens, or null when it opens something else. @param {Element | null | undefined} button */
 function menuOf(button) {
-    const menu = button && document.getElementById(button.getAttribute('popovertarget') ?? '');
+    const menu = button && findById(button.getAttribute('popovertarget'));
     return menu?.classList.contains('dp-menu') ? menu : null;
 }
 

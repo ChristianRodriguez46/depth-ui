@@ -277,3 +277,13 @@ test('links with no section, a bad address and empty sets change nothing', () =>
     startTabs(lost);
     assert.equal(lost.querySelector('.dp-tabs-list').getAttribute('role'), null);
 });
+
+test('a link to # does not take a section that has no id', () => {
+    const unnamed = ['div', { class: 'dp-tabs-panel' }, 'No id'];
+    const { tabs, panels } = makeTabs(['', 'hours'], { extra: [unnamed] });
+    assert.deepEqual(
+        tabs.map((one) => one.getAttribute('role')),
+        [null, 'tab']
+    );
+    assert.equal(panels.at(-1).getAttribute('role'), null);
+});

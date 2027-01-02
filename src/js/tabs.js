@@ -2,6 +2,7 @@
    Tab, arrow keys, Home and End, and only the chosen panel shows. The address
    can open a tab, Back works, and find in page reaches a hidden panel. Without
    this file the links jump to sections that all show. */
+import { findTarget } from './find-by-id.js';
 
 const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]';
 /* Those of them Tab passes by all the same */
@@ -18,22 +19,12 @@ const changedSets = new Map();
 /** The matching elements of one set of tabs, leaving out any nested set's. */
 const ownOf = (set, selector) => /** @type {HTMLElement[]} */ ([...set.querySelectorAll(selector)]).filter((part) => part.closest('.dp-tabs') === set);
 
-/** The id an address points at. An address that is badly written is read as it is. @param {string} hash */
-function idOf(hash) {
-    const id = hash.slice(1);
-    try {
-        return decodeURIComponent(id);
-    } catch {
-        return id;
-    }
-}
-
 /** Each tab of a set with the panel its link points at. A link without one, or outside the row of tabs, is left a link. */
 function pairsOf(set) {
     const panels = ownOf(set, '.dp-tabs-panel');
     return ownOf(set, '.dp-tabs-list .dp-tabs-tab').flatMap((tab) => {
         const href = tab.getAttribute('href') ?? '';
-        const panel = href.startsWith('#') && panels.find((one) => one.id === idOf(href));
+        const panel = href.startsWith('#') && findTarget(href, (id) => panels.find((one) => one.id === id));
         return panel ? [{ tab, panel }] : [];
     });
 }
@@ -131,7 +122,7 @@ function write(how, address) {
 }
 
 /** The element the address points at, or null. */
-const addressed = () => (location.hash ? document.getElementById(idOf(location.hash)) : null);
+const addressed = () => findTarget(location.hash);
 
 /* A link to a place on the page: open the tabs around it */
 function followAddress() {

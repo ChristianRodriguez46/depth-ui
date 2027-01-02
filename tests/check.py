@@ -3846,9 +3846,46 @@ def navbar_marks_later_sections(browser):
     page.context.close()
 
 
+# What is special about a section's id, and the link to it. One that can't be read must not stop the ones after it.
+NAMED_SECTIONS = (("an accent", "#caf\u00e9"), ("a space", "#opening%20hours"), ("a lone percent sign", "#50%"), ("a percent sign before other letters", "#100%-wool"),
+                  ("a percent sign and an accent", "#100%-caf\u00e9"), ("a written %20", "#a%20b"), ("plain letters", "#plain"))
+
+
+def navbar_marks_sections_of_any_name(browser):
+    """An id with an accent, a space or a percent sign, as the address has it or as it is written; and a link that only says #"""
+    page = open_page(browser, SHOP, reduced_motion="reduce", expect_errors=True)
+    said = []
+    page.on("console", lambda message: said.append(message.text))
+    page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const ids = ['caf\u00e9', 'opening hours', '50%', '100%-wool', '100%-caf\u00e9', 'a%20b', 'plain'];
+        const links = ['#', '#nowhere%', '#caf\u00e9', '#opening%20hours', '#50%', '#100%-wool', '#100%-caf\u00e9', '#a%20b', '#plain'].map((href) => `<li><a href="${href}">${href}</a></li>`).join('');
+        document.body.innerHTML = `<nav class="dp-nav" aria-label="Sample"><div class="dp-nav-menu"><ul class="dp-nav-links">${links}</ul></div></nav>
+            <main>${ids.map((id) => `<section id="${id}" style="block-size: 150vh"><h2>${id}</h2></section>`).join('')}</main>
+            <button type="button" popovertarget="">Nothing to open</button>`;
+        window.emptyIds = 0; const find = document.getElementById;
+        document.getElementById = function (id) { if (!id) window.emptyIds += 1; return find.call(this, id); };
+        dp.refresh();
+    }""")
+    for at, (name, href) in enumerate(NAMED_SECTIONS):
+        page.evaluate("(at) => document.querySelectorAll('section')[at].scrollIntoView()", at)
+        # the mark comes when the browser gets to it: waited for, and 3 seconds without one is a failure
+        page.evaluate("""async (href) => { const until = performance.now() + 3000;
+            while (performance.now() < until && document.querySelector('.dp-nav-links [aria-current]')?.getAttribute('href') !== href) {
+                await new Promise(requestAnimationFrame);
+            } }""", href)
+        found = page.evaluate("[...document.querySelectorAll('.dp-nav-links [aria-current]')].map((link) => link.getAttribute('href'))")
+        check(f"navbar: the link to the section in view is marked, with {name} in its id", found == [href], found)
+    page.get_by_role("button", name="Nothing to open").click()
+    empty = page.evaluate("window.emptyIds")
+    check("navbar: a link to # and a button that opens nothing ask for no element without an id", not empty and not said, (empty, said[:3]))
+    page.context.close()
+
+
 def navbar(browser):
     """The navigation bar's versions: narrow and wide, right to left, large text, forced colors, the tab bar"""
     navbar_marks_later_sections(browser)
+    navbar_marks_sections_of_any_name(browser)
     names = ["nav", "nav-full", "nav-center", "nav-plain", "nav-bottom", "nav-shop", "nav-app"]
     for width, text, direction in ((1280, "", "ltr"), (1280, "", "rtl"), (375, "", "ltr"), (320, "150", "ltr"), (320, "150", "rtl")):
         page = open_page(browser, "docs/navigation.html", width, saved={"text": text}, reduced_motion="reduce")

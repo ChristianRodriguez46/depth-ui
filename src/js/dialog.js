@@ -9,13 +9,14 @@
    A data-dp-dismiss with no value hides the .dp-alert or .dp-chip around the
    button. Once hidden, the element sends dp:close.
    Escape on a .dp-dialog closes it with the same leaving motion as a button. */
+import { findById } from './find-by-id.js';
 import { hide, hideBecause } from './motion.js';
 
 let started = false;
 
 function toggleDialog(button, event) {
     const id = button.getAttribute('data-dp-dialog');
-    const dialog = /** @type {HTMLDialogElement | null} */ (button.ownerDocument.getElementById(id));
+    const dialog = /** @type {HTMLDialogElement | null} */ (findById(id, button.ownerDocument));
     if (dialog?.localName !== 'dialog') {
         console.warn(`Depth UI: data-dp-dialog="${id}" names no <dialog> on the page.`);
         return;

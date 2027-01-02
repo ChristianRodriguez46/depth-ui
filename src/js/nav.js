@@ -1,6 +1,7 @@
 /* Navigation: closes the phone menu after a choice, and marks the section in
    view when the links point at parts of the same page. The menu itself opens
    and closes without this file. */
+import { findTarget } from './find-by-id.js';
 import { closeWhenLeft } from './popover.js';
 
 const IN_CONTENT = 'main, article, aside, dialog, .dp-card, .dp-hero'; // nav.css has the same list
@@ -58,7 +59,7 @@ function makeSectionMarker(nav) {
         /** @type {Map<Element, HTMLAnchorElement>} */
         const found = new Map();
         for (const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (nav.querySelectorAll('.dp-nav-links a[href^="#"]'))) {
-            const section = document.getElementById(link.hash.slice(1));
+            const section = findTarget(link.hash);
             if (section) {
                 found.set(section, link);
             }
