@@ -12,13 +12,15 @@ Its page sends URLSearchParams. A real site may send FormData as multipart,
 and this server doesn't read that.
 
 To add an endpoint, write a function that takes an Ask and gives a Reply, and
-give it a row in ROUTES. The wishes in the address then work for it too.
+give it a row in ROUTES. Its method is then allowed, and the wishes in the
+address work for it too. A path may end in a number, written {number}.
 """
 import argparse
 import contextlib
 import html
 import http.server
 import json
+import re
 import secrets
 import sqlite3
 import sys
@@ -55,6 +57,7 @@ class Ask(NamedTuple):
     space: str
     query: dict[str, str]
     body: dict[str, str]
+    number: int | None = None   # the one in the path, for a route written with {number}
 
 
 class Reply(NamedTuple):
@@ -101,6 +104,16 @@ ROUTES: dict[tuple[str, str], Callable[[Ask], Reply]] = {
     ("GET", "/api/search"): get_search,
     ("POST", "/api/reset"): post_reset,
 }
+
+
+def find_route(method: str, path: str) -> tuple[Callable[[Ask], Reply] | None, int | None]:
+    """The function for a request and the number in its path: a route written out in full wins over one with {number}."""
+    if (method, path) in ROUTES:
+        return ROUTES[method, path], None
+    found = re.fullmatch("(.*)/([0-9]{1,6})", path)
+    if found and (method, f"{found[1]}/{{number}}") in ROUTES:
+        return ROUTES[method, f"{found[1]}/{{number}}"], int(found[2])
+    return None, None
 
 
 class WishedFailure(Exception):
@@ -184,6 +197,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_file(address.path)
         elif self.command == "GET" and address.path == "/api/situations":
             self.send(reply(200, backend_data.SITUATIONS))
+        elif self.command == "GET" and address.path == "/api/words":
+            items = [{"key": key, "name": one} for key, (one, _, _) in backend_data.ITEMS.items()]
+            self.send(reply(200, {"items": items, "sentences": backend_data.SENTENCES}))
         else:
             query = {name: values[-1] for name, values in parse_qs(address.query, keep_blank_values=True).items()}
             self.handle_api(address.path, query, sent)
@@ -202,7 +218,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.handle_route(path, space, query, sent)
 
     def handle_route(self, path: str, space: str, query: dict[str, str], sent: bytes) -> None:
-        route = ROUTES.get((self.command, path))
+        route, number = find_route(self.command, path)
         if not route:
             self.refuse(404, "Nothing here.")
             return
@@ -216,7 +232,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             wait = backend_data.read_number(query.get("wait", ""))
             if wait:
                 time.sleep(min(wait, LONGEST_WAIT_MS) / 1000)   # before the database is locked, so others go on
-            answer = self.run_route(route, space, query, body, query.get("answer"))
+            answer = self.run_route(route, space, query, body, number)
             if query.get("answer") == "drop":
                 # The work is done and saved, then the answer is lost: the case in which a page can't know
                 self.close_connection = True
@@ -226,13 +242,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             shop.finish(entry, status, told)   # however the request went, its line gets an end
         self.send(answer)
 
-    def run_route(self, route: Callable[[Ask], Reply], space: str, query: dict[str, str], body: dict[str, str], wish: str | None) -> Reply:
-        """Runs a route in one transaction. A 401 never reaches it, and a 500 takes back what it wrote."""
+    def run_route(self, route: Callable[[Ask], Reply], space: str, query: dict[str, str], body: dict[str, str], number: int | None) -> Reply:
+        """Runs a route in one transaction. A wished 401 never reaches it, and a wished 500 takes back what it wrote."""
+        wish = query.get("answer")
         if wish == "401":
             return reply(401, {"message": "Sign in first."})
         try:
             with self.server.shop.transaction() as db:
-                answer = route(Ask(db, space, query, body))
+                answer = route(Ask(db, space, query, body, number))
                 if wish == "500":
                     raise WishedFailure
                 return answer
@@ -246,11 +263,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
     do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = handle_request
 
     def do_OPTIONS(self) -> None:
-        """What a browser asks before a PUT from another origin."""
+        """What a browser asks before a PUT or a DELETE from another origin."""
         if not self.is_allowed(self.path) or not self.headers.get("Origin"):
             self.refuse(403, "This page may not use this server.")
             return
-        self.send(Reply(204, b""), Access_Control_Allow_Methods="GET, POST, PUT", Access_Control_Allow_Headers="Content-Type")
+        methods = ", ".join(sorted({method for method, _ in ROUTES}))
+        self.send(Reply(204, b""), Access_Control_Allow_Methods=methods, Access_Control_Allow_Headers="Content-Type")
 
 
 class Backend(http.server.ThreadingHTTPServer):
@@ -343,12 +361,21 @@ def serve(port: int, allowed: tuple[str, ...]) -> None:
         if not is_running(url):
             sys.exit(f"Port {port} is taken by something else.")
         print(f"The test backend already runs at {url}/")
+        if set(allowed) - set(SHARED_ORIGINS):
+            print("The running one keeps its own list of allowed origins: --allow counts only for a backend that it starts.")
+
+
+def read_origin(text: str) -> str:
+    """An origin --allow takes: a local http one, written with its port."""
+    if not re.fullmatch(r"http://(127\.0\.0\.1|localhost):[0-9]{1,5}", text):
+        raise argparse.ArgumentTypeError("write it as http://127.0.0.1:<port> or http://localhost:<port>")
+    return text
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="The test backend of Depth UI.")
     parser.add_argument("--port", type=int, default=SHARED_PORT, help=f"{SHARED_PORT} if left out")
-    parser.add_argument("--allow", action="append", default=[], metavar="ORIGIN", help="one more local origin that may call it")
+    parser.add_argument("--allow", action="append", default=[], type=read_origin, metavar="ORIGIN", help="one more local origin that may call it")
     parser.add_argument("--pictures", type=Path, metavar="FOLDER", help="save a picture of every situation, then stop (needs Playwright)")
     asked = parser.parse_args()
     if asked.pictures:

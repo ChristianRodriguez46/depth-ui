@@ -65,16 +65,11 @@
                             <form class="dp-form" id="order-form" action="/api/orders" method="post">
                                 <div class="dp-field">
                                     <label class="dp-field-label" for="order-name">Name on the order</label>
-                                    <input class="dp-input" id="order-name" name="name" maxlength="60" autocomplete="off" required data-dp-missing="Tell us whose order it is.">
+                                    <input class="dp-input" id="order-name" name="name" maxlength="60" autocomplete="off" required>
                                 </div>
                                 <div class="dp-field">
                                     <label class="dp-field-label" for="order-item">What</label>
-                                    <select class="dp-input" id="order-item" name="item">
-                                        <option value="rye">Rye loaf</option>
-                                        <option value="bun">Cinnamon bun</option>
-                                        <option value="roll">Seeded roll</option>
-                                        <option value="cookie">Box of oat cookies</option>
-                                    </select>
+                                    <select class="dp-input" id="order-item" name="item"></select>
                                 </div>
                                 <div class="dp-field">
                                     <label class="dp-field-label" for="order-quantity">How many</label>
@@ -214,6 +209,11 @@
         let searchRun = 0;
         let pressed = null; // the button that sent the answers
         let focusHolder = null; // the part that has the focus
+
+        let sentences = {}; // the server's table of them
+
+        /** One of the server's sentences, with its {names} filled in. */
+        const sentence = (key, facts = {}) => sentences[key]?.replace(/\{(\w+)\}/g, (_, name) => facts[name]);
 
         /** A new element. Text only, never HTML: the words may come from a visitor. */
         function make(tag, className, text) {
@@ -402,19 +402,24 @@
             const isDraft = data.get('action') === 'draft';
             note('frontend', 'send() got', ...listValues(Object.fromEntries(data)));
             try {
-                // fetch() does not fail on a 404 or a 500, so the answer has to be checked
+                // Only a fetch() that fails means that no answer came
                 const response = await fetch(address(isDraft ? '/api/drafts/1' : '/api/orders', takeWish()), {
                     method: isDraft ? 'PUT' : 'POST',
                     body: new URLSearchParams(data)
+                }).catch((error) => {
+                    throw new Error('No answer came', { cause: { isUnanswered: true, error: error.name } });
                 });
-                const answer = await response.json();
+                // fetch() does not fail on a 404 or a 500, so the answer has to be checked
+                const answer = await response.json().catch(() => {
+                    throw new Error('Not JSON', { cause: { isUnreadable: true, status: response.status } });
+                });
                 if (!response.ok) {
                     throw new Error('Refused', { cause: { status: response.status, ...answer } });
                 }
                 note('frontend', 'send() gave back', ...listValues(answer));
                 return answer;
             } catch (error) {
-                note('frontend', 'send() threw', ...(error.cause ? listValues(error.cause) : [`${error.name}: no answer came`]));
+                note('frontend', 'send() threw', ...listValues(error.cause ?? { error: error.name }));
                 throw error;
             } finally {
                 showServer();
@@ -439,7 +444,7 @@
 
         function sayWhenSent(answer, data) {
             if (data.get('action') === 'draft') {
-                return 'Draft saved.';
+                return sentence('draft');
             }
             if (answer.notice) {
                 if (answer.left) {
@@ -448,7 +453,7 @@
                     showAlert('', 'That was the last one', answer.notice);
                 }
             }
-            return [`Order ${answer.number} is saved for ${answer.name}.`, answer.notice].filter(Boolean).join(' ');
+            return [sentence('saved', answer), answer.notice].filter(Boolean).join(' ');
         }
 
         /** Writes the server's message at each field, the same way the form writes its own. */
@@ -464,7 +469,7 @@
             // after the form is done with this answer, and has tied the messages to their fields
             setTimeout(() => wrong[0].focus());
             const names = wrong.map((control) => control.labels[0].firstChild.textContent.trim());
-            return wrong.length === 1 ? Object.values(errors)[0] : `${wrong.length} answers need a look: ${names.join(', ')}.`;
+            return wrong.length === 1 ? Object.values(errors)[0] : sentence('several_wrong', { count: wrong.length, names: names.join(', ') });
         }
 
         function sayWhenFailed(error) {
@@ -476,32 +481,36 @@
                     orderForm.requestSubmit(button); // takes the alert, and this button in it, away
                     button.focus();
                 });
-            if (!error.cause) {
+            const { status, errors, message, isUnanswered, isUnreadable } = error.cause ?? { isUnreadable: true };
+            if (isUnanswered) {
                 if (isDraft) {
-                    showAlert('danger', 'No answer', 'Your answers are still here.', again());
-                    return "No answer came, so we can't tell if your draft was saved. Your answers are still here.";
+                    showAlert('danger', 'No answer', sentence('kept'), again());
+                    return sentence('no_answer_draft');
                 }
                 const load = makeButton('dp-button dp-button--plain dp-button--small', 'Load the saved orders', () => {
                     showPart('list');
                     regions.table.focus();
                     loadOrders('table');
                 });
-                showAlert('danger', 'No answer', 'Your answers are still here.', load, again());
-                return "No answer came, so we can't tell if your order was saved. Look at the saved orders before you send it again.";
+                showAlert('danger', 'No answer', sentence('kept'), load, again());
+                return sentence('no_answer');
             }
-            const { status, errors, message } = error.cause;
+            if (isUnreadable) {
+                showAlert('danger', 'An answer nobody can read', sentence('kept'));
+                return sentence('unreadable', { thing });
+            }
             if (errors) {
                 return showFieldErrors(errors);
             }
             if (status === 401) {
                 showAlert('danger', 'Sign in, then try again', 'Sign in on another tab and come back. Your answers stay here.');
-                return `You are not signed in, so your ${thing} was not saved.`;
+                return sentence('signed_out', { thing });
             }
             if (status >= 500) {
                 showAlert('danger', 'Not saved', 'Wait a moment, then try again.', again());
-                return `The server failed, so your ${thing} was not saved. Your answers are still here.`;
+                return sentence('failed', { thing });
             }
-            return `${message} Your answers are still here.`;
+            return `${message} ${sentence('kept')}`;
         }
 
         /* ---------- The saved orders and the search ---------- */
@@ -590,7 +599,7 @@
             });
             // fill() stays quiet about a quick answer, so the page says how many there are
             if (run === searchRun && found) {
-                dp.announce(`${found} ${found === 1 ? 'order' : 'orders'} found.`);
+                dp.announce(sentence(found === 1 ? 'one_found' : 'many_found', { count: found }));
             }
         }
 
@@ -657,7 +666,7 @@
             delete document.body.dataset.ran;
             try {
                 showPart(situation.part);
-                if (!(await startOver(situation.name === 'empty'))) {
+                if (!(await startOver(situation.starts_empty))) {
                     return;
                 }
                 focusHolder = null;
@@ -714,6 +723,10 @@
         listen();
         watchStates();
         try {
+            const shared = await ask('/api/words');
+            sentences = shared.sentences;
+            byId('order-name').dataset.dpMissing = sentence('missing_name');
+            byId('order-item').append(...shared.items.map(({ key, name }) => new Option(name, key)));
             const situations = await ask('/api/situations');
             byId('situations').append(...situations.map((one) => makeButton('dp-button dp-button--plain', one.title, () => play(one))));
             await showServer();
