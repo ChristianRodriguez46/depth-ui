@@ -116,7 +116,13 @@ function makeRegion() {
         removed.forEach((item) => (item.isConnected ? followMoved(item) : forgetToast(item)));
         tidyRegion();
     }).observe(region, { childList: true, subtree: true, attributeFilter: ['hidden'] });
-    sizes = new ResizeObserver(measureReach);
+    sizes = new ResizeObserver(() => {
+        // the page took away the dialog or the body that held the region: its messages stay on screen
+        if (!region.isConnected && region.children.length) {
+            placeRegion();
+        }
+        measureReach();
+    });
     // a window that only gets taller or shorter moves the region without resizing it
     addEventListener('resize', measureReach);
     // toggle and close don't bubble, so listen in the capture phase

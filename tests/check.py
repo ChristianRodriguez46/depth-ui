@@ -4264,6 +4264,7 @@ def toast_reasons(ready, browser):
     page.context.close()
 
     toast_focus(browser)
+    toast_kept(browser)
 
     page = open_sample(browser, "toast.html", "toast-close")
     remove = page.get_by_role("button", name="Remove order 1042")
@@ -4359,6 +4360,73 @@ def toast_focus(browser):
     check("toast focus: a message timing out leaves a typing visitor alone, and dp.hide() of the focused one gives focus back",
           found == [["name", 1], "name", None], found)
     page.context.close()
+
+
+def toast_kept(browser):
+    """A message stays, and its call hears once, when the page takes away the dialog or the body around it"""
+    set_up = """async () => {
+        window.dp = await import('/dist/js/depth-ui.js');
+        window.told = []; window.written = [];
+        new MutationObserver((changes) => changes.forEach((change) => {
+            const line = change.target.nodeType === 1 ? change.target : change.target.parentElement;
+            if (line?.getAttribute('role') === 'status' && line.textContent) window.written.push(line.textContent);
+        })).observe(document, { childList: true, characterData: true, subtree: true });
+        window.dialog = (id) => {
+            const made = document.body.appendChild(document.createElement('dialog'));
+            made.id = id; made.innerHTML = '<p>Sample dialog</p><button type="button">OK</button>';
+            made.showModal();
+            return made;
+        };
+        window.say = (text, options) => dp.toast(text, { ...options, onClose: (reason) => told.push(`${text} ${reason}`) });
+    }"""
+    now = """() => [[...document.querySelectorAll('.dp-toast-text')].map((text) => text.textContent),
+        document.querySelector('.dp-toasts')?.parentNode.id || document.querySelector('.dp-toasts')?.parentNode.localName || null,
+        !!document.querySelector('.dp-toasts:popover-open'), told.slice(), written.filter((text) => text.includes('Timed')).length,
+        [...document.querySelectorAll('.dp-toast')].every((item) => item.hasAttribute('data-dp-shown'))]"""
+
+    def ready():
+        page = part_page(browser, "<main><p>Sample page</p></main>", start=True)
+        page.wait_for_timeout(300)
+        page.evaluate(set_up)
+        return page
+
+    page = ready()
+    page.evaluate("() => { window.below = dialog('below'); window.above = dialog('above'); say('Timed sample', { timed: 2000 }); say('Kept sample'); }")
+    page.wait_for_timeout(1200)
+    page.evaluate("above.remove()")
+    page.wait_for_timeout(300)
+    found = page.evaluate(now)
+    check("toast kept: with its dialog gone, a message moves to the dialog under it, silently and without entering again",
+          found == [["Timed sample", "Kept sample"], "below", True, [], 1, True], found)
+    page.wait_for_timeout(900)
+    found = page.evaluate("told")
+    check("toast kept: its time goes on instead of starting over, and onClose runs once", found == ["Timed sample time"], found)
+    page.locator(".dp-toasts .dp-close").click()
+    page.wait_for_timeout(600)
+    found = page.evaluate("told")
+    check("toast kept: the close button tells once after the move", found == ["Timed sample time", "Kept sample close"], found)
+    page.context.close()
+
+    for what, take in (("the body is replaced", "document.body.replaceWith(document.createElement('body'))"),
+                       ("a framework swaps the whole page content", "document.body.replaceChildren(document.createElement('main'))")):
+        page = ready()
+        page.evaluate("() => { window.undone = 0; say('Undo sample', { action: { label: 'Undo', onClick: () => undone++ } }); say('Timed sample', { timed: 1500 }); }")
+        page.wait_for_timeout(300)
+        page.evaluate(take)
+        page.wait_for_timeout(300)
+        found = page.evaluate(now)
+        page.get_by_role("button", name="Undo").focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(300)
+        # where the visitor was is gone with the old body, so the next message has focus and waits
+        held = page.evaluate("!!document.activeElement.closest('.dp-toasts')")
+        page.evaluate("document.activeElement.blur()")
+        page.wait_for_timeout(1500)
+        after = page.evaluate("[told, undone, document.querySelectorAll('.dp-toast').length]")
+        check(f"toast kept: the messages stay when {what}, Undo still works and each call hears once",
+              found == [["Undo sample", "Timed sample"], "body", True, [], 1, True]
+              and held and after == [["Undo sample action", "Timed sample time"], 1, 0], (found, held, after))
+        page.context.close()
 
 
 def dismiss_close(browser):
