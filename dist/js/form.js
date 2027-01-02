@@ -20,11 +20,11 @@ import {
     forgetServerMessage,
     isChoice,
     isWrong,
-    listFields,
+    controlsByName,
     noteRefusal,
     readFieldErrors,
     readServerMessage,
-    takeBackRefusal
+    forgetRefusal
 } from './server-messages.js';
 import { afterPress, watchMouse } from './after-press.js';
 import { announce } from './status.js';
@@ -263,8 +263,8 @@ function clearProblems(form) {
 }
 
 /** @param {HTMLFormElement} form Takes the server's messages off, and leaves any line the site wrote over one. */
-function takeBackServerMessages(form) {
-    for (const { control, text } of takeBackRefusal(form)) {
+function clearServerMessages(form) {
+    for (const { control, text } of forgetRefusal(form)) {
         const field = findField(control);
         if (field && findOwn(field, '.dp-field-error')[0]?.textContent === text) {
             check(control);
@@ -315,10 +315,10 @@ function clearBusy(form, pressed) {
 }
 
 /**
- * @param {Control[]} marked - What the server named.
+ * @param {Control[]} named - What the server named.
  * @returns {Control[]} Those still wrong, and still there to answer.
  */
-const listWrong = (marked) => marked.filter((control) => isWrong(control) && control.isConnected && !control.matches(':disabled'));
+const listWrong = (named) => named.filter((control) => isWrong(control) && control.isConnected && !control.matches(':disabled'));
 
 /**
  * @param {string[]} texts - A server's words may end without a full stop.
@@ -337,8 +337,8 @@ function joinSentences(texts) {
  * @param {import('./server-messages.js').Refusal} refusal
  * @returns {string}
  */
-function composeLine({ general, strays, marked, hasSummary }) {
-    const wrong = listWrong(marked);
+function composeLine({ general, strays, named, hasSummary }) {
+    const wrong = listWrong(named);
     const lineless = wrong.filter((control) => !findField(control)).map(readServerMessage);
     const { count, text } = summary(wrong);
     // once each: failed may give a text that also came under a name of its own
@@ -348,7 +348,7 @@ function composeLine({ general, strays, marked, hasSummary }) {
 /** @param {Element} status @param {import('./server-messages.js').Refusal} refusal Writes the form's line, and notes what it was given. */
 function writeLine(status, refusal) {
     // nothing marked and nothing to say would leave a failed send without a word
-    refusal.written = composeLine(refusal) || (refusal.marked.length ? '' : OWN_WORDS.failed);
+    refusal.written = composeLine(refusal) || (refusal.named.length ? '' : OWN_WORDS.failed);
     status.textContent = refusal.written;
 }
 
@@ -361,8 +361,8 @@ function writeLine(status, refusal) {
  * @returns {string}
  */
 function pickSpoken(line, wrong, isFocusMoving) {
-    const unread = !isFocusMoving && summary(wrong).count === 1 && findField(wrong[0]);
-    return joinSentences([line, unread ? problem(wrong[0]) : '']);
+    const unreadField = !isFocusMoving && summary(wrong).count === 1 && findField(wrong[0]);
+    return joinSentences([line, unreadField ? problem(wrong[0]) : '']);
 }
 
 /**
@@ -374,8 +374,8 @@ function pickSpoken(line, wrong, isFocusMoving) {
  * @returns {string} What to read out.
  */
 function showRefusal(status, refusal, isWaiting) {
-    refusal.marked.forEach(check);
-    const wrong = listWrong(refusal.marked);
+    refusal.named.forEach(check);
+    const wrong = listWrong(refusal.named);
     const first = isWaiting && wrong.length ? findChosen(reachFirst(wrong), wrong) : undefined;
     const isFocusMoving = Boolean(first) && first !== document.activeElement && (first.checkVisibility?.() ?? true);
     // A visitor who isn't taken to the field has to be told which it is, also when there is only one
@@ -484,7 +484,7 @@ export function enhanceForm(element, options = {}) {
         }
         // The summary follows the fields the server named, unless the line has other words by now
         const refusal = findRefusal(element);
-        if (refusal?.marked.length && status.textContent === refusal.written) {
+        if (refusal?.named.length && status.textContent === refusal.written) {
             writeLine(status, refusal);
         }
         if (element.dataset.dpState !== 'invalid') {
@@ -537,7 +537,7 @@ export function enhanceForm(element, options = {}) {
     const isSending = () => element.dataset.dpState === 'sending';
     /** Takes back what a failed try left */
     const startOver = () => {
-        takeBackServerMessages(element);
+        clearServerMessages(element);
         clearProblems(element);
         findStatus(element).textContent = '';
         delete element.dataset.dpState;
@@ -557,7 +557,7 @@ export function enhanceForm(element, options = {}) {
             event.preventDefault();
             return;
         }
-        takeBackServerMessages(element);
+        clearServerMessages(element);
         findStatus(element).textContent = '';
         // A button with formnovalidate, such as Save draft, asks for no checks
         const pressed = /** @type {HTMLButtonElement | null} */ (event.submitter);
@@ -605,7 +605,7 @@ export function enhanceForm(element, options = {}) {
         announce('Sending');
         followOutside(); // a change out there counts too
         changedNames.clear();
-        const namesAtPress = new Set(listFields(element).keys()); // before send() may disable them
+        const namesAtPress = new Set(controlsByName(element).keys()); // before send() may disable them
         let state = 'sent';
         let words = '';
         let refusal;

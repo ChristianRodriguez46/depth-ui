@@ -12,7 +12,7 @@ import { findField, NON_ANSWER_TYPES } from './field-parts.js';
  * @typedef {object} Refusal
  * @property {string} general - The words of "failed" for the whole form, or ''.
  * @property {string[]} strays - Texts whose name is no field of the form now.
- * @property {Control[]} marked - The controls the server named, in page order.
+ * @property {Control[]} named - The controls the server named, in page order.
  * @property {boolean} hasSummary - Did the line start with a summary? It then counts down to the last one.
  * @property {string} written - What the form's line was given.
  */
@@ -69,7 +69,7 @@ export function forgetServerMessage(control) {
  * @param {HTMLFormElement} form
  * @returns {{ control: Control, text: string }[]} The messages that were still there.
  */
-export function takeBackRefusal(form) {
+export function forgetRefusal(form) {
     refusals.delete(form);
     // By the controls, not the record: one outside the form may carry a message from a form this one replaced
     return /** @type {Control[]} */ ([...form.elements]).flatMap((control) => {
@@ -90,7 +90,7 @@ const holdsAnswer = (control) =>
  * @param {HTMLFormElement} form
  * @returns {Map<string, Control[]>} In page order.
  */
-export function listFields(form) {
+export function controlsByName(form) {
     const fields = new Map();
     for (const control of /** @type {Control[]} */ ([...form.elements])) {
         if (control.name && holdsAnswer(control)) {
@@ -185,7 +185,7 @@ function warnNoSuchField(unknown, names) {
  * @returns {Refusal | undefined} Nothing when no name is a field: then the messages are not for this form.
  */
 export function noteRefusal(form, errors, { namesAtPress, changedNames, general }) {
-    const fields = listFields(form);
+    const fields = controlsByName(form);
     const isField = (name) => fields.has(name) || namesAtPress.has(name);
     warnNoSuchField(
         // a text failed gave back too, such as one under non_field_errors, reaches the page as it should
@@ -195,14 +195,14 @@ export function noteRefusal(form, errors, { namesAtPress, changedNames, general 
     if (![...errors.keys()].some(isField)) {
         return undefined;
     }
-    const marked = [];
+    const named = [];
     const strays = [];
     for (const [name, text] of errors) {
         const controls = fields.get(name);
         if (!controls) {
             strays.push(text);
         } else if (!changedNames.has(name)) {
-            marked.push(...controls);
+            named.push(...controls);
             // One message at a time, and our own comes first: it goes as soon as the answer is right. A control
             // without a field line shows none of ours, so the server's is kept.
             const refused = controls.filter((control) => !failsOwnCheck(control) || !findField(control));
@@ -211,8 +211,8 @@ export function noteRefusal(form, errors, { namesAtPress, changedNames, general 
             refused.forEach((control) => messages.set(control, { text, controls: isChoice(control) ? choices : [control] }));
         }
     }
-    const inPageOrder = /** @type {Control[]} */ ([...form.elements]).filter((control) => marked.includes(control));
-    const refusal = { general, strays, marked: inPageOrder, hasSummary: false, written: '' };
+    const inPageOrder = /** @type {Control[]} */ ([...form.elements]).filter((control) => named.includes(control));
+    const refusal = { general, strays, named: inPageOrder, hasSummary: false, written: '' };
     refusals.set(form, refusal);
     return refusal;
 }

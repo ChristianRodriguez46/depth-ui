@@ -11,7 +11,7 @@ export type Refusal = {
     /**
      * - The controls the server named, in page order.
      */
-    marked: Control[];
+    named: Control[];
     /**
      * - Did the line start with a summary? It then counts down to the last one.
      */
@@ -49,7 +49,7 @@ export declare function forgetServerMessage(control: Control): Control[];
  * @param {HTMLFormElement} form
  * @returns {{ control: Control, text: string }[]} The messages that were still there.
  */
-export declare function takeBackRefusal(form: HTMLFormElement): {
+export declare function forgetRefusal(form: HTMLFormElement): {
     control: Control;
     text: string;
 }[];
@@ -58,7 +58,7 @@ export declare function takeBackRefusal(form: HTMLFormElement): {
  * @param {HTMLFormElement} form
  * @returns {Map<string, Control[]>} In page order.
  */
-export declare function listFields(form: HTMLFormElement): Map<string, Control[]>;
+export declare function controlsByName(form: HTMLFormElement): Map<string, Control[]>;
 /**
  * The messages for the fields, from what send() threw.
  * @param {(error: any) => unknown} fieldErrors - The site's option.
