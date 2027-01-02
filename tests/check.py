@@ -11089,6 +11089,13 @@ def words_in_switches(browser):
             wide = page.evaluate(PANEL_CUT) if where == "panel" else page.evaluate("[document.documentElement.scrollWidth - innerWidth, []]")
             check(f"words: a long switch word stays whole at 320px, {text} text, in the {where}",
                   found and all(one == {"lines": 1, "whole": True} for one in found) and wide[0] <= 0 and not wide[1], (found, wide))
+            if where == "page" and text == "100%":
+                found = page.evaluate("""() => {
+                    const row = document.querySelector('.dp-switch'), box = (one) => one.getBoundingClientRect();
+                    const label = box(row.querySelector('span')), control = box(row.querySelector('input'));
+                    return [Math.round(box(row).width - label.width), control.top >= label.bottom];
+                }""")
+                check("words: a label without room beside them stands above the word and its switch", found == [0, True], found)
         found = page.evaluate("[...new Set([...document.querySelectorAll('.dp-panel .dp-choice span')].map((one) => getComputedStyle(one).textAlign))]")
         check(f"words: a panel choice on two lines stands centered, {text} text", found == ["center"], found)
         page.context.close()
