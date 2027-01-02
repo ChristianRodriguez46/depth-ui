@@ -22,6 +22,7 @@ from pathlib import Path
 
 from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 import backend
 import backend_data
@@ -8631,6 +8632,81 @@ def check_backend_draft(page, server):
               said in words and found["rows"] == rows and (found["draft"] or {}).get("name") == "Sample Draft", (words, found["rows"][len(rows):], found["draft"]))
 
 
+def check_backend_focus(page, server):
+    """A button that goes away with the focus on it leaves the focus somewhere, and column 2 says when it doesn't"""
+    find = lambda name: next(one for one in backend_data.SITUATIONS if one["name"] == name)
+    where = "() => [document.activeElement === document.body, document.activeElement.id, document.querySelector('#focused').textContent]"
+    play_situation(page, find("failed"))
+    page.get_by_role("button", name="Send again").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#order-form[data-dp-state=sent]")
+    found = page.evaluate(where)
+    check("backend: after Send again the focus stays in the form", found[1] == "send" and "lost" not in found[2], found)
+    play_situation(page, find("lost"))
+    page.get_by_role("button", name="Load the saved orders").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#table-region tbody tr")
+    found = page.evaluate(where)
+    check("backend: after Load the saved orders the focus is on the orders", found[1] == "table-region" and "lost" not in found[2], found)
+    page.get_by_role("tab", name="Order", exact=True).click()
+    page.evaluate("""() => {
+        const button = document.querySelector('#notices').appendChild(document.createElement('button'));
+        button.focus();
+        button.remove();
+    }""")
+    found = page.evaluate(where)
+    check("backend: column 2 says when nothing has the focus", "Focus was lost" in found[2], found)
+
+
+def check_backend_heard(browser, server):
+    """Column 2 hears every live region, and nothing behind an open modal dialog"""
+    saved = next(one for one in backend_data.SITUATIONS if one["name"] == "saved")
+    # a copy of the library that writes the words into an assertive region as well
+    copy = (ROOT / "dist/js/status.js").read_text(encoding="utf-8").replace("function say(line, message, fresh) {", """function say(line, message, fresh) {
+    const urgent = document.getElementById('urgent') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'urgent' }));
+    urgent.setAttribute('aria-live', 'assertive');
+    urgent.textContent = message;""")
+    page = backend_page(browser, server, library={"status.js": copy})
+    play_situation(page, saved)
+    heard = page.locator("#heard .dp-list-title").all_inner_texts()
+    check("backend: words a changed library also writes to an assertive region are counted", heard.count(saved["said"][-1]) == 2, heard)
+    page.evaluate("""() => {
+        document.querySelector('#details').showModal();
+        document.querySelector('#dp-status').textContent = 'Said behind the dialog';
+    }""")
+    heard = page.locator("#heard .dp-list-title").all_inner_texts()
+    check("backend: what is written behind an open dialog is not counted as read out", "Said behind the dialog" not in heard, heard)
+    page.context.close()
+
+
+def check_backend_down(page, server):
+    """The page says when the backend doesn't answer, and works again once it does"""
+    page.route("**/api/**", lambda route: route.abort())
+    page.get_by_role("button", name="Saved", exact=True).click()
+    try:
+        page.wait_for_selector("text=The backend doesn't answer", timeout=2000)
+        said = True
+    except PlaywrightTimeout:
+        said = False
+    page.unroute("**/api/**")
+    check("backend: a stopped server gets a sentence on the page", said)
+    page.get_by_role("button", name="Sold out", exact=True).click()
+    page.wait_for_selector("body[data-ran=sold]", timeout=3000)
+    check("backend: once the server is back the buttons work, and the sentence is gone", not page.locator("text=The backend doesn't answer").count())
+
+
+def check_backend_last(page, server):
+    """The last of an item is not sold as nearly gone"""
+    start_backend_over(page)
+    page.get_by_label("Name on the order").fill("Sample Last")
+    page.get_by_label("What").select_option("bun")
+    page.get_by_label("How many").fill("3")
+    page.get_by_role("button", name="Send the order").click()
+    page.wait_for_selector("#order-form[data-dp-state=sent]")
+    said = page.locator("#notices").inner_text()
+    check("backend: with none left it says that was the last one, not to order soon", "last one" in said and "soon" not in said, said)
+
+
 def check_backend_numbers(server):
     """A number nobody can read neither breaks a request nor leaves its line in the log open"""
     for name, path, headers, status in (("wait=\u00b2", "/api/orders?wait=%C2%B2", {}, 200), ("a wait of 5000 digits", f"/api/orders?wait={'9' * 5000}", {}, 200),
@@ -8733,7 +8809,7 @@ def check_backend_stops():
     check("backend server: it stops when the check in it fails", freed)
 
 
-def backend_page(browser, server, width=1280, saved=None, **context):
+def backend_page(browser, server, width=1280, saved=None, query="", library=None, **context):
     """The backend's page. Errors the browser logs for the refused and lost requests are expected; others are not."""
     shown = browser.new_context(viewport={"width": width, "height": 900}, **context)
     shown.add_init_script("""window.blocked = []; document.addEventListener('securitypolicyviolation', (e) => blocked.push(`${e.violatedDirective} ${e.blockedURI}`));""")
@@ -8746,7 +8822,9 @@ def backend_page(browser, server, width=1280, saved=None, **context):
     page.on("dialog", lambda dialog: (page.problems.append(f"a script ran: {dialog.message}"), dialog.dismiss()))
     page.on("response", lambda response: page.headers.append(response.headers.get("content-security-policy")) if response.url == f"{server.url}/" else None)
     page.headers = []
-    page.goto(server.url)
+    for file, text in (library or {}).items():   # a changed copy of a file of the library
+        page.route(f"**/dist/js/{file}", lambda route, _, body=text: route.fulfill(content_type="text/javascript", body=body))
+    page.goto(server.url + query)
     page.wait_for_selector("body[data-ready]")
     return page
 
@@ -8915,6 +8993,9 @@ def backend_checks(browser):
         check_backend_attack(page, server)
         check_backend_races(page, server)
         check_backend_draft(page, server)
+        check_backend_focus(page, server)
+        check_backend_last(page, server)
+        check_backend_down(page, server)
         blocked = page.evaluate("window.blocked")
         strict = page.headers and "unsafe-inline" not in page.headers[0] and "script-src" in page.headers[0]
         check("backend: everything ran under a Content-Security-Policy without unsafe-inline", strict and not blocked and not page.problems,
@@ -8922,6 +9003,7 @@ def backend_checks(browser):
         page.context.close()
         check_backend_origin(browser, server)
         check_backend_foreign(browser, server)
+        check_backend_heard(browser, server)
         check_backend_looks(browser, server)
         check_backend_server(server)
         check_backend_numbers(server)

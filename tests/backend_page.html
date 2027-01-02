@@ -16,6 +16,8 @@
             <h1>Test backend</h1>
             <p>A sample bakery for trying the parts of Depth UI against real endpoints. It is never released, and every name and order is made up.</p>
 
+            <div id="trouble" role="alert"></div>
+
             <h2>Situations</h2>
             <p>One press runs one against the backend. Each starts the sample orders over first.</p>
             <div class="dp-cluster" id="situations"></div>
@@ -97,7 +99,7 @@
                                     <button type="button" class="dp-button dp-button--small" id="load-table">Load as a table</button>
                                     <button type="button" class="dp-button dp-button--plain dp-button--small" id="load-list">Load as a list</button>
                                 </div>
-                                <section data-dp-region id="table-region" aria-label="Orders in a table">
+                                <section data-dp-region id="table-region" aria-label="Orders in a table" tabindex="-1">
                                     <div data-dp-content></div>
                                     <div class="dp-state" data-dp-when="empty" hidden>
                                         <p class="dp-state-title">No orders yet</p>
@@ -197,6 +199,7 @@
         let formDone = () => {};
         let searchRun = 0;
         let pressed = null; // the button that sent the answers
+        let focusHolder = null; // the part that has the focus
 
         /** A new element. Text only, never HTML: the words may come from a visitor. */
         function make(tag, className, text) {
@@ -211,6 +214,32 @@
             button.type = 'button';
             button.addEventListener('click', onPress);
             return button;
+        }
+
+        /** A sentence at the top of the page about a backend that can't be used, or none. */
+        function showTrouble(text) {
+            const box = make('div', 'dp-alert dp-alert--danger');
+            const icon = make('span', 'dp-alert-icon');
+            icon.append(make('span', 'dp-hidden', 'Error:'));
+            box.append(icon, make('p', 'dp-alert-text', text));
+            byId('trouble').replaceChildren(...(text ? [box] : []));
+        }
+
+        /** Asks the backend. An error's message is the sentence to show for it. */
+        async function ask(path, options) {
+            let response;
+            try {
+                response = await fetch(path, options);
+            } catch {
+                throw new Error("The backend doesn't answer. Start it again, then press the button once more.");
+            }
+            const answer = await response.json().catch(() => {
+                throw new Error("The backend's answer isn't JSON, so the page can't read it.");
+            });
+            if (!response.ok) {
+                throw new Error(`The backend: ${answer.message}`);
+            }
+            return answer;
         }
 
         /* ---------- The three panels beside the visitor's ---------- */
@@ -254,9 +283,19 @@
             note('requests', `${method} ${path}`, ...sent, heading, ...answered);
         }
 
-        /** Shows what the server got and what it holds, and looks again while an answer is still held back. */
+        /**
+         * Shows what the server got and what it holds, and looks again while an answer is still held back.
+         * False when the server could not be asked.
+         */
         async function showServer() {
-            const view = await dp.fetchJson(address('/api/view'));
+            let view;
+            try {
+                view = await ask(address('/api/view'));
+            } catch (error) {
+                showTrouble(error.message);
+                return false;
+            }
+            showTrouble('');
             lastRequest = Math.max(lastRequest, ...view.log.map((entry) => entry.id));
             const inStep = view.log.filter((entry) => entry.id > stepStart);
             if (inStep.length) {
@@ -268,8 +307,9 @@
             byId('saved-draft').textContent = view.draft ? `Draft: ${view.draft.name || 'no name'}, ${view.draft.note || 'no note'}` : 'No draft.';
             if (view.log.some((entry) => entry.status === null)) {
                 await pause(150);
-                await showServer();
+                return showServer();
             }
+            return true;
         }
 
         /** What a screen reader would say about the thing that has focus, in short. */
@@ -280,14 +320,30 @@
             return [label.trim().replace(/\s+/g, ' ').slice(0, 80), wrong, ...notes].filter(Boolean).join(', ');
         }
 
-        /** Notes what our live region says, read from the region itself, and where focus goes. */
+        /**
+         * Notes what every live region on the page says, read from the region itself, and where focus goes.
+         * An open modal dialog makes the rest of the page inert, and inert content is not read out.
+         */
         function listen() {
+            const live = '[role="status"], [role="alert"], [aria-live]';
             new MutationObserver((changes) => {
-                const heard = changes.map(({ target }) => (target.closest ? target : target.parentElement)?.closest('[role="status"]'));
-                new Set(heard.filter((line) => line?.textContent)).forEach((line) => note('heard', line.textContent));
+                const modal = [...document.querySelectorAll('dialog:modal')].at(-1);
+                const regions = changes.flatMap(({ target, addedNodes }) => [
+                    (target.closest ? target : target.parentElement)?.closest(live),
+                    ...[...addedNodes].filter((node) => node.matches?.('[role="alert"]')) // an alert is read when it arrives
+                ]);
+                const heard = regions.filter(
+                    (region) => region?.textContent && region.getAttribute('aria-live') !== 'off' && (!modal || modal.contains(region))
+                );
+                new Set(heard).forEach((region) => note('heard', region.textContent));
+                if (focusHolder && document.activeElement === document.body) {
+                    focusHolder = null;
+                    note('focused', 'Focus was lost');
+                }
             }).observe(document.body, { subtree: true, childList: true, characterData: true });
             document.addEventListener('focusin', ({ target }) => {
-                if (target.closest('#visitor, dialog, .dp-toasts')) {
+                focusHolder = target.closest('#visitor, dialog, .dp-toasts') ? target : null;
+                if (focusHolder) {
                     note('focused', describe(target));
                 }
             });
@@ -372,7 +428,11 @@
                 return 'Draft saved.';
             }
             if (answer.notice) {
-                showAlert('', `Only ${answer.left} left`, 'Order soon if you want more of these today.');
+                if (answer.left) {
+                    showAlert('', `Only ${answer.left} left`, 'Order soon if you want more of these today.');
+                } else {
+                    showAlert('', 'That was the last one', answer.notice);
+                }
             }
             return [`Order ${answer.number} is saved for ${answer.name}.`, answer.notice].filter(Boolean).join(' ');
         }
@@ -397,7 +457,11 @@
             const button = pressed;
             const isDraft = button.id === 'draft';
             const thing = isDraft ? 'draft' : 'order';
-            const again = () => makeButton('dp-button dp-button--small', isDraft ? 'Save draft again' : 'Send again', () => orderForm.requestSubmit(button));
+            const again = () =>
+                makeButton('dp-button dp-button--small', isDraft ? 'Save draft again' : 'Send again', () => {
+                    orderForm.requestSubmit(button); // takes the alert, and this button in it, away
+                    button.focus();
+                });
             if (!error.cause) {
                 if (isDraft) {
                     showAlert('danger', 'No answer', 'Your answers are still here.', again());
@@ -405,6 +469,7 @@
                 }
                 const load = makeButton('dp-button dp-button--plain dp-button--small', 'Load the saved orders', () => {
                     showPart('list');
+                    regions.table.focus();
                     loadOrders('table');
                 });
                 showAlert('danger', 'No answer', 'Your answers are still here.', load, again());
@@ -521,7 +586,12 @@
 
         /** Takes the page and the orders back to how they start. */
         async function startOver(isEmpty) {
-            await fetch(address('/api/reset'), { method: 'POST', body: new URLSearchParams(isEmpty ? { rows: 'none' } : {}) });
+            try {
+                await ask(address('/api/reset'), { method: 'POST', body: new URLSearchParams(isEmpty ? { rows: 'none' } : {}) });
+            } catch (error) {
+                showTrouble(error.message);
+                return false;
+            }
             orderForm.reset();
             words.value = '';
             byId('notices').replaceChildren();
@@ -530,7 +600,7 @@
                 region.querySelector('[data-dp-content]').replaceChildren();
                 region.querySelectorAll('[data-dp-when]').forEach((state) => (state.hidden = true));
             });
-            await showServer();
+            return showServer();
         }
 
         const PLAYS = {
@@ -562,19 +632,27 @@
             }
             isRunning = true;
             delete document.body.dataset.ran;
-            showPart(situation.part);
-            await startOver(situation.name === 'empty');
-            startStep(situation.title, `The backend answers ${situation.answers}. The page should show ${situation.shows}.`);
-            await PLAYS[situation.part](situation);
-            await showServer();
-            await pause(130); // the status line takes its words up to 100 ms later
-            document.body.dataset.ran = situation.name;
-            isRunning = false;
+            try {
+                showPart(situation.part);
+                if (!(await startOver(situation.name === 'empty'))) {
+                    return;
+                }
+                focusHolder = null;
+                startStep(situation.title, `The backend: ${situation.answers}. The page should show: ${situation.shows}.`);
+                await PLAYS[situation.part](situation);
+                await showServer();
+                await pause(130); // the status line takes its words up to 100 ms later
+                document.body.dataset.ran = situation.name;
+            } finally {
+                isRunning = false;
+            }
         }
 
         /* ---------- Start ---------- */
 
         document.documentElement.style.setProperty('--dp-content', '90rem'); // room for four views side by side
+        byId('step').style.padding = '0.75rem 1rem'; // room around the headings, in a picture of the step too
+        document.querySelectorAll('#step ol + h4').forEach((heading) => (heading.style.marginBlockStart = '1.5rem'));
         dp.start({ panel: { versions: true } });
         dp.enhanceForm(orderForm, { send, sent: sayWhenSent, failed: sayWhenFailed });
         // Capture, so this runs before the form's own listener calls send()
@@ -603,16 +681,21 @@
             search();
         });
         byId('start-over').addEventListener('click', async () => {
-            await startOver(false);
-            startStep('Started over', 'The sample orders are back.');
-            dp.toast('The sample orders are back.', { tone: 'ok' });
+            if (await startOver(false)) {
+                startStep('Started over', 'The sample orders are back.');
+                dp.toast('The sample orders are back.', { tone: 'ok' });
+            }
         });
         startStep();
         listen();
         watchStates();
-        const situations = await dp.fetchJson('/api/situations');
-        byId('situations').append(...situations.map((one) => makeButton('dp-button dp-button--plain', one.title, () => play(one))));
-        await showServer();
+        try {
+            const situations = await ask('/api/situations');
+            byId('situations').append(...situations.map((one) => makeButton('dp-button dp-button--plain', one.title, () => play(one))));
+            await showServer();
+        } catch (error) {
+            showTrouble(error.message);
+        }
         document.body.dataset.ready = '';
     </script>
 </body>
