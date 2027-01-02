@@ -605,3 +605,30 @@ test('nothing to warn about: a text that failed gives back too, or an empty list
     assert.equal(page.status(), OWN_FAILED);
     assert.deepEqual(page.warnings(), []);
 });
+
+test('fixing one of three rows of one name leaves the messages of the others', async (t) => {
+    const page = refusingPage(t, { fields: ['A', 'B', 'C'].map((row) => field('qty[]', `Row ${row}`)) });
+    await page.send({ errors: { 'qty[]': 'Order 1 to 6 at a time.' } });
+    const rows = page.form.querySelectorAll('input');
+    heardFrom(rows[0], 'change');
+    assert.deepEqual(
+        rows.map((row) => row.closest('.dp-field').querySelector('.dp-field-error').textContent),
+        ['', 'Order 1 to 6 at a time.', 'Order 1 to 6 at a time.']
+    );
+});
+
+test('a fieldErrors that is no function is named when the form is enhanced', (t) => {
+    const page = refusingPage(t, { options: { fieldErrors: { name: 'Taken.' } } });
+    assert.deepEqual(page.warnings(), ['[depth-ui] "fieldErrors" of enhanceForm() has to be a function of what send() threw, and got an object.']);
+});
+
+test('the console says what to do about a promise, and about nested names', async (t) => {
+    let given = Promise.resolve({});
+    const page = refusingPage(t, { options: { fieldErrors: () => given } });
+    await page.send({});
+    given = { address: { city: 'Unknown.' } };
+    await page.send({});
+    const [promise, nested] = page.warnings();
+    assert.match(promise, /a promise.*Read the answer in send\(\)/);
+    assert.match(nested, /for "address".*Names are flat.*"address\.city"/);
+});

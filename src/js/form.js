@@ -438,12 +438,18 @@ function showRefusal(status, refusal, isWaiting) {
  * })
  */
 export function enhanceForm(element, options = {}) {
-    const { send, sent, failed, fieldErrors } = options;
+    const { send, sent, failed } = options;
+    let { fieldErrors } = options;
     if (!(element instanceof Element) || element.localName !== 'form') {
         const kind = element === null ? 'null' : element instanceof Element ? `<${element.localName}>` : typeof element;
         throw new TypeError(`[depth-ui] enhanceForm() needs a <form>, and got ${kind}.`);
     }
     warnUnknownOptions('enhanceForm', options, ['send', 'sent', 'failed', 'fieldErrors']);
+    // Said now: a server may not refuse anything until the site is live
+    if (fieldErrors !== undefined && fieldErrors !== null && typeof fieldErrors !== 'function') {
+        console.warn(`[depth-ui] "fieldErrors" of enhanceForm() has to be a function of what send() threw, and got ${kindOf(fieldErrors)}.`);
+        fieldErrors = undefined;
+    }
     const already = forms.has(element);
     forms.set(element, { send, sent, failed, fieldErrors });
     if (already) {

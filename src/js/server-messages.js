@@ -17,7 +17,7 @@ import { findField, NON_ANSWER_TYPES } from './field-parts.js';
  * @property {string} written - What the form's line was given.
  */
 
-/** @type {WeakMap<Control, { text: string, controls: Control[] }>} A message, with the controls that share its name */
+/** @type {WeakMap<Control, { text: string, controls: Control[] }>} A message, with the controls that share its answer */
 const messages = new WeakMap();
 /** @type {WeakMap<HTMLFormElement, Refusal>} */
 const refusals = new WeakMap();
@@ -48,7 +48,7 @@ export const findChosen = (first, wrong) =>
 export const findRefusal = (form) => refusals.get(form);
 
 /**
- * Forgets the message of a control, and of the others with its name: one answer.
+ * Forgets the message of a control, and of the other choices of its name: one answer.
  * @param {Control} control
  * @returns {Control[]} Those that had it.
  */
@@ -124,8 +124,13 @@ function readMessages(given) {
         return found;
     }
     if (!isPlainObject(given)) {
-        const forList = Array.isArray(given) ? ' For a list: Object.fromEntries(list.map((one) => [one.field, one.message])).' : '';
-        console.warn(`[depth-ui] fieldErrors() gave ${kindOf(given)}, not { fieldName: 'message' }.${forList}`);
+        let help = '';
+        if (Array.isArray(given)) {
+            help = ' For a list: Object.fromEntries(list.map((one) => [one.field, one.message])).';
+        } else if (given instanceof Promise) {
+            help = ' Read the answer in send(), and put what it says in the cause of the error.';
+        }
+        console.warn(`[depth-ui] fieldErrors() gave ${kindOf(given)}, not { fieldName: 'message' }.${help}`);
         return found;
     }
     for (const [name, value] of Object.entries(given)) {
@@ -133,7 +138,10 @@ function readMessages(given) {
         if (isText(text)) {
             found.set(name, text);
         } else if (!isNothing(value)) {
-            console.warn(`[depth-ui] fieldErrors() gave ${kindOf(value)} for "${name}", not text, so it is skipped. Give a message, or a list of them.`);
+            const help = isPlainObject(value)
+                ? `Names are flat, as the name attribute has them, such as "${name}.city".`
+                : 'Give a message, or a list of them.';
+            console.warn(`[depth-ui] fieldErrors() gave ${kindOf(value)} for "${name}", not text, so it is skipped. ${help}`);
         }
     }
     return found;
@@ -198,7 +206,9 @@ export function noteRefusal(form, errors, { namesAtPress, changedNames, general 
             // One message at a time, and our own comes first: it goes as soon as the answer is right. A control
             // without a field line shows none of ours, so the server's is kept.
             const refused = controls.filter((control) => !failsOwnCheck(control) || !findField(control));
-            refused.forEach((control) => messages.set(control, { text, controls: refused }));
+            // Choices of one name are one answer; rows of text fields named alike are each their own
+            const choices = refused.filter(isChoice);
+            refused.forEach((control) => messages.set(control, { text, controls: isChoice(control) ? choices : [control] }));
         }
     }
     const inPageOrder = /** @type {Control[]} */ ([...form.elements]).filter((control) => marked.includes(control));

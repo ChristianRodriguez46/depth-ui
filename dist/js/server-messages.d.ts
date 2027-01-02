@@ -39,7 +39,7 @@ export declare const findChosen: (first: Control, wrong: Control[]) => Control;
 /** @param {HTMLFormElement} form @returns {Refusal | undefined} */
 export declare const findRefusal: (form: HTMLFormElement) => Refusal | undefined;
 /**
- * Forgets the message of a control, and of the others with its name: one answer.
+ * Forgets the message of a control, and of the other choices of its name: one answer.
  * @param {Control} control
  * @returns {Control[]} Those that had it.
  */
