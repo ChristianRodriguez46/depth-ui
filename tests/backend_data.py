@@ -41,7 +41,6 @@ SENTENCES = {
     "no_answer": "No answer came, so we can't tell if your order was saved. Look at the saved orders before you send it again.",
     "no_answer_draft": "No answer came, so we can't tell if your draft was saved. Your answers are still here.",
     "unreadable": "The backend's answer isn't JSON, so we can't tell if your {thing} was saved. Your answers are still here.",
-    "several_wrong": "{count} answers need a look: {names}.",
     "one_found": "1 order found.",
     "many_found": "{count} orders found.",
 }
@@ -74,7 +73,7 @@ SITUATIONS = [
               "() => document.querySelector('#notices .dp-alert:not(.dp-alert--danger) .dp-alert-title')?.textContent === 'Only 2 left'",
               added=1, item="bun"),
     situation("wrong", "A field is wrong", "422 with a message for each field", "the message at each field, and a summary",
-              ["Sending", SENTENCES["several_wrong"].format(count=2, names="Name on the order, How many")],
+              ["Sending", "2 answers need a look: Name on the order, How many."],
               """() => ['order-name', 'order-quantity'].every((id) => document.getElementById(id).matches('[aria-invalid=true][aria-describedby]'))
                   && [...document.querySelectorAll('.dp-field-error')].filter((line) => line.textContent).length === 2
                   && document.activeElement.id === 'order-name'""",

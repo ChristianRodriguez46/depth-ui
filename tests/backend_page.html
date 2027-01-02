@@ -463,22 +463,6 @@
             return [sentence('saved', answer), answer.notice].filter(Boolean).join(' ');
         }
 
-        /** Writes the server's message at each field, the same way the form writes its own. */
-        function showFieldErrors(errors) {
-            const wrong = Object.entries(errors).map(([name, message]) => {
-                const control = orderForm.elements.namedItem(name); // elements.item is a method, not the field
-                const field = control.closest('.dp-field');
-                const line = field.querySelector('.dp-field-error') ?? field.appendChild(make('p', 'dp-field-error'));
-                line.textContent = message;
-                control.setAttribute('aria-invalid', 'true');
-                return control;
-            });
-            // after the form is done with this answer, and has tied the messages to their fields
-            setTimeout(() => wrong[0].focus());
-            const names = wrong.map((control) => control.labels[0].firstChild.textContent.trim());
-            return wrong.length === 1 ? Object.values(errors)[0] : sentence('several_wrong', { count: wrong.length, names: names.join(', ') });
-        }
-
         function sayWhenFailed(error) {
             const button = pressed;
             const isDraft = button.id === 'draft';
@@ -507,7 +491,7 @@
                 return sentence('unreadable', { thing });
             }
             if (errors) {
-                return showFieldErrors(errors);
+                return; // each message goes to its field, and the form's line says how many
             }
             if (status === 401) {
                 showAlert('danger', 'Sign in, then try again', 'Sign in on another tab and come back. Your answers stay here.');
@@ -695,7 +679,7 @@
             heading.style.marginBlockStart = heading.previousElementSibling.matches('ol') ? '1.5rem' : '0.75rem';
         });
         dp.start({ panel: { versions: true } });
-        dp.enhanceForm(orderForm, { send, sent: sayWhenSent, failed: sayWhenFailed });
+        dp.enhanceForm(orderForm, { send, sent: sayWhenSent, failed: sayWhenFailed, fieldErrors: (error) => error.cause?.errors });
         // Capture, so this runs before the form's own listener calls send()
         orderForm.addEventListener(
             'submit',
