@@ -10659,7 +10659,7 @@ HEAR_ALL = """() => {
 READ_ALL = """() => {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const found = [];
-    while (walker.nextNode()) found.push(walker.currentNode.data);
+    while (walker.nextNode()) if (walker.currentNode.parentElement.tagName !== 'SCRIPT') found.push(walker.currentNode.data);
     document.querySelectorAll('[aria-label], [title]').forEach((one) => found.push(one.getAttribute('aria-label'), one.getAttribute('title')));
     const written = (selector, pseudo) => [...document.querySelectorAll(selector)]
         .map((one) => getComputedStyle(one, pseudo).content.replace(/counter\\([^)]*\\)/g, ''));
@@ -11006,17 +11006,20 @@ def words_docs(browser):
     page.fill("#correo", "ana@example.com")
     send.press("Enter")
     wait_heard(page, "Pedido enviado. Gracias.")
-    wait_heard(page, "Hecho: ")
+    # one message at a time: a second one at the same moment would be the only one heard
+    check("words docs: the Spanish shop says sent once, and adds no toast", not page.locator(".dp-toast").count(), page.evaluate("heard"))
     page.get_by_role("button", name="Ver la carta").click()
     wait_heard(page, "Cargando la carta")
     wait_heard(page, "Ya está la carta")
     found = [page.evaluate("document.querySelector('.dp-panel-title').textContent"),
              page.evaluate("getComputedStyle(document.querySelector('.dp-switch'), '::after').content"),
-             page.get_by_role("button", name="Cerrar").count()]
-    check("words docs: the Spanish shop works as copied", found[:2] == ["Accesibilidad y colores", '"No"'] and found[2] >= 1
+             page.evaluate("document.querySelector('#dp-panel button').textContent")]
+    check("words docs: the Spanish shop works as copied", found == ["Accesibilidad y colores", '"No"', "Cerrar"]
           and not page.warnings and not page.problems, (found, page.warnings, page.problems[:2]))
     check_axe(page, "words docs shop")
     page.context.close()
+
+    words_docs_failures(browser, shop)
 
     page = words_page(browser, body="<main></main>", script=samples["setWords before auto.js"])
     page.locator("#dp-panel").wait_for(state="attached")
@@ -11032,6 +11035,57 @@ def words_docs(browser):
     check("words docs: the Polish count takes the browser's forms",
           found == [["Limit osiągnięty", "Jeszcze 1 znak", "Jeszcze 2 znaki", "Jeszcze 5 znaków", "Jeszcze 12 znaków", "Jeszcze 22 znaki", "Jeszcze 25 znaków"],
                     ["few", "many", "one", "other"]], found)
+    page.context.close()
+
+    for language, title in (("es", "Cerrar"), ("fr", "Fermer"), ("en", "Close")):
+        page = words_page(browser, body="<main></main>", script=f"""<script>document.documentElement.lang = '{language}';</script>
+            <script type="module">import * as dp from '/dist/js/depth-ui.js';\n{samples["Words picked by the language of the page"]}</script>""")
+        page.locator("#dp-panel").wait_for(state="attached")
+        found = page.evaluate("document.querySelector('#dp-panel button').textContent")
+        check(f"words docs: the words follow the page's lang, {language}", found == title and not page.warnings and not page.problems,
+              (found, page.warnings, page.problems[:2]))
+        page.context.close()
+
+
+# Words of English that the Spanish shop could show or say when something goes wrong. "Error" and "No" are Spanish too.
+ENGLISH_LEFT = re.compile(r"\b(the|to|not|Done|Close|Messages|Loading|Finished|Nothing|Please|Sending|Sent|answers?|characters?|load|over|limit|Use|On|Off)\b")
+
+
+def words_docs_failures(browser, shop):
+    """The Spanish shop when sending and loading fail, and when there is nothing to show: no English, seen or heard"""
+    broken = shop
+    for old, new in ((r"// Your own request goes here", "throw new Error('sample'); //"),
+                     (r"const source = \(\) => .*;", "const source = async () => { if (window.fails) throw new Error('sample'); return []; };")):
+        broken, changed = re.subn(old, lambda _: new, broken)
+        check("words docs: the shop sample has the place for your own request", changed == 1, (old, changed))
+
+    def serve(page):
+        page.route("**/words-shop.html", lambda route: route.fulfill(content_type="text/html", body=broken))
+
+    # the library's console errors about the two failures are meant
+    page = open_page(browser, "words-shop.html", before=serve, reduced_motion="reduce", expect_errors=True)
+    page.locator(".dp-panel-button").wait_for()
+    page.evaluate(HEAR_ALL)
+    send = page.get_by_role("button", name="Enviar el pedido")
+    send.click()
+    wait_heard(page, "Revisa estas respuestas (2): Nombre, Correo.")
+    # the summary counts down as each answer is put right
+    page.fill("#nombre", "Ana de ejemplo")
+    page.press("#nombre", "Tab")
+    wait_heard(page, "Revisa esta respuesta: Correo.")
+    page.fill("#correo", "ana@example.com")
+    send.press("Enter")
+    wait_heard(page, "No se pudo enviar.")
+    page.evaluate("const note = document.querySelector('#nota'); note.value = 'x'.repeat(61); note.dispatchEvent(new Event('input', { bubbles: true }))")
+    wait_heard(page, "Sobra 1 carácter")
+    page.get_by_role("button", name="Ver la carta").click()
+    wait_heard(page, "No hay nada en la carta")
+    page.evaluate("window.fails = true")
+    page.get_by_role("button", name="Ver la carta").click()
+    wait_heard(page, "No se pudo cargar la carta. Usa el botón Reintentar.")
+    written = page.evaluate("heard") + page.evaluate(READ_ALL)
+    english = [one for one in written if ENGLISH_LEFT.search(one)]
+    check("words docs: the Spanish shop has no English when sending or loading fails", not english, english)
     page.context.close()
 
 
