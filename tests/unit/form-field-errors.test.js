@@ -596,3 +596,12 @@ test('a server text without a full stop gets one when something follows it, unle
     await page.send({ errors: {}, message: 'Sold out' });
     assert.equal(page.status(), 'Sold out');
 });
+
+test('nothing to warn about: a text that failed gives back too, or an empty list for no errors', async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: { ...BOTH, non_field_errors: 'Sold out.' }, message: 'Sold out.' });
+    assert.equal(page.status(), `Sold out. ${SUMMARY}`);
+    await page.send({ errors: [] });
+    assert.equal(page.status(), OWN_FAILED);
+    assert.deepEqual(page.warnings(), []);
+});

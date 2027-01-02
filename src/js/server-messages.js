@@ -119,7 +119,8 @@ function isPlainObject(value) {
 /** @param {unknown} given - What fieldErrors gave. @returns {Map<string, string>} Its usable messages by name. */
 function readMessages(given) {
     const found = new Map();
-    if (given === undefined || given === null) {
+    // "errors": [] is how some servers say there are none
+    if (isNothing(given)) {
         return found;
     }
     if (!isPlainObject(given)) {
@@ -179,7 +180,8 @@ export function noteRefusal(form, errors, { namesAtPress, changedNames, general 
     const fields = listFields(form);
     const isField = (name) => fields.has(name) || namesAtPress.has(name);
     warnNoSuchField(
-        [...errors].filter(([name]) => !isField(name)),
+        // a text failed gave back too, such as one under non_field_errors, reaches the page as it should
+        [...errors].filter(([name, text]) => !isField(name) && text !== general),
         [...fields.keys()]
     );
     if (![...errors.keys()].some(isField)) {
