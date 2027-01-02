@@ -519,3 +519,12 @@ test("typing after a redraw keeps the summary in the new line, so it doesn't get
     }
     assert.equal(page.status(), '');
 });
+
+test('the summary leaves out a field that is gone or disabled by now', async (t) => {
+    const page = refusingPage(t, { fields: [...ORDER, field('phone', 'Phone'), field('town', 'Town')] });
+    await page.send({ errors: { ...BOTH, phone: 'Taken.', town: 'Unknown.' } });
+    page.control('name').closest('.dp-field').remove();
+    page.control('phone').setAttribute('disabled', '');
+    page.act('town', 'input', 'change');
+    assert.equal(page.status(), '1 answer needs a look: How many.');
+});

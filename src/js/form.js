@@ -311,13 +311,19 @@ function clearBusy(form, pressed) {
 }
 
 /**
+ * @param {Control[]} marked - What the server named.
+ * @returns {Control[]} Those still wrong, and still there to answer.
+ */
+const listWrong = (marked) => marked.filter((control) => isWrong(control) && control.isConnected && !control.matches(':disabled'));
+
+/**
  * The line of the whole form after a server's answer: its general words, the
  * texts that have no field line to stand at, and the summary.
  * @param {import('./server-messages.js').Refusal} refusal
  * @returns {string}
  */
 function composeLine({ general, strays, marked, hasSummary }) {
-    const wrong = marked.filter(isWrong);
+    const wrong = listWrong(marked);
     const lineless = wrong.filter((control) => !findField(control)).map(readServerMessage);
     const { count, text } = summary(wrong);
     // once each: failed may give a text that also came under a name of its own
@@ -354,7 +360,7 @@ function pickSpoken(line, wrong, isFocusMoving) {
  */
 function showRefusal(status, refusal, isWaiting) {
     refusal.marked.forEach(check);
-    const wrong = refusal.marked.filter(isWrong);
+    const wrong = listWrong(refusal.marked);
     const first = isWaiting && wrong.length ? findChosen(reachFirst(wrong), wrong) : undefined;
     const isFocusMoving = Boolean(first) && first !== document.activeElement && (first.checkVisibility?.() ?? true);
     // A visitor who isn't taken to the field has to be told which it is, also when there is only one
