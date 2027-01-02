@@ -673,7 +673,7 @@ def form_shows_server_words(browser):
 
 def form_wraps_long_message(browser):
     for text in ("100%", "200%"):
-        page = open_page(browser, SHOP, 320, reduced_motion="reduce")
+        page = open_page(browser, SHOP, 320, reduced_motion="no-preference")
         page.evaluate("""async (text) => {
             const dp = await import('/dist/js/depth-ui.js');
             document.documentElement.style.fontSize = text;
@@ -793,7 +793,7 @@ ANSWERED = """() => { const line = (id) => document.getElementById(id)?.closest(
 
 
 def order_page(browser, before="", after="", **context):
-    page = open_page(browser, SHOP, reduced_motion="reduce", expect_errors=True, **context)
+    page = open_page(browser, SHOP, reduced_motion="no-preference", expect_errors=True, **context)
     page.evaluate(ORDER_FORM, [before, after])
     page.wait_for_timeout(200)
     page.evaluate("window.said.length = 0")
@@ -916,7 +916,7 @@ def form_field_errors_reach_every_kind(browser):
     page.context.close()
 
     word = "Cardamom" * 12
-    page = open_page(browser, SHOP, 320, reduced_motion="reduce", expect_errors=True)
+    page = open_page(browser, SHOP, 320, reduced_motion="no-preference", expect_errors=True)
     page.evaluate(ORDER_FORM, ["", ""])
     found = send_order(page, {"errors": {"name": f"<b>{word}</b>"}, "message": word})
     wide = page.evaluate("[document.documentElement.scrollWidth, innerWidth, document.querySelectorAll('.dp-field-error b').length]")
@@ -927,12 +927,12 @@ def form_field_errors_reach_every_kind(browser):
 
 def form_docs_server_answer(browser):
     """The example on the form page works in the page, and copied into an empty one without a server"""
-    docs = open_page(browser, "docs/form.html", reduced_motion="reduce", expect_errors=True)
+    docs = open_page(browser, "docs/form.html", reduced_motion="no-preference", expect_errors=True)
     example = docs.locator('[data-doc-example="server-answer"]')
     copied = example.locator("[data-doc-code] code").inner_text() + example.locator('[aria-label^="JavaScript code"] code').first.inner_text()
     # the example loads the library from the CDN; here it is the one just built
     copied = copied.replace("https://cdn.jsdelivr.net/gh/ChristianRodriguez46/depth-ui@0.7/dist", BASE + "dist")
-    empty = open_page(browser, SHOP, reduced_motion="reduce", expect_errors=True)
+    empty = open_page(browser, SHOP, reduced_motion="no-preference", expect_errors=True)
     empty.route("**/copied.html", lambda route: route.fulfill(content_type="text/html", body=f'<!doctype html><html lang="en"><title>Sample</title>{copied}'))
     empty.goto(BASE + "copied.html")
     empty.wait_for_selector(".dp-form-status", state="attached")
@@ -951,6 +951,56 @@ def form_docs_server_answer(browser):
         check(f"form docs: a right answer is sent {where}", said == "Order 1042 is saved.", said)
     docs.context.close()
     empty.context.close()
+
+
+# A site's own growing fold, the usual way, without a class of ours
+GROWING_DETAILS = """<style>:root { interpolate-size: allow-keywords; }
+    details.grows::details-content { block-size: 0; overflow: clip; transition: block-size 0.4s, content-visibility 0.4s allow-discrete; }
+    details.grows[open]::details-content { block-size: auto; }</style>"""
+
+
+def motion_folds():
+    """Folds that open with motion on: by kind, what is in the form"""
+    tall = sample_field("near", "Sample") + '<div style="block-size: 300px">Sample</div>'
+    return {
+        "in a dp-fold": sample_fold(sample_field("code")),
+        "in a fold in a fold": sample_fold(sample_fold(sample_field("code"))),
+        "in a fold in a tab": sample_tabs(sample_fold(sample_field("code"))),
+        "in a site's own growing details": GROWING_DETAILS + f'<details class="grows"><summary>More</summary>{sample_field("code")}</details>',
+        "in a fold below one that closes": (f'<details class="dp-fold" name="one" open><summary>First</summary>{tall}</details>'
+                                            f'<div style="block-size: 500px">Sample</div>' + sample_fold(sample_field("code"), "one")),
+    }
+
+
+# Where the wrong field is once focus has had time to arrive
+ARRIVED = """() => { const field = document.getElementById('code'); const box = field.getBoundingClientRect();
+    return [document.activeElement.id, box.top >= 0 && box.bottom <= innerHeight,
+        field.closest('.dp-field').querySelector('.dp-field-error')?.textContent ?? '']; }"""
+
+
+def form_opens_folds_in_motion(browser):
+    """One press of Send reaches a folded field with motion on, by our own check and by the server's word"""
+    for by, words in (("our check", "Please fill this in."), ("the server", "This code has expired.")):
+        for where, fields in motion_folds().items():
+            page = open_page(browser, SHOP, 800, 500, reduced_motion="no-preference")
+            if by == "the server":
+                fields = fields.replace('name="code" value="" required', 'name="code" value="SAMPLE"')
+            page.evaluate("""async ([html, words]) => {
+                const dp = await import('/dist/js/depth-ui.js');
+                document.body.innerHTML = `<main><form class="dp-form">${html}<div style="block-size: 600px">Sample</div>
+                    <button type="submit" class="dp-button">Send</button></form></main>`;
+                dp.start({ panel: false });
+                dp.enhanceForm(document.querySelector('form'), {
+                    send: async () => { throw new Error('Refused', { cause: { errors: { code: words } } }); },
+                    fieldErrors: (error) => error.cause.errors
+                });
+            }""", [fields, words])
+            page.wait_for_timeout(600)
+            page.get_by_role("button", name="Send").click()
+            page.wait_for_timeout(900)
+            found = page.evaluate(ARRIVED)
+            check(f"form, with motion: one press reaches the field {where}, by {by}", found == ["code", True, words], found)
+            page.context.close()
 
 
 def form_keeps_a_draft(browser):
@@ -1064,6 +1114,7 @@ def forms(browser):
     form_shows_server_words(browser)
     form_follows_outside_field(browser)
     form_opens_folds(browser)
+    form_opens_folds_in_motion(browser)
     form_wraps_long_message(browser)
     form_shows_field_errors(browser)
     form_keeps_place_on_late_answer(browser)

@@ -127,17 +127,44 @@ function summary(wrong) {
 }
 
 /**
- * Opens what keeps a control out of sight: every closed fold around it, and the
- * tabs, asked as find in page asks them.
+ * Opens a fold without its motion, and closes another of the same name the same
+ * way. Until the motion ends, what is inside counts as hidden and takes no
+ * focus, and a visitor sent to a problem shouldn't wait. No browser lists the
+ * motion, to end it, so the folds are not drawn while they change: then there is
+ * nothing to move from.
+ * @param {HTMLDetailsElement} fold
+ * @returns {void}
+ */
+function openAtOnce(fold) {
+    const name = fold.getAttribute('name');
+    const closing = name ? [...fold.ownerDocument.querySelectorAll(`details[name="${CSS.escape(name)}"][open]`)] : [];
+    const folds = /** @type {HTMLElement[]} */ ([fold, ...closing]);
+    const displays = folds.map((one) => one.style.display);
+    folds.forEach((one) => (one.style.display = 'none'));
+    getComputedStyle(fold).getPropertyValue('display'); // the browser has to take it in before the fold opens
+    fold.open = true;
+    folds.forEach((one, at) => (one.style.display = displays[at]));
+}
+
+/**
+ * Opens what keeps a control out of sight: the tabs, asked as find in page asks
+ * them, and every closed fold around it, at once.
  * @param {Control} control
  * @returns {void}
  */
 function openAround(control) {
-    for (let fold = control.closest('details'); fold; fold = fold.parentElement?.closest('details')) {
-        fold.open = true;
-    }
     if (control.closest('.dp-tabs-panel[hidden]')) {
         control.dispatchEvent(new Event('beforematch', { bubbles: true }));
+    }
+    let hasOpened = false;
+    for (let fold = control.closest('details'); fold; fold = fold.parentElement?.closest('details')) {
+        if (!fold.open) {
+            openAtOnce(fold);
+            hasOpened = true;
+        }
+    }
+    if (hasOpened) {
+        control.getBoundingClientRect(); // WebKit's focus() scrolls by the layout from before, unless it is made anew
     }
 }
 
