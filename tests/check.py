@@ -882,6 +882,10 @@ def form_field_errors_go_on_change(browser):
         found = page.evaluate(ANSWERED)
         check(f"form fields: {how} right after fixing a field sends once, with the old messages gone",
               found["sends"] == 2 and found["quantity"] == "" and found["name"] == "" and found["form"] == "", found)
+        found = refuse_order(page, ONE_WRONG)
+        marked = page.evaluate("document.getElementById('quantity').getAttribute('aria-invalid')")
+        check(f"form fields: the same field refused again after {how} has its message and mark",
+              found["quantity"] == "Order 1 to 6 at a time." and marked == "true", (found, marked))
         page.context.close()
 
     page = order_page(browser, after='<button type="button" class="dp-button" id="other" onclick="window.pressed = true">Other</button>')

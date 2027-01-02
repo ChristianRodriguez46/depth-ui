@@ -425,8 +425,12 @@ export function enhanceForm(element, options = {}) {
         changedNames.add(target.name);
         if (readServerMessage(target)) {
             afterPress(target, () => {
-                forgetServerMessage(target).forEach(check);
-                followAnswer({ target });
+                // the press may have sent the form again, and then the old message is gone already
+                const had = forgetServerMessage(target);
+                if (had.length) {
+                    had.forEach(check);
+                    followAnswer({ target });
+                }
             });
         }
     };
