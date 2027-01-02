@@ -9257,6 +9257,14 @@ def tooltip(browser):
     shows = lambda key: page.locator(f"#{key}").is_visible()
     button, words = page.get_by_role("button", name="Save", exact=True), page.locator("#on-button")
     check("tooltip: hidden until asked for", not page.locator(".dp-tooltip:visible").count())
+    # Firefox puts a warning in the site's console for an empty id, and most controls have only one of the two attributes
+    page.evaluate("""() => { window.emptyIds = 0; const find = document.getElementById;
+        document.getElementById = function (id) { if (!id) window.emptyIds += 1; return find.call(this, id); }; }""")
+    button.hover()
+    words.wait_for(state="visible", timeout=2000)
+    check("tooltip: it looks for no element without an id", page.evaluate("window.emptyIds") == 0, page.evaluate("window.emptyIds"))
+    page.mouse.move(900, 700)
+    page.wait_for_timeout(400)
     check("tooltip: it is the icon button's name, also while hidden", page.get_by_role("button", name="Bold", exact=True).count() == 1)
     check("tooltip: it is the button's description, also while hidden", page.get_by_role("button", name="Save", description="Keeps a draft").count() == 1)
 
