@@ -632,3 +632,94 @@ test('the console says what to do about a promise, and about nested names', asyn
     assert.match(promise, /a promise.*Read the answer in send\(\)/);
     assert.match(nested, /for "address".*Names are flat.*"address\.city"/);
 });
+
+test('after a refusal the button no longer shows as busy', async (t) => {
+    const page = refusingPage(t);
+    page.press();
+    assert.equal(page.find('#send').hasAttribute('data-dp-busy'), true);
+    await page.refuse({ errors: BOTH });
+    assert.deepEqual([page.find('#send').hasAttribute('data-dp-busy'), page.find('#send').hasAttribute('aria-disabled')], [false, false]);
+});
+
+test('a visitor who has moved on finds no fold opened under them', async (t) => {
+    const page = refusingPage(t, { fields: [['details', {}, ...ORDER]] });
+    const elsewhere = build(page.document, ['button', { type: 'button' }, 'Elsewhere']);
+    page.document.body.append(elsewhere);
+    page.find('#send').focus();
+    page.press();
+    elsewhere.focus();
+    await page.refuse({ errors: BOTH });
+    assert.equal(Boolean(page.find('details').open), false);
+});
+
+test('a change without input while the form sends counts: that field gets no message', async (t) => {
+    const page = refusingPage(t);
+    page.press();
+    page.act('name', 'change');
+    await page.refuse({ errors: BOTH });
+    assert.deepEqual([page.line('name'), page.line('quantity')], ['', BOTH.quantity]);
+});
+
+test('a list that starts with empty texts shows its first real one, and an object may have no prototype', async (t) => {
+    const errors = Object.assign(Object.create(null), { name: ['', '  ', 'Taken.'] });
+    const page = refusingPage(t, { options: { fieldErrors: () => errors } });
+    await page.send({});
+    assert.equal(page.line('name'), 'Taken.');
+    assert.deepEqual(page.warnings(), []);
+});
+
+test('a field drawn outside the form after the press is heard', async (t) => {
+    const page = refusingPage(t);
+    page.press();
+    const outside = build(page.document, ['input', { name: 'code', form: 'order' }]);
+    page.document.body.append(outside);
+    dress(outside);
+    await page.refuse({ errors: { code: 'No such code.' } });
+    assert.equal(outside.getAttribute('aria-invalid'), 'true');
+    heardFrom(outside, 'change');
+    assert.equal(outside.getAttribute('aria-invalid'), null);
+});
+
+test("a site's own words in the form's line are not written over as fields get fixed", async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: BOTH });
+    page.find('.dp-form-status').textContent = 'Saved on this device.';
+    page.act('name', 'input', 'change');
+    assert.equal(page.status(), 'Saved on this device.');
+});
+
+test('a checked box of another name gets no focus', async (t) => {
+    const box = (name) => ['input', { type: 'checkbox', name }];
+    const page = refusingPage(t, { fields: [['div', { class: 'dp-field' }, box('terms'), box('news')]] });
+    page.control('news').checked = true;
+    page.find('#send').focus();
+    await page.send({ errors: { terms: 'Please agree.', news: 'Not here yet.' } });
+    assert.equal(page.document.activeElement, page.control('terms'));
+});
+
+test('our own check comes first for a refused control that fails it later', async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: { name: 'Taken.' } });
+    page.control('name').setAttribute('data-wrong', '');
+    page.act('name', 'input');
+    assert.equal(page.line('name'), 'Please fill this in.');
+});
+
+test('our own check comes first in a field whose other control has the server message', async (t) => {
+    const pair = ['div', { class: 'dp-field' }, ['input', { name: 'from' }], ['input', { name: 'until' }]];
+    const page = refusingPage(t, { fields: [pair] });
+    await page.send({ errors: { from: 'Booked.' } });
+    page.control('until').setAttribute('data-wrong', '');
+    page.act('until', 'input');
+    assert.equal(page.find('.dp-field-error').textContent, 'Please fill this in.');
+});
+
+test('a refused answer that fails our own check keeps no server message once it is right', async (t) => {
+    const page = refusingPage(t);
+    page.control('name').setAttribute('data-wrong', '');
+    page.find('#send').formNoValidate = true;
+    await page.send({ errors: { name: 'Taken.' } });
+    page.control('name').removeAttribute('data-wrong');
+    page.act('name', 'input');
+    assert.equal(page.line('name'), '');
+});

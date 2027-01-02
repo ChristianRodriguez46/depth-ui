@@ -1086,6 +1086,22 @@ def form_survives_a_redraw(browser):
     page.context.close()
 
 
+def form_takes_names_not_ids(browser):
+    # the id of one control is the name of another: a server goes by names
+    town = ('<div class="dp-field"><label class="dp-field-label" for="town">Town</label><input class="dp-input" id="town" name="city"></div>'
+            '<div class="dp-field"><label class="dp-field-label" for="zip">Area</label><input class="dp-input" id="zip" name="town"></div>')
+    page = order_page(browser, after=town)
+    warned = []
+    page.on("console", lambda message: message.type == "warning" and warned.append(message.text))
+    send_order(page, {"errors": {"town": "We don't deliver there.", "name": "Tell us whose order it is."}})
+    found = page.evaluate("[...document.querySelectorAll('[aria-invalid]')].map((control) => control.id)")
+    check("form names: a server's name that is another control's id marks the control of that name", found == ["name", "zip"] and not warned, (found, warned))
+    page.evaluate("async () => (await import('/dist/js/depth-ui.js')).enhanceForm(document.querySelector('form'), { Sent: 'Thanks.' })")
+    page.wait_for_timeout(100)
+    check("form names: a mistyped option is answered with the nearest one", any('no option "Sent". Did you mean sent?' in one for one in warned), warned)
+    page.context.close()
+
+
 def form_keeps_a_draft(browser):
     page = open_page(browser, SHOP, 375, 500, reduced_motion="reduce")
     page.evaluate("""async () => {
@@ -1205,6 +1221,7 @@ def forms(browser):
     form_follows_a_waiting_visitor(browser)
     form_field_errors_go_without_a_mouseup(browser)
     form_survives_a_redraw(browser)
+    form_takes_names_not_ids(browser)
     form_field_errors_reach_every_kind(browser)
     form_docs_server_answer(browser)
     form_keeps_a_draft(browser)
