@@ -4382,11 +4382,15 @@ def toast_focus(browser):
         button = page.locator(".dp-toast").last.locator(press)
 
         def press_key():
-            button.focus()
+            # by Tab, as a visitor gets there: after a tap, Firefox doesn't count a script's focus() as the keyboard's
+            for _ in range(1 if press == ".dp-toast-action" else 2):
+                page.keyboard.press("Tab")
+            keys.append(button.evaluate("(one) => one.matches(':focus-visible')"))
             page.keyboard.press("Enter")
 
         # Safari gives a button pressed by mouse or finger no focus, so there it may stay with the page
         anywhere = ["start", ""] if browser.browser_type.name == "webkit" else ["start"]
+        keys = []
         for way, go, focused, stays in (("a mouse", button.click, anywhere, True), ("a finger", button.tap, anywhere, True), ("a keyboard", press_key, ["start"], False)):
             page.locator("#start").focus()
             page.keyboard.press("Enter")
@@ -4395,7 +4399,7 @@ def toast_focus(browser):
             page.wait_for_timeout(600)
             found = page.evaluate("[document.activeElement.id, Math.round(scrollY), document.querySelectorAll('.dp-toast').length]")
             check(f"toast focus: after {name} by {way}, the page {'stays where it is' if stays else 'goes back to what had focus'}",
-                  found[0] in focused and (found[1] == 1500 if stays else found[1] < 100) and not found[2], found)
+                  found[0] in focused and (found[1] == 1500 if stays else found[1] < 100) and not found[2], found + keys)
         page.context.close()
 
 
@@ -6865,14 +6869,18 @@ def toast_clear(browser, html):
         await dp.hide(item);
         await next();
         const closed = read();
-        dp.toast('Sample');
+        const kept = dp.toast('Sample');
         await next();
-        document.querySelector('.dp-toasts').remove(); // as a router that swaps the page does
+        document.querySelector('.dp-toasts').remove(); // as a router that swaps the page does: the toast stays
         await next();
-        return [before, open, closed, read()];
+        const swapped = [read(), kept.isConnected];
+        await dp.hide(kept);
+        await next();
+        return [before, open, closed, ...swapped, read()];
     }""")
-    before, opened, closed, removed = found
-    check("focus: the room for a toast is there only while a toast is", opened != before and before == closed == removed, found)
+    before, opened, closed, swapped, is_kept, gone = found
+    check("focus: the room for a toast is there only while a toast is, also when a router swaps the page around it",
+          opened != before and is_kept and swapped == opened and before == closed == gone, found)
     page.context.close()
 
 
