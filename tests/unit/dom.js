@@ -130,10 +130,13 @@ const dashed = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCa
 
 /* One simple selector: tag, #id, .class, [name], [name="value"], [name^="value"], :modal, :popover-open, :not(simple) */
 function matchesCompound(element, compound) {
-    const parts = compound.match(/:not\([^)]*\)|:modal|:popover-open|\[[^\]]+\]|[.#]?[\w-]+|\*/g) ?? [];
+    const parts = compound.match(/:not\([^)]*\)|:disabled|:modal|:popover-open|\[[^\]]+\]|[.#]?[\w-]+|\*/g) ?? [];
     return parts.every((part) => {
         if (part === '*') {
             return true;
+        }
+        if (part === ':disabled') {
+            return element.hasAttribute('disabled');
         }
         if (part === ':modal') {
             return element.modal === true;

@@ -18,7 +18,13 @@ function formPage(...fields) {
         Object.defineProperty(control, 'validity', {
             get: () => ({ valid: isValid(), valueMissing: !isValid() })
         });
-        Object.assign(control, { value: '', willValidate: true, type: control.getAttribute('type') ?? 'text', labels: [] });
+        Object.assign(control, {
+            value: '',
+            willValidate: true,
+            type: control.getAttribute('type') ?? 'text',
+            labels: [],
+            name: control.getAttribute('name') ?? ''
+        });
     }
     form.elements = controls;
     const submit = () => form.dispatchEvent(new Event('submit', { cancelable: true }));

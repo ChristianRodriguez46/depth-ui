@@ -12,6 +12,10 @@ export type FormOptions<Answer = unknown> = {
      * - The message when sending fails, as text or as a function of what send() threw. Our own sentence if left out, or if the function gives no text. The answers always stay.
      */
     failed?: string | ((error: any) => string | null | undefined);
+    /**
+     * - A server's message for each field, as a function of what send() threw: the field's name, and its message or a list whose first text shows.
+     */
+    fieldErrors?: (error: any) => Record<string, string | readonly string[] | null | undefined> | null | undefined;
 };
 /**
  * @template [Answer=unknown] What send() gives back, such as an order.
@@ -19,6 +23,7 @@ export type FormOptions<Answer = unknown> = {
  * @property {(data: FormData) => Promise<Answer>} [send] - Sends the answers, with the pressed button's name and value. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
  * @property {string | ((answer: Answer, data: FormData) => string | null | undefined)} [sent] - The message after sending, as text or as a function of what send() gave back and the FormData it got. 'Sent. Thank you.' if left out, or if the function gives no text.
  * @property {string | ((error: any) => string | null | undefined)} [failed] - The message when sending fails, as text or as a function of what send() threw. Our own sentence if left out, or if the function gives no text. The answers always stay.
+ * @property {(error: any) => Record<string, string | readonly string[] | null | undefined> | null | undefined} [fieldErrors] - A server's message for each field, as a function of what send() threw: the field's name, and its message or a list whose first text shows.
  */
 /**
  * Makes a form check its answers, show each problem next to its field, and
@@ -39,6 +44,12 @@ export type FormOptions<Answer = unknown> = {
  * text, never as HTML. A function that gives undefined, null or an empty string
  * leaves our sentence. One that throws, or gives something other than text, does
  * too, and says so in the console.
+ * With fieldErrors, each message stands at its field like our own, and the first
+ * wrong field gets focus, unless the visitor has moved on meanwhile. The line of
+ * the form shows the words of failed, then a summary when two or more fields are
+ * wrong. A message goes when its answer changes. A name that is no field of the
+ * form shows in that line when another name is one, and stays off the page when
+ * none is. The console names it both times. The state is "error".
  * @template [Answer=unknown] What send() gives back.
  * @param {HTMLFormElement} element - The form to check and send.
  * @param {FormOptions<Answer>} [options] - How it sends, and what it says afterwards.
@@ -53,10 +64,11 @@ export type FormOptions<Answer = unknown> = {
  *         return answer;
  *     },
  *     sent: (answer) => `Order ${answer.number} received.`,
- *     failed: (error) => error.cause?.message // a lost connection has none, so our sentence shows
+ *     failed: (error) => error.cause?.message, // a lost connection has none, so our sentence shows
+ *     fieldErrors: (error) => error.cause?.errors // { quantity: 'Order 1 to 6 at a time.' }
  * })
  */
-export declare function enhanceForm<Answer = unknown>(element: HTMLFormElement, { send, sent, failed }?: FormOptions<Answer>): void;
+export declare function enhanceForm<Answer = unknown>(element: HTMLFormElement, options?: FormOptions<Answer>): void;
 /**
  * Sets up a <form data-dp-form> with the usual options, unless it already is.
  * start() and refresh() use it.

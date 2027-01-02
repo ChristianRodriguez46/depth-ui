@@ -1,0 +1,401 @@
+/* A server's messages at the fields: what fieldErrors gives, and where each
+   word ends up. The browser tests check focus and what is read out. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { setTimeout as wait } from 'node:timers/promises';
+import { build, fakePage } from './dom.js';
+import { enhanceForm } from '../../src/js/form.js';
+
+const OWN_FAILED = 'That did not go through. Your answers are still here, so please try again.';
+
+const field = (name, label, attributes = {}) => [
+    'div',
+    { class: 'dp-field' },
+    ['label', { class: 'dp-field-label' }, label],
+    ['input', { name, ...attributes }]
+];
+const ORDER = [field('name', 'Name'), field('quantity', 'How many')];
+const BOTH = { quantity: 'Order 1 to 6 at a time.', name: 'Tell us whose order it is.' };
+const SUMMARY = '2 answers need a look: Name, How many.';
+
+/** Gives a control what a browser would: a name, a type and its checks. One with data-wrong fails them. */
+function dress(control) {
+    const isValid = () => !control.hasAttribute('data-wrong');
+    Object.defineProperty(control, 'validity', { get: () => ({ valid: isValid(), valueMissing: !isValid() }), configurable: true });
+    Object.assign(control, {
+        value: '',
+        willValidate: true,
+        type: control.getAttribute('type') ?? 'text',
+        labels: [],
+        name: control.getAttribute('name') ?? ''
+    });
+    return control;
+}
+
+/**
+ * A form that sends to a server which answers when the test says so.
+ * @param {import('node:test').TestContext} t
+ * @param {object} [settings]
+ * @param {any[]} [settings.fields] - The trees of the form's content.
+ * @param {object} [settings.options] - More options of enhanceForm().
+ * @param {(page: any) => void} [settings.sending] - What send() does before it waits for the server.
+ */
+function refusingPage(t, { fields = ORDER, options = {}, sending } = {}) {
+    const errors = t.mock.method(console, 'error', () => {});
+    const warnings = t.mock.method(console, 'warn', () => {});
+    const document = fakePage();
+    const form = build(document, ['form', {}, ...fields, ['button', { id: 'send' }, 'Send']]);
+    document.body.append(form);
+    globalThis.FormData = class {};
+    const list = () => document.body.querySelectorAll('input, select, textarea, button').filter((one) => form.contains(one) || one.hasAttribute('form'));
+    list().forEach(dress);
+    Object.defineProperty(form, 'elements', { get: list });
+    form.reset = () => {};
+    const page = { document, form };
+    let answer;
+    enhanceForm(form, {
+        send: () => {
+            sending?.(page);
+            return new Promise((resolve, reject) => (answer = { resolve, reject }));
+        },
+        fieldErrors: (error) => error.cause?.errors,
+        failed: (error) => error.cause?.message,
+        ...options
+    });
+    const find = (selector) => document.body.querySelector(selector);
+    const control = (name) => find(`[name="${name}"]`);
+    const line = (name) => control(name).closest('.dp-field').querySelector('.dp-field-error')?.textContent ?? '';
+    const said = (mock) => mock.mock.calls.map((call) => call.arguments.map(String).join(' '));
+    Object.assign(page, {
+        find,
+        control,
+        line,
+        status: () => find('.dp-form-status').textContent,
+        heard: async () => (await wait(150), document.getElementById('dp-status').textContent),
+        warnings: () => said(warnings),
+        errors: () => said(errors),
+        press: () => form.dispatchEvent(Object.assign(new Event('submit', { cancelable: true }), { submitter: find('#send') })),
+        /** The server refuses: cause is the body of its answer. */
+        refuse: async (cause) => {
+            answer.reject(new Error('Refused', { cause }));
+            await wait(0);
+        },
+        send: async (cause) => {
+            page.press();
+            await page.refuse(cause);
+        },
+        /** What the visitor does to an answer: typing is "input", leaving or choosing is "change". */
+        act: (name, ...events) => events.forEach((type) => heardFrom(control(name), type))
+    });
+    return page;
+}
+
+/** An event of a control, which the fake page does not carry up to the form. */
+function heardFrom(control, type) {
+    const event = new Event(type);
+    Object.defineProperty(event, 'target', { value: control });
+    (control.closest('form') ?? control).dispatchEvent(event);
+}
+
+test('two fields: each gets its message and mark, the line sums up, and the first in page order gets focus', async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: BOTH });
+    assert.deepEqual([page.line('name'), page.line('quantity')], [BOTH.name, BOTH.quantity]);
+    for (const name of ['name', 'quantity']) {
+        const control = page.control(name);
+        assert.equal(control.getAttribute('aria-invalid'), 'true');
+        assert.equal(page.document.getElementById(control.getAttribute('aria-describedby')).textContent, BOTH[name]);
+    }
+    assert.equal(page.status(), SUMMARY);
+    assert.equal(page.document.activeElement, page.control('name'));
+    assert.equal(page.form.dataset.dpState, 'error');
+    assert.equal(await page.heard(), SUMMARY);
+    assert.deepEqual(page.warnings(), []);
+});
+
+test('one field: the line stays empty, focus goes there, and nothing more is read out', async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: { quantity: BOTH.quantity } });
+    assert.deepEqual([page.status(), page.line('quantity'), page.form.dataset.dpState], ['', BOTH.quantity, 'error']);
+    assert.equal(page.document.activeElement, page.control('quantity'));
+    assert.equal(await page.heard(), '');
+});
+
+test('with a text from failed: the text, then the summary for two fields, the text alone for one', async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: BOTH, message: 'Sold out.' });
+    assert.equal(page.status(), `Sold out. ${SUMMARY}`);
+    await page.send({ errors: { quantity: BOTH.quantity }, message: 'Sold out.' });
+    assert.equal(page.status(), 'Sold out.');
+    assert.equal(page.document.activeElement, page.control('quantity'));
+    assert.equal(await page.heard(), 'Sold out.');
+});
+
+test('a text and no fields stays where it is, and nothing usable is our own sentence', async (t) => {
+    const page = refusingPage(t);
+    await page.send({ message: 'Sold out.' });
+    assert.deepEqual([page.status(), page.document.activeElement], ['Sold out.', page.document.body]);
+    for (const errors of [undefined, null, {}, { name: null }, { name: '' }, { name: '  ' }, { name: [] }]) {
+        await page.send({ errors });
+        assert.deepEqual([page.status(), page.line('name'), page.document.activeElement], [OWN_FAILED, '', page.document.body], JSON.stringify(errors));
+    }
+    assert.deepEqual(page.warnings(), []);
+});
+
+test('the first text of a list shows, and HTML goes in as text', async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: { name: ['<b>Taken</b>', 'Too short.'] } });
+    assert.equal(page.line('name'), '<b>Taken</b>');
+    assert.equal(page.control('name').closest('.dp-field').querySelector('.dp-field-error').children.length, 0);
+});
+
+test('the same wrong answer sent twice gives the message again, and it is read out again', async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: { name: BOTH.name } });
+    assert.equal(page.document.activeElement, page.control('name'));
+    for (let round = 0; round < 2; round++) {
+        page.press();
+        assert.equal(page.line('name'), '', 'sending again clears it');
+        await page.refuse({ errors: { name: BOTH.name } });
+        assert.equal(page.line('name'), BOTH.name);
+        assert.equal(await page.heard(), BOTH.name, 'focus does not move, so the message is read out');
+    }
+});
+
+test('a message goes on change, not at the first key, and the summary follows without speaking', async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: BOTH, message: 'Sold out.' });
+    const heard = await page.heard();
+    page.act('quantity', 'input');
+    assert.deepEqual([page.line('quantity'), page.status(), page.form.dataset.dpState], [BOTH.quantity, `Sold out. ${SUMMARY}`, 'error']);
+    page.act('quantity', 'change');
+    assert.deepEqual([page.line('quantity'), page.control('quantity').getAttribute('aria-invalid')], ['', null]);
+    assert.equal(page.status(), 'Sold out. 1 answer needs a look: Name.');
+    page.act('name', 'input', 'change');
+    assert.deepEqual([page.line('name'), page.status(), page.form.dataset.dpState], ['', 'Sold out.', 'error']);
+    assert.equal(await page.heard(), heard);
+});
+
+test('without a text from failed, the summary goes with the fields it counted', async (t) => {
+    const page = refusingPage(t, { fields: [...ORDER, field('phone', 'Phone')] });
+    await page.send({ errors: { ...BOTH, phone: 'Taken.' } });
+    page.act('phone', 'input', 'change');
+    assert.equal(page.status(), SUMMARY);
+    page.act('name', 'input', 'change');
+    assert.equal(page.status(), '1 answer needs a look: How many.');
+    page.act('quantity', 'input', 'change');
+    assert.equal(page.status(), '');
+});
+
+test('sending again clears every message, also on a field readonly by now, and keeps a line send() wrote', async (t) => {
+    let isSecond = false;
+    const page = refusingPage(t, {
+        fields: [...ORDER, field('phone', 'Phone')],
+        sending: ({ find }) => isSecond && (find('[name="phone"]').closest('.dp-field').querySelector('.dp-field-error').textContent = 'From send().')
+    });
+    await page.send({ errors: { ...BOTH, phone: 'Taken.' } });
+    page.control('quantity').willValidate = false; // as a readonly control
+    isSecond = true;
+    page.press();
+    assert.deepEqual([page.line('name'), page.line('quantity'), page.line('phone'), page.status()], ['', '', 'From send().', '']);
+    assert.equal(page.control('quantity').getAttribute('aria-invalid'), null);
+    assert.equal(page.control('quantity').getAttribute('aria-describedby'), null);
+    await page.refuse({});
+    assert.equal(page.line('phone'), 'From send().');
+});
+
+test('a reset takes the messages back', async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: BOTH });
+    page.form.dispatchEvent(new Event('reset', { cancelable: true }));
+    await wait(0);
+    page.act('name', 'input', 'change');
+    assert.deepEqual([page.line('name'), page.line('quantity'), page.status()], ['', '', '']);
+    assert.equal(page.control('quantity').getAttribute('aria-invalid'), null);
+});
+
+test('a visitor who went elsewhere keeps their place, and hears the words', async (t) => {
+    const page = refusingPage(t);
+    page.press();
+    page.control('quantity').focus();
+    await page.refuse({ errors: { name: BOTH.name }, message: 'Sold out.' });
+    assert.equal(page.document.activeElement, page.control('quantity'));
+    assert.equal(await page.heard(), `Sold out. ${BOTH.name}`);
+    page.press();
+    page.control('name').focus();
+    await page.refuse({ errors: BOTH });
+    assert.equal(page.document.activeElement, page.control('name'));
+    assert.equal(await page.heard(), SUMMARY);
+});
+
+test('a field whose answer changed since the press gets no mark and no message', async (t) => {
+    const page = refusingPage(t);
+    page.press();
+    page.act('quantity', 'input');
+    await page.refuse({ errors: BOTH });
+    assert.deepEqual([page.line('name'), page.line('quantity'), page.status()], [BOTH.name, '', '']);
+    assert.equal(page.control('quantity').getAttribute('aria-invalid'), null);
+    page.press();
+    page.act('name', 'input');
+    await page.refuse({ errors: { name: BOTH.name } });
+    assert.deepEqual([page.line('name'), page.status()], ['', OWN_FAILED]);
+});
+
+test('a field drawn again is found, and the text of one gone or disabled goes to the line', async (t) => {
+    const page = refusingPage(t);
+    page.press();
+    const drawn = dress(build(page.document, ['input', { name: 'name' }]));
+    page.control('name').before(drawn);
+    drawn.after();
+    page.form.querySelectorAll('input')[1].remove();
+    page.control('quantity').setAttribute('disabled', '');
+    await page.refuse({ errors: BOTH });
+    assert.equal(page.line('name'), BOTH.name);
+    assert.equal(drawn.getAttribute('aria-invalid'), 'true');
+    assert.equal(page.status(), BOTH.quantity);
+    page.control('quantity').removeAttribute('disabled');
+    page.press();
+    page.control('quantity').closest('.dp-field').remove();
+    await page.refuse({ errors: { quantity: BOTH.quantity } });
+    assert.equal(page.status(), BOTH.quantity);
+    assert.deepEqual(page.warnings(), []);
+});
+
+test('in a dialog closed meanwhile the words wait, and focus is not moved', async (t) => {
+    const page = refusingPage(t);
+    const dialog = build(page.document, ['dialog', { open: '' }]);
+    page.form.before(dialog);
+    dialog.append(page.form);
+    page.press();
+    dialog.removeAttribute('open');
+    await page.refuse({ errors: BOTH });
+    assert.deepEqual([page.line('name'), page.status(), dialog.open], [BOTH.name, SUMMARY, false]);
+    assert.equal(page.document.activeElement, page.document.body);
+});
+
+test('a field outside .dp-field is marked, and its text goes to the line', async (t) => {
+    const page = refusingPage(t, { fields: [...ORDER, ['input', { name: 'code' }]] });
+    await page.send({ errors: { code: 'This code has expired.' } });
+    assert.equal(page.status(), 'This code has expired.');
+    assert.equal(page.control('code').getAttribute('aria-invalid'), 'true');
+    assert.equal(page.document.activeElement, page.control('code'));
+    page.act('code', 'input', 'change');
+    assert.deepEqual([page.status(), page.control('code').getAttribute('aria-invalid')], ['', null]);
+});
+
+test('beside a field, a name that is none gives its text to the line, before the summary', async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: { ...BOTH, coupon: 'This code has expired.' }, message: 'Sold out.' });
+    assert.equal(page.status(), `Sold out. This code has expired. ${SUMMARY}`);
+    assert.equal(page.warnings().length, 1);
+    assert.match(page.warnings()[0], /"coupon".*no such field.*name, quantity/);
+});
+
+test('when no name is a field their text stays off the page, and the console has it', async (t) => {
+    const fields = [
+        ...ORDER,
+        ['input', { name: 'token', type: 'hidden' }],
+        ['input', { name: 'off', disabled: '' }],
+        ['button', { name: 'action' }, 'Draft'],
+        field('', 'By id only', { id: 'only-an-id' })
+    ];
+    const page = refusingPage(t, { fields });
+    const errors = { token: 'a', off: 'b', action: 'c', 'only-an-id': 'd', detail: 'pool exhausted', Name: 'e' };
+    await page.send({ errors });
+    assert.equal(page.status(), OWN_FAILED);
+    assert.equal(page.warnings().length, 1);
+    for (const name of Object.keys(errors)) {
+        assert.ok(page.warnings()[0].includes(`"${name}"`), name);
+    }
+    await page.send({ errors, message: 'Try later.' });
+    assert.equal(page.status(), 'Try later.');
+});
+
+test('a refused radio group is one question: all marked, one message, focus on the chosen one', async (t) => {
+    const choice = (value) => ['input', { type: 'radio', name: 'size', value }];
+    const page = refusingPage(t, { fields: [['fieldset', { class: 'dp-field' }, ['legend', {}, 'Size'], choice('s'), choice('m'), choice('l')]] });
+    const radios = page.form.querySelectorAll('input');
+    radios[1].checked = true;
+    await page.send({ errors: { size: 'Sold out in that size.' } });
+    assert.deepEqual(
+        radios.map((one) => one.getAttribute('aria-invalid')),
+        ['true', 'true', 'true']
+    );
+    assert.equal(page.form.querySelectorAll('.dp-field-error').length, 1);
+    assert.equal(page.status(), '');
+    assert.equal(page.document.activeElement, radios[1]);
+    heardFrom(radios[2], 'change');
+    assert.deepEqual(
+        radios.map((one) => one.getAttribute('aria-invalid')),
+        [null, null, null]
+    );
+});
+
+test('a field outside the form gets its message, and loses it on change', async (t) => {
+    const page = refusingPage(t);
+    const outside = build(page.document, field('phone', 'Phone', { form: 'order' }));
+    page.document.body.append(outside);
+    const phone = dress(outside.querySelector('input'));
+    await page.send({ errors: { phone: 'Taken.' } });
+    assert.equal(page.line('phone'), 'Taken.');
+    assert.equal(page.document.activeElement, phone);
+    phone.dispatchEvent(new Event('change'));
+    assert.equal(page.line('phone'), '');
+});
+
+test('our own check comes first where the answer also fails it, and there is one message', async (t) => {
+    const page = refusingPage(t, { fields: [field('name', 'Name', { 'data-wrong': '' })] });
+    const draft = page.find('#send');
+    draft.formNoValidate = true;
+    draft.setAttribute('data-dp-keep-answers', '');
+    let resets = 0;
+    page.form.reset = () => resets++;
+    await page.send({ errors: { name: 'The server says no.' } });
+    assert.equal(page.line('name'), 'Please fill this in.');
+    assert.equal(resets, 0, 'a draft keeps its answers');
+});
+
+test('a list, another kind of value and a function that throws each say so in the console', async (t) => {
+    const page = refusingPage(t);
+    await page.send({ errors: [{ field: 'name', message: 'x' }] });
+    assert.match(page.warnings().at(-1), /gave an array.*Object\.fromEntries\(list\.map/);
+    await page.send({ errors: 'wrong' });
+    assert.match(page.warnings().at(-1), /gave a string/);
+    await page.send({ errors: { name: 5, quantity: BOTH.quantity } });
+    assert.match(page.warnings().at(-1), /a number for "name"/);
+    assert.deepEqual([page.line('name'), page.line('quantity')], ['', BOTH.quantity]);
+    assert.equal(page.warnings().length, 3);
+    await page.send({ message: { name: 'x' } });
+    assert.match(page.warnings().at(-1), /"failed" .*gave an object.*use fieldErrors/);
+    assert.equal(page.status(), OWN_FAILED);
+});
+
+test('a fieldErrors that throws goes to the console, and failed still has its say', async (t) => {
+    const page = refusingPage(t, {
+        options: {
+            fieldErrors: () => {
+                throw new Error('broken fields');
+            }
+        }
+    });
+    await page.send({ message: 'Sold out.' });
+    assert.equal(page.status(), 'Sold out.');
+    assert.ok(page.errors().some((line) => line.includes('broken fields')));
+});
+
+test('an option that enhanceForm() does not know is named, with the one that was meant', (t) => {
+    const warnings = t.mock.method(console, 'warn', () => {});
+    const document = fakePage();
+    const form = () => {
+        const made = build(document, ['form', {}]);
+        made.elements = [];
+        return made;
+    };
+    const said = () => warnings.mock.calls.map((call) => call.arguments[0]);
+    enhanceForm(form(), { send: async () => {}, sent: 'a', failed: 'b', fieldErrors: () => ({}) });
+    assert.deepEqual(said(), []);
+    enhanceForm(form(), { fieldErors: () => ({}) });
+    assert.equal(said()[0], '[depth-ui] enhanceForm() has no option "fieldErors". Did you mean fieldErrors?');
+    enhanceForm(form(), { onSuccess: () => {} });
+    assert.equal(said()[1], '[depth-ui] enhanceForm() has no option "onSuccess". It has: send, sent, failed, fieldErrors.');
+});

@@ -758,6 +758,173 @@ def form_opens_folds(browser):
     page.context.close()
 
 
+# An order form whose server refuses when the test says so. Names and words are samples.
+ORDER_FORM = """async ([before, after]) => {
+    const dp = await import('/dist/js/depth-ui.js');
+    document.body.innerHTML = `<main><form class="dp-form">${before}
+        <div class="dp-field"><label class="dp-field-label" for="name">Name on the order</label><input class="dp-input" id="name" name="name" value="Sample" required></div>
+        <div class="dp-field"><label class="dp-field-label" for="quantity">How many</label><input class="dp-input" id="quantity" name="quantity" value="9" required></div>
+        ${after}<button type="submit" class="dp-button">Send</button></form></main>`;
+    dp.start({ panel: false });
+    window.sends = 0;
+    dp.enhanceForm(document.querySelector('form'), {
+        send: () => new Promise((resolve, reject) => {
+            window.sends++;
+            window.refuse = (cause) => reject(new Error('Refused', { cause }));
+        }),
+        failed: (error) => error.cause.message,
+        fieldErrors: (error) => error.cause.errors
+    });
+    window.said = [];
+    dp.announce('');
+    new MutationObserver(() => window.said.push(document.getElementById('dp-status').textContent))
+        .observe(document.getElementById('dp-status'), { childList: true });
+}"""
+
+BOTH_WRONG = {"errors": {"quantity": "Order 1 to 6 at a time.", "name": "Tell us whose order it is."}}
+ONE_WRONG = {"errors": {"quantity": "Order 1 to 6 at a time."}}
+BOTH_SUMMARY = "2 answers need a look: Name on the order, How many."
+
+# What a visitor has after an answer
+ANSWERED = """() => { const line = (id) => document.getElementById(id)?.closest('.dp-field').querySelector('.dp-field-error')?.textContent ?? '';
+    return { focus: document.activeElement.id || document.activeElement.localName, name: line('name'), quantity: line('quantity'),
+        form: document.querySelector('.dp-form-status').textContent, state: document.querySelector('form').dataset.dpState,
+        heard: window.said.splice(0).filter((words) => words && words !== 'Sending'), sends: window.sends }; }"""
+
+
+def order_page(browser, before="", after="", **context):
+    page = open_page(browser, SHOP, reduced_motion="reduce", expect_errors=True, **context)
+    page.evaluate(ORDER_FORM, [before, after])
+    page.wait_for_timeout(200)
+    page.evaluate("window.said.length = 0")
+    return page
+
+
+def refuse_order(page, cause):
+    page.wait_for_function("typeof window.refuse === 'function'")
+    page.evaluate("(cause) => { const refuse = window.refuse; window.refuse = undefined; refuse(cause); }", cause)
+    page.wait_for_timeout(300)
+    return page.evaluate(ANSWERED)
+
+
+def send_order(page, cause):
+    page.get_by_role("button", name="Send").click()
+    return refuse_order(page, cause)
+
+
+def form_shows_field_errors(browser):
+    page = order_page(browser)
+    found = send_order(page, BOTH_WRONG)
+    check("form fields: two messages from the server, the summary read once, focus on the first in page order",
+          found == {"focus": "name", "name": "Tell us whose order it is.", "quantity": "Order 1 to 6 at a time.", "form": BOTH_SUMMARY,
+                    "state": "error", "heard": [BOTH_SUMMARY], "sends": 1}, found)
+    described = page.evaluate("document.getElementById(document.getElementById('name').getAttribute('aria-describedby')).textContent")
+    check("form fields: the message is tied to its control", described == "Tell us whose order it is.", described)
+    found = send_order(page, {**BOTH_WRONG, "message": "The oat cookie is sold out."})
+    check("form fields: the general words come before the summary", found["heard"] == [f"The oat cookie is sold out. {BOTH_SUMMARY}"], found)
+    check_axe(page, "form fields: a refused form")
+    found = send_order(page, ONE_WRONG)
+    check("form fields: one message leaves the line empty, moves focus and says nothing more",
+          found["focus"] == "quantity" and found["form"] == "" and found["heard"] == [], found)
+    for turn in ("once", "again"):
+        page.locator("#quantity").press("Enter")
+        found = refuse_order(page, ONE_WRONG)
+        check(f"form fields: the same answer refused {turn} is read out, for focus does not move",
+              found["focus"] == "quantity" and found["quantity"] and found["heard"] == ["Order 1 to 6 at a time."], found)
+    page.context.close()
+
+
+def form_keeps_place_on_late_answer(browser):
+    page = order_page(browser)
+    page.get_by_role("button", name="Send").click()
+    page.locator("#quantity").focus()
+    found = refuse_order(page, {"errors": {"name": "Tell us whose order it is."}, "message": "Sold out."})
+    check("form fields: a visitor who went elsewhere keeps their place and hears the words",
+          found["focus"] == "quantity" and found["heard"] == ["Sold out. Tell us whose order it is."], found)
+    page.get_by_role("button", name="Send").click()
+    page.locator("#quantity").fill("2")
+    found = refuse_order(page, BOTH_WRONG)
+    check("form fields: an answer changed since the press gets no message", found["quantity"] == "" and found["name"] and found["focus"] == "quantity", found)
+    page.context.close()
+
+    page = order_page(browser)
+    page.evaluate("""() => { const form = document.querySelector('form');
+        const dialog = Object.assign(document.createElement('dialog'), { className: 'dp-dialog' });
+        form.replaceWith(dialog); dialog.append(form); dialog.showModal(); }""")
+    page.get_by_role("button", name="Send").click()
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+    before = page.evaluate("document.activeElement.localName")
+    found = refuse_order(page, BOTH_WRONG)
+    is_open = page.evaluate("document.querySelector('dialog').open")
+    check("form fields: a dialog closed meanwhile stays closed, focus stays, and the words wait in it",
+          not is_open and found["focus"] == before and found["form"] == BOTH_SUMMARY and found["name"], (is_open, before, found))
+    page.context.close()
+
+
+def form_field_errors_go_on_change(browser):
+    for how in ("a click", "Enter", "a tap"):
+        page = order_page(browser, **({"has_touch": True} if how == "a tap" else {}))
+        send_order(page, BOTH_WRONG)
+        quantity = page.locator("#quantity")
+        quantity.fill("")
+        quantity.press_sequentially("2")
+        typing = page.evaluate(ANSWERED)
+        check(f"form fields: the message stays while the answer is typed, before {how}", typing["quantity"] == "Order 1 to 6 at a time.", typing)
+        send = page.get_by_role("button", name="Send")
+        if how == "Enter":
+            quantity.press("Enter")
+        elif how == "a tap":
+            send.tap()
+        else:
+            send.click()
+        page.wait_for_timeout(200)
+        found = page.evaluate(ANSWERED)
+        check(f"form fields: {how} right after fixing a field sends once, with the old messages gone",
+              found["sends"] == 2 and found["quantity"] == "" and found["name"] == "" and found["form"] == "", found)
+        page.context.close()
+
+    page = order_page(browser, after='<button type="button" class="dp-button" id="other" onclick="window.pressed = true">Other</button>')
+    send_order(page, BOTH_WRONG)
+    page.locator("#name").fill("Sample Robin")
+    page.locator("#other").click()
+    page.wait_for_timeout(100)
+    found = page.evaluate(ANSWERED)
+    check("form fields: a press that takes focus away reaches its button, and then the message goes",
+          page.evaluate("window.pressed === true") and found["name"] == "" and found["form"] == "1 answer needs a look: How many.", found)
+    page.locator("#quantity").focus()
+    page.keyboard.type("1")
+    page.keyboard.press("Tab")
+    found = page.evaluate(ANSWERED)
+    check("form fields: Tab away from a fixed field takes its message and the summary", found["quantity"] == "" and found["form"] == "", found)
+    page.context.close()
+
+
+def form_field_errors_reach_every_kind(browser):
+    choices = "".join(f'<label class="dp-choice"><input type="radio" name="size" value="{value}" {"checked" if value == "Large" else ""}><span>{value}</span></label>'
+                      for value in ("Small", "Large"))
+    group = f'<fieldset class="dp-field"><legend>Size</legend><div class="dp-choices">{choices}</div></fieldset>'
+    page = order_page(browser, before=sample_fold(group))
+    found = send_order(page, {"errors": {"size": "Sold out in that size."}})
+    seen = page.evaluate("""() => [document.activeElement.value, document.querySelector('details').open, document.activeElement.checkVisibility(),
+        document.querySelectorAll('[aria-invalid]').length, document.querySelector('fieldset .dp-field-error').textContent]""")
+    check("form fields: a refused radio group in a closed fold opens, is marked once and focuses the chosen one",
+          seen == ["Large", True, True, 2, "Sold out in that size."] and found["form"] == "", (seen, found))
+    page.get_by_role("radio", name="Small").check()
+    left = page.evaluate("[document.querySelectorAll('[aria-invalid]').length, document.querySelector('fieldset .dp-field-error').textContent]")
+    check("form fields: choosing another one takes the group's message away", left == [0, ""], left)
+    page.context.close()
+
+    word = "Cardamom" * 12
+    page = open_page(browser, SHOP, 320, reduced_motion="reduce", expect_errors=True)
+    page.evaluate(ORDER_FORM, ["", ""])
+    found = send_order(page, {"errors": {"name": f"<b>{word}</b>"}, "message": word})
+    wide = page.evaluate("[document.documentElement.scrollWidth, innerWidth, document.querySelectorAll('.dp-field-error b').length]")
+    check("form fields: a server's long word with HTML is text, and does not widen the page",
+          found["name"] == f"<b>{word}</b>" and wide[0] <= wide[1] and wide[2] == 0, (found, wide))
+    page.context.close()
+
+
 def form_keeps_a_draft(browser):
     page = open_page(browser, SHOP, 375, 500, reduced_motion="reduce")
     page.evaluate("""async () => {
@@ -870,6 +1037,10 @@ def forms(browser):
     form_follows_outside_field(browser)
     form_opens_folds(browser)
     form_wraps_long_message(browser)
+    form_shows_field_errors(browser)
+    form_keeps_place_on_late_answer(browser)
+    form_field_errors_go_on_change(browser)
+    form_field_errors_reach_every_kind(browser)
     form_keeps_a_draft(browser)
 
     # A wrong field that can't be seen (a closed fold, a hidden panel) is skipped for focus

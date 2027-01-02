@@ -52,3 +52,10 @@ dp.enhanceForm(orderForm, {
     // @ts-expect-error: the answer has no such field
     sent: (answer) => answer.total
 });
+
+// A server's message for each field: text, or a list whose first text shows
+dp.enhanceForm(orderForm, { send: async () => {}, fieldErrors: (error) => error.cause?.errors });
+dp.enhanceForm(orderForm, { send: async () => {}, fieldErrors: () => ({ quantity: 'Order 1 to 6 at a time.', name: ['Taken.'] }) });
+dp.enhanceForm(orderForm, { send: async () => {}, fieldErrors: () => null });
+// @ts-expect-error: a message is text, not a number
+dp.enhanceForm(orderForm, { send: async () => {}, fieldErrors: () => ({ quantity: 6 }) });

@@ -4,13 +4,30 @@
      dp.enhanceForm(element, { send: async (data) => { ... }, sent: 'Thanks. We will write back.' });
 
    "sent" and "failed" are text, or a function that picks it from the server's answer.
+   "fieldErrors" picks a server's message for each field from it.
    A submit button with data-dp-keep-answers, such as Save draft, leaves the form filled in.
 
    Without "send" the form goes to its own action the normal way, after the
    same checks. <form data-dp-form> gets that from start() and refresh()
    without any script of yours. Own wording: data-dp-missing and data-dp-wrong
    on a control. */
+import { kindOf, warnUnknownOptions } from './dev-messages.js';
 import { describeField, findControls, findField, findOwn, giveId, setDescribed } from './field-parts.js';
+import {
+    composeLine,
+    failsOwnCheck,
+    findChosen,
+    findRefusal,
+    forgetServerMessage,
+    isChoice,
+    isWrong,
+    listFields,
+    noteRefusal,
+    readFieldErrors,
+    readServerMessage,
+    takeBackRefusal
+} from './server-messages.js';
+import { afterPress, watchMouse } from './after-press.js';
 import { announce } from './status.js';
 
 /** @typedef {import('./field-parts.js').Control} Control */
@@ -24,27 +41,17 @@ const OWN_WORDS = {
     failed: 'That did not go through. Your answers are still here, so please try again.'
 };
 
-/** @param {unknown} value @returns {string} What a value is, such as "a number". */
-function kindOf(value) {
-    if (Array.isArray(value)) {
-        return 'an array';
-    }
-    if (value instanceof Promise) {
-        return 'a promise';
-    }
-    return typeof value === 'object' ? 'an object' : `a ${typeof value}`;
-}
-
 /**
  * The words a form shows after sending, or after failing to.
  * @param {'sent' | 'failed'} name - The option they come from.
  * @param {unknown} option - What the site set: text, a function that gives it, or nothing.
+ * @param {string} ownWords - Ours, for a site that has none.
  * @param {...unknown} given - What the function gets.
- * @returns {string} The site's words, or our own sentence where it has none to give.
+ * @returns {string} The site's words, or ownWords where it has none to give.
  */
-function pickWords(name, option, ...given) {
+function pickWords(name, option, ownWords, ...given) {
     if (option === undefined) {
-        return OWN_WORDS[name];
+        return ownWords;
     }
     if (typeof option !== 'function') {
         return /** @type {string} */ (option);
@@ -56,12 +63,13 @@ function pickWords(name, option, ...given) {
         }
         // Nothing, or an empty string, is how a site says it has no words for this one
         if (words !== undefined && words !== null && typeof words !== 'string') {
-            console.warn(`[depth-ui] The "${name}" function of enhanceForm() gave ${kindOf(words)}, not text, so the form uses its own words.`);
+            const forFields = name === 'failed' && typeof words === 'object' ? ' For messages at the fields, use fieldErrors.' : '';
+            console.warn(`[depth-ui] The "${name}" function of enhanceForm() gave ${kindOf(words)}, not text, so the form uses its own words.${forFields}`);
         }
     } catch (error) {
         console.error(`[depth-ui] The "${name}" function of enhanceForm() failed, so the form uses its own words.`, error);
     }
-    return OWN_WORDS[name];
+    return ownWords;
 }
 
 /**
@@ -72,10 +80,10 @@ function pickWords(name, option, ...given) {
 const controlsOf = (form) =>
     /** @type {Control[]} */ ([...form.elements]).filter((control) => control.willValidate && !['submit', 'image'].includes(control.type));
 
-/** @param {Control} control @returns {string} The message, or '' when the answer is fine. */
+/** @param {Control} control @returns {string} The message, ours before the server's, or '' when the answer is fine. */
 function problem(control) {
-    if (control.validity.valid) {
-        return '';
+    if (!failsOwnCheck(control)) {
+        return readServerMessage(control);
     }
     // In a group of choices any of them may carry the wording
     const field = findField(control);
@@ -117,11 +125,6 @@ function summary(wrong) {
     const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ');
     return { count: names.length, text: `${names.length} ${names.length === 1 ? 'answer needs' : 'answers need'} a look: ${shown}.` };
 }
-
-/** @param {Control} control @returns {boolean} */
-const isWrong = (control) => control.willValidate && !control.validity.valid;
-/** @param {Control} control @returns {boolean} A radio button or checkbox. */
-const isChoice = (control) => control.type === 'radio' || control.type === 'checkbox';
 
 /**
  * Opens what keeps a control out of sight: every closed fold around it, and the
@@ -193,11 +196,16 @@ function check(control) {
     const message = problem(control);
     const field = findField(control);
     if (!field) {
+        // A server's word marks it too, though it has no line to say it
+        if (readServerMessage(control)) {
+            control.setAttribute('aria-invalid', 'true');
+        }
         return message;
     }
     const controls = /** @type {Control[]} */ (findControls(field));
     const line = findErrorLine(field);
-    const wrong = controls.find(isWrong);
+    // One message at a time, and our own comes first
+    const wrong = controls.find(failsOwnCheck) ?? controls.find(isWrong);
     line.textContent = wrong ? problem(wrong) : '';
     const marked = markWrong(field, controls);
     // A group points to its message itself; otherwise each wrong control does
@@ -224,12 +232,66 @@ function clearProblems(form) {
     }
 }
 
+/** @param {HTMLFormElement} form Takes the server's messages off, and leaves any line the site wrote over one. */
+function takeBackServerMessages(form) {
+    for (const { control, text } of takeBackRefusal(form)) {
+        const field = findField(control);
+        if (field && findOwn(field, '.dp-field-error')[0]?.textContent === text) {
+            check(control);
+        }
+    }
+}
+
+/**
+ * @param {Element} form
+ * @param {Element | null} pressedAt - What had focus when the form was sent.
+ * @param {Element | undefined} button - The button that shows as busy.
+ * @returns {boolean} Is the visitor still where they pressed, in a form still open to them?
+ */
+function isStillWaiting(form, pressedAt, button) {
+    const focused = document.activeElement;
+    // Focus falls to the page when what had it is drawn anew
+    const isThere = focused === pressedAt || focused === button || (pressedAt?.isConnected === false && focused === document.body);
+    return isThere && !form.closest('dialog:not([open])');
+}
+
+/**
+ * Writes the server's messages at their fields and the form's line, and takes
+ * a visitor who still waits to the first wrong field.
+ * @param {Element} status - The form's line.
+ * @param {import('./server-messages.js').Refusal} refusal
+ * @param {boolean} isWaiting - Is the visitor still where they pressed?
+ * @returns {string} What to read out: the line, and the message of a lone field that focus didn't reach.
+ */
+function showRefusal(status, refusal, isWaiting) {
+    const { marked } = refusal;
+    marked.forEach(check);
+    // Nothing marked and nothing to say would leave a failed send without a word
+    const ownWords = marked.length ? '' : OWN_WORDS.failed;
+    refusal.hasSummary = summary(marked.filter(isWrong)).count > 1;
+    refusal.written = composeLine(refusal, summary) || ownWords;
+    status.textContent = refusal.written;
+    const wrong = marked.filter(isWrong);
+    let first = wrong[0];
+    let hasArrived = false;
+    if (first && isWaiting) {
+        first = findChosen(reachFirst(wrong), wrong);
+        const before = document.activeElement;
+        first.focus();
+        hasArrived = before !== first && document.activeElement === first;
+    }
+    // Focus reads a field's message with it, so it is only said when focus didn't just get there
+    const isUnheard = !hasArrived && summary(wrong).count === 1 && findField(first);
+    return [refusal.written, isUnheard ? problem(first) : ''].filter(Boolean).join(' ');
+}
+
 /**
  * @template [Answer=unknown] What send() gives back, such as an order.
  * @typedef {object} FormOptions
  * @property {(data: FormData) => Promise<Answer>} [send] - Sends the answers, with the pressed button's name and value. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
  * @property {string | ((answer: Answer, data: FormData) => string | null | undefined)} [sent] - The message after sending, as text or as a function of what send() gave back and the FormData it got. 'Sent. Thank you.' if left out, or if the function gives no text.
  * @property {string | ((error: any) => string | null | undefined)} [failed] - The message when sending fails, as text or as a function of what send() threw. Our own sentence if left out, or if the function gives no text. The answers always stay.
+ * @property {(error: any) => Record<string, string | readonly string[] | null | undefined> | null | undefined} [fieldErrors] - A server's message for each field, as a function of what send() threw: the field's name, and its message or a list whose first text shows.
  */
 
 /**
@@ -251,6 +313,12 @@ function clearProblems(form) {
  * text, never as HTML. A function that gives undefined, null or an empty string
  * leaves our sentence. One that throws, or gives something other than text, does
  * too, and says so in the console.
+ * With fieldErrors, each message stands at its field like our own, and the first
+ * wrong field gets focus, unless the visitor has moved on meanwhile. The line of
+ * the form shows the words of failed, then a summary when two or more fields are
+ * wrong. A message goes when its answer changes. A name that is no field of the
+ * form shows in that line when another name is one, and stays off the page when
+ * none is. The console names it both times. The state is "error".
  * @template [Answer=unknown] What send() gives back.
  * @param {HTMLFormElement} element - The form to check and send.
  * @param {FormOptions<Answer>} [options] - How it sends, and what it says afterwards.
@@ -265,16 +333,19 @@ function clearProblems(form) {
  *         return answer;
  *     },
  *     sent: (answer) => `Order ${answer.number} received.`,
- *     failed: (error) => error.cause?.message // a lost connection has none, so our sentence shows
+ *     failed: (error) => error.cause?.message, // a lost connection has none, so our sentence shows
+ *     fieldErrors: (error) => error.cause?.errors // { quantity: 'Order 1 to 6 at a time.' }
  * })
  */
-export function enhanceForm(element, { send, sent, failed } = {}) {
+export function enhanceForm(element, options = {}) {
+    const { send, sent, failed, fieldErrors } = options;
     if (!(element instanceof Element) || element.localName !== 'form') {
         const kind = element === null ? 'null' : element instanceof Element ? `<${element.localName}>` : typeof element;
         throw new TypeError(`[depth-ui] enhanceForm() needs a <form>, and got ${kind}.`);
     }
+    warnUnknownOptions('enhanceForm', options, ['send', 'sent', 'failed', 'fieldErrors']);
     const already = forms.has(element);
-    forms.set(element, { send, sent, failed });
+    forms.set(element, { send, sent, failed, fieldErrors });
     if (already) {
         return;
     }
@@ -289,18 +360,24 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
 
     // After the first try, a message goes as soon as its answer is right
     let showsKeptWords = false; // the words are about answers still in the form, and a change makes them untrue
-    let hasChanged = false; // an answer, since the last send began
+    const changedNames = new Set(); // of the answers given since the last send began
     const followAnswer = (event) => {
-        hasChanged = true;
+        const target = /** @type {Control} */ (event.target);
+        changedNames.add(target.name);
         // "Draft saved." beside words that were never saved would mislead
         if (showsKeptWords && element.dataset.dpState === 'sent') {
             status.textContent = '';
             delete element.dataset.dpState;
         }
-        const target = /** @type {Control} */ (event.target);
         const field = findField(target);
         if (field && findOwn(field, '.dp-field-error')[0]?.textContent) {
             check(target);
+        }
+        // The summary follows the fields the server named, unless the line has other words by now
+        const refusal = findRefusal(element);
+        if (refusal?.marked.length && status.textContent === refusal.written) {
+            refusal.written = composeLine(refusal, summary);
+            status.textContent = refusal.written;
         }
         if (element.dataset.dpState !== 'invalid') {
             return;
@@ -315,19 +392,30 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
             status.textContent = summary(wrong).text; // kept true as answers get fixed, without speaking each time
         }
     };
-    element.addEventListener('input', followAnswer);
-    // A control outside the form, with form="id", is heard on its own: its input never reaches the form
-    const followOutside = () => {
-        for (const control of element.elements) {
-            if (!element.contains(control)) {
-                control.addEventListener('input', followAnswer); // added again, the browser still keeps one
-            }
+    // A server's message stays while its answer is typed anew, and goes once it has changed
+    const followChange = (event) => {
+        const target = /** @type {Control} */ (event.target);
+        changedNames.add(target.name);
+        if (readServerMessage(target)) {
+            afterPress(target, () => {
+                forgetServerMessage(target).forEach(check);
+                followAnswer({ target });
+            });
         }
     };
+    watchMouse(element.ownerDocument);
+    const listenTo = (control) => {
+        control.addEventListener('input', followAnswer); // added again, the browser still keeps one
+        control.addEventListener('change', followChange);
+    };
+    listenTo(element);
+    // A control outside the form, with form="id", is heard on its own: its events never reach the form
+    const followOutside = () => [...element.elements].filter((control) => !element.contains(control)).forEach(listenTo);
 
     const isSending = () => element.dataset.dpState === 'sending';
     /** Takes back what a failed try left */
     const startOver = () => {
+        takeBackServerMessages(element);
         clearProblems(element);
         status.textContent = '';
         delete element.dataset.dpState;
@@ -347,6 +435,7 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
             event.preventDefault();
             return;
         }
+        takeBackServerMessages(element);
         status.textContent = '';
         // A button with formnovalidate, such as Save draft, asks for no checks
         const pressed = /** @type {HTMLButtonElement | null} */ (event.submitter);
@@ -380,23 +469,24 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
             first.focus();
             return;
         }
-        const { send, sent, failed } = forms.get(element);
+        const { send, sent, failed, fieldErrors } = forms.get(element);
         if (!send) {
             return;
         }
         event.preventDefault();
+        const pressedAt = /** @type {Element | null} */ (document.activeElement);
         element.dataset.dpState = 'sending';
         // A script's requestSubmit() presses none, so the first one stands in. A form may have none at all.
         const button = pressed ?? [...element.elements].find((one) => /** @type {HTMLButtonElement} */ (one).type === 'submit');
         button?.setAttribute('data-dp-busy', '');
         button?.setAttribute('aria-disabled', 'true');
         announce('Sending');
-        if (keepsAnswers) {
-            followOutside(); // a change out there makes the words untrue too
-        }
-        hasChanged = false;
+        followOutside(); // a change out there counts too
+        changedNames.clear();
+        const namesAtPress = new Set(listFields(element).keys()); // before send() may disable them
         let state = 'sent';
         let words = '';
+        let refusal;
         // It stays 'sending' until the site's own functions are done, so a reset() in one
         // clears no words, and a requestSubmit() in one doesn't send again
         try {
@@ -405,23 +495,30 @@ export function enhanceForm(element, { send, sent, failed } = {}) {
             if (!keepsAnswers) {
                 element.reset();
             }
-            words = pickWords('sent', sent, answer, data);
+            words = pickWords('sent', sent, OWN_WORDS.sent, answer, data);
         } catch (error) {
             console.error('[depth-ui] Sending the form failed.', error);
             state = 'error';
-            words = pickWords('failed', failed, error);
+            // With fieldErrors, our sentence waits until the fields are known to have nothing either
+            const general = pickWords('failed', failed, fieldErrors ? '' : OWN_WORDS.failed, error);
+            refusal = fieldErrors && noteRefusal(element, readFieldErrors(fieldErrors, error), { namesAtPress, changedNames, general });
+            words = fieldErrors ? general || OWN_WORDS.failed : general;
         }
         showsKeptWords = keepsAnswers && state === 'sent';
-        if (showsKeptWords && hasChanged) {
+        if (showsKeptWords && changedNames.size) {
             // Someone typed on while the draft was sent: the words are read out, but don't stay beside newer answers
             delete element.dataset.dpState;
         } else {
             element.dataset.dpState = state;
-            status.textContent = words;
+            status.textContent = refusal ? '' : words;
         }
         element.querySelectorAll('.dp-field').forEach(describeField); // send() may have shown an error of its own
         button?.removeAttribute('data-dp-busy');
         button?.removeAttribute('aria-disabled');
+        if (refusal) {
+            followOutside(); // a framework may have drawn new ones
+            words = showRefusal(status, refusal, isStillWaiting(element, pressedAt, button));
+        }
         announce(words);
     });
 }

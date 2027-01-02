@@ -1,4 +1,5 @@
 export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+export declare const NON_ANSWER_TYPES: string[];
 /** @param {Element} element @returns {HTMLElement | null} The field an element belongs to. */
 export declare const findField: (element: Element) => HTMLElement | null;
 /**

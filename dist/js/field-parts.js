@@ -1,10 +1,10 @@
 /* What belongs to a field and what describes its controls. Internal: shared by
-   form.js and field.js. */
+   form.js, server-messages.js and field.js. */
 
 /** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} Control */
 
 const DESCRIBING = '.dp-input-group-text, .dp-field-hint, .dp-field-count, .dp-field-error';
-const NON_ANSWER_TYPES = ['hidden', 'button', 'submit', 'reset', 'image'];
+export const NON_ANSWER_TYPES = ['hidden', 'button', 'submit', 'reset', 'image'];
 /* A popover or dialog written inside a field has words for its own controls */
 const ASIDES = '[popover], dialog';
 /* The ids made here, which a copied row brings along */
