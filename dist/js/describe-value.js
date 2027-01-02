@@ -25,3 +25,13 @@ export function describeValue(value, { withArticle = false, listAs = withArticle
     }
     return typeof value === 'object' ? 'an object' : `a ${typeof value}`;
 }
+
+/** @param {unknown} value @returns {boolean} An object of names and values, such as parsed JSON. */
+export function isPlainObject(value) {
+    if (value === null || typeof value !== 'object') {
+        return false;
+    }
+    // its prototype is Object's, also when it comes from another frame, or none
+    const parent = Object.getPrototypeOf(value);
+    return parent === null || Object.getPrototypeOf(parent) === null;
+}

@@ -2,7 +2,7 @@
    record of which control each is about. The browser calls a refused control
    valid, so this record is what says it is wrong. Internal: used by form.js,
    which writes the messages. */
-import { describeValue } from './describe-value.js';
+import { describeValue, isPlainObject } from './describe-value.js';
 import { findField, NON_ANSWER_TYPES } from './field-parts.js';
 
 /** @typedef {import('./field-parts.js').Control} Control */
@@ -106,16 +106,6 @@ const isText = (value) => typeof value === 'string' && Boolean(value.trim());
 
 /** @param {unknown} value @returns {boolean} How a server says a field has nothing wrong. */
 const isNothing = (value) => value === undefined || value === null || (typeof value === 'string' && !value.trim()) || (Array.isArray(value) && !value.length);
-
-/** @param {unknown} value @returns {boolean} An object of names and values, such as parsed JSON. */
-function isPlainObject(value) {
-    if (typeof value !== 'object') {
-        return false;
-    }
-    // its prototype is Object's, also when it comes from another frame, or none
-    const parent = Object.getPrototypeOf(value);
-    return parent === null || Object.getPrototypeOf(parent) === null;
-}
 
 /** @param {unknown} given - What fieldErrors gave. @returns {Map<string, string>} Its usable messages by name. */
 function readMessages(given) {

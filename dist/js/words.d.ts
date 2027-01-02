@@ -153,7 +153,7 @@ export type Words = {
      */
     wrong?: string | ((control: import('./field-parts.js').Control) => string);
     /**
-     * - '3 answers need a look: Name, Phone, Size.' count is all that are wrong, names holds the first three.
+     * - '3 answers need a look: Name, Phone, Size.' count is all that are wrong, names holds the first three. The count follows down to 1, as each answer is put right.
      */
     answersLeft?: string | ((count: number, names: string[]) => string);
     /**
@@ -255,7 +255,7 @@ export type Words = {
  * @property {string | (() => string)} [thisPart] - 'this part', the name of a load without one.
  * @property {string | ((control: import('./field-parts.js').Control) => string)} [missing] - 'Please fill this in.' data-dp-missing on the element wins.
  * @property {string | ((control: import('./field-parts.js').Control) => string)} [wrong] - A wrong answer. Without it, the browser's own message, in the visitor's language. data-dp-wrong and setCustomValidity() win.
- * @property {string | ((count: number, names: string[]) => string)} [answersLeft] - '3 answers need a look: Name, Phone, Size.' count is all that are wrong, names holds the first three.
+ * @property {string | ((count: number, names: string[]) => string)} [answersLeft] - '3 answers need a look: Name, Phone, Size.' count is all that are wrong, names holds the first three. The count follows down to 1, as each answer is put right.
  * @property {string | (() => string)} [aQuestion] - 'a question', for a field without a name in answersLeft.
  * @property {string | (() => string)} [sending] - 'Sending'.
  * @property {string | ((answer: any, data: FormData) => string)} [sent] - 'Sent. Thank you.' The sent option of enhanceForm() wins.
@@ -280,15 +280,16 @@ export type Words = {
  * What stands on an element (data-dp-missing, data-dp-wrong) or in a
  * function's options (sent and failed of enhanceForm(), title of the panel)
  * wins over these words. Calls add up: a second call changes only the words it
- * names. undefined, null or an empty string gives a word back its English. A
- * function that throws, or gives something other than text, says so in the
+ * names. undefined, null or an empty string gives a word back its English, and
+ * setWords(null) gives all of them back. A function that throws, or gives something other than text, says so in the
  * console, and the English is used. A name there is no word for is named in the
  * console. The words go in as text, never as HTML.
  *
  * on, off, done and problem are also written by CSS, so this sets
  * --dp-switch-on-label, --dp-switch-off-label, --dp-steps-done-label and
  * --dp-steps-error-label on <html>, the last two with ': ' after the word. A
- * value set on the steps or switches themselves still wins.
+ * value set on the steps or switches themselves still wins. A word given back
+ * its English takes off only what this function wrote.
  *
  * After dp.start(), what is said later uses the new words, and switches and
  * steps change at once. Toasts on screen keep their words. The panel is built
@@ -296,10 +297,13 @@ export type Words = {
  *
  * Your words don't change the language of the page: once they are in another
  * one, say so in the lang attribute of <html>.
- * @param {Words} words - Only the words you change.
+ * @param {Words | null} words - Only the words you change, as a plain object,
+ *   such as one from JSON. null goes back to English for all of them.
  * @returns {void}
- * @throws {TypeError} When words is not an object.
+ * @throws {TypeError} When words is neither null nor a plain object: a promise
+ *   (await it first), an array, a Map or an instance of a class.
  * @example dp.setWords({ close: 'Cerrar', loading: (name) => `Cargando ${name}` }); dp.start();
  * @example dp.setWords({ close: '' }) // 'Close' again
+ * @example dp.setWords(null) // everything in English again
  */
-export declare function setWords(words: Words): void;
+export declare function setWords(words: Words | null): void;

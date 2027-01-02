@@ -10853,6 +10853,21 @@ def words_in_css(browser):
     }""")
     check("words: a value on the steps wins, and an empty word gives the English back",
           found[0] == '"✓" / "‹nearer›"' and found[1] == '"On"' and found[2] == '--dp-steps-done-label: "‹site›: ";', found)
+    found = page.evaluate("""async () => {
+        const dp = await import('/dist/js/depth-ui.js');
+        const { style } = document.documentElement;
+        dp.setWords(null);
+        style.setProperty('--dp-switch-on-label', '"‹own›"');
+        dp.setWords({ on: '' });
+        dp.setWords(null);
+        const kept = getComputedStyle(document.querySelector('.dp-switch'), '::after').content;
+        // what the library writes it takes off again, and what the site writes over it stays
+        dp.setWords({ on: 'Sí', off: 'No' });
+        style.setProperty('--dp-switch-off-label', '"‹later›"');
+        dp.setWords(null);
+        return [kept, style.getPropertyValue('--dp-switch-on-label'), style.getPropertyValue('--dp-switch-off-label')];
+    }""")
+    check("words: only what the library wrote on <html> is taken off again", found == ['"‹own›"', "", '"‹later›"'], found)
     check("words in CSS: no warning and no error", not page.warnings and not page.problems, (page.warnings, page.problems))
     page.context.close()
 

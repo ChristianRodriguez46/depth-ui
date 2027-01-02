@@ -100,6 +100,7 @@ dp.setWords({
     on: 'Sí',
     panel: { title: 'Accesibilidad y colores', device: (setting) => (setting === 'look' ? 'Como mi aparato' : 'Como mi dispositivo') }
 });
+dp.setWords(null);
 // @ts-expect-error there is no such word
 dp.setWords({ clsoe: 'Cerrar' });
 // @ts-expect-error CSS writes this one, so it is text only
