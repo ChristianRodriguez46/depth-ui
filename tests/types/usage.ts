@@ -57,5 +57,12 @@ dp.enhanceForm(orderForm, {
 dp.enhanceForm(orderForm, { send: async () => {}, fieldErrors: (error) => error.cause?.errors });
 dp.enhanceForm(orderForm, { send: async () => {}, fieldErrors: () => ({ quantity: 'Order 1 to 6 at a time.', name: ['Taken.'] }) });
 dp.enhanceForm(orderForm, { send: async () => {}, fieldErrors: () => null });
+// An interface names the fields, and has no index signature
+interface OrderErrors {
+    quantity?: string;
+    name?: string[];
+}
+declare const readOrderErrors: (error: unknown) => OrderErrors | undefined;
+dp.enhanceForm(orderForm, { send: async () => {}, fieldErrors: readOrderErrors });
 // @ts-expect-error: a message is text, not a number
 dp.enhanceForm(orderForm, { send: async () => {}, fieldErrors: () => ({ quantity: 6 }) });

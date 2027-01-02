@@ -1,5 +1,7 @@
 export type Control = import('./field-parts.js').Control;
-export type FormOptions<Answer = unknown> = {
+export type FormOptions<Answer = unknown, Errors extends {
+    [Name in keyof Errors]: string | readonly string[] | null | undefined;
+} = any> = {
     /**
      * - Sends the answers, with the pressed button's name and value. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
      */
@@ -15,15 +17,16 @@ export type FormOptions<Answer = unknown> = {
     /**
      * - A server's message for each field, as a function of what send() threw: the field's name, and its message or a list whose first text shows.
      */
-    fieldErrors?: (error: any) => Record<string, string | readonly string[] | null | undefined> | null | undefined;
+    fieldErrors?: (error: any) => Errors | null | undefined;
 };
 /**
  * @template [Answer=unknown] What send() gives back, such as an order.
+ * @template {{ [Name in keyof Errors]: string | readonly string[] | null | undefined }} [Errors=any] The messages by name, as a type or an interface.
  * @typedef {object} FormOptions
  * @property {(data: FormData) => Promise<Answer>} [send] - Sends the answers, with the pressed button's name and value. Throw or reject when sending fails. Without it, the form goes to its own action after the checks.
  * @property {string | ((answer: Answer, data: FormData) => string | null | undefined)} [sent] - The message after sending, as text or as a function of what send() gave back and the FormData it got. 'Sent. Thank you.' if left out, or if the function gives no text.
  * @property {string | ((error: any) => string | null | undefined)} [failed] - The message when sending fails, as text or as a function of what send() threw. Our own sentence if left out, or if the function gives no text. The answers always stay.
- * @property {(error: any) => Record<string, string | readonly string[] | null | undefined> | null | undefined} [fieldErrors] - A server's message for each field, as a function of what send() threw: the field's name, and its message or a list whose first text shows.
+ * @property {(error: any) => Errors | null | undefined} [fieldErrors] - A server's message for each field, as a function of what send() threw: the field's name, and its message or a list whose first text shows.
  */
 /**
  * Makes a form check its answers, show each problem next to its field, and
@@ -51,8 +54,9 @@ export type FormOptions<Answer = unknown> = {
  * form shows in that line when another name is one, and stays off the page when
  * none is. The console names it both times. The state is "error".
  * @template [Answer=unknown] What send() gives back.
+ * @template {{ [Name in keyof Errors]: string | readonly string[] | null | undefined }} [Errors=any] What fieldErrors gives.
  * @param {HTMLFormElement} element - The form to check and send.
- * @param {FormOptions<Answer>} [options] - How it sends, and what it says afterwards.
+ * @param {FormOptions<Answer, Errors>} [options] - How it sends, and what it says afterwards.
  * @returns {void}
  * @throws {TypeError} When element is not a form.
  * @example
@@ -68,7 +72,9 @@ export type FormOptions<Answer = unknown> = {
  *     fieldErrors: (error) => error.cause?.errors // { quantity: 'Order 1 to 6 at a time.' }
  * })
  */
-export declare function enhanceForm<Answer = unknown>(element: HTMLFormElement, options?: FormOptions<Answer>): void;
+export declare function enhanceForm<Answer = unknown, Errors extends {
+    [Name in keyof Errors]: string | readonly string[] | null | undefined;
+} = any>(element: HTMLFormElement, options?: FormOptions<Answer, Errors>): void;
 /**
  * Sets up a <form data-dp-form> with the usual options, unless it already is.
  * start() and refresh() use it.
