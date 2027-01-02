@@ -144,7 +144,7 @@ async function leave(element, said, entry) {
  * @example await dp.hide(notice, { said: 'Message dismissed' });
  * @param {HTMLElement} element - What to hide.
  * @param {object} [options] - All optional.
- * @param {string} [options.said] - What a screen reader hears when focus was inside, or the visitor just pressed a button in it. Nothing if left out. Always used as text, never as HTML.
+ * @param {string} [options.said] - What a screen reader hears when focus was inside, or the visitor just pressed a button in it. In Safari, which gives a pressed button no focus, the press counts only after dp.start(). Nothing if left out. Always used as text, never as HTML.
  * @returns {Promise<void>} Settles once the element is hidden or closed, or the hiding is called off.
  * @throws {TypeError} When element is not an element.
  */
